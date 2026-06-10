@@ -1,5 +1,7 @@
 import { ConfigManager } from './config.js';
 import { EventBus } from './events.js';
+import { URLRewriter } from '../cdn/url-rewriter.js';
+import { PrefetchManager } from '../cdn/prefetch.js';
 import { RequestSigner } from '../security/signer.js';
 import { RateLimiter } from '../security/rate-limiter.js';
 import { ChallengeHandler } from '../security/challenge.js';
@@ -9,23 +11,13 @@ import { AntiDebug } from '../security/anti-debug.js';
 import { ThreatReporter } from '../security/reporter.js';
 import { installFetchInterceptor, uninstallFetchInterceptor } from '../interceptors/fetch.js';
 import { installXHRInterceptor } from '../interceptors/xhr.js';
-import type { SDKShieldConfig, SDKShieldStatus, ThreatEvent, RemoteConfig } from '../types.js';
+import type { SDKShieldConfig, SDKShieldStatus, ThreatEvent, RemoteConfig, CDNMode } from '../types.js';
 
-/**
- * SDK盾 主客户端 — 应用嵌入式安全防护。
- *
- * ```ts
- * const shield = new SDKShield({
- *   appKey: 'your-app-key',
- *   accessToken: 'your-token',
- *   serverUrl: 'https://console.example.com',
- * });
- * shield.init();
- * ```
- */
 export class SDKShield {
   private config: ConfigManager;
   private events = new EventBus();
+  private urlRewriter: URLRewriter | null = null;
+  private prefetchManager = new PrefetchManager();
   private signer: RequestSigner | null = null;
   private rateLimiter: RateLimiter | null = null;
   private challengeHandler = new ChallengeHandler();
@@ -34,11 +26,13 @@ export class SDKShield {
   private antiDebug = new AntiDebug();
   private reporter: ThreatReporter;
   private initialized = false;
+  private cdnMode: CDNMode = 'none';
 
   private stats = {
     requestCount: 0,
     blockedCount: 0,
     threatCount: 0,
+    cdnRewriteCount: 0,
   };
 
   constructor(config: SDKShieldConfig) {
@@ -49,6 +43,10 @@ export class SDKShield {
     this.signer = new RequestSigner(cfg.appKey, secret);
     this.reporter = new ThreatReporter(cfg.serverUrl, cfg.appKey, cfg.accessToken);
 
+    if (cfg.cdnDomain) {
+      this.urlRewriter = new URLRewriter(cfg.cdnDomain, cfg.cdnPathPrefixes ?? []);
+    }
+
     if (cfg.enableRateLimit) {
       this.rateLimiter = new RateLimiter(
         cfg.maxRequestsPerSecond ?? 50,
@@ -57,12 +55,12 @@ export class SDKShield {
     }
   }
 
-  /** 初始化 SDK盾：拉取远程配置、安装拦截器、启动防护 */
   async init(): Promise<this> {
     if (this.initialized) return this;
     const cfg = this.config.getAll();
 
     await this.fetchRemoteConfig();
+    this.setupCDN();
 
     if (cfg.enableEncryption) {
       await this.encryption.init(cfg.secretKey ?? cfg.accessToken!);
@@ -71,6 +69,7 @@ export class SDKShield {
     const deps = {
       config: this.config,
       events: this.events,
+      urlRewriter: this.urlRewriter,
       signer: this.signer,
       rateLimiter: this.rateLimiter,
       challengeHandler: this.challengeHandler,
@@ -90,10 +89,26 @@ export class SDKShield {
     this.initialized = true;
 
     if (cfg.debug) {
-      console.info('[SDK盾] initialized', { appKey: cfg.appKey, platform: cfg.platform });
+      console.info('[SDK盾] initialized', {
+        appKey: cfg.appKey,
+        cdnDomain: cfg.cdnDomain,
+        apiGateway: cfg.apiGateway,
+        cdnMode: this.cdnMode,
+      });
     }
 
     return this;
+  }
+
+  private setupCDN(): void {
+    const cfg = this.config.getAll();
+    if (cfg.enableCDN && cfg.cdnDomain) {
+      this.urlRewriter = new URLRewriter(cfg.cdnDomain, cfg.cdnPathPrefixes ?? []);
+      this.prefetchManager.preconnect(cfg.cdnDomain);
+    }
+    if (cfg.apiGateway) {
+      this.prefetchManager.preconnect(cfg.apiGateway);
+    }
   }
 
   private async fetchRemoteConfig(): Promise<void> {
@@ -102,9 +117,22 @@ export class SDKShield {
       const res = await fetch(`${cfg.serverUrl}/api/config/${cfg.appKey}`);
       if (!res.ok) return;
       const remote: RemoteConfig = await res.json();
-      this.config.update(remote);
+      this.cdnMode = remote.cdn?.mode ?? 'none';
+      this.config.update({
+        enableSigning: remote.enableSigning,
+        enableEncryption: remote.enableEncryption,
+        enableAntiDebug: remote.enableAntiDebug,
+        enableIntegrityCheck: remote.enableIntegrityCheck,
+        enableRateLimit: remote.enableRateLimit,
+        enableCDN: remote.enableCDN,
+        maxRequestsPerSecond: remote.maxRequestsPerSecond,
+        protectedPathPrefixes: remote.protectedPathPrefixes,
+        cdnPathPrefixes: remote.cdnPathPrefixes,
+        cdnDomain: remote.cdn?.cdnDomain || cfg.cdnDomain,
+        apiGateway: remote.cdn?.apiGateway || cfg.apiGateway,
+      });
     } catch {
-      // 使用本地默认配置
+      // 使用本地配置
     }
   }
 
@@ -122,17 +150,23 @@ export class SDKShield {
     this.initialized = false;
   }
 
-  /** 加密敏感数据 */
+  cdnUrl(url: string): string {
+    return this.urlRewriter?.rewrite(url) ?? url;
+  }
+
+  prefetch(urls: string | string[]): void {
+    const list = Array.isArray(urls) ? urls : [urls];
+    this.prefetchManager.prefetchBatch(list.map((u) => this.cdnUrl(u)));
+  }
+
   async encrypt(data: string): Promise<string> {
     return this.encryption.encrypt(data);
   }
 
-  /** 解密数据 */
   async decrypt(data: string): Promise<string> {
     return this.encryption.decrypt(data);
   }
 
-  /** 发起受保护请求 */
   async request(url: string, init?: RequestInit): Promise<Response> {
     return fetch(url, init);
   }
@@ -147,6 +181,7 @@ export class SDKShield {
 
   updateConfig(partial: Partial<SDKShieldConfig>): void {
     this.config.update(partial);
+    this.setupCDN();
   }
 
   getStatus(): SDKShieldStatus {
@@ -155,10 +190,14 @@ export class SDKShield {
       initialized: this.initialized,
       appKey: cfg.appKey,
       platform: cfg.platform ?? 'web',
+      cdnMode: this.cdnMode,
+      cdnDomain: cfg.cdnDomain ?? '',
+      apiGateway: cfg.apiGateway ?? '',
       interceptActive: this.initialized,
       requestCount: this.stats.requestCount,
       blockedCount: this.stats.blockedCount,
       threatCount: this.stats.threatCount,
+      cdnRewriteCount: this.stats.cdnRewriteCount,
       antiDebugActive: cfg.enableAntiDebug ?? false,
     };
   }

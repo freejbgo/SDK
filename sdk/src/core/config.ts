@@ -5,24 +5,28 @@ const DEFAULTS: Required<Pick<
   | 'platform'
   | 'autoIntercept'
   | 'autoInterceptXHR'
+  | 'enableCDN'
   | 'enableEncryption'
   | 'enableSigning'
   | 'enableAntiDebug'
   | 'enableIntegrityCheck'
   | 'enableRateLimit'
   | 'maxRequestsPerSecond'
+  | 'cdnPathPrefixes'
   | 'protectedPathPrefixes'
   | 'debug'
 >> = {
   platform: 'web',
   autoIntercept: true,
   autoInterceptXHR: true,
+  enableCDN: true,
   enableEncryption: true,
   enableSigning: true,
   enableAntiDebug: true,
   enableIntegrityCheck: true,
   enableRateLimit: true,
   maxRequestsPerSecond: 50,
+  cdnPathPrefixes: ['/static/', '/assets/', '/images/', '/js/', '/css/', '/media/'],
   protectedPathPrefixes: ['/api/'],
   debug: false,
 };

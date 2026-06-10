@@ -1,6 +1,8 @@
 export { SDKShield } from './core/client.js';
 export { ConfigManager } from './core/config.js';
 export { EventBus } from './core/events.js';
+export { URLRewriter } from './cdn/url-rewriter.js';
+export { PrefetchManager } from './cdn/prefetch.js';
 export { RequestSigner } from './security/signer.js';
 export { RateLimiter } from './security/rate-limiter.js';
 export { ChallengeHandler } from './security/challenge.js';
@@ -16,4 +18,6 @@ export type {
   SignedHeaders,
   SDKShieldStatus,
   RemoteConfig,
+  CDNMode,
+  CDNProvider,
 } from './types.js';

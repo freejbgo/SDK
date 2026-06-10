@@ -4,5 +4,6 @@ sdk/dist/
 server/dist/
 console/dist/
 server/data.db
+edge/.cache/
 *.tsbuildinfo
 .DS_Store

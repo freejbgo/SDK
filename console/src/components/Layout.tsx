@@ -3,6 +3,8 @@ import { NavLink, useNavigate } from 'react-router-dom';
 const NAV = [
   { to: '/', label: '概览' },
   { to: '/apps', label: '应用管理' },
+  { to: '/cdn', label: 'CDN 加速' },
+  { to: '/edge', label: '边缘节点' },
   { to: '/sdk', label: 'SDK 下载' },
   { to: '/integration', label: '接入指南' },
   { to: '/security', label: '安全监控' },

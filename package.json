@@ -1,21 +1,32 @@
 {
   "name": "sdk-shield-platform",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "SDK盾 — 应用嵌入式安全防护平台",
+  "description": "SDK盾 — CDN加速 + 安全防护全栈平台",
   "workspaces": [
     "sdk",
     "server",
-    "console"
+    "console",
+    "gateway",
+    "edge",
+    "origin"
   ],
   "scripts": {
-    "build": "npm run build -w sdk && npm run build -w server && npm run build -w console",
+    "build": "npm run build -w sdk && npm run build -w server && npm run build -w gateway && npm run build -w edge && npm run build -w console",
     "build:sdk": "npm run build -w sdk",
     "dev:server": "npm run dev -w server",
     "dev:console": "npm run dev -w console",
-    "dev": "npm run dev:server & npm run dev:console",
+    "dev:gateway": "npm run dev -w gateway",
+    "dev:edge": "npm run dev -w edge",
+    "dev:origin": "npm run dev -w origin",
+    "dev:all": "concurrently -n server,console,gateway,edge,origin -c blue,green,yellow,magenta,cyan \"npm run dev:server\" \"npm run dev:console\" \"npm run dev:gateway\" \"npm run dev:edge\" \"npm run dev:origin\"",
     "test": "npm run test -w sdk",
-    "typecheck": "npm run typecheck -w sdk && npm run typecheck -w server"
+    "typecheck": "npm run typecheck -w sdk && npm run typecheck -w server",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0"
   },
   "license": "MIT"
 }

@@ -5,7 +5,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const db: DatabaseType = new Database(path.join(__dirname, '..', 'data.db'));
+const dataDir = process.env.DATA_DIR ?? path.join(__dirname, '..');
+const db: DatabaseType = new Database(path.join(dataDir, 'data.db'));
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -47,37 +48,68 @@ db.exec(`
     fingerprint TEXT,
     created_at TEXT DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS cdn_configs (
+    id TEXT PRIMARY KEY,
+    app_id TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'self_hosted',
+    provider TEXT DEFAULT 'custom',
+    cdn_domain TEXT NOT NULL,
+    origin_domain TEXT NOT NULL,
+    api_gateway TEXT,
+    path_prefixes TEXT DEFAULT '["/static/","/assets/","/js/","/css/"]',
+    provider_config TEXT DEFAULT '{}',
+    status TEXT DEFAULT 'active',
+    created_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (app_id) REFERENCES apps(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS edge_nodes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    host TEXT NOT NULL,
+    region TEXT DEFAULT 'default',
+    port INTEGER DEFAULT 8080,
+    status TEXT DEFAULT 'offline',
+    last_heartbeat TEXT,
+    cache_hits INTEGER DEFAULT 0,
+    cache_misses INTEGER DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );
 `);
 
-// 种子数据：默认 SDK 版本
 const versionCount = db.prepare('SELECT COUNT(*) as c FROM sdk_versions').get() as { c: number };
 if (versionCount.c === 0) {
   const insert = db.prepare(
     'INSERT INTO sdk_versions (id, platform, version, changelog, download_url) VALUES (?, ?, ?, ?, ?)',
   );
-  insert.run(uuid(), 'web', '0.1.0', '首个版本：网络安全防护、防调试、数据加密、请求签名', '/api/sdk/download/web');
+  insert.run(uuid(), 'web', '0.1.0', 'CDN加速 + 安全防护 + 远程配置', '/api/sdk/download/web');
   insert.run(uuid(), 'android', '0.1.0', 'Android SDK（即将推出）', '#');
   insert.run(uuid(), 'ios', '0.1.0', 'iOS SDK（即将推出）', '#');
   insert.run(uuid(), 'node', '0.1.0', 'Node.js SDK', '/api/sdk/download/node');
 }
 
-// 演示账号
-const demoUser = db.prepare('SELECT id FROM users WHERE email = ?').get('demo@sdkshield.com');
+const demoUser = db.prepare('SELECT id FROM users WHERE email = ?').get('demo@sdkshield.com') as { id: string } | undefined;
 if (!demoUser) {
   const userId = uuid();
   const hash = bcrypt.hashSync('demo123456', 10);
   db.prepare('INSERT INTO users (id, email, password_hash, company) VALUES (?, ?, ?, ?)').run(
-    userId,
-    'demo@sdkshield.com',
-    hash,
-    '演示公司',
+    userId, 'demo@sdkshield.com', hash, '演示公司',
   );
 
+  const appId = uuid();
   const appKey = 'demo_' + uuid().replace(/-/g, '').slice(0, 16);
   const secretKey = uuid().replace(/-/g, '') + uuid().replace(/-/g, '');
   db.prepare(
     'INSERT INTO apps (id, user_id, name, platform, app_key, secret_key) VALUES (?, ?, ?, ?, ?, ?)',
-  ).run(uuid(), userId, '演示应用', 'web', appKey, secretKey);
+  ).run(appId, userId, '演示应用', 'web', appKey, secretKey);
+
+  db.prepare(`
+    INSERT INTO cdn_configs (id, app_id, mode, provider, cdn_domain, origin_domain, api_gateway, path_prefixes)
+    VALUES (?, ?, 'self_hosted', 'custom', 'http://localhost:8080', 'http://localhost:4000', 'http://localhost:3002', ?)
+  `).run(uuid(), appId, JSON.stringify(['/static/', '/assets/', '/js/', '/css/']));
 }
 
 export default db;

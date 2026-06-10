@@ -6,6 +6,8 @@ import Apps from './pages/Apps';
 import SdkDownload from './pages/SdkDownload';
 import Integration from './pages/Integration';
 import Security from './pages/Security';
+import Cdn from './pages/Cdn';
+import EdgeNodes from './pages/EdgeNodes';
 
 function isAuthed() {
   return !!localStorage.getItem('token');
@@ -27,6 +29,8 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/apps" element={<Apps />} />
+                <Route path="/cdn" element={<Cdn />} />
+                <Route path="/edge" element={<EdgeNodes />} />
                 <Route path="/sdk" element={<SdkDownload />} />
                 <Route path="/integration" element={<Integration />} />
                 <Route path="/security" element={<Security />} />

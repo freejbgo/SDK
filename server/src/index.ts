@@ -5,6 +5,8 @@ import appsRoutes from './routes/apps.js';
 import sdkRoutes from './routes/sdk.js';
 import eventsRoutes from './routes/events.js';
 import configRoutes from './routes/config.js';
+import cdnRoutes from './routes/cdn.js';
+import edgeRoutes from './routes/edge.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -21,6 +23,8 @@ app.use('/api/apps', appsRoutes);
 app.use('/api/sdk', sdkRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/config', configRoutes);
+app.use('/api/cdn', cdnRoutes);
+app.use('/api/edge', edgeRoutes);
 
 app.listen(PORT, () => {
   console.log(`[SDK盾] 控制台 API 运行于 http://localhost:${PORT}`);

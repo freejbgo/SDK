@@ -1,111 +1,73 @@
 # SDK盾
 
-**软件开发工具包安全防护盾** — 通过在应用程序中嵌入 SDK 组件，为 App 和客户端软件提供网络安全防护、防黑客攻击、防外挂及数据加密的综合性安全解决方案。
+**软件开发工具包安全防护盾** — 应用嵌入式 SDK + CDN 加速 + API 防护的全栈安全平台。
 
-参考 [网易易盾](https://dun.163.com/)、爱加密、梆梆安全等成熟 SDK 安全厂商的产品形态。
+支持 **第三方 CDN 对接**（Cloudflare / 阿里云 / 腾讯云）和 **自建边缘节点** 两种加速模式。
 
-## 产品架构
+## 架构
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                   SDK盾 控制台                        │
-│  注册登录 → 创建应用 → 下载SDK → 接入指南 → 安全监控    │
-└──────────────────────┬──────────────────────────────┘
-                       │ API
-┌──────────────────────┴──────────────────────────────┐
-│              SDK盾 服务端 (API)                       │
-│  用户认证 / 应用管理 / SDK分发 / 配置下发 / 事件收集    │
-└──────────────────────┬──────────────────────────────┘
-                       │
-┌──────────────────────┴──────────────────────────────┐
-│              SDK盾 客户端 SDK                         │
-│  通信加密 / 请求签名 / 防调试 / 设备指纹 / 威胁上报     │
-└─────────────────────────────────────────────────────┘
+用户 App（SDK盾）
+  ├─ 静态资源 → CDN 边缘（第三方 or 自建）→ 源站
+  └─ API 请求 → 防护网关（验签）→ 源站
+
+控制台 ←→ 控制面 API（配置下发 / 密钥 / 监控）
 ```
 
 ## 项目结构
 
-```
-├── sdk/          # 客户端 SDK（嵌入到客户应用中）
-├── server/       # 控制台后端 API
-├── console/      # 客户管理后台（Web 控制台）
-└── package.json  # Monorepo 工作区
-```
+| 目录 | 说明 |
+|------|------|
+| `sdk/` | 客户端 SDK（嵌入客户 App） |
+| `server/` | 控制面 API |
+| `console/` | 客户管理后台 |
+| `gateway/` | API 防护网关（验签 + 转发） |
+| `edge/` | 自建 CDN 边缘节点 |
+| `origin/` | 演示源站 |
 
 ## 快速开始
 
-### 1. 安装依赖
-
 ```bash
 npm install
-```
-
-### 2. 构建 SDK
-
-```bash
 npm run build:sdk
+
+# Docker 一键部署
+docker compose up -d --build
+
+# 或本地开发
+npm run dev:server    # :3001
+npm run dev:console   # :3000
+npm run dev:origin    # :4000
+npm run dev:gateway   # :3002
+npm run dev:edge      # :8080
 ```
 
-### 3. 启动控制台
+访问 http://localhost:3000 ，演示账号 `demo@sdkshield.com` / `demo123456`
 
-```bash
-# 终端 1：启动 API 服务
-npm run dev:server
+详细部署见 [DEPLOY.md](./DEPLOY.md)
 
-# 终端 2：启动管理后台
-npm run dev:console
-```
-
-访问 http://localhost:3000 进入控制台。
-
-**演示账号**：`demo@sdkshield.com` / `demo123456`
-
-### 4. 客户接入流程
-
-1. 注册/登录控制台
-2. 在「应用管理」创建应用，获取 App Key 和 Secret Key
-3. 在「SDK 下载」下载对应平台 SDK
-4. 按「接入指南」集成到应用中
-5. 在「安全监控」查看威胁事件
-
-## SDK 接入示例
+## SDK 接入
 
 ```typescript
 import { SDKShield } from 'sdk-shield';
 
 const shield = new SDKShield({
   appKey: 'your-app-key',
-  accessToken: 'your-access-token',
-  serverUrl: 'https://console.example.com',
-  enableEncryption: true,
-  enableSigning: true,
-  enableAntiDebug: true,
+  accessToken: 'your-token',
+  serverUrl: 'http://localhost:3001',
 });
 
 await shield.init();
 ```
 
-## 核心安全能力
+## 核心能力
 
-| 能力 | 说明 | 对标 |
-|------|------|------|
-| 通信加密 | AES-GCM 加密敏感数据 | 易盾通信协议加密 |
-| 请求签名 | HMAC-SHA256 防篡改重放 | 易盾 SecretId/SecretKey |
-| 防调试 | 检测 DevTools / debugger | 爱加密防调试 |
-| 设备指纹 | 环境特征风控识别 | 易盾设备指纹 |
-| 客户端限流 | 抑制异常高频请求 | 易盾风控引擎 |
-| 远程配置 | 控制台下发安全策略 | 易盾控制台 |
-| 威胁上报 | 实时事件推送至控制台 | 易盾安全监控 |
-
-## 开发命令
-
-```bash
-npm run build          # 构建全部
-npm run build:sdk      # 仅构建 SDK
-npm run dev:server     # 启动 API（端口 3001）
-npm run dev:console    # 启动控制台（端口 3000）
-npm test               # 运行 SDK 测试
-```
+| 模块 | 能力 |
+|------|------|
+| **CDN 加速** | URL 重写、预连接、预取；支持第三方 CDN 和自建边缘 |
+| **API 防护** | 网关验签、限流、挑战 |
+| **客户端安全** | 加密、签名、防调试、指纹、威胁上报 |
+| **控制台** | 应用管理、CDN 配置、边缘节点、SDK 下载、安全监控 |
 
 ## License
 

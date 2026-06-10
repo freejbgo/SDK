@@ -1,0 +1,64 @@
+version: '3.8'
+
+services:
+  # 控制台 API
+  server:
+    build: ./server
+    ports:
+      - '3001:3001'
+    environment:
+      - PORT=3001
+      - JWT_SECRET=sdk-shield-prod-secret
+      - INTERNAL_KEY=sdk-shield-internal
+    volumes:
+      - server-data:/app/data
+    restart: unless-stopped
+
+  # 管理后台
+  console:
+    build: ./console
+    ports:
+      - '3000:80'
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  # 演示源站（客户业务服务器）
+  origin:
+    build: ./origin
+    ports:
+      - '4000:4000'
+    restart: unless-stopped
+
+  # API 防护网关（验签 + 转发）
+  gateway:
+    build: ./gateway
+    ports:
+      - '3002:3002'
+    environment:
+      - PORT=3002
+      - ORIGIN_URL=http://origin:4000
+      - CONTROL_PLANE=http://server:3001
+      - INTERNAL_KEY=sdk-shield-internal
+    depends_on:
+      - server
+      - origin
+    restart: unless-stopped
+
+  # 自建 CDN 边缘节点
+  edge:
+    build: ./edge
+    ports:
+      - '8080:8080'
+    environment:
+      - PORT=8080
+      - ORIGIN_URL=http://origin:4000
+      - CONTROL_PLANE=http://server:3001
+      - CACHE_TTL=3600
+    depends_on:
+      - server
+      - origin
+    restart: unless-stopped
+
+volumes:
+  server-data:
