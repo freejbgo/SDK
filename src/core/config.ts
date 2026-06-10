@@ -1,7 +1,7 @@
-import type { ShieldCDNConfig } from '../types.js';
+import type { CDNConfig } from '../types.js';
 
 const DEFAULTS: Required<Pick<
-  ShieldCDNConfig,
+  CDNConfig,
   | 'autoIntercept'
   | 'autoInterceptXHR'
   | 'enableSigning'
@@ -22,30 +22,30 @@ const DEFAULTS: Required<Pick<
 };
 
 export class ConfigManager {
-  private config: ShieldCDNConfig;
+  private config: CDNConfig;
 
-  constructor(config: ShieldCDNConfig) {
+  constructor(config: CDNConfig) {
     this.validate(config);
     this.config = { ...DEFAULTS, ...config };
   }
 
-  get<K extends keyof ShieldCDNConfig>(key: K): ShieldCDNConfig[K] {
+  get<K extends keyof CDNConfig>(key: K): CDNConfig[K] {
     return this.config[key];
   }
 
-  getAll(): Readonly<ShieldCDNConfig> {
+  getAll(): Readonly<CDNConfig> {
     return this.config;
   }
 
-  update(partial: Partial<ShieldCDNConfig>): void {
+  update(partial: Partial<CDNConfig>): void {
     this.config = { ...this.config, ...partial };
   }
 
-  private validate(config: ShieldCDNConfig): void {
-    if (!config.appId) throw new Error('[ShieldCDN] appId is required');
-    if (!config.cdnDomain) throw new Error('[ShieldCDN] cdnDomain is required');
+  private validate(config: CDNConfig): void {
+    if (!config.appId) throw new Error('[CDN SDK] appId is required');
+    if (!config.cdnDomain) throw new Error('[CDN SDK] cdnDomain is required');
     if (!config.secretKey && !config.accessToken) {
-      throw new Error('[ShieldCDN] secretKey or accessToken is required');
+      throw new Error('[CDN SDK] secretKey or accessToken is required');
     }
   }
 }

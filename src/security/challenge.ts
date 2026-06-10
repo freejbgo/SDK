@@ -13,8 +13,8 @@ export class ChallengeHandler {
   ): Promise<string | null> {
     if (response.status !== 403) return null;
 
-    const challengeType = response.headers.get('X-Shield-Challenge-Type');
-    const challengeId = response.headers.get('X-Shield-Challenge-Id');
+    const challengeType = response.headers.get('X-CDN-Challenge-Type');
+    const challengeId = response.headers.get('X-CDN-Challenge-Id');
     if (!challengeType || !challengeId) return null;
 
     if (this.pendingChallenges.has(challengeId)) {
@@ -29,7 +29,7 @@ export class ChallengeHandler {
 
     if (!onChallenge) {
       throw new Error(
-        `[ShieldCDN] Challenge required (${challengeType}) but no onChallenge handler provided`,
+        `[CDN SDK] Challenge required (${challengeType}) but no onChallenge handler provided`,
       );
     }
 

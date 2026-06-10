@@ -1,4 +1,4 @@
-export { ShieldCDN } from './core/client.js';
+export { CDNSDK } from './core/client.js';
 export { ConfigManager } from './core/config.js';
 export { EventBus } from './core/events.js';
 export { URLRewriter } from './cdn/url-rewriter.js';
@@ -9,7 +9,7 @@ export { ChallengeHandler } from './security/challenge.js';
 export { FingerprintCollector } from './security/fingerprint.js';
 
 export type {
-  ShieldCDNConfig,
+  CDNConfig,
   ChallengeInfo,
   SecurityEvent,
   SignedHeaders,

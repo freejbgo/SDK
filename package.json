@@ -1,5 +1,5 @@
 {
-  "name": "@shieldcdn/sdk",
+  "name": "cdn-sdk",
   "version": "0.1.0",
   "description": "CDN加速与安全防护 SDK — 一键接入，防御攻击、加速分发",
   "type": "module",

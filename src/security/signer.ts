@@ -16,10 +16,10 @@ export class RequestSigner {
     const signature = await this.computeSignature(method, url, timestamp, nonce, body);
 
     return {
-      'X-Shield-Timestamp': timestamp,
-      'X-Shield-Nonce': nonce,
-      'X-Shield-Signature': signature,
-      'X-Shield-App-Id': this.appId,
+      'X-CDN-Timestamp': timestamp,
+      'X-CDN-Nonce': nonce,
+      'X-CDN-Signature': signature,
+      'X-CDN-App-Id': this.appId,
     };
   }
 

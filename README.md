@@ -1,4 +1,4 @@
-# ShieldCDN SDK
+# CDN SDK
 
 CDN 加速与安全防护 SDK — 让客户一键接入，获得 CDN 分发加速和攻击防御能力。
 
@@ -18,16 +18,16 @@ CDN 加速与安全防护 SDK — 让客户一键接入，获得 CDN 分发加�
 ### 安装
 
 ```bash
-npm install @shieldcdn/sdk
+npm install cdn-sdk
 ```
 
 ### 浏览器接入
 
 ```html
 <script type="module">
-  import { ShieldCDN } from '@shieldcdn/sdk';
+  import { CDNSDK } from 'cdn-sdk';
 
-  const sdk = new ShieldCDN({
+  const sdk = new CDNSDK({
     appId: 'your-app-id',
     accessToken: 'your-access-token',
     cdnDomain: 'https://cdn.yourplatform.com',
@@ -42,9 +42,9 @@ npm install @shieldcdn/sdk
 ### Node.js / SSR 接入
 
 ```typescript
-import { ShieldCDN } from '@shieldcdn/sdk';
+import { CDNSDK } from 'cdn-sdk';
 
-const sdk = new ShieldCDN({
+const sdk = new CDNSDK({
   appId: 'your-app-id',
   secretKey: 'your-secret-key',
   cdnDomain: 'https://cdn.yourplatform.com',
@@ -83,7 +83,7 @@ const cdnUrl = sdk.cdnUrl('https://origin.com/static/app.js');
   │
   ▼
 ┌─────────────────────────────────┐
-│         ShieldCDN SDK           │
+│           CDN SDK               │
 │  ┌───────────┐ ┌─────────────┐  │
 │  │ CDN 加速   │ │ 安全防护     │  │
 │  │ ·URL重写   │ │ ·请求签名    │  │
