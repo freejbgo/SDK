@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShieldCDN SDK 接入示例</title>
+</head>
+<body>
+  <h1>ShieldCDN SDK 浏览器接入示例</h1>
+  <p>打开控制台查看 SDK 运行日志。</p>
+
+  <script type="module">
+    import { ShieldCDN } from '../../dist/index.js';
+
+    const sdk = new ShieldCDN({
+      appId: 'demo-app-id',
+      accessToken: 'demo-access-token',
+      cdnDomain: 'https://cdn.example.com',
+      apiGateway: 'https://api-gw.example.com',
+      debug: true,
+
+      // 人机验证回调
+      onChallenge: async (challenge) => {
+        console.log('收到挑战:', challenge);
+        // 在此接入 Turnstile / reCAPTCHA 等验证组件
+        return 'challenge-token-placeholder';
+      },
+
+      // 安全事件监听
+      onSecurityEvent: (event) => {
+        console.log('安全事件:', event);
+      },
+    });
+
+    sdk.init();
+
+    // 手动 CDN 重写
+    const cdnUrl = sdk.cdnUrl('/static/app.js');
+    console.log('CDN URL:', cdnUrl);
+
+    // 预取关键资源
+    sdk.prefetch(['/static/app.js', '/assets/logo.png']);
+
+    // 发起受保护的 API 请求（自动签名 + 指纹）
+    sdk.request('/api/users').then((res) => {
+      console.log('API 响应状态:', res.status);
+    });
+
+    // 查看运行状态
+    console.log('SDK 状态:', sdk.getStatus());
+  </script>
+</body>
+</html>
