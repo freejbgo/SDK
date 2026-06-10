@@ -81,7 +81,7 @@ export function createFetchInterceptor(
 
     if (needsProtection) {
       const fingerprint = await deps.fingerprint.collect();
-      headers.set('X-CDN-Fingerprint', fingerprint);
+      headers.set('X-SDK-Fingerprint', fingerprint);
 
       if (cfg.enableSigning && deps.signer) {
         const body = init?.body ? String(init.body) : undefined;
@@ -105,10 +105,10 @@ export function createFetchInterceptor(
     let response = await originalFetch(finalInput, input instanceof Request ? undefined : finalInit);
 
     // 挑战验证处理
-    if (response.status === 403 && response.headers.has('X-CDN-Challenge-Id')) {
+    if (response.status === 403 && response.headers.has('X-SDK-Challenge-Id')) {
       const token = await deps.challengeHandler.handle(response, cfg.onChallenge);
       if (token) {
-        headers.set('X-CDN-Challenge-Token', token);
+        headers.set('X-SDK-Challenge-Token', token);
         const retryInit = { ...finalInit, headers };
         response = await originalFetch(
           input instanceof Request ? new Request(url, retryInit) : url,
@@ -118,7 +118,7 @@ export function createFetchInterceptor(
     }
 
     if (cfg.debug) {
-      console.debug('[CDN SDK]', method, url, response.status);
+      console.debug('[SDK]', method, url, response.status);
     }
 
     return response;

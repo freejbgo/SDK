@@ -8,14 +8,14 @@ import { ChallengeHandler } from '../security/challenge.js';
 import { FingerprintCollector } from '../security/fingerprint.js';
 import { installFetchInterceptor, uninstallFetchInterceptor } from '../interceptors/fetch.js';
 import { installXHRInterceptor } from '../interceptors/xhr.js';
-import type { CDNConfig, SDKStatus } from '../types.js';
+import type { SDKConfig, SDKStatus } from '../types.js';
 
 /**
- * CDN SDK 主客户端。
+ * SDK 主客户端。
  *
  * 用法：
  * ```ts
- * const sdk = new CDNSDK({
+ * const sdk = new SDK({
  *   appId: 'your-app-id',
  *   accessToken: 'your-token',
  *   cdnDomain: 'https://cdn.example.com',
@@ -23,7 +23,7 @@ import type { CDNConfig, SDKStatus } from '../types.js';
  * sdk.init();
  * ```
  */
-export class CDNSDK {
+export class SDK {
   private config: ConfigManager;
   private events = new EventBus();
   private urlRewriter: URLRewriter;
@@ -40,7 +40,7 @@ export class CDNSDK {
     cdnRewriteCount: 0,
   };
 
-  constructor(config: CDNConfig) {
+  constructor(config: SDKConfig) {
     this.config = new ConfigManager(config);
     const cfg = this.config.getAll();
 
@@ -85,7 +85,7 @@ export class CDNSDK {
     this.initialized = true;
 
     if (cfg.debug) {
-      console.info('[CDN SDK] initialized', { appId: cfg.appId, cdnDomain: cfg.cdnDomain });
+      console.info('[SDK] initialized', { appId: cfg.appId, cdnDomain: cfg.cdnDomain });
     }
 
     return this;
@@ -134,7 +134,7 @@ export class CDNSDK {
   }
 
   /** 更新配置 */
-  updateConfig(partial: Partial<CDNConfig>): void {
+  updateConfig(partial: Partial<SDKConfig>): void {
     this.config.update(partial);
   }
 

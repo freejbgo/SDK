@@ -66,7 +66,7 @@ export function installXHRInterceptor(deps: XHRInterceptorDeps): void {
 
       if (needsProtection) {
         deps.fingerprint.collect().then((fp) => {
-          originalSetHeader.call(this, 'X-CDN-Fingerprint', fp);
+          originalSetHeader.call(this, 'X-SDK-Fingerprint', fp);
         });
 
         if (cfg.enableSigning && deps.signer) {

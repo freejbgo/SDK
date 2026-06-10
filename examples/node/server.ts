@@ -4,11 +4,11 @@
  * 在服务端使用 secretKey 进行请求签名，
  * 适合 BFF / SSR 场景。
  */
-import { CDNSDK } from '../../src/index.js';
+import { SDK } from '../../src/index.js';
 
-const sdk = new CDNSDK({
-  appId: process.env.CDN_APP_ID ?? 'your-app-id',
-  secretKey: process.env.CDN_SECRET_KEY ?? 'your-secret-key',
+const sdk = new SDK({
+  appId: process.env.SDK_APP_ID ?? 'your-app-id',
+  secretKey: process.env.SDK_SECRET_KEY ?? 'your-secret-key',
   cdnDomain: 'https://cdn.example.com',
   autoIntercept: false, // 服务端通常不需要拦截全局 fetch
   enableSigning: true,

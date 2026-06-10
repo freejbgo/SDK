@@ -29,7 +29,7 @@ export class FingerprintCollector {
       if (!ctx) return '';
       ctx.textBaseline = 'top';
       ctx.font = '14px Arial';
-      ctx.fillText('CDN SDK', 2, 2);
+      ctx.fillText('SDK', 2, 2);
       return canvas.toDataURL().slice(-50);
     } catch {
       return '';

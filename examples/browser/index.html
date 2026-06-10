@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CDN SDK 接入示例</title>
+  <title>SDK 接入示例</title>
 </head>
 <body>
-  <h1>CDN SDK 浏览器接入示例</h1>
+  <h1>SDK 浏览器接入示例</h1>
   <p>打开控制台查看 SDK 运行日志。</p>
 
   <script type="module">
-    import { CDNSDK } from '../../dist/index.js';
+    import { SDK } from '../../dist/index.js';
 
-    const sdk = new CDNSDK({
+    const sdk = new SDK({
       appId: 'demo-app-id',
       accessToken: 'demo-access-token',
       cdnDomain: 'https://cdn.example.com',

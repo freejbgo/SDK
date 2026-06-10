@@ -1,5 +1,5 @@
 /** SDK 全局配置 */
-export interface CDNConfig {
+export interface SDKConfig {
   /** 平台分配的 App ID */
   appId: string;
   /** 平台分配的密钥（仅用于服务端签名，浏览器端使用 token） */
@@ -48,10 +48,10 @@ export interface SecurityEvent {
 
 /** 请求签名结果 */
 export interface SignedHeaders {
-  'X-CDN-Timestamp': string;
-  'X-CDN-Nonce': string;
-  'X-CDN-Signature': string;
-  'X-CDN-App-Id': string;
+  'X-SDK-Timestamp': string;
+  'X-SDK-Nonce': string;
+  'X-SDK-Signature': string;
+  'X-SDK-App-Id': string;
 }
 
 /** CDN 重写规则 */
