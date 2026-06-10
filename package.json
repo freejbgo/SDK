@@ -1,40 +1,21 @@
 {
-  "name": "sdk",
+  "name": "sdk-shield-platform",
   "version": "0.1.0",
-  "description": "CDN加速与安全防护 SDK — 一键接入，防御攻击、加速分发",
-  "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    }
-  },
-  "files": [
-    "dist"
+  "private": true,
+  "description": "SDK盾 — 应用嵌入式安全防护平台",
+  "workspaces": [
+    "sdk",
+    "server",
+    "console"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
-    "dev": "tsup src/index.ts --format esm,cjs --dts --watch",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "build": "npm run build -w sdk && npm run build -w server && npm run build -w console",
+    "build:sdk": "npm run build -w sdk",
+    "dev:server": "npm run dev -w server",
+    "dev:console": "npm run dev -w console",
+    "dev": "npm run dev:server & npm run dev:console",
+    "test": "npm run test -w sdk",
+    "typecheck": "npm run typecheck -w sdk && npm run typecheck -w server"
   },
-  "keywords": [
-    "cdn",
-    "security",
-    "ddos",
-    "waf",
-    "sdk",
-    "acceleration"
-  ],
-  "license": "MIT",
-  "devDependencies": {
-    "tsup": "^8.0.0",
-    "typescript": "^5.4.0",
-    "vitest": "^2.0.0"
-  }
+  "license": "MIT"
 }

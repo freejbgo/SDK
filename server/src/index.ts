@@ -1,0 +1,28 @@
+import express from 'express';
+import cors from 'cors';
+import authRoutes from './routes/auth.js';
+import appsRoutes from './routes/apps.js';
+import sdkRoutes from './routes/sdk.js';
+import eventsRoutes from './routes/events.js';
+import configRoutes from './routes/config.js';
+
+const app = express();
+const PORT = process.env.PORT ?? 3001;
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', product: 'SDK盾' });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/apps', appsRoutes);
+app.use('/api/sdk', sdkRoutes);
+app.use('/api/events', eventsRoutes);
+app.use('/api/config', configRoutes);
+
+app.listen(PORT, () => {
+  console.log(`[SDK盾] 控制台 API 运行于 http://localhost:${PORT}`);
+  console.log(`[SDK盾] 演示账号: demo@sdkshield.com / demo123456`);
+});

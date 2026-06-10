@@ -1,173 +1,110 @@
-# SDK
+# SDK盾
 
-CDN 加速与安全防护 SDK — 让客户一键接入，获得 CDN 分发加速和攻击防御能力。
+**软件开发工具包安全防护盾** — 通过在应用程序中嵌入 SDK 组件，为 App 和客户端软件提供网络安全防护、防黑客攻击、防外挂及数据加密的综合性安全解决方案。
 
-## 功能特性
+参考 [网易易盾](https://dun.163.com/)、爱加密、梆梆安全等成熟 SDK 安全厂商的产品形态。
 
-| 模块 | 能力 |
-|------|------|
-| **CDN 加速** | 静态资源 URL 自动重写、边缘节点预连接、资源预取 |
-| **请求签名** | HMAC-SHA256 签名，防篡改、防重放 |
-| **客户端限流** | 令牌桶算法，抑制异常高频请求 |
-| **人机挑战** | 自动处理 403 挑战响应，对接 Turnstile / reCAPTCHA |
-| **设备指纹** | 浏览器环境特征采集，辅助服务端风控 |
-| **全局拦截** | 自动拦截 `fetch` 和 `XMLHttpRequest`，零改造接入 |
+## 产品架构
+
+```
+┌─────────────────────────────────────────────────────┐
+│                   SDK盾 控制台                        │
+│  注册登录 → 创建应用 → 下载SDK → 接入指南 → 安全监控    │
+└──────────────────────┬──────────────────────────────┘
+                       │ API
+┌──────────────────────┴──────────────────────────────┐
+│              SDK盾 服务端 (API)                       │
+│  用户认证 / 应用管理 / SDK分发 / 配置下发 / 事件收集    │
+└──────────────────────┬──────────────────────────────┘
+                       │
+┌──────────────────────┴──────────────────────────────┐
+│              SDK盾 客户端 SDK                         │
+│  通信加密 / 请求签名 / 防调试 / 设备指纹 / 威胁上报     │
+└─────────────────────────────────────────────────────┘
+```
+
+## 项目结构
+
+```
+├── sdk/          # 客户端 SDK（嵌入到客户应用中）
+├── server/       # 控制台后端 API
+├── console/      # 客户管理后台（Web 控制台）
+└── package.json  # Monorepo 工作区
+```
 
 ## 快速开始
 
-### 安装
+### 1. 安装依赖
 
 ```bash
-npm install sdk
+npm install
 ```
 
-### 浏览器接入
+### 2. 构建 SDK
 
-```html
-<script type="module">
-  import { SDK } from 'sdk';
-
-  const sdk = new SDK({
-    appId: 'your-app-id',
-    accessToken: 'your-access-token',
-    cdnDomain: 'https://cdn.yourplatform.com',
-    apiGateway: 'https://api-gw.yourplatform.com',
-  });
-
-  sdk.init();
-  // 此后所有 fetch / XHR 请求自动走 CDN 加速和安全防护
-</script>
+```bash
+npm run build:sdk
 ```
 
-### Node.js / SSR 接入
+### 3. 启动控制台
+
+```bash
+# 终端 1：启动 API 服务
+npm run dev:server
+
+# 终端 2：启动管理后台
+npm run dev:console
+```
+
+访问 http://localhost:3000 进入控制台。
+
+**演示账号**：`demo@sdkshield.com` / `demo123456`
+
+### 4. 客户接入流程
+
+1. 注册/登录控制台
+2. 在「应用管理」创建应用，获取 App Key 和 Secret Key
+3. 在「SDK 下载」下载对应平台 SDK
+4. 按「接入指南」集成到应用中
+5. 在「安全监控」查看威胁事件
+
+## SDK 接入示例
 
 ```typescript
-import { SDK } from 'sdk';
+import { SDKShield } from 'sdk-shield';
 
-const sdk = new SDK({
-  appId: 'your-app-id',
-  secretKey: 'your-secret-key',
-  cdnDomain: 'https://cdn.yourplatform.com',
-  autoIntercept: false,
+const shield = new SDKShield({
+  appKey: 'your-app-key',
+  accessToken: 'your-access-token',
+  serverUrl: 'https://console.example.com',
+  enableEncryption: true,
+  enableSigning: true,
+  enableAntiDebug: true,
 });
 
-sdk.init();
-
-const cdnUrl = sdk.cdnUrl('https://origin.com/static/app.js');
+await shield.init();
 ```
 
-## 配置项
+## 核心安全能力
 
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `appId` | `string` | 是 | 平台分配的 App ID |
-| `secretKey` | `string` | 二选一 | 密钥（服务端使用） |
-| `accessToken` | `string` | 二选一 | 访问令牌（浏览器端使用） |
-| `cdnDomain` | `string` | 是 | CDN 加速域名 |
-| `apiGateway` | `string` | 否 | API 防护网关域名 |
-| `autoIntercept` | `boolean` | 否 | 自动拦截 fetch，默认 `true` |
-| `autoInterceptXHR` | `boolean` | 否 | 自动拦截 XHR，默认 `true` |
-| `enableSigning` | `boolean` | 否 | 启用请求签名，默认 `true` |
-| `enableRateLimit` | `boolean` | 否 | 启用客户端限流，默认 `true` |
-| `maxRequestsPerSecond` | `number` | 否 | 每秒最大请求数，默认 `50` |
-| `cdnPathPrefixes` | `string[]` | 否 | CDN 加速路径前缀 |
-| `protectedPathPrefixes` | `string[]` | 否 | 需防护的 API 路径前缀 |
-| `onChallenge` | `function` | 否 | 人机验证回调 |
-| `onSecurityEvent` | `function` | 否 | 安全事件回调 |
-| `debug` | `boolean` | 否 | 调试模式 |
+| 能力 | 说明 | 对标 |
+|------|------|------|
+| 通信加密 | AES-GCM 加密敏感数据 | 易盾通信协议加密 |
+| 请求签名 | HMAC-SHA256 防篡改重放 | 易盾 SecretId/SecretKey |
+| 防调试 | 检测 DevTools / debugger | 爱加密防调试 |
+| 设备指纹 | 环境特征风控识别 | 易盾设备指纹 |
+| 客户端限流 | 抑制异常高频请求 | 易盾风控引擎 |
+| 远程配置 | 控制台下发安全策略 | 易盾控制台 |
+| 威胁上报 | 实时事件推送至控制台 | 易盾安全监控 |
 
-## 架构
-
-```
-客户网站
-  │
-  ▼
-┌─────────────────────────────────┐
-│              SDK                │
-│  ┌───────────┐ ┌─────────────┐  │
-│  │ CDN 加速   │ │ 安全防护     │  │
-│  │ ·URL重写   │ │ ·请求签名    │  │
-│  │ ·预连接    │ │ ·客户端限流  │  │
-│  │ ·资源预取  │ │ ·人机挑战    │  │
-│  │           │ │ ·设备指纹    │  │
-│  └───────────┘ └─────────────┘  │
-│  ┌───────────────────────────┐  │
-│  │  fetch / XHR 拦截器        │  │
-│  └───────────────────────────┘  │
-└────────────┬────────────────────┘
-             │
-     ┌───────┴───────┐
-     ▼               ▼
- CDN 边缘节点    API 防护网关
- (静态加速)      (WAF / 签名验证)
-```
-
-## API 参考
-
-### `sdk.init()`
-
-初始化 SDK，安装请求拦截器并预连接 CDN 节点。
-
-### `sdk.cdnUrl(url: string): string`
-
-将原始 URL 重写为 CDN 加速地址。
-
-### `sdk.prefetch(urls: string | string[]): void`
-
-预取资源到浏览器缓存。
-
-### `sdk.request(url, init?): Promise<Response>`
-
-发起受保护的 HTTP 请求（自动签名 + 指纹）。
-
-### `sdk.getFingerprint(): Promise<string>`
-
-获取当前设备指纹。
-
-### `sdk.getStatus(): SDKStatus`
-
-获取 SDK 运行状态和统计数据。
-
-### `sdk.on(event, handler): () => void`
-
-监听 SDK 事件（`security` 等）。
-
-### `sdk.destroy()`
-
-销毁 SDK，恢复原始 fetch。
-
-## 开发
+## 开发命令
 
 ```bash
-# 安装依赖
-npm install
-
-# 开发模式（热更新）
-npm run dev
-
-# 构建
-npm run build
-
-# 类型检查
-npm run typecheck
-
-# 测试
-npm test
-```
-
-## 目录结构
-
-```
-src/
-├── core/           # SDK 核心（Client, Config, Events）
-├── cdn/            # CDN 加速模块
-├── security/       # 安全防护模块
-├── interceptors/   # fetch / XHR 拦截器
-├── types.ts        # 类型定义
-└── index.ts        # 入口
-examples/
-├── browser/        # 浏览器接入示例
-└── node/           # Node.js 接入示例
+npm run build          # 构建全部
+npm run build:sdk      # 仅构建 SDK
+npm run dev:server     # 启动 API（端口 3001）
+npm run dev:console    # 启动控制台（端口 3000）
+npm test               # 运行 SDK 测试
 ```
 
 ## License
