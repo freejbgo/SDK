@@ -33,7 +33,10 @@ docker compose up -d --build
 # 源站:    http://localhost:4000
 ```
 
-演示账号：`demo@sdkshield.com` / `demo123456`
+| 角色 | 账号 | 密码 | 入口 |
+|------|------|------|------|
+| 客户 | demo@sdkshield.com | demo123456 | `/` 客户控制台 |
+| 管理员 | admin@sdkshield.com | admin123456 | `/admin` 平台管理后台 |
 
 ## 方式二：本地开发部署
 

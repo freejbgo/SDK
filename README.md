@@ -42,7 +42,12 @@ npm run dev:gateway   # :3002
 npm run dev:edge      # :8080
 ```
 
-访问 http://localhost:3000 ，演示账号 `demo@sdkshield.com` / `demo123456`
+访问 http://localhost:3000
+
+| 角色 | 账号 | 密码 | 入口 |
+|------|------|------|------|
+| 客户 | demo@sdkshield.com | demo123456 | `/` |
+| 管理员 | admin@sdkshield.com | admin123456 | `/admin` |
 
 详细部署见 [DEPLOY.md](./DEPLOY.md)
 

@@ -21,14 +21,42 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   login: (email: string, password: string) =>
-    request<{ token: string; user: { id: string; email: string; company: string } }>('/auth/login', {
+    request<{ token: string; user: { id: string; email: string; company: string; role: 'customer' | 'admin' } }>('/auth/login', {
       method: 'POST', body: JSON.stringify({ email, password }),
     }),
 
   register: (email: string, password: string, company?: string) =>
-    request<{ token: string; user: { id: string; email: string; company: string } }>('/auth/register', {
+    request<{ token: string; user: { id: string; email: string; company: string; role: 'customer' } }>('/auth/register', {
       method: 'POST', body: JSON.stringify({ email, password, company }),
     }),
+
+  // 平台管理员 API
+  adminStats: () =>
+    request<{ totalCustomers: number; totalApps: number; totalEvents: number; onlineEdgeNodes: number; totalCdnConfigs: number; newCustomersThisWeek: number }>('/admin/stats'),
+
+  adminUsers: () =>
+    request<{ id: string; email: string; company: string; status: string; app_count: number; created_at: string }[]>('/admin/users'),
+
+  adminSetUserStatus: (id: string, status: 'active' | 'disabled') =>
+    request<{ message: string }>(`/admin/users/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
+
+  adminApps: () =>
+    request<{ id: string; name: string; platform: string; app_key: string; status: string; owner_email: string; owner_company: string }[]>('/admin/apps'),
+
+  adminSetAppStatus: (id: string, status: 'active' | 'disabled') =>
+    request<{ message: string }>(`/admin/apps/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }),
+
+  adminEvents: () =>
+    request<{ id: string; type: string; level: string; app_key: string; app_name: string; owner_email: string; created_at: string }[]>('/admin/events'),
+
+  adminSdkVersions: () =>
+    request<{ id: string; platform: string; version: string; changelog: string; created_at: string }[]>('/admin/sdk-versions'),
+
+  adminPublishSdk: (data: { platform: string; version: string; changelog?: string }) =>
+    request<{ id: string; message: string }>('/admin/sdk-versions', { method: 'POST', body: JSON.stringify(data) }),
+
+  adminEdgeNodes: () =>
+    request<{ id: string; name: string; host: string; region: string; status: string; owner_email: string; cache_hits: number; cache_misses: number; last_heartbeat: string | null }[]>('/admin/edge-nodes'),
 
   getApps: () =>
     request<{ id: string; name: string; platform: string; app_key: string; secret_key: string; status: string; created_at: string }[]>('/apps'),

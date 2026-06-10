@@ -21,7 +21,7 @@ export default function Login() {
         : await api.login(email, password);
       localStorage.setItem('token', res.token);
       localStorage.setItem('user', JSON.stringify(res.user));
-      navigate('/');
+      navigate(res.user.role === 'admin' ? '/admin' : '/');
     } catch (err) {
       setError(err instanceof Error ? err.message : '操作失败');
     } finally {
@@ -35,7 +35,7 @@ export default function Login() {
         <div className="auth-logo">
           SDK<span>盾</span>
         </div>
-        <div className="auth-subtitle">软件开发工具包安全防护盾 — 控制台</div>
+        <div className="auth-subtitle">客户控制台 / 平台管理后台</div>
 
         {error && <div className="auth-error">{error}</div>}
 
@@ -67,8 +67,9 @@ export default function Login() {
           ) : (
             <>
               没有账号？<a href="#" onClick={() => setIsRegister(true)}>免费注册</a>
-              <div style={{ marginTop: '12px' }}>
-                演示账号：demo@sdkshield.com / demo123456
+              <div style={{ marginTop: '12px', lineHeight: '1.8' }}>
+                客户演示：demo@sdkshield.com / demo123456<br />
+                管理员：admin@sdkshield.com / admin123456
               </div>
             </>
           )}

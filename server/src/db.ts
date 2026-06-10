@@ -14,6 +14,8 @@ db.exec(`
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     company TEXT,
+    role TEXT NOT NULL DEFAULT 'customer',
+    status TEXT NOT NULL DEFAULT 'active',
     created_at TEXT DEFAULT (datetime('now'))
   );
 
@@ -80,6 +82,15 @@ db.exec(`
   );
 `);
 
+// 迁移：为旧数据库添加 role/status 字段
+const userCols = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+if (!userCols.find((c) => c.name === 'role')) {
+  db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'");
+}
+if (!userCols.find((c) => c.name === 'status')) {
+  db.exec("ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active'");
+}
+
 const versionCount = db.prepare('SELECT COUNT(*) as c FROM sdk_versions').get() as { c: number };
 if (versionCount.c === 0) {
   const insert = db.prepare(
@@ -95,8 +106,8 @@ const demoUser = db.prepare('SELECT id FROM users WHERE email = ?').get('demo@sd
 if (!demoUser) {
   const userId = uuid();
   const hash = bcrypt.hashSync('demo123456', 10);
-  db.prepare('INSERT INTO users (id, email, password_hash, company) VALUES (?, ?, ?, ?)').run(
-    userId, 'demo@sdkshield.com', hash, '演示公司',
+  db.prepare('INSERT INTO users (id, email, password_hash, company, role, status) VALUES (?, ?, ?, ?, ?, ?)').run(
+    userId, 'demo@sdkshield.com', hash, '演示公司', 'customer', 'active',
   );
 
   const appId = uuid();
@@ -110,6 +121,16 @@ if (!demoUser) {
     INSERT INTO cdn_configs (id, app_id, mode, provider, cdn_domain, origin_domain, api_gateway, path_prefixes)
     VALUES (?, ?, 'self_hosted', 'custom', 'http://localhost:8080', 'http://localhost:4000', 'http://localhost:3002', ?)
   `).run(uuid(), appId, JSON.stringify(['/static/', '/assets/', '/js/', '/css/']));
+}
+
+// 平台管理员账号（不可通过注册获得）
+const adminUser = db.prepare('SELECT id FROM users WHERE email = ?').get('admin@sdkshield.com');
+if (!adminUser) {
+  const adminId = uuid();
+  const adminHash = bcrypt.hashSync('admin123456', 10);
+  db.prepare(
+    'INSERT INTO users (id, email, password_hash, company, role, status) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(adminId, 'admin@sdkshield.com', adminHash, 'SDK盾平台', 'admin', 'active');
 }
 
 export default db;
