@@ -1,63 +1,99 @@
-version: '3.8'
-
 services:
-  # 控制台 API
   server:
-    build: ./server
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     ports:
       - '3001:3001'
     environment:
       - PORT=3001
       - JWT_SECRET=sdk-shield-prod-secret
       - INTERNAL_KEY=sdk-shield-internal
+      - DATA_DIR=/app/server/data
     volumes:
-      - server-data:/app/data
+      - server-data:/app/server/data
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3001/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
-  # 管理后台
   console:
-    build: ./console
+    build:
+      context: .
+      dockerfile: console/Dockerfile
     ports:
       - '3000:80'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on:
-      - server
+      server:
+        condition: service_healthy
     restart: unless-stopped
 
-  # 演示源站（客户业务服务器）
   origin:
-    build: ./origin
+    build:
+      context: .
+      dockerfile: origin/Dockerfile
     ports:
       - '4000:4000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:4000/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
-  # API 防护网关（验签 + 转发）
   gateway:
-    build: ./gateway
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
     ports:
       - '3002:3002'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     environment:
       - PORT=3002
-      - ORIGIN_URL=http://origin:4000
-      - CONTROL_PLANE=http://server:3001
+      # 经宿主机端口转发互通，兼容 bridge 网络受限环境
+      - ORIGIN_URL=http://host.docker.internal:4000
+      - CONTROL_PLANE=http://host.docker.internal:3001
       - INTERNAL_KEY=sdk-shield-internal
     depends_on:
-      - server
-      - origin
+      server:
+        condition: service_healthy
+      origin:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3002/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
-  # 自建 CDN 边缘节点
   edge:
-    build: ./edge
+    build:
+      context: .
+      dockerfile: edge/Dockerfile
     ports:
       - '8080:8080'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     environment:
       - PORT=8080
-      - ORIGIN_URL=http://origin:4000
-      - CONTROL_PLANE=http://server:3001
+      - ORIGIN_URL=http://host.docker.internal:4000
+      - CONTROL_PLANE=http://host.docker.internal:3001
       - CACHE_TTL=3600
     depends_on:
-      - server
-      - origin
+      server:
+        condition: service_healthy
+      origin:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:8080/health']
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
 volumes:

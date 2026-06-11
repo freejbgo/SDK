@@ -44,20 +44,21 @@
 
 ## 3. 方式一：Docker 一键部署（推荐）
 
-### 3.1 克隆与构建
+### 3.1 克隆与一键部署验证
 
 ```bash
 git clone https://github.com/freejbgo/SDK.git
 cd SDK
-
 npm install
-npm run build:sdk
+npm run docker:verify   # 构建 SDK + Docker 启动 + 全链路验证
 ```
 
-### 3.2 启动全部服务
+### 3.2 分步启动
 
 ```bash
+npm run build:sdk
 docker compose up -d --build
+npm run verify
 ```
 
 ### 3.3 验证服务
@@ -89,7 +90,7 @@ npm run verify
 
 > **生产环境务必修改密码和密钥！**
 
-### 3.5 停止与重启
+### 3.6 停止与重启
 
 ```bash
 docker compose down          # 停止
@@ -97,7 +98,18 @@ docker compose up -d         # 重启
 docker compose logs -f server  # 查看日志
 ```
 
+### 3.7 容器网络说明
+
+网关、边缘与控制台通过 `host.docker.internal` 访问控制面与源站（经宿主机端口映射），以兼容部分云主机上 Docker bridge 互通受限的环境。标准 Linux 服务器上也可正常工作。
+
+部分受限环境需使用 `vfs` 存储驱动启动 Docker daemon，例如：
+
+```bash
+sudo dockerd --storage-driver=vfs &
+```
+
 ---
+
 
 ## 4. 方式二：本地开发部署
 
