@@ -23,6 +23,10 @@ let cacheMisses = 0;
 
 app.use(cors());
 
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', role: 'cdn-edge', cacheHits, cacheMisses, pathPrefixes });
+});
+
 interface CacheMeta { ts: number; contentType: string; }
 
 function cacheKey(url: string): string {
@@ -108,10 +112,6 @@ async function loadConfig(): Promise<void> {
     }
   } catch { /* use defaults */ }
 }
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', role: 'cdn-edge', cacheHits, cacheMisses, pathPrefixes });
-});
 
 loadConfig().then(() => {
   app.listen(PORT, () => {

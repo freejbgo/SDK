@@ -123,6 +123,21 @@ if (!demoUser) {
   `).run(uuid(), appId, JSON.stringify(['/static/', '/assets/', '/js/', '/css/']));
 }
 
+// 为已存在的演示应用补全 CDN 配置
+const demoApp = db.prepare(`
+  SELECT a.id FROM apps a JOIN users u ON a.user_id = u.id
+  WHERE u.email = 'demo@sdkshield.com' LIMIT 1
+`).get() as { id: string } | undefined;
+if (demoApp) {
+  const existingCdn = db.prepare('SELECT id FROM cdn_configs WHERE app_id = ?').get(demoApp.id);
+  if (!existingCdn) {
+    db.prepare(`
+      INSERT INTO cdn_configs (id, app_id, mode, provider, cdn_domain, origin_domain, api_gateway, path_prefixes)
+      VALUES (?, ?, 'self_hosted', 'custom', 'http://localhost:8080', 'http://localhost:4000', 'http://localhost:3002', ?)
+    `).run(uuid(), demoApp.id, JSON.stringify(['/static/', '/assets/', '/js/', '/css/']));
+  }
+}
+
 // 平台管理员账号（不可通过注册获得）
 const adminUser = db.prepare('SELECT id FROM users WHERE email = ?').get('admin@sdkshield.com');
 if (!adminUser) {

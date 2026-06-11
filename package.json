@@ -23,7 +23,8 @@
     "test": "npm run test -w sdk",
     "typecheck": "npm run typecheck -w sdk && npm run typecheck -w server",
     "docker:up": "docker compose up -d --build",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "verify": "bash scripts/verify.sh"
   },
   "devDependencies": {
     "concurrently": "^8.2.0"

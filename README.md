@@ -90,6 +90,7 @@ npm run dev:gateway    # API 网关
 npm run dev:edge       # CDN 边缘
 npm run dev:origin     # 演示源站
 npm test               # 运行测试
+npm run verify         # 全链路验证（需先启动各服务）
 ```
 
 ## License

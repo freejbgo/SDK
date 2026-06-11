@@ -70,7 +70,17 @@ docker compose up -d --build
 | CDN 边缘 | http://localhost:8080/health | `{"status":"ok"}` |
 | 演示源站 | http://localhost:4000/api/health | `{"status":"ok"}` |
 
-### 3.4 默认账号
+### 3.4 全链路验证
+
+服务启动后运行：
+
+```bash
+npm run verify
+```
+
+将自动检查：控制面 API、网关、CDN 边缘、源站、登录、CDN 配置、静态加速、网关验签全链路。
+
+### 3.5 默认账号
 
 | 角色 | 账号 | 密码 | 入口 |
 |------|------|------|------|

@@ -96,8 +96,10 @@ app.use('/api', async (req, res, next) => {
 app.use('/api', createProxyMiddleware({
   target: ORIGIN_URL,
   changeOrigin: true,
+  // 挂载在 /api 下时中间件会剥掉前缀，回源需还原完整路径
+  pathRewrite: (path) => `/api${path}`,
   on: {
-    proxyReq(proxyReq, req) {
+    proxyReq(proxyReq) {
       proxyReq.setHeader('X-SDK-Shield-Verified', '1');
       proxyReq.setHeader('X-Forwarded-By', 'sdk-shield-gateway');
     },
