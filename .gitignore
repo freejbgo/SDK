@@ -1,9 +1,8 @@
+/var/
+*.pem
+*.key
+*.crt
+proof/certs/
 node_modules/
 dist/
-sdk/dist/
-server/dist/
-console/dist/
-server/data.db
-edge/.cache/
-*.tsbuildinfo
 .DS_Store
