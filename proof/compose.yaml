@@ -12,8 +12,18 @@ services:
       - net-a
 
   node-a:
-    image: busybox:1.36
-    command: ["sleep", "infinity"]
+    image: gogost/gost:3.3.0
+    working_dir: /var/empty
+    volumes:
+      - ./certs:/certs:ro
+    environment:
+      GOST_API_PASSWORD: deadbeefdeadbeefdeadbeefdeadbeef
+    command:
+      - /bin/sh
+      - -c
+      - |
+        exec gost -api "agent:$$GOST_API_PASSWORD@127.0.0.1:18080" \
+          -L "forward+tls://:20001/origin:7000?certFile=/certs/server.crt&keyFile=/certs/server.key&caFile=/certs/client-ca.crt"
     depends_on:
       - origin
       - honeypot
@@ -31,8 +41,18 @@ services:
       - net-client
 
   client:
-    image: busybox:1.36
-    command: ["sleep", "infinity"]
+    image: gogost/gost:3.3.0
+    working_dir: /var/empty
+    volumes:
+      - ./certs:/certs:ro
+    command:
+      - /bin/sh
+      - -c
+      - |
+        exec gost -L "tcp://127.0.0.1:10000" \
+          -F "forward+tls://node-a:20001?certFile=/certs/client.crt&keyFile=/certs/client.key&caFile=/certs/server-ca.crt&secure=true&serverName=node-a"
+    depends_on:
+      - node-a
     networks:
       - net-client
 
