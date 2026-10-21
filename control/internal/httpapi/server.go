@@ -5,10 +5,11 @@ import (
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 )
 
 // New returns an HTTP handler for the control API.
-func New(pool *pgxpool.Pool) http.Handler {
+func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.QueryRow(r.Context(), "SELECT 1").Scan(new(int)); err != nil {
@@ -21,14 +22,15 @@ func New(pool *pgxpool.Pool) http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
 	})
+	mux.HandleFunc("POST /v1/auth/login", handleLogin(pool, rdb))
 	return mux
 }
 
 // ListenAndServe starts the control HTTP server on addr.
-func ListenAndServe(ctx context.Context, addr string, pool *pgxpool.Pool) error {
+func ListenAndServe(ctx context.Context, addr string, pool *pgxpool.Pool, rdb *redis.Client) error {
 	srv := &http.Server{
 		Addr:    addr,
-		Handler: New(pool),
+		Handler: New(pool, rdb),
 	}
 	go func() {
 		<-ctx.Done()

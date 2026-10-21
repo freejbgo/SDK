@@ -9,7 +9,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"shield/control/internal/httpapi"
 	"shield/control/internal/migrate"
 )
@@ -56,7 +58,11 @@ func testHealthzOK(t *testing.T) {
 	}
 	defer pool.Close()
 
-	srv := httptest.NewServer(httpapi.New(pool))
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/healthz")
@@ -88,7 +94,11 @@ func TestHealthzUnavailable(t *testing.T) {
 	}
 	defer pool.Close()
 
-	srv := httptest.NewServer(httpapi.New(pool))
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
 	resp, err := http.Get(srv.URL + "/healthz")
