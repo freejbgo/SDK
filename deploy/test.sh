@@ -25,6 +25,23 @@ if grep -q 'proxy_pass http://127.0.0.1:8080/' nginx.conf; then
   exit 1
 fi
 
+if ! grep -q 'listen 443 ssl;' nginx.conf; then
+  echo "nginx.conf: expected listen 443 ssl"
+  exit 1
+fi
+if grep -E 'listen[[:space:]]+\[::\]:443' nginx.conf; then
+  echo "nginx.conf: must not listen on [::]:443"
+  exit 1
+fi
+if grep -E 'listen[[:space:]]+80' nginx.conf; then
+  echo "nginx.conf: must not listen on port 80"
+  exit 1
+fi
+if grep -E 'listen[[:space:]]+0\.0\.0\.0:443' nginx.conf; then
+  echo "nginx.conf: must not listen on 0.0.0.0:443"
+  exit 1
+fi
+
 running="$(compose ps --status running --format '{{.Service}}')"
 for svc in postgres redis proxy control; do
   if ! printf '%s\n' "$running" | grep -qx "$svc"; then
