@@ -34,7 +34,7 @@ func EnsureOperator(ctx context.Context, pool *pgxpool.Pool) error {
 	emailRaw := os.Getenv("OPERATOR_EMAIL")
 	password := os.Getenv("OPERATOR_PASSWORD")
 	if emailRaw == "" || password == "" {
-		return nil
+		return fmt.Errorf("OPERATOR_EMAIL and OPERATOR_PASSWORD are required when users is empty")
 	}
 
 	email, err := auth.NormalizeEmail(emailRaw)
