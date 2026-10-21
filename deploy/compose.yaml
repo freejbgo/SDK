@@ -57,6 +57,8 @@ services:
       DATABASE_URL: postgres://shield:${POSTGRES_PASSWORD}@postgres:5432/shield?sslmode=disable
       REDIS_URL: redis://redis:6379/0
       HTTP_ADDR: 127.0.0.1:8080
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
+      OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
     command: ["/bin/sh", "-c", "control migrate && exec control serve"]
 
 networks:

@@ -1,0 +1,59 @@
+package bootstrap_test
+
+import (
+	"context"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/bootstrap"
+	"shield/control/internal/migrate"
+)
+
+func testDatabaseURL(t *testing.T) string {
+	url := os.Getenv("CONTROL_TEST_DATABASE_URL")
+	if url == "" {
+		url = os.Getenv("DATABASE_URL")
+	}
+	if url == "" {
+		t.Skip("CONTROL_TEST_DATABASE_URL or DATABASE_URL not set")
+	}
+	return url
+}
+
+func TestEnsureOperatorCreatesFirstOperator(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate users: %v", err)
+	}
+
+	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
+
+	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
+		t.Fatalf("ensure operator: %v", err)
+	}
+
+	var role, hash string
+	err = pool.QueryRow(ctx, "SELECT role, password_hash FROM users WHERE email = $1", "op@example.com").Scan(&role, &hash)
+	if err != nil {
+		t.Fatalf("query user: %v", err)
+	}
+	if role != "operator" {
+		t.Fatalf("role: %q", role)
+	}
+	if !strings.HasPrefix(hash, "$argon2id$v=19$m=65536,t=2,p=2$") {
+		t.Fatalf("password_hash prefix unexpected: %q", hash)
+	}
+}

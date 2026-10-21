@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/bootstrap"
 	"shield/control/internal/config"
 	"shield/control/internal/httpapi"
 	"shield/control/internal/migrate"
@@ -67,6 +68,10 @@ func runServe() error {
 	err = migrate.RequireApplied(context.Background(), conn.Conn())
 	conn.Release()
 	if err != nil {
+		return err
+	}
+
+	if err := bootstrap.EnsureOperator(context.Background(), pool); err != nil {
 		return err
 	}
 
