@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
@@ -188,6 +189,112 @@ func TestLoginUnknownUserUnauthorized(t *testing.T) {
 	assertLoginUnauthorized(t, resp)
 	if compareCalls != 1 {
 		t.Fatalf("expected 1 password compare for missing user, got %d", compareCalls)
+	}
+}
+
+func TestLoginShortPasswordUnauthorized(t *testing.T) {
+	pool, _, rdb := setupOperator(t)
+	defer pool.Close()
+	defer rdb.Close()
+
+	srv := httptest.NewServer(New(pool, rdb))
+	defer srv.Close()
+
+	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"1234567"}`)))
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	defer resp.Body.Close()
+	assertLoginUnauthorized(t, resp)
+}
+
+func TestLoginLongPasswordUnauthorized(t *testing.T) {
+	pool, _, rdb := setupOperator(t)
+	defer pool.Close()
+	defer rdb.Close()
+
+	srv := httptest.NewServer(New(pool, rdb))
+	defer srv.Close()
+
+	password := strings.Repeat("a", 73)
+	body := `{"email":"op@example.com","password":"` + password + `"}`
+	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	defer resp.Body.Close()
+	assertLoginUnauthorized(t, resp)
+}
+
+func TestLoginTextPlainContentType(t *testing.T) {
+	pool, _, rdb := setupOperator(t)
+	defer pool.Close()
+	defer rdb.Close()
+
+	srv := httptest.NewServer(New(pool, rdb))
+	defer srv.Close()
+
+	req, err := http.NewRequest(http.MethodPost, srv.URL+"/v1/auth/login", bytes.NewReader([]byte(`{"email":"op@example.com","password":"op-secret-91"}`)))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Content-Type", "text/plain")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("do: %v", err)
+	}
+	defer resp.Body.Close()
+	assertAPIError(t, resp, http.StatusUnsupportedMediaType, "unsupported_media_type")
+}
+
+func TestLoginUnknownFieldInvalidBody(t *testing.T) {
+	pool, _, rdb := setupOperator(t)
+	defer pool.Close()
+	defer rdb.Close()
+
+	srv := httptest.NewServer(New(pool, rdb))
+	defer srv.Close()
+
+	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"op-secret-91","extra":1}`)))
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	defer resp.Body.Close()
+	assertAPIError(t, resp, http.StatusBadRequest, "invalid_body")
+}
+
+func TestLoginBodyTooLarge(t *testing.T) {
+	pool, _, rdb := setupOperator(t)
+	defer pool.Close()
+	defer rdb.Close()
+
+	srv := httptest.NewServer(New(pool, rdb))
+	defer srv.Close()
+
+	padding := strings.Repeat("a", maxLoginBodyBytes)
+	body := `{"email":"op@example.com","password":"` + padding + `"}`
+	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(body)))
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	defer resp.Body.Close()
+	assertAPIError(t, resp, http.StatusRequestEntityTooLarge, "body_too_large")
+}
+
+func assertAPIError(t *testing.T, resp *http.Response, status int, code string) {
+	if resp.StatusCode != status {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var body struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if body.Error.Code != code {
+		t.Fatalf("code: %q", body.Error.Code)
 	}
 }
 
