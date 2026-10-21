@@ -1,0 +1,46 @@
+services:
+  - name: service-0
+    addr: 127.0.0.1:10000
+    handler:
+      type: tcp
+      chain: chain-0
+    listener:
+      type: tcp
+    status:
+      createTime: 1792584959
+      state: ready
+      events:
+        - time: 1792584959
+          msg: service service-0 is running
+        - time: 1792584959
+          msg: service service-0 is ready
+        - time: 1792584959
+          msg: service service-0 is listening on 127.0.0.1:10000
+chains:
+  - name: chain-0
+    hops:
+      - name: hop-0
+        nodes:
+          - name: node-0
+            addr: node-a:20001
+            connector:
+              type: forward
+            dialer:
+              type: tls
+              tls:
+                certFile: /certs/client.crt
+                keyFile: /certs/client.key
+                caFile: /certs/server-ca.crt
+                secure: true
+                serverName: node-a
+        metadata:
+          caFile: /certs/server-ca.crt
+          certFile: /certs/client.crt
+          keyFile: /certs/client.key
+          secure: "true"
+          serverName: node-a
+api:
+  addr: 127.0.0.1:18081
+  auth:
+    username: agent
+    password: probe
