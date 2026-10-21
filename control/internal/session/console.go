@@ -1,0 +1,60 @@
+package session
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+const ConsoleTTL = 12 * time.Hour
+
+type ConsoleSession struct {
+	UserID string
+	Role   string
+}
+
+func Save(ctx context.Context, rdb *redis.Client, userID, role, token string) error {
+	payload, err := json.Marshal(map[string]string{
+		"userId": userID,
+		"role":   role,
+	})
+	if err != nil {
+		return err
+	}
+	key := "console:" + token
+	pipe := rdb.TxPipeline()
+	pipe.Set(ctx, key, payload, ConsoleTTL)
+	pipe.SAdd(ctx, "user-tokens:"+userID, token)
+	_, err = pipe.Exec(ctx)
+	return err
+}
+
+func Get(ctx context.Context, rdb *redis.Client, token string) (ConsoleSession, error) {
+	raw, err := rdb.Get(ctx, "console:"+token).Result()
+	if err == redis.Nil {
+		return ConsoleSession{}, fmt.Errorf("session not found")
+	}
+	if err != nil {
+		return ConsoleSession{}, err
+	}
+	var parsed struct {
+		UserID string `json:"userId"`
+		Role   string `json:"role"`
+	}
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+		return ConsoleSession{}, err
+	}
+	return ConsoleSession{UserID: parsed.UserID, Role: parsed.Role}, nil
+}
+
+func BearerToken(header string) (string, bool) {
+	const prefix = "Bearer "
+	if !strings.HasPrefix(header, prefix) {
+		return "", false
+	}
+	return strings.TrimSpace(header[len(prefix):]), true
+}
