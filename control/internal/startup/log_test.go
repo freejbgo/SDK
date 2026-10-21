@@ -39,3 +39,19 @@ func TestLogReadyOmitsEnvVarNames(t *testing.T) {
 		}
 	}
 }
+
+func TestLogReadyOmitsSecretValues(t *testing.T) {
+	os.Setenv("DATABASE_URL", "postgres://shield:db-secret-91@localhost/shield")
+	os.Setenv("REDIS_URL", "redis://:redis-secret-91@localhost:6379/0")
+	os.Setenv("OPERATOR_PASSWORD", "op-secret-91")
+
+	out := captureLogOutput(func() {
+		startup.LogReady("127.0.0.1:8080")
+	})
+
+	for _, secret := range []string{"db-secret-91", "redis-secret-91", "op-secret-91"} {
+		if strings.Contains(out, secret) {
+			t.Fatalf("startup log must not contain secret value %q, got: %q", secret, out)
+		}
+	}
+}
