@@ -204,6 +204,44 @@ func TestEnsureOperatorRejectsLongPassword(t *testing.T) {
 	assertUserCount(ctx, pool, t, 0)
 }
 
+func TestEnsureOperatorSkipsWhenUsersExist(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate users: %v", err)
+	}
+
+	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
+	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
+		t.Fatalf("first ensure: %v", err)
+	}
+
+	t.Setenv("OPERATOR_EMAIL", "other@example.com")
+	t.Setenv("OPERATOR_PASSWORD", "other-secret-99")
+	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
+		t.Fatalf("second ensure: %v", err)
+	}
+
+	assertUserCount(ctx, pool, t, 1)
+	var email string
+	if err := pool.QueryRow(ctx, "SELECT email FROM users").Scan(&email); err != nil {
+		t.Fatalf("query email: %v", err)
+	}
+	if email != "op@example.com" {
+		t.Fatalf("email: %q", email)
+	}
+}
+
 func assertUserCount(ctx context.Context, pool *pgxpool.Pool, t *testing.T, want int) {
 	var count int
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM users").Scan(&count); err != nil {
