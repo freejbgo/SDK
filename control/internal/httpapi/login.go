@@ -25,6 +25,8 @@ type loginResponse struct {
 	Role  string `json:"role"`
 }
 
+const maxLoginBodyBytes = 1 << 20
+
 var comparePasswordAndHash = argon2id.ComparePasswordAndHash
 
 var missingUserPasswordHash string
@@ -54,11 +56,8 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			return
 		}
 
-		var req loginRequest
-		dec := json.NewDecoder(r.Body)
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&req); err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+		req, ok := decodeLoginRequest(w, r)
+		if !ok {
 			return
 		}
 
@@ -110,6 +109,22 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(loginResponse{Token: token, Role: role})
 	}
+}
+
+func decodeLoginRequest(w http.ResponseWriter, r *http.Request) (loginRequest, bool) {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxLoginBodyBytes))
+	dec.DisallowUnknownFields()
+	var req loginRequest
+	if err := dec.Decode(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeJSONError(w, http.StatusRequestEntityTooLarge, "body_too_large", "body too large")
+			return loginRequest{}, false
+		}
+		writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+		return loginRequest{}, false
+	}
+	return req, true
 }
 
 func writeLoginUnauthorized(w http.ResponseWriter) {
