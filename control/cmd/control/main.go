@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
 	"shield/control/internal/bootstrap"
 	"shield/control/internal/config"
 	"shield/control/internal/httpapi"
@@ -76,6 +77,17 @@ func runServe() error {
 		return err
 	}
 
+	redisURL := os.Getenv("REDIS_URL")
+	if redisURL == "" {
+		return fmt.Errorf("REDIS_URL is required")
+	}
+	redisOpts, err := redis.ParseURL(redisURL)
+	if err != nil {
+		return err
+	}
+	rdb := redis.NewClient(redisOpts)
+	defer rdb.Close()
+
 	startup.LogReady(addr)
-	return httpapi.ListenAndServe(context.Background(), addr, pool)
+	return httpapi.ListenAndServe(context.Background(), addr, pool, rdb)
 }
