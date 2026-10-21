@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/config"
 	"shield/control/internal/httpapi"
 	"shield/control/internal/migrate"
 )
@@ -49,9 +50,9 @@ func runServe() error {
 	if url == "" {
 		return fmt.Errorf("DATABASE_URL is required")
 	}
-	addr := os.Getenv("HTTP_ADDR")
-	if addr == "" {
-		addr = "127.0.0.1:8080"
+	addr, err := config.HTTPAddr()
+	if err != nil {
+		return err
 	}
 	pool, err := pgxpool.New(context.Background(), url)
 	if err != nil {
