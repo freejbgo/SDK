@@ -153,3 +153,63 @@ func TestEnsureOperatorRejectsMissingEnvWhenUsersEmpty(t *testing.T) {
 		t.Fatalf("expected no users, got %d", count)
 	}
 }
+
+func TestEnsureOperatorRejectsShortPassword(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate users: %v", err)
+	}
+
+	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_PASSWORD", "1234567")
+
+	if err := bootstrap.EnsureOperator(ctx, pool); err == nil {
+		t.Fatal("expected error for 7-byte password")
+	}
+	assertUserCount(ctx, pool, t, 0)
+}
+
+func TestEnsureOperatorRejectsLongPassword(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate users: %v", err)
+	}
+
+	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_PASSWORD", strings.Repeat("a", 73))
+
+	if err := bootstrap.EnsureOperator(ctx, pool); err == nil {
+		t.Fatal("expected error for 73-byte password")
+	}
+	assertUserCount(ctx, pool, t, 0)
+}
+
+func assertUserCount(ctx context.Context, pool *pgxpool.Pool, t *testing.T, want int) {
+	var count int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM users").Scan(&count); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if count != want {
+		t.Fatalf("expected %d users, got %d", want, count)
+	}
+}
