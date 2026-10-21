@@ -10,6 +10,7 @@ import (
 	"shield/control/internal/config"
 	"shield/control/internal/httpapi"
 	"shield/control/internal/migrate"
+	"shield/control/internal/startup"
 )
 
 func main() {
@@ -75,5 +76,6 @@ func runServe() error {
 		return err
 	}
 
+	startup.LogReady(addr)
 	return httpapi.ListenAndServe(context.Background(), addr, pool)
 }
