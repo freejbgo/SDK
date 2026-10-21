@@ -42,6 +42,25 @@ openssl x509 -req -in certs/server.csr -CA certs/ca.crt -CAkey certs/ca.key \
   -CAcreateserial -out certs/server.crt -days 3650 -sha256 \
   -extfile certs/server.cnf -extensions v3_server
 
+openssl genrsa -out certs/server-b.key 2048 2>/dev/null
+cat > certs/server-b.cnf <<'EOF'
+[req]
+distinguished_name = dn
+prompt = no
+[dn]
+CN = node-b
+[v3_server]
+basicConstraints = CA:FALSE
+keyUsage = digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = DNS:node-b
+EOF
+
+openssl req -new -key certs/server-b.key -out certs/server-b.csr -config certs/server-b.cnf
+openssl x509 -req -in certs/server-b.csr -CA certs/ca.crt -CAkey certs/ca.key \
+  -CAcreateserial -out certs/server-b.crt -days 3650 -sha256 \
+  -extfile certs/server-b.cnf -extensions v3_server
+
 openssl genrsa -out certs/client.key 2048 2>/dev/null
 cat > certs/client.cnf <<'EOF'
 [req]
