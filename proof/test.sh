@@ -107,6 +107,44 @@ fi
 
 echo "T2 ok"
 
+honeypot_before="$(compose logs --no-color honeypot 2>/dev/null | grep -c 'peer .* accepted' || true)"
+t3_cid="$(compose ps -q client)"
+t3_name="proof-t3-relay-gost"
+docker rm -f "$t3_name" 2>/dev/null || true
+docker run -d --name "$t3_name" --network "container:${t3_cid}" \
+  -v "$(pwd)/certs:/certs:ro" \
+  -w /var/empty \
+  gogost/gost:3.3.0 \
+  /bin/sh -c \
+  'exec gost -L "tcp://127.0.0.1:15003/honeypot:7001" \
+    -F "relay+tls://node-a:20001?certFile=/certs/client.crt&keyFile=/certs/client.key&caFile=/certs/server-ca.crt&secure=true&serverName=node-a&nodelay=true"'
+
+i=0
+while [ "$i" -lt 30 ]; do
+  if in_net client 'nc -z -w1 127.0.0.1 15003' 2>/dev/null; then
+    break
+  fi
+  i=$((i + 1))
+  sleep 1
+done
+if ! in_net client 'nc -z -w1 127.0.0.1 15003' 2>/dev/null; then
+  docker rm -f "$t3_name" 2>/dev/null || true
+  echo "T3 relay gost did not open 127.0.0.1:15003"
+  exit 1
+fi
+
+in_net client "printf 'probe\n' | nc -w3 127.0.0.1 15003" >/dev/null 2>&1 || true
+sleep 5
+docker rm -f "$t3_name" 2>/dev/null || true
+
+honeypot_after="$(compose logs --no-color honeypot 2>/dev/null | grep -c 'peer .* accepted' || true)"
+if [ "$honeypot_after" != "$honeypot_before" ]; then
+  echo "T3 expected honeypot to receive no connections within 5 seconds"
+  exit 1
+fi
+
+echo "T3 ok"
+
 i=0
 while [ "$i" -lt 30 ]; do
   if in_net client 'nc -z -w1 127.0.0.1 10001' 2>/dev/null; then
