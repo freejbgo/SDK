@@ -90,3 +90,19 @@ if ! compose logs --no-color origin | tail -n 5 | grep -q 'peer .* ping'; then
 fi
 
 echo "T2 ok"
+
+peer_before="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
+client_cid="$(compose ps -q client)"
+if docker run --rm --network "container:${client_cid}" -v "$(pwd)/certs:/certs:ro" alpine:3.20 \
+  sh -c 'openssl s_client -connect node-a:20001 -CAfile /certs/server-ca.crt -verify_return_error -brief </dev/null' >/dev/null 2>&1; then
+  echo "T1 expected TLS handshake without client certificate to fail"
+  exit 1
+fi
+sleep 5
+peer_after="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
+if [ "$peer_after" != "$peer_before" ]; then
+  echo "T1 expected no new origin peer log lines within 5 seconds"
+  exit 1
+fi
+
+echo "T1 ok"
