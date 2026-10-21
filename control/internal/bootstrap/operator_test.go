@@ -57,3 +57,35 @@ func TestEnsureOperatorCreatesFirstOperator(t *testing.T) {
 		t.Fatalf("password_hash prefix unexpected: %q", hash)
 	}
 }
+
+func TestEnsureOperatorEmailLowercase(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate users: %v", err)
+	}
+
+	t.Setenv("OPERATOR_EMAIL", "Op@Example.com")
+	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
+
+	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
+		t.Fatalf("ensure operator: %v", err)
+	}
+
+	var email string
+	if err := pool.QueryRow(ctx, "SELECT email FROM users").Scan(&email); err != nil {
+		t.Fatalf("query email: %v", err)
+	}
+	if email != "op@example.com" {
+		t.Fatalf("email: %q", email)
+	}
+}
