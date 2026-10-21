@@ -15,6 +15,16 @@ if [ ! -f certs/proxy.crt ]; then
   ./gencerts.sh
 fi
 
+proxy_pass_count="$(grep -c '^[[:space:]]*proxy_pass http://127.0.0.1:8080;$' nginx.conf || true)"
+if [ "$proxy_pass_count" -ne 2 ]; then
+  echo "nginx.conf: expected two proxy_pass http://127.0.0.1:8080; lines, got ${proxy_pass_count}"
+  exit 1
+fi
+if grep -q 'proxy_pass http://127.0.0.1:8080/' nginx.conf; then
+  echo "nginx.conf: proxy_pass must not include a URI suffix"
+  exit 1
+fi
+
 running="$(compose ps --status running --format '{{.Service}}')"
 for svc in postgres redis proxy control; do
   if ! printf '%s\n' "$running" | grep -qx "$svc"; then
