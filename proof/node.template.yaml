@@ -1,0 +1,30 @@
+services:
+  - name: service-0
+    addr: :20001
+    handler:
+      type: forward
+    listener:
+      type: tls
+      tls:
+        certFile: /certs/server.crt
+        keyFile: /certs/server.key
+        caFile: /certs/client-ca.crt
+    forwarder:
+      nodes:
+        - name: target-0
+          addr: 203.0.113.10:7000
+    status:
+      createTime: 1792584944
+      state: ready
+      events:
+        - time: 1792584944
+          msg: service service-0 is running
+        - time: 1792584944
+          msg: service service-0 is ready
+        - time: 1792584944
+          msg: service service-0 is listening on [::]:20001
+api:
+  addr: 127.0.0.1:18080
+  auth:
+    username: agent
+    password: probe
