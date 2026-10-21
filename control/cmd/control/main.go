@@ -58,5 +58,16 @@ func runServe() error {
 		return err
 	}
 	defer pool.Close()
+
+	conn, err := pool.Acquire(context.Background())
+	if err != nil {
+		return err
+	}
+	err = migrate.RequireApplied(context.Background(), conn.Conn())
+	conn.Release()
+	if err != nil {
+		return err
+	}
+
 	return httpapi.ListenAndServe(context.Background(), addr, pool)
 }
