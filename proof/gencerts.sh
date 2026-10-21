@@ -43,10 +43,22 @@ openssl x509 -req -in certs/server.csr -CA certs/ca.crt -CAkey certs/ca.key \
   -extfile certs/server.cnf -extensions v3_server
 
 openssl genrsa -out certs/client.key 2048 2>/dev/null
-openssl req -new -key certs/client.key -out certs/client.csr \
-  -subj "/CN=proof-client"
+cat > certs/client.cnf <<'EOF'
+[req]
+distinguished_name = dn
+prompt = no
+[dn]
+CN = proof-client
+[v3_client]
+basicConstraints = CA:FALSE
+keyUsage = digitalSignature
+extendedKeyUsage = clientAuth
+EOF
+
+openssl req -new -key certs/client.key -out certs/client.csr -config certs/client.cnf
 openssl x509 -req -in certs/client.csr -CA certs/ca.crt -CAkey certs/ca.key \
-  -CAcreateserial -out certs/client.crt -days 3650 -sha256
+  -CAcreateserial -out certs/client.crt -days 3650 -sha256 \
+  -extfile certs/client.cnf -extensions v3_client
 
 rm -f certs/*.csr certs/*.cnf certs/ca.srl
 
