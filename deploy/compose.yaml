@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: shield
+      POSTGRES_DB: shield
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shield -d shield"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  proxy:
+    image: nginx:1.27
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs/proxy.crt:/etc/shield/proxy.crt:ro
+      - ./certs/proxy.key:/etc/shield/proxy.key:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/443'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  control:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    depends_on:
+      proxy:
+        condition: service_healthy
+    network_mode: service:proxy
+    environment:
+      DATABASE_URL: postgres://shield:${POSTGRES_PASSWORD}@postgres:5432/shield?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      HTTP_ADDR: 127.0.0.1:8080
+    command: ["/bin/sh", "-c", "control migrate && exec control serve"]
+
+networks:
+  internal:
