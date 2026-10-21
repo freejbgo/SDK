@@ -10,6 +10,8 @@ compose() {
 if [ -z "${POSTGRES_PASSWORD:-}" ]; then
   export POSTGRES_PASSWORD='deployTestPass91'
 fi
+export OPERATOR_EMAIL="${OPERATOR_EMAIL:-op@example.com}"
+export OPERATOR_PASSWORD="${OPERATOR_PASSWORD:-op-secret-91}"
 
 if [ ! -f certs/proxy.crt ]; then
   ./gencerts.sh

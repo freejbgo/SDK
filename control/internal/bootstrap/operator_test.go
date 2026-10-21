@@ -121,3 +121,35 @@ func TestEnsureOperatorEmailTrimsWhitespace(t *testing.T) {
 		t.Fatalf("email: %q", email)
 	}
 }
+
+func TestEnsureOperatorRejectsMissingEnvWhenUsersEmpty(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate users: %v", err)
+	}
+
+	os.Unsetenv("OPERATOR_EMAIL")
+	os.Unsetenv("OPERATOR_PASSWORD")
+
+	if err := bootstrap.EnsureOperator(ctx, pool); err == nil {
+		t.Fatal("expected error when operator env is missing")
+	}
+
+	var count int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM users").Scan(&count); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("expected no users, got %d", count)
+	}
+}
