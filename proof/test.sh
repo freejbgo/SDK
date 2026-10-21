@@ -14,7 +14,7 @@ in_net() {
   docker run --rm -i --network "container:${cid}" busybox:1.36 sh -c "$*"
 }
 
-if [ ! -f certs/server.crt ]; then
+if [ ! -f certs/server.crt ] || [ ! -f certs/server-b.crt ]; then
   ./gencerts.sh
 fi
 
@@ -106,3 +106,53 @@ if ! compose logs --no-color origin | tail -n 5 | grep -q 'peer .* ping'; then
 fi
 
 echo "T2 ok"
+
+i=0
+while [ "$i" -lt 30 ]; do
+  if in_net client 'nc -z -w1 127.0.0.1 10001' 2>/dev/null; then
+    break
+  fi
+  i=$((i + 1))
+  sleep 1
+done
+if ! in_net client 'nc -z -w1 127.0.0.1 10001' 2>/dev/null; then
+  echo "client gost did not open 127.0.0.1:10001"
+  exit 1
+fi
+
+peer_count_before="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
+
+resp="$(in_net client "printf 'ping\n' | nc -w5 127.0.0.1 10000" | tr -d '\r\n')"
+if [ "$resp" != "pong" ]; then
+  echo "dual-node ping on 10000 expected pong, got: $resp"
+  exit 1
+fi
+resp="$(in_net client "printf 'ping\n' | nc -w5 127.0.0.1 10001" | tr -d '\r\n')"
+if [ "$resp" != "pong" ]; then
+  echo "dual-node ping on 10001 expected pong, got: $resp"
+  exit 1
+fi
+
+peer_count_after="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
+if [ "$peer_count_after" -ne "$((peer_count_before + 2))" ]; then
+  echo "expected two new origin peer lines, before=$peer_count_before after=$peer_count_after"
+  exit 1
+fi
+
+last_two="$(compose logs --no-color origin 2>/dev/null | grep 'peer .* ping' | tail -n 2)"
+if [ "$(printf '%s\n' "$last_two" | wc -l | tr -d ' ')" -ne 2 ]; then
+  echo "expected two peer ping lines in origin logs"
+  exit 1
+fi
+ip1="$(printf '%s\n' "$last_two" | sed -n '1s/^peer \(.*\) ping$/\1/p')"
+ip2="$(printf '%s\n' "$last_two" | sed -n '2s/^peer \(.*\) ping$/\1/p')"
+if [ -z "$ip1" ] || [ -z "$ip2" ]; then
+  echo "could not parse peer addresses from origin logs"
+  exit 1
+fi
+if [ "$ip1" = "$ip2" ]; then
+  echo "expected different origin peer addresses, both were $ip1"
+  exit 1
+fi
+
+echo "dual-node ok"
