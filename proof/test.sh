@@ -7,6 +7,15 @@ compose() {
   docker compose -f compose.yaml "$@"
 }
 
+for svc in origin honeypot node-a node-b client; do
+  if ! compose ps --status running --format '{{.Name}}' | grep -qx "proof-${svc}-1"; then
+    if ! compose ps --status running --format '{{.Name}}' | grep -q "${svc}"; then
+      echo "service ${svc} is not running; start with: docker compose -f compose.yaml up --build -d"
+      exit 1
+    fi
+  fi
+done
+
 if ! compose exec -T client sh -c 'nc -z -w2 origin 7000' 2>/dev/null; then
   :
 else
