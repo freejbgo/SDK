@@ -1,0 +1,37 @@
+services:
+  origin:
+    build: .
+    networks:
+      - net-a
+      - net-b
+
+  honeypot:
+    build: .
+    command: ["honeypot"]
+    networks:
+      - net-a
+
+  node-a:
+    image: busybox:1.36
+    command: ["sleep", "infinity"]
+    networks:
+      - net-a
+      - net-client
+
+  node-b:
+    image: busybox:1.36
+    command: ["sleep", "infinity"]
+    networks:
+      - net-b
+      - net-client
+
+  client:
+    image: busybox:1.36
+    command: ["sleep", "infinity"]
+    networks:
+      - net-client
+
+networks:
+  net-a:
+  net-b:
+  net-client:
