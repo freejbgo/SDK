@@ -25,6 +25,16 @@ func testDatabaseURL(t *testing.T) string {
 	return url
 }
 
+func TestHealthzOKWithUnsetHTTPAddr(t *testing.T) {
+	os.Unsetenv("HTTP_ADDR")
+	testHealthzOK(t)
+}
+
+func TestHealthzOKWithEmptyHTTPAddr(t *testing.T) {
+	t.Setenv("HTTP_ADDR", "")
+	testHealthzOK(t)
+}
+
 func TestHealthzOKWhenRedisUnreachable(t *testing.T) {
 	t.Setenv("REDIS_URL", "redis://127.0.0.1:1")
 	testHealthzOK(t)
