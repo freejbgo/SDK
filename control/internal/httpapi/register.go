@@ -1,0 +1,125 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/alexedwards/argon2id"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"shield/control/internal/auth"
+	"shield/control/internal/session"
+)
+
+type registerResponse struct {
+	Token string `json:"token"`
+	Role  string `json:"role"`
+}
+
+var registerHashParams = argon2id.Params{
+	Memory:      64 * 1024,
+	Iterations:  2,
+	Parallelism: 2,
+	SaltLength:  16,
+	KeyLength:   32,
+}
+
+func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r)
+			return
+		}
+		if !isJSONContentType(r.Header.Get("Content-Type")) {
+			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+			return
+		}
+
+		req, ok := decodeRegisterRequest(w, r)
+		if !ok {
+			return
+		}
+
+		var registrationEnabled bool
+		err := pool.QueryRow(r.Context(),
+			"SELECT registration_enabled FROM system_settings WHERE id = 1",
+		).Scan(&registrationEnabled)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if !registrationEnabled {
+			writeJSONError(w, http.StatusForbidden, "registration_closed", "registration closed")
+			return
+		}
+
+		email, err := auth.NormalizeEmail(req.Email)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		pwLen := len(req.Password)
+		if pwLen < 8 || pwLen > 72 {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		hash, err := argon2id.CreateHash(req.Password, &registerHashParams)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		var userID string
+		err = pool.QueryRow(r.Context(),
+			"INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'customer') RETURNING id::text",
+			email, hash,
+		).Scan(&userID)
+		if err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				writeJSONError(w, http.StatusConflict, "email_taken", "email taken")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		token, err := newSessionToken()
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if err := session.Save(r.Context(), rdb, userID, "customer", token); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode(registerResponse{Token: token, Role: "customer"})
+	}
+}
+
+func decodeRegisterRequest(w http.ResponseWriter, r *http.Request) (loginRequest, bool) {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxLoginBodyBytes))
+	dec.DisallowUnknownFields()
+	var req loginRequest
+	if err := dec.Decode(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeJSONError(w, http.StatusRequestEntityTooLarge, "body_too_large", "body too large")
+			return loginRequest{}, false
+		}
+		writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+		return loginRequest{}, false
+	}
+	return req, true
+}
