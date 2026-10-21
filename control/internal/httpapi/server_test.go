@@ -25,7 +25,16 @@ func testDatabaseURL(t *testing.T) string {
 	return url
 }
 
+func TestHealthzOKWhenRedisUnreachable(t *testing.T) {
+	t.Setenv("REDIS_URL", "redis://127.0.0.1:1")
+	testHealthzOK(t)
+}
+
 func TestHealthzOK(t *testing.T) {
+	testHealthzOK(t)
+}
+
+func testHealthzOK(t *testing.T) {
 	url := testDatabaseURL(t)
 	ctx := context.Background()
 	if err := migrate.Up(ctx, url); err != nil {
