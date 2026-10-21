@@ -39,4 +39,11 @@ if [ "$body" != "ok" ]; then
   exit 1
 fi
 
+for port in 80 8080 5432 6379; do
+  if bash -c "echo > /dev/tcp/127.0.0.1/${port}" 2>/dev/null; then
+    echo "host port ${port} should be closed on the host"
+    exit 1
+  fi
+done
+
 echo "deploy healthz ok"
