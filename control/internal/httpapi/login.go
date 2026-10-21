@@ -4,13 +4,15 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
-	"time"
 
 	"github.com/alexedwards/argon2id"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"shield/control/internal/auth"
+	"shield/control/internal/session"
 )
 
 type loginRequest struct {
@@ -23,12 +25,35 @@ type loginResponse struct {
 	Role  string `json:"role"`
 }
 
+var comparePasswordAndHash = argon2id.ComparePasswordAndHash
+
+var missingUserPasswordHash string
+
+func init() {
+	hash, err := argon2id.CreateHash("missing-user-placeholder", &argon2id.Params{
+		Memory:      64 * 1024,
+		Iterations:  2,
+		Parallelism: 2,
+		SaltLength:  16,
+		KeyLength:   32,
+	})
+	if err != nil {
+		panic(err)
+	}
+	missingUserPasswordHash = hash
+}
+
 func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.NotFound(w, r)
 			return
 		}
+		if !isJSONContentType(r.Header.Get("Content-Type")) {
+			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+			return
+		}
+
 		var req loginRequest
 		dec := json.NewDecoder(r.Body)
 		dec.DisallowUnknownFields()
@@ -39,12 +64,12 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 
 		email, err := auth.NormalizeEmail(req.Email)
 		if err != nil {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "邮箱或密码错误")
+			writeLoginUnauthorized(w)
 			return
 		}
 		pwLen := len(req.Password)
 		if pwLen < 8 || pwLen > 72 {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "邮箱或密码错误")
+			writeLoginUnauthorized(w)
 			return
 		}
 
@@ -56,13 +81,18 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			email,
 		).Scan(&userID, &passwordHash, &role)
 		if err != nil {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "邮箱或密码错误")
+			if errors.Is(err, pgx.ErrNoRows) {
+				_, _ = comparePasswordAndHash(req.Password, missingUserPasswordHash)
+				writeLoginUnauthorized(w)
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
 
-		match, err := argon2id.ComparePasswordAndHash(req.Password, passwordHash)
+		match, err := comparePasswordAndHash(req.Password, passwordHash)
 		if err != nil || !match {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "邮箱或密码错误")
+			writeLoginUnauthorized(w)
 			return
 		}
 
@@ -71,15 +101,7 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-		payload, err := json.Marshal(map[string]string{
-			"userId": userID,
-			"role":   role,
-		})
-		if err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
-			return
-		}
-		if err := rdb.Set(r.Context(), "console:"+token, payload, 12*time.Hour).Err(); err != nil {
+		if err := session.Save(r.Context(), rdb, userID, role, token); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
@@ -88,6 +110,10 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(loginResponse{Token: token, Role: role})
 	}
+}
+
+func writeLoginUnauthorized(w http.ResponseWriter) {
+	writeJSONError(w, http.StatusUnauthorized, "unauthorized", "邮箱或密码错误")
 }
 
 func newSessionToken() (string, error) {
