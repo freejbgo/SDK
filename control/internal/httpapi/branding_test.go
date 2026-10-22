@@ -14,6 +14,44 @@ import (
 	"shield/control/internal/migrate"
 )
 
+func TestGetBrandingLogoURL(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	defer srv.Close()
+
+	resp, err := http.Get(srv.URL + "/v1/branding")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		LogoURL string `json:"logoUrl"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.LogoURL != "/v1/branding/logo" {
+		t.Fatalf("logoUrl: %q", out.LogoURL)
+	}
+}
+
 func TestGetBrandingFooter(t *testing.T) {
 	url := testDatabaseURL(t)
 	ctx := context.Background()

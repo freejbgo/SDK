@@ -16,6 +16,7 @@ type brandingResponse struct {
 	OperatorConsoleTitle  string `json:"operatorConsoleTitle"`
 	ShowVersion           bool   `json:"showVersion"`
 	Footer                string `json:"footer"`
+	LogoURL               string `json:"logoUrl"`
 	RegistrationEnabled   bool   `json:"registrationEnabled"`
 }
 
