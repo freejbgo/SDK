@@ -18,7 +18,8 @@ type brandingResponse struct {
 	Footer                string `json:"footer"`
 	LogoURL               string `json:"logoUrl"`
 	FaviconURL            string `json:"faviconUrl"`
-	RegistrationEnabled   bool   `json:"registrationEnabled"`
+	RegistrationEnabled         bool `json:"registrationEnabled"`
+	EmailVerificationRequired bool `json:"emailVerificationRequired"`
 }
 
 func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
@@ -30,7 +31,7 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 
 		var out brandingResponse
 		err := pool.QueryRow(r.Context(),
-			`SELECT product_name, browser_title, customer_console_title, operator_console_title, show_version, footer, registration_enabled
+			`SELECT product_name, browser_title, customer_console_title, operator_console_title, show_version, footer, registration_enabled, email_verification_required
 			 FROM system_settings WHERE id = 1`,
 		).Scan(
 			&out.ProductName,
@@ -40,6 +41,7 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 			&out.ShowVersion,
 			&out.Footer,
 			&out.RegistrationEnabled,
+			&out.EmailVerificationRequired,
 		)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {

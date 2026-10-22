@@ -14,6 +14,60 @@ import (
 	"shield/control/internal/migrate"
 )
 
+func TestGetBrandingEmailVerificationRequired(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET email_verification_required = true WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	defer srv.Close()
+
+	resp, err := http.Get(srv.URL + "/v1/branding")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer resp.Body.Close()
+	var out struct {
+		EmailVerificationRequired bool `json:"emailVerificationRequired"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if !out.EmailVerificationRequired {
+		t.Fatal("expected emailVerificationRequired true")
+	}
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET email_verification_required = false WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+	resp2, err := http.Get(srv.URL + "/v1/branding")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer resp2.Body.Close()
+	if err := json.NewDecoder(resp2.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.EmailVerificationRequired {
+		t.Fatal("expected emailVerificationRequired false")
+	}
+}
+
 func TestGetBrandingFaviconURL(t *testing.T) {
 	url := testDatabaseURL(t)
 	ctx := context.Background()
