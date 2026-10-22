@@ -134,6 +134,73 @@ func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsForbiddenForCustomer(t *testing.T) {
+	pool, srvURL, _ := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET product_name = 'Shield' WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET registration_enabled = true WHERE id = 1"); err != nil {
+		t.Fatalf("registration: %v", err)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	if regResp.StatusCode != http.StatusOK {
+		t.Fatalf("register status: %d", regResp.StatusCode)
+	}
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	body := operatorSettingsBody("UTC", map[string]interface{}{
+		"productName":               "Hijack",
+		"browserTitle":              "T",
+		"customerConsoleTitle":      "T",
+		"operatorConsoleTitle":      "T",
+		"footer":                    "",
+		"showVersion":               false,
+		"pageSize":                  20,
+		"registrationEnabled":       false,
+		"emailVerificationRequired": false,
+		"trialDays":                 1,
+		"trialDeviceLimit":          1,
+		"trialConcurrency":          1,
+		"trialBandwidthMbps":        1,
+	})
+	resp := putOperatorSettings(t, srvURL, regOut.Token, body)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "forbidden" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+
+	var name string
+	if err := pool.QueryRow(ctx, "SELECT product_name FROM system_settings WHERE id = 1").Scan(&name); err != nil {
+		t.Fatalf("product_name: %v", err)
+	}
+	if name != "Shield" {
+		t.Fatalf("product_name: %q", name)
+	}
+}
+
 func TestPutOperatorSettingsRejectsZeroTrialFields(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
