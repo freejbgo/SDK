@@ -58,3 +58,15 @@ func BearerToken(header string) (string, bool) {
 	}
 	return strings.TrimSpace(header[len(prefix):]), true
 }
+
+func Delete(ctx context.Context, rdb *redis.Client, token string) error {
+	sess, err := Get(ctx, rdb, token)
+	if err != nil {
+		return err
+	}
+	pipe := rdb.TxPipeline()
+	pipe.Del(ctx, "console:"+token)
+	pipe.SRem(ctx, "user-tokens:"+sess.UserID, token)
+	_, err = pipe.Exec(ctx)
+	return err
+}
