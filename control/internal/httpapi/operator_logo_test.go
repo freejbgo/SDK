@@ -123,6 +123,31 @@ func TestGetBrandingLogoContentTypePNG(t *testing.T) {
 	}
 }
 
+func TestPutOperatorLogoRejectsOversizedFile(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	opToken := token
+	save := putOperatorLogo(t, srvURL, opToken, testPNG)
+	save.Body.Close()
+	if save.StatusCode != http.StatusNoContent {
+		t.Fatalf("save status: %d", save.StatusCode)
+	}
+
+	oversized := make([]byte, 512<<10+1)
+	copy(oversized, testPNG)
+	resp := putOperatorLogo(t, srvURL, token, oversized)
+	assertInvalidBody(t, resp)
+
+	var stored []byte
+	if err := pool.QueryRow(ctx, "SELECT logo_png FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("logo_png: %v", err)
+	}
+	if !bytes.Equal(stored, testPNG) {
+		t.Fatal("logo_png changed")
+	}
+}
+
 func TestPutOperatorLogoSavesPNG(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
