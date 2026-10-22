@@ -44,9 +44,10 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		}
 
 		var registrationEnabled bool
+		var emailVerificationRequired bool
 		err := pool.QueryRow(r.Context(),
-			"SELECT registration_enabled FROM system_settings WHERE id = 1",
-		).Scan(&registrationEnabled)
+			"SELECT registration_enabled, email_verification_required FROM system_settings WHERE id = 1",
+		).Scan(&registrationEnabled, &emailVerificationRequired)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
@@ -57,6 +58,10 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		}
 		if !registrationEnabled {
 			writeJSONError(w, http.StatusForbidden, "registration_closed", "registration closed")
+			return
+		}
+		if emailVerificationRequired {
+			writeJSONError(w, http.StatusNotImplemented, "email_verification_unavailable", "email verification unavailable")
 			return
 		}
 
