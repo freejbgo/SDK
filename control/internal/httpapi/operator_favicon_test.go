@@ -9,10 +9,10 @@ import (
 	"testing"
 )
 
-func putOperatorFavicon(t *testing.T, srvURL, token string, png []byte) *http.Response {
+func putOperatorFaviconMultipart(t *testing.T, srvURL, token, fieldName string, png []byte) *http.Response {
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
-	part, err := w.CreateFormFile("file", "favicon.png")
+	part, err := w.CreateFormFile(fieldName, "favicon.png")
 	if err != nil {
 		t.Fatalf("form file: %v", err)
 	}
@@ -34,6 +34,43 @@ func putOperatorFavicon(t *testing.T, srvURL, token string, png []byte) *http.Re
 		t.Fatalf("put favicon: %v", err)
 	}
 	return resp
+}
+
+func putOperatorFavicon(t *testing.T, srvURL, token string, png []byte) *http.Response {
+	return putOperatorFaviconMultipart(t, srvURL, token, "file", png)
+}
+
+func TestPutOperatorFaviconRejectsWrongMultipartField(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	save := putOperatorFavicon(t, srvURL, token, testPNG)
+	save.Body.Close()
+
+	resp := putOperatorFaviconMultipart(t, srvURL, token, "image", testPNG)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnsupportedMediaType {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "unsupported_media_type" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+
+	var stored []byte
+	if err := pool.QueryRow(ctx, "SELECT favicon FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("favicon: %v", err)
+	}
+	if !bytes.Equal(stored, testPNG) {
+		t.Fatal("favicon changed")
+	}
 }
 
 func TestPutOperatorFaviconForbiddenForCustomer(t *testing.T) {
