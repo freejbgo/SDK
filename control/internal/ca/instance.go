@@ -96,11 +96,3 @@ func InstanceCAExists(base string, instanceID uuid.UUID) bool {
 	}
 	return true
 }
-
-// ParseInstanceID parses a UUID string for instance paths.
-func ParseInstanceID(s string) (uuid.UUID, error) {
-	return uuid.Parse(s)
-}
-
-// ErrMissingCADir is returned when CA_DIR is unset.
-var ErrMissingCADir = fmt.Errorf("CA_DIR is required")
