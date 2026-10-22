@@ -14,6 +14,48 @@ import (
 	"shield/control/internal/migrate"
 )
 
+func TestGetBrandingProductName(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET product_name = 'My Product' WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	defer srv.Close()
+
+	resp, err := http.Get(srv.URL + "/v1/branding")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		ProductName string `json:"productName"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.ProductName != "My Product" {
+		t.Fatalf("productName: %q", out.ProductName)
+	}
+}
+
 func TestGetBrandingRegistrationEnabled(t *testing.T) {
 	url := testDatabaseURL(t)
 	ctx := context.Background()
