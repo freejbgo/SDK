@@ -70,3 +70,18 @@ func Delete(ctx context.Context, rdb *redis.Client, token string) error {
 	_, err = pipe.Exec(ctx)
 	return err
 }
+
+func RevokeAll(ctx context.Context, rdb *redis.Client, userID string) error {
+	setKey := "user-tokens:" + userID
+	tokens, err := rdb.SMembers(ctx, setKey).Result()
+	if err != nil {
+		return err
+	}
+	pipe := rdb.TxPipeline()
+	for _, token := range tokens {
+		pipe.Del(ctx, "console:"+token)
+	}
+	pipe.Del(ctx, setKey)
+	_, err = pipe.Exec(ctx)
+	return err
+}
