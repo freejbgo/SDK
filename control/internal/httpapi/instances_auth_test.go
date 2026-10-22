@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -110,6 +111,34 @@ func TestGetInstancesUnauthorizedUnknownBearer(t *testing.T) {
 func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	_, srvURL, _, _ := setupCustomerHTTPServer(t)
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
+}
+
+func TestDeleteInstanceRemovesClientCAFiles(t *testing.T) {
+	_, srvURL, token, caDir := setupCustomerHTTPServer(t)
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"ca-purge"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if !ca.InstanceCAExists(caDir, uuid.MustParse(created.ID)) {
+		t.Fatal("CA files missing before delete")
+	}
+
+	resp := deleteInstanceByID(t, srvURL, token, created.ID)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	if _, err := os.Stat(ca.InstanceKeyPath(caDir, created.ID)); !os.IsNotExist(err) {
+		t.Fatalf("key file still present: %v", err)
+	}
+	if _, err := os.Stat(ca.InstanceCertPath(caDir, created.ID)); !os.IsNotExist(err) {
+		t.Fatalf("cert file still present: %v", err)
+	}
 }
 
 func TestDeleteExpiredInstanceReturnsNoContent(t *testing.T) {
