@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -265,7 +266,9 @@ func handleDeleteInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 		}
 
 		if caBase, err := ca.Dir(); err == nil {
-			_ = ca.RemoveInstanceClientCA(caBase, deletedID)
+			if err := ca.RemoveInstanceClientCA(caBase, deletedID); err != nil {
+				log.Printf("instance %s: client CA file removal failed: %v", deletedID, err)
+			}
 		}
 
 		w.WriteHeader(http.StatusNoContent)
