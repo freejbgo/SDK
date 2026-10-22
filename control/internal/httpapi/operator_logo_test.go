@@ -16,10 +16,10 @@ var testPNG, _ = base64.StdEncoding.DecodeString(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
 )
 
-func putOperatorLogo(t *testing.T, srvURL, token string, png []byte) *http.Response {
+func putOperatorLogoMultipart(t *testing.T, srvURL, token, fieldName string, png []byte) *http.Response {
 	var buf bytes.Buffer
 	w := multipart.NewWriter(&buf)
-	part, err := w.CreateFormFile("file", "logo.png")
+	part, err := w.CreateFormFile(fieldName, "logo.png")
 	if err != nil {
 		t.Fatalf("form file: %v", err)
 	}
@@ -41,6 +41,43 @@ func putOperatorLogo(t *testing.T, srvURL, token string, png []byte) *http.Respo
 		t.Fatalf("put logo: %v", err)
 	}
 	return resp
+}
+
+func putOperatorLogo(t *testing.T, srvURL, token string, png []byte) *http.Response {
+	return putOperatorLogoMultipart(t, srvURL, token, "file", png)
+}
+
+func TestPutOperatorLogoRejectsWrongMultipartField(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	save := putOperatorLogo(t, srvURL, token, testPNG)
+	save.Body.Close()
+
+	resp := putOperatorLogoMultipart(t, srvURL, token, "image", testPNG)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnsupportedMediaType {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "unsupported_media_type" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+
+	var stored []byte
+	if err := pool.QueryRow(ctx, "SELECT logo_png FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("logo_png: %v", err)
+	}
+	if !bytes.Equal(stored, testPNG) {
+		t.Fatal("logo_png changed")
+	}
 }
 
 func TestPutOperatorLogoForbiddenForCustomer(t *testing.T) {
