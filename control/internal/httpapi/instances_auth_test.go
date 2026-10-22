@@ -98,6 +98,51 @@ func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
 }
 
+func TestGetInstancesIncludesDisabledInstance(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"only-disabled"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'disabled' WHERE id = $1", created.ID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT status FROM instances WHERE id = $1", created.ID).Scan(&stored); err != nil {
+		t.Fatalf("db status: %v", err)
+	}
+	if stored != "disabled" {
+		t.Fatalf("db status: %q", stored)
+	}
+
+	resp := getInstances(t, srvURL, token)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var listOut struct {
+		Items []struct {
+			Status string `json:"status"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&listOut); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(listOut.Items) != 1 {
+		t.Fatalf("items: %d", len(listOut.Items))
+	}
+	if listOut.Items[0].Status != "disabled" {
+		t.Fatalf("item status: %q", listOut.Items[0].Status)
+	}
+}
+
 func TestGetInstanceDisabledStatus(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
