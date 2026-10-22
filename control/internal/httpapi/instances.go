@@ -1,0 +1,140 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"shield/control/internal/ca"
+)
+
+type instanceJSON struct {
+	ID                string `json:"id"`
+	Name              string `json:"name"`
+	Status            string `json:"status"`
+	ExpireAt          string `json:"expireAt"`
+	DeviceLimit       int    `json:"deviceLimit"`
+	ConcurrencyLimit  int    `json:"concurrencyLimit"`
+	BandwidthMbps     int    `json:"bandwidthMbps"`
+	CreatedAt         string `json:"createdAt"`
+}
+
+var beforeInstanceInsert func(instanceID uuid.UUID, caBase string)
+
+// SetBeforeInstanceInsert is only for tests; it runs after CA files are written and before the DB insert.
+func SetBeforeInstanceInsert(fn func(instanceID uuid.UUID, caBase string)) {
+	beforeInstanceInsert = fn
+}
+
+func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r)
+			return
+		}
+		if !isJSONContentType(r.Header.Get("Content-Type")) {
+			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+
+		var body struct {
+			Name string `json:"name"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		name, valid := normalizeInstanceName(body.Name)
+		if !valid {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		caBase, err := ca.Dir()
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		instanceID := uuid.New()
+		if err := ca.WriteInstanceClientCA(caBase, instanceID); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		if beforeInstanceInsert != nil {
+			beforeInstanceInsert(instanceID, caBase)
+		}
+
+		var (
+			deviceLimit      int
+			concurrencyLimit int
+			bandwidthMbps    int
+			createdAt        time.Time
+			expireAt         time.Time
+		)
+		err = pool.QueryRow(r.Context(), `
+			INSERT INTO instances (
+				id, customer_id, name, status, expire_at,
+				device_limit, concurrency_limit, bandwidth_mbps
+			)
+			SELECT
+				$1, $2, $3, 'active',
+				now() + (trial_days || ' days')::interval,
+				trial_device_limit, trial_concurrency, trial_bandwidth_mbps
+			FROM system_settings WHERE id = 1
+			RETURNING device_limit, concurrency_limit, bandwidth_mbps, created_at, expire_at
+		`, instanceID, sess.UserID, name).Scan(
+			&deviceLimit, &concurrencyLimit, &bandwidthMbps, &createdAt, &expireAt,
+		)
+		if err != nil {
+			_ = ca.RemoveInstanceClientCA(caBase, instanceID)
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				writeJSONError(w, http.StatusConflict, "name_taken", "name taken")
+				return
+			}
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(instanceJSON{
+			ID:               strings.ToLower(instanceID.String()),
+			Name:             name,
+			Status:           "active",
+			ExpireAt:         expireAt.UTC().Format(time.RFC3339Nano),
+			DeviceLimit:      deviceLimit,
+			ConcurrencyLimit: concurrencyLimit,
+			BandwidthMbps:    bandwidthMbps,
+			CreatedAt:        createdAt.UTC().Format(time.RFC3339Nano),
+		})
+	}
+}
+
+func normalizeInstanceName(name string) (string, bool) {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" {
+		return "", false
+	}
+	if utf8.RuneCountInString(trimmed) > 64 {
+		return "", false
+	}
+	return trimmed, true
+}
