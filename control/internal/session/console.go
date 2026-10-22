@@ -3,12 +3,14 @@ package session
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
+
+var ErrNotFound = errors.New("session not found")
 
 const ConsoleTTL = 12 * time.Hour
 
@@ -36,7 +38,7 @@ func Save(ctx context.Context, rdb *redis.Client, userID, role, token string) er
 func Get(ctx context.Context, rdb *redis.Client, token string) (ConsoleSession, error) {
 	raw, err := rdb.Get(ctx, "console:"+token).Result()
 	if err == redis.Nil {
-		return ConsoleSession{}, fmt.Errorf("session not found")
+		return ConsoleSession{}, ErrNotFound
 	}
 	if err != nil {
 		return ConsoleSession{}, err

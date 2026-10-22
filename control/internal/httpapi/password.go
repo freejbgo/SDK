@@ -33,8 +33,7 @@ func handleChangePassword(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			return
 		}
 		sess, err := session.Get(r.Context(), rdb, token)
-		if err != nil {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
+		if !writeSessionRedisError(w, err) {
 			return
 		}
 
@@ -77,8 +76,7 @@ func handleChangePassword(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-		if err := session.RevokeAll(r.Context(), rdb, sess.UserID); err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+		if !writeSessionRedisError(w, session.RevokeAll(r.Context(), rdb, sess.UserID)) {
 			return
 		}
 

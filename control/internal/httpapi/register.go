@@ -102,8 +102,7 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-		if err := session.Save(r.Context(), rdb, userID, "customer", token); err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+		if !writeSessionRedisError(w, session.Save(r.Context(), rdb, userID, "customer", token)) {
 			return
 		}
 
