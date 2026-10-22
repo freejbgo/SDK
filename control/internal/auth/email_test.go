@@ -75,3 +75,10 @@ func TestNormalizeEmailRejectsEmptyLocalOrDomain(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeEmailRejectsNonASCII(t *testing.T) {
+	_, err := NormalizeEmail("测@example.com")
+	if err == nil {
+		t.Fatal("expected error")
+	}
+}
