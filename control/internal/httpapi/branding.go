@@ -55,6 +55,7 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 		out.LogoURL = "/v1/branding/logo"
 		out.FaviconURL = "/v1/branding/favicon"
 
+		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(out)
