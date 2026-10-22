@@ -37,6 +37,13 @@ func handlePutOperatorLogo(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			return
 		}
 
+		if r.MultipartForm != nil && len(r.MultipartForm.File) > 0 {
+			if _, ok := r.MultipartForm.File["file"]; !ok {
+				writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+				return
+			}
+		}
+
 		file, _, err := r.FormFile("file")
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
