@@ -28,3 +28,13 @@ func TestNormalizeEmailTrimsWhitespace(t *testing.T) {
 		t.Fatalf("email: %q", email)
 	}
 }
+
+func TestNormalizeEmailAcceptsMinimumLength(t *testing.T) {
+	email, err := NormalizeEmail("a@b")
+	if err != nil {
+		t.Fatalf("normalize: %v", err)
+	}
+	if email != "a@b" {
+		t.Fatalf("email: %q", email)
+	}
+}
