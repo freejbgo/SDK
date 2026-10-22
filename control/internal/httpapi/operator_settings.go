@@ -1,0 +1,116 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+type operatorSettingsRequest struct {
+	ProductName               string `json:"productName"`
+	BrowserTitle              string `json:"browserTitle"`
+	CustomerConsoleTitle      string `json:"customerConsoleTitle"`
+	OperatorConsoleTitle      string `json:"operatorConsoleTitle"`
+	Footer                    string `json:"footer"`
+	ShowVersion               bool   `json:"showVersion"`
+	Timezone                  string `json:"timezone"`
+	PageSize                  int    `json:"pageSize"`
+	RegistrationEnabled       bool   `json:"registrationEnabled"`
+	EmailVerificationRequired bool   `json:"emailVerificationRequired"`
+	TrialDays                 int    `json:"trialDays"`
+	TrialDeviceLimit          int    `json:"trialDeviceLimit"`
+	TrialConcurrency          int    `json:"trialConcurrency"`
+	TrialBandwidthMbps        int    `json:"trialBandwidthMbps"`
+}
+
+func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			http.NotFound(w, r)
+			return
+		}
+		if !isJSONContentType(r.Header.Get("Content-Type")) {
+			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+			return
+		}
+		if _, ok := requireOperator(w, r, rdb); !ok {
+			return
+		}
+
+		req, ok := decodeOperatorSettingsRequest(w, r)
+		if !ok {
+			return
+		}
+		if !validateOperatorTimezone(req.Timezone) {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		_, err := pool.Exec(r.Context(), `
+			UPDATE system_settings SET
+				product_name = $1,
+				browser_title = $2,
+				customer_console_title = $3,
+				operator_console_title = $4,
+				footer = $5,
+				show_version = $6,
+				timezone = $7,
+				page_size = $8,
+				registration_enabled = $9,
+				email_verification_required = $10,
+				trial_days = $11,
+				trial_device_limit = $12,
+				trial_concurrency = $13,
+				trial_bandwidth_mbps = $14
+			WHERE id = 1`,
+			req.ProductName,
+			req.BrowserTitle,
+			req.CustomerConsoleTitle,
+			req.OperatorConsoleTitle,
+			req.Footer,
+			req.ShowVersion,
+			req.Timezone,
+			req.PageSize,
+			req.RegistrationEnabled,
+			req.EmailVerificationRequired,
+			req.TrialDays,
+			req.TrialDeviceLimit,
+			req.TrialConcurrency,
+			req.TrialBandwidthMbps,
+		)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func decodeOperatorSettingsRequest(w http.ResponseWriter, r *http.Request) (operatorSettingsRequest, bool) {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxLoginBodyBytes))
+	dec.DisallowUnknownFields()
+	var req operatorSettingsRequest
+	if err := dec.Decode(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			writeJSONError(w, http.StatusRequestEntityTooLarge, "body_too_large", "body too large")
+			return operatorSettingsRequest{}, false
+		}
+		writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+		return operatorSettingsRequest{}, false
+	}
+	return req, true
+}
+
+func validateOperatorTimezone(tz string) bool {
+	if tz == "" || tz == "Local" {
+		return false
+	}
+	loc, err := time.LoadLocation(tz)
+	return err == nil && loc != nil
+}

@@ -1,0 +1,145 @@
+package httpapi_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/alicebob/miniredis/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"shield/control/internal/bootstrap"
+	"shield/control/internal/httpapi"
+	"shield/control/internal/migrate"
+)
+
+func validOperatorSettingsBody(timezone string) []byte {
+	body := map[string]interface{}{
+		"productName":               "SDK",
+		"browserTitle":              "SDK",
+		"customerConsoleTitle":      "客户后台",
+		"operatorConsoleTitle":      "运营后台",
+		"footer":                    "",
+		"showVersion":               true,
+		"timezone":                  timezone,
+		"pageSize":                  20,
+		"registrationEnabled":       false,
+		"emailVerificationRequired": false,
+		"trialDays":                 7,
+		"trialDeviceLimit":          10,
+		"trialConcurrency":          100,
+		"trialBandwidthMbps":        10,
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		panic(err)
+	}
+	return raw
+}
+
+func putOperatorSettings(t *testing.T, srvURL, token string, body []byte) *http.Response {
+	req, err := http.NewRequest(http.MethodPut, srvURL+"/v1/operator/settings", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("put settings: %v", err)
+	}
+	return resp
+}
+
+func setupOperatorHTTPServer(t *testing.T) (*pgxpool.Pool, string, string) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate: %v", err)
+	}
+	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
+	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
+		t.Fatalf("bootstrap: %v", err)
+	}
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	t.Cleanup(func() { _ = rdb.Close() })
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	t.Cleanup(srv.Close)
+
+	token := loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+	return pool, srv.URL, token
+}
+
+func TestPutOperatorSettingsRejectsEmptyTimezone(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET timezone = 'Europe/Berlin' WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	resp := putOperatorSettings(t, srvURL, token, validOperatorSettingsBody(""))
+	assertInvalidBody(t, resp)
+
+	var tz string
+	if err := pool.QueryRow(ctx, "SELECT timezone FROM system_settings WHERE id = 1").Scan(&tz); err != nil {
+		t.Fatalf("timezone: %v", err)
+	}
+	if tz != "Europe/Berlin" {
+		t.Fatalf("timezone changed: %q", tz)
+	}
+}
+
+func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET timezone = 'Europe/Berlin' WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	resp := putOperatorSettings(t, srvURL, token, validOperatorSettingsBody("Local"))
+	assertInvalidBody(t, resp)
+
+	var tz string
+	if err := pool.QueryRow(ctx, "SELECT timezone FROM system_settings WHERE id = 1").Scan(&tz); err != nil {
+		t.Fatalf("timezone: %v", err)
+	}
+	if tz != "Europe/Berlin" {
+		t.Fatalf("timezone changed: %q", tz)
+	}
+}
+
+func assertInvalidBody(t *testing.T, resp *http.Response) {
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "invalid_body" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+}
