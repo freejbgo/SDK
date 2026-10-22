@@ -26,7 +26,14 @@ func TestGetBrandingRegistrationEnabled(t *testing.T) {
 	}
 	defer pool.Close()
 
-	if _, err := pool.Exec(ctx, "UPDATE system_settings SET registration_enabled = true WHERE id = 1"); err != nil {
+	if _, err := pool.Exec(ctx, `
+		UPDATE system_settings SET
+			registration_enabled = true,
+			browser_title = 'Browser Tab',
+			customer_console_title = 'Customer UI',
+			operator_console_title = 'Operator UI',
+			show_version = false
+		WHERE id = 1`); err != nil {
 		t.Fatalf("settings: %v", err)
 	}
 
@@ -46,10 +53,26 @@ func TestGetBrandingRegistrationEnabled(t *testing.T) {
 		t.Fatalf("status: %d", resp.StatusCode)
 	}
 	var out struct {
-		RegistrationEnabled bool `json:"registrationEnabled"`
+		BrowserTitle         string `json:"browserTitle"`
+		CustomerConsoleTitle string `json:"customerConsoleTitle"`
+		OperatorConsoleTitle string `json:"operatorConsoleTitle"`
+		ShowVersion          bool   `json:"showVersion"`
+		RegistrationEnabled  bool   `json:"registrationEnabled"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)
+	}
+	if out.BrowserTitle != "Browser Tab" {
+		t.Fatalf("browserTitle: %q", out.BrowserTitle)
+	}
+	if out.CustomerConsoleTitle != "Customer UI" {
+		t.Fatalf("customerConsoleTitle: %q", out.CustomerConsoleTitle)
+	}
+	if out.OperatorConsoleTitle != "Operator UI" {
+		t.Fatalf("operatorConsoleTitle: %q", out.OperatorConsoleTitle)
+	}
+	if out.ShowVersion {
+		t.Fatal("expected showVersion false")
 	}
 	if !out.RegistrationEnabled {
 		t.Fatal("expected registrationEnabled true")
