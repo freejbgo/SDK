@@ -17,6 +17,7 @@ type brandingResponse struct {
 	ShowVersion           bool   `json:"showVersion"`
 	Footer                string `json:"footer"`
 	LogoURL               string `json:"logoUrl"`
+	FaviconURL            string `json:"faviconUrl"`
 	RegistrationEnabled   bool   `json:"registrationEnabled"`
 }
 
@@ -48,6 +49,9 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+
+		out.LogoURL = "/v1/branding/logo"
+		out.FaviconURL = "/v1/branding/favicon"
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
