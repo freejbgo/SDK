@@ -1,0 +1,127 @@
+package httpapi_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/alicebob/miniredis/v2"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"shield/control/internal/bootstrap"
+	"shield/control/internal/ca"
+	"shield/control/internal/httpapi"
+	"shield/control/internal/migrate"
+)
+
+func setupCustomerHTTPServer(t *testing.T) (*pgxpool.Pool, string, string, string) {
+	caDir := t.TempDir()
+	t.Setenv("CA_DIR", caDir)
+
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	t.Cleanup(pool.Close)
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate: %v", err)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET registration_enabled = true WHERE id = 1"); err != nil {
+		t.Fatalf("registration: %v", err)
+	}
+	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
+	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
+		t.Fatalf("bootstrap: %v", err)
+	}
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	t.Cleanup(func() { _ = rdb.Close() })
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	t.Cleanup(srv.Close)
+
+	regResp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	return pool, srv.URL, regOut.Token, caDir
+}
+
+func TestPostInstanceWritesClientCABeforeInsert(t *testing.T) {
+	_, srvURL, token, caDir := setupCustomerHTTPServer(t)
+
+	var hookID uuid.UUID
+	httpapi.SetBeforeInstanceInsert(func(instanceID uuid.UUID, caBase string) {
+		hookID = instanceID
+		if caBase != caDir {
+			t.Fatalf("ca base: %q", caBase)
+		}
+		if !ca.InstanceCAExists(caBase, instanceID) {
+			t.Fatal("client CA files missing before insert")
+		}
+	})
+	t.Cleanup(func() { httpapi.SetBeforeInstanceInsert(nil) })
+
+	req, err := http.NewRequest(http.MethodPost, srvURL+"/v1/instances", bytes.NewReader([]byte(`{"name":"game-1"}`)))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if hookID == uuid.Nil {
+		t.Fatal("insert hook not called")
+	}
+	if strings.ToLower(hookID.String()) != out.ID {
+		t.Fatalf("id mismatch: hook %s body %s", hookID, out.ID)
+	}
+	if !ca.InstanceCAExists(caDir, hookID) {
+		t.Fatal("client CA files missing after success")
+	}
+	keyPath := ca.InstanceKeyPath(caDir, out.ID)
+	certPath := ca.InstanceCertPath(caDir, out.ID)
+	if _, err := os.Stat(keyPath); err != nil {
+		t.Fatalf("key: %v", err)
+	}
+	if _, err := os.Stat(certPath); err != nil {
+		t.Fatalf("cert: %v", err)
+	}
+	if filepath.Base(keyPath) != out.ID+".key" {
+		t.Fatalf("key name: %s", keyPath)
+	}
+}
