@@ -452,6 +452,84 @@ func TestPostInstanceUsesUpdatedTrialQuotasForNewOnly(t *testing.T) {
 	}
 }
 
+func TestGetInstancesReturnsAllIgnoringLimit(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+
+	for _, name := range []string{"one", "two"} {
+		resp := postInstance(t, srvURL, token, []byte(`{"name":"`+name+`"}`))
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("create %s: %d", name, resp.StatusCode)
+		}
+	}
+
+	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances?limit=1", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	listResp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer listResp.Body.Close()
+	if listResp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", listResp.StatusCode)
+	}
+	var listOut struct {
+		Items      []map[string]interface{} `json:"items"`
+		NextCursor string                   `json:"nextCursor"`
+	}
+	if err := json.NewDecoder(listResp.Body).Decode(&listOut); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(listOut.Items) != 2 {
+		t.Fatalf("items: %d", len(listOut.Items))
+	}
+	if listOut.NextCursor != "" {
+		t.Fatalf("nextCursor: %q", listOut.NextCursor)
+	}
+
+	// First create response id for single GET
+	create := postInstance(t, srvURL, token, []byte(`{"name":"three"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode create: %v", err)
+	}
+
+	getReq, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances/"+created.ID, nil)
+	if err != nil {
+		t.Fatalf("get req: %v", err)
+	}
+	getReq.Header.Set("Authorization", "Bearer "+token)
+	getResp, err := http.DefaultClient.Do(getReq)
+	if err != nil {
+		t.Fatalf("get one: %v", err)
+	}
+	defer getResp.Body.Close()
+	if getResp.StatusCode != http.StatusOK {
+		t.Fatalf("get status: %d", getResp.StatusCode)
+	}
+	var single struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+		Items []interface{} `json:"items"`
+	}
+	if err := json.NewDecoder(getResp.Body).Decode(&single); err != nil {
+		t.Fatalf("decode single: %v", err)
+	}
+	if single.Items != nil {
+		t.Fatal("single instance should not be wrapped in items")
+	}
+	if single.ID != created.ID || single.Name != "three" {
+		t.Fatalf("single: %+v", single)
+	}
+}
+
 func restoreSystemSettings(t *testing.T, pool *pgxpool.Pool, ctx context.Context) {
 	_, err := pool.Exec(ctx, `
 		INSERT INTO system_settings (
