@@ -69,6 +69,52 @@ func setupCustomerHTTPServer(t *testing.T) (*pgxpool.Pool, string, string, strin
 	return pool, srv.URL, regOut.Token, caDir
 }
 
+func postInstance(t *testing.T, srvURL, token string, body []byte) *http.Response {
+	req, err := http.NewRequest(http.MethodPost, srvURL+"/v1/instances", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	return resp
+}
+
+func TestPostInstanceAccepts64CodePointName(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	name := strings.Repeat("测", 64)
+	body, err := json.Marshal(map[string]string{"name": name})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	resp := postInstance(t, srvURL, token, body)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.Name != name {
+		t.Fatalf("name: %q", out.Name)
+	}
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT name FROM instances LIMIT 1").Scan(&stored); err != nil {
+		t.Fatalf("db: %v", err)
+	}
+	if stored != name {
+		t.Fatalf("stored name: %q", stored)
+	}
+}
+
 func TestPostInstanceWritesClientCABeforeInsert(t *testing.T) {
 	_, srvURL, token, caDir := setupCustomerHTTPServer(t)
 
@@ -84,16 +130,7 @@ func TestPostInstanceWritesClientCABeforeInsert(t *testing.T) {
 	})
 	t.Cleanup(func() { httpapi.SetBeforeInstanceInsert(nil) })
 
-	req, err := http.NewRequest(http.MethodPost, srvURL+"/v1/instances", bytes.NewReader([]byte(`{"name":"game-1"}`)))
-	if err != nil {
-		t.Fatalf("request: %v", err)
-	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatalf("post: %v", err)
-	}
+	resp := postInstance(t, srvURL, token, []byte(`{"name":"game-1"}`))
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status: %d", resp.StatusCode)
