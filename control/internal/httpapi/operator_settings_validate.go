@@ -31,5 +31,8 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !titleFieldLenOK(req.OperatorConsoleTitle) {
 		return false
 	}
+	if !footerFieldLenOK(req.Footer) {
+		return false
+	}
 	return true
 }
