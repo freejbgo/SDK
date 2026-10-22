@@ -116,6 +116,37 @@ func TestPostInstanceRejects65CodePointName(t *testing.T) {
 	}
 }
 
+func TestPostInstanceRejectsDuplicateName(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	first := postInstance(t, srvURL, token, []byte(`{"name":"game"}`))
+	first.Body.Close()
+	if first.StatusCode != http.StatusOK {
+		t.Fatalf("first status: %d", first.StatusCode)
+	}
+
+	second := postInstance(t, srvURL, token, []byte(`{"name":"game"}`))
+	defer second.Body.Close()
+	if second.StatusCode != http.StatusConflict {
+		t.Fatalf("status: %d", second.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(second.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "name_taken" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+	if instanceCount(t, pool, ctx) != 1 {
+		t.Fatalf("instance count: %d", instanceCount(t, pool, ctx))
+	}
+}
+
 func TestPostInstanceAllowsDistinctCaseNames(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
