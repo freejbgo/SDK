@@ -115,6 +115,100 @@ func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
 }
 
+func TestGetInstancesRejectsInvalidLimit(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+
+	for _, query := range []string{"limit=0", "limit=101", "limit=1.5", "limit="} {
+		req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances?"+query, nil)
+		if err != nil {
+			t.Fatalf("request: %v", err)
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatalf("get %s: %v", query, err)
+		}
+		assertInvalidBody(t, resp)
+	}
+}
+
+func TestGetInstancesLimitReturnsNextCursor(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+
+	for _, name := range []string{"page-a", "page-b"} {
+		resp := postInstance(t, srvURL, token, []byte(`{"name":"`+name+`"}`))
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("create %s: %d", name, resp.StatusCode)
+		}
+	}
+
+	req1, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances?limit=1", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req1.Header.Set("Authorization", "Bearer "+token)
+	page1, err := http.DefaultClient.Do(req1)
+	if err != nil {
+		t.Fatalf("page1: %v", err)
+	}
+	defer page1.Body.Close()
+	if page1.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", page1.StatusCode)
+	}
+	var out1 struct {
+		Items []struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"items"`
+		NextCursor string `json:"nextCursor"`
+	}
+	if err := json.NewDecoder(page1.Body).Decode(&out1); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out1.Items) != 1 {
+		t.Fatalf("items: %d", len(out1.Items))
+	}
+	if out1.NextCursor == "" {
+		t.Fatal("nextCursor empty")
+	}
+	if out1.Items[0].Name != "page-a" {
+		t.Fatalf("first item: %q", out1.Items[0].Name)
+	}
+
+	req2, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances?limit=1&cursor="+out1.NextCursor, nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req2.Header.Set("Authorization", "Bearer "+token)
+	page2, err := http.DefaultClient.Do(req2)
+	if err != nil {
+		t.Fatalf("page2: %v", err)
+	}
+	defer page2.Body.Close()
+	if page2.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", page2.StatusCode)
+	}
+	var out2 struct {
+		Items []struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(page2.Body).Decode(&out2); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out2.Items) != 1 {
+		t.Fatalf("items: %d", len(out2.Items))
+	}
+	if out2.Items[0].Name != "page-b" {
+		t.Fatalf("second item: %q", out2.Items[0].Name)
+	}
+	if out2.Items[0].ID == out1.Items[0].ID {
+		t.Fatal("duplicate page items")
+	}
+}
+
 func TestDeleteInstanceNoContentWhenCAFilesCannotBeRemoved(t *testing.T) {
 	pool, srvURL, token, caDir := setupCustomerHTTPServer(t)
 	ctx := context.Background()

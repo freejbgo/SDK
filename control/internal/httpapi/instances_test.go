@@ -463,7 +463,7 @@ func TestGetInstancesReturnsAllIgnoringLimit(t *testing.T) {
 		}
 	}
 
-	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances?limit=1", nil)
+	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances", nil)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
