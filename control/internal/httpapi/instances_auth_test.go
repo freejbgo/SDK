@@ -112,6 +112,31 @@ func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
 }
 
+func TestDeleteMissingInstanceNotFound(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	other := postInstance(t, srvURL, token, []byte(`{"name":"keep-me"}`))
+	defer other.Body.Close()
+	var kept struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(other.Body).Decode(&kept); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	missing := uuid.New().String()
+	assertAPINotFound(t, deleteInstanceByID(t, srvURL, token, missing))
+
+	var n int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM instances WHERE id = $1", kept.ID).Scan(&n); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if n != 1 {
+		t.Fatal("kept instance removed")
+	}
+}
+
 func TestDeleteOtherCustomerInstanceNotFound(t *testing.T) {
 	pool, srvURL, token, caDir := setupCustomerHTTPServer(t)
 	ctx := context.Background()
