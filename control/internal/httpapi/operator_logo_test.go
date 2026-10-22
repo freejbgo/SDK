@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -40,6 +41,64 @@ func putOperatorLogo(t *testing.T, srvURL, token string, png []byte) *http.Respo
 		t.Fatalf("put logo: %v", err)
 	}
 	return resp
+}
+
+func TestPutOperatorLogoForbiddenForCustomer(t *testing.T) {
+	pool, srvURL, _ := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET registration_enabled = true WHERE id = 1"); err != nil {
+		t.Fatalf("registration: %v", err)
+	}
+
+	opToken := loginToken(t, srvURL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+	resp := putOperatorLogo(t, srvURL, opToken, testPNG)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("operator upload status: %d", resp.StatusCode)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	otherPNG := testPNG
+	if len(otherPNG) > 8 {
+		otherPNG = append([]byte{}, otherPNG...)
+		otherPNG[len(otherPNG)-1] ^= 0xff
+	}
+	custResp := putOperatorLogo(t, srvURL, regOut.Token, otherPNG)
+	defer custResp.Body.Close()
+	if custResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("status: %d", custResp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(custResp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "forbidden" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+
+	var stored []byte
+	if err := pool.QueryRow(ctx, "SELECT logo_png FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("logo_png: %v", err)
+	}
+	if !bytes.Equal(stored, testPNG) {
+		t.Fatal("logo_png changed")
+	}
 }
 
 func TestPutOperatorLogoSavesPNG(t *testing.T) {
