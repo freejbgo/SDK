@@ -22,5 +22,8 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !titleFieldLenOK(req.ProductName) {
 		return false
 	}
+	if !titleFieldLenOK(req.BrowserTitle) {
+		return false
+	}
 	return true
 }
