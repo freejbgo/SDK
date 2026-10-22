@@ -27,6 +27,23 @@ type operatorSettingsRequest struct {
 	TrialBandwidthMbps        int    `json:"trialBandwidthMbps"`
 }
 
+var operatorSettingsRequiredKeys = []string{
+	"productName",
+	"browserTitle",
+	"customerConsoleTitle",
+	"operatorConsoleTitle",
+	"footer",
+	"showVersion",
+	"timezone",
+	"pageSize",
+	"registrationEnabled",
+	"emailVerificationRequired",
+	"trialDays",
+	"trialDeviceLimit",
+	"trialConcurrency",
+	"trialBandwidthMbps",
+}
+
 func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPut {
@@ -94,13 +111,29 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 func decodeOperatorSettingsRequest(w http.ResponseWriter, r *http.Request) (operatorSettingsRequest, bool) {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxLoginBodyBytes))
 	dec.DisallowUnknownFields()
-	var req operatorSettingsRequest
-	if err := dec.Decode(&req); err != nil {
+	var raw map[string]json.RawMessage
+	if err := dec.Decode(&raw); err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
 			writeJSONError(w, http.StatusRequestEntityTooLarge, "body_too_large", "body too large")
 			return operatorSettingsRequest{}, false
 		}
+		writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+		return operatorSettingsRequest{}, false
+	}
+	for _, key := range operatorSettingsRequiredKeys {
+		if _, ok := raw[key]; !ok {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return operatorSettingsRequest{}, false
+		}
+	}
+	payload, err := json.Marshal(raw)
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+		return operatorSettingsRequest{}, false
+	}
+	var req operatorSettingsRequest
+	if err := json.Unmarshal(payload, &req); err != nil {
 		writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 		return operatorSettingsRequest{}, false
 	}

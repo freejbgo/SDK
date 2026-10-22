@@ -126,6 +126,37 @@ func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsRejectsMissingField(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET product_name = 'KeepName' WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	body := validOperatorSettingsBody("UTC")
+	var m map[string]interface{}
+	if err := json.Unmarshal(body, &m); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	delete(m, "trialBandwidthMbps")
+	raw, err := json.Marshal(m)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+
+	resp := putOperatorSettings(t, srvURL, token, raw)
+	assertInvalidBody(t, resp)
+
+	var name string
+	if err := pool.QueryRow(ctx, "SELECT product_name FROM system_settings WHERE id = 1").Scan(&name); err != nil {
+		t.Fatalf("product_name: %v", err)
+	}
+	if name != "KeepName" {
+		t.Fatalf("product_name changed: %q", name)
+	}
+}
+
 func assertInvalidBody(t *testing.T, resp *http.Response) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusBadRequest {
