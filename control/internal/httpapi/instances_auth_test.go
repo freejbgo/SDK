@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"shield/control/internal/ca"
 )
 
 func assertAPIUnauthorized(t *testing.T, resp *http.Response) {
@@ -109,6 +110,45 @@ func TestGetInstancesUnauthorizedUnknownBearer(t *testing.T) {
 func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	_, srvURL, _, _ := setupCustomerHTTPServer(t)
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
+}
+
+func TestDeleteOtherCustomerInstanceNotFound(t *testing.T) {
+	pool, srvURL, token, caDir := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"victim"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"other@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode reg: %v", err)
+	}
+
+	assertAPINotFound(t, deleteInstanceByID(t, srvURL, regOut.Token, created.ID))
+
+	var n int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM instances WHERE id = $1", created.ID).Scan(&n); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if n != 1 {
+		t.Fatal("instance row removed")
+	}
+	if !ca.InstanceCAExists(caDir, uuid.MustParse(created.ID)) {
+		t.Fatal("client CA files missing")
+	}
 }
 
 func TestDeleteInstanceReturnsNoContent(t *testing.T) {
