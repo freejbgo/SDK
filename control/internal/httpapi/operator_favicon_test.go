@@ -129,6 +129,27 @@ func TestPutOperatorFaviconRejectsBadPNGMagic(t *testing.T) {
 	}
 }
 
+func TestPutOperatorFaviconRejectsOversizedFile(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	save := putOperatorFavicon(t, srvURL, token, testPNG)
+	save.Body.Close()
+
+	oversized := make([]byte, 512<<10+1)
+	copy(oversized, testPNG)
+	resp := putOperatorFavicon(t, srvURL, token, oversized)
+	assertInvalidBody(t, resp)
+
+	var stored []byte
+	if err := pool.QueryRow(ctx, "SELECT favicon FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("favicon: %v", err)
+	}
+	if !bytes.Equal(stored, testPNG) {
+		t.Fatal("favicon changed")
+	}
+}
+
 func TestPutOperatorFaviconSavesPNG(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
