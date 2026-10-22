@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func assertAPIUnauthorized(t *testing.T, resp *http.Response) {
@@ -93,6 +95,12 @@ func TestGetInstancesUnauthorizedUnknownBearer(t *testing.T) {
 func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	_, srvURL, _, _ := setupCustomerHTTPServer(t)
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
+}
+
+func TestGetInstanceMissingNotFound(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+	missing := uuid.New().String()
+	assertAPINotFound(t, getInstanceByID(t, srvURL, token, missing))
 }
 
 func TestGetInstanceOtherCustomerNotFound(t *testing.T) {
