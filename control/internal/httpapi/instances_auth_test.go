@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -92,6 +93,33 @@ func TestGetInstancesUnauthorizedUnknownBearer(t *testing.T) {
 func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	_, srvURL, _, _ := setupCustomerHTTPServer(t)
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
+}
+
+func TestGetInstanceOtherCustomerNotFound(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"owned"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"other@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode reg: %v", err)
+	}
+
+	assertAPINotFound(t, getInstanceByID(t, srvURL, regOut.Token, created.ID))
 }
 
 func TestGetInstanceByIDUppercaseUUID(t *testing.T) {
