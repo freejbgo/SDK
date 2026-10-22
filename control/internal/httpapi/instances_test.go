@@ -3,7 +3,11 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -371,5 +375,53 @@ func TestPostInstanceWritesClientCABeforeInsert(t *testing.T) {
 	}
 	if filepath.Base(keyPath) != out.ID+".key" {
 		t.Fatalf("key name: %s", keyPath)
+	}
+}
+
+func loadInstanceClientCert(t *testing.T, caDir, instanceID string) *x509.Certificate {
+	certPath := ca.InstanceCertPath(caDir, instanceID)
+	pemBytes, err := os.ReadFile(certPath)
+	if err != nil {
+		t.Fatalf("read cert: %v", err)
+	}
+	block, _ := pem.Decode(pemBytes)
+	if block == nil || block.Type != "CERTIFICATE" {
+		t.Fatal("invalid PEM certificate")
+	}
+	cert, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		t.Fatalf("parse cert: %v", err)
+	}
+	return cert
+}
+
+func TestPostInstanceClientCAContent(t *testing.T) {
+	_, srvURL, token, caDir := setupCustomerHTTPServer(t)
+
+	resp := postInstance(t, srvURL, token, []byte(`{"name":"ca-check"}`))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	cert := loadInstanceClientCert(t, caDir, out.ID)
+	pub, ok := cert.PublicKey.(*ecdsa.PublicKey)
+	if !ok {
+		t.Fatalf("public key type: %T", cert.PublicKey)
+	}
+	if pub.Curve != elliptic.P256() {
+		t.Fatal("expected ECDSA P-256")
+	}
+	if !cert.BasicConstraintsValid || !cert.IsCA {
+		t.Fatal("expected Basic Constraints CA:TRUE")
+	}
+	if cert.KeyUsage&x509.KeyUsageCertSign == 0 || cert.KeyUsage&x509.KeyUsageCRLSign == 0 {
+		t.Fatalf("key usage: %v", cert.KeyUsage)
 	}
 }
