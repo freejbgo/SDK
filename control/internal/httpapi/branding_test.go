@@ -14,6 +14,35 @@ import (
 	"shield/control/internal/migrate"
 )
 
+func TestGetBrandingCacheControlNoStore(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	defer srv.Close()
+
+	resp, err := http.Get(srv.URL + "/v1/branding")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.Header.Get("Cache-Control") != "no-store" {
+		t.Fatalf("Cache-Control: %q", resp.Header.Get("Cache-Control"))
+	}
+}
+
 func TestGetBrandingEmailVerificationRequired(t *testing.T) {
 	url := testDatabaseURL(t)
 	ctx := context.Background()
