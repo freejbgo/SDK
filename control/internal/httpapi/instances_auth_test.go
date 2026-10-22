@@ -71,6 +71,12 @@ func getInstanceByID(t *testing.T, srvURL, token, id string) *http.Response {
 	return resp
 }
 
+func TestGetInstancesUnauthorizedUppercaseBearer(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+	upper := strings.ToUpper(token)
+	assertAPIUnauthorized(t, getInstances(t, srvURL, upper))
+}
+
 func TestGetInstancesUnauthorizedShortBearer(t *testing.T) {
 	_, srvURL, _, _ := setupCustomerHTTPServer(t)
 	short := strings.Repeat("a", 63)
