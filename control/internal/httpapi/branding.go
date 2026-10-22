@@ -10,6 +10,7 @@ import (
 )
 
 type brandingResponse struct {
+	ProductName           string `json:"productName"`
 	BrowserTitle          string `json:"browserTitle"`
 	CustomerConsoleTitle  string `json:"customerConsoleTitle"`
 	OperatorConsoleTitle  string `json:"operatorConsoleTitle"`
@@ -26,9 +27,10 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 
 		var out brandingResponse
 		err := pool.QueryRow(r.Context(),
-			`SELECT browser_title, customer_console_title, operator_console_title, show_version, registration_enabled
+			`SELECT product_name, browser_title, customer_console_title, operator_console_title, show_version, registration_enabled
 			 FROM system_settings WHERE id = 1`,
 		).Scan(
+			&out.ProductName,
 			&out.BrowserTitle,
 			&out.CustomerConsoleTitle,
 			&out.OperatorConsoleTitle,
