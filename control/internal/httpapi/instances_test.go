@@ -116,6 +116,33 @@ func TestPostInstanceRejects65CodePointName(t *testing.T) {
 	}
 }
 
+func TestPostInstanceTrimsNameWhitespace(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	resp := postInstance(t, srvURL, token, []byte(`{"name":"  Ab  "}`))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.Name != "Ab" {
+		t.Fatalf("name: %q", out.Name)
+	}
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT name FROM instances LIMIT 1").Scan(&stored); err != nil {
+		t.Fatalf("db: %v", err)
+	}
+	if stored != "Ab" {
+		t.Fatalf("stored name: %q", stored)
+	}
+}
+
 func TestPostInstanceAccepts64CodePointName(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
