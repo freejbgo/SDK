@@ -57,14 +57,15 @@ func handlePutOperatorFavicon(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if !isPNG(data) {
+		contentType, ok := faviconContentType(data)
+		if !ok {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
 
 		_, err = pool.Exec(r.Context(),
 			"UPDATE system_settings SET favicon = $1, favicon_content_type = $2 WHERE id = 1",
-			data, "image/png",
+			data, contentType,
 		)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
