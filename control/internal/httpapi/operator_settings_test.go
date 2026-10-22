@@ -134,6 +134,28 @@ func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsBrowserTitle64Runes(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	title64 := strings.Repeat("测", 64)
+	resp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("UTC", map[string]interface{}{
+		"browserTitle": title64,
+	}))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT browser_title FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("browser_title: %v", err)
+	}
+	if stored != title64 {
+		t.Fatalf("browser_title: %q", stored)
+	}
+}
+
 func TestPutOperatorSettingsRejectsProductName65Runes(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
