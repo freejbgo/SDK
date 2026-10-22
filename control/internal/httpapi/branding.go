@@ -15,6 +15,7 @@ type brandingResponse struct {
 	CustomerConsoleTitle  string `json:"customerConsoleTitle"`
 	OperatorConsoleTitle  string `json:"operatorConsoleTitle"`
 	ShowVersion           bool   `json:"showVersion"`
+	Footer                string `json:"footer"`
 	RegistrationEnabled   bool   `json:"registrationEnabled"`
 }
 
@@ -27,7 +28,7 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 
 		var out brandingResponse
 		err := pool.QueryRow(r.Context(),
-			`SELECT product_name, browser_title, customer_console_title, operator_console_title, show_version, registration_enabled
+			`SELECT product_name, browser_title, customer_console_title, operator_console_title, show_version, footer, registration_enabled
 			 FROM system_settings WHERE id = 1`,
 		).Scan(
 			&out.ProductName,
@@ -35,6 +36,7 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 			&out.CustomerConsoleTitle,
 			&out.OperatorConsoleTitle,
 			&out.ShowVersion,
+			&out.Footer,
 			&out.RegistrationEnabled,
 		)
 		if err != nil {
