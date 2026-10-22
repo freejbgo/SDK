@@ -134,6 +134,29 @@ func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsRejectsProductName65Runes(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET product_name = 'KeepName' WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	name65 := strings.Repeat("测", 65)
+	resp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("UTC", map[string]interface{}{
+		"productName": name65,
+	}))
+	assertInvalidBody(t, resp)
+
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT product_name FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("product_name: %v", err)
+	}
+	if stored != "KeepName" {
+		t.Fatalf("product_name: %q", stored)
+	}
+}
+
 func TestPutOperatorSettingsProductName64Runes(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
