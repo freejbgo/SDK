@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"mime/multipart"
 	"net/http"
 	"testing"
@@ -33,6 +34,58 @@ func putOperatorFavicon(t *testing.T, srvURL, token string, png []byte) *http.Re
 		t.Fatalf("put favicon: %v", err)
 	}
 	return resp
+}
+
+func TestPutOperatorFaviconForbiddenForCustomer(t *testing.T) {
+	pool, srvURL, _ := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET registration_enabled = true WHERE id = 1"); err != nil {
+		t.Fatalf("registration: %v", err)
+	}
+
+	opToken := loginToken(t, srvURL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+	save := putOperatorFavicon(t, srvURL, opToken, testPNG)
+	save.Body.Close()
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	other := append([]byte{}, testPNG...)
+	other[len(other)-1] ^= 0xff
+	custResp := putOperatorFavicon(t, srvURL, regOut.Token, other)
+	defer custResp.Body.Close()
+	if custResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("status: %d", custResp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(custResp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "forbidden" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+
+	var stored []byte
+	if err := pool.QueryRow(ctx, "SELECT favicon FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("favicon: %v", err)
+	}
+	if !bytes.Equal(stored, testPNG) {
+		t.Fatal("favicon changed")
+	}
 }
 
 func TestPutOperatorFaviconSavesPNG(t *testing.T) {
