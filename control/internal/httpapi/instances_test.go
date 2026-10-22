@@ -116,6 +116,18 @@ func TestPostInstanceRejects65CodePointName(t *testing.T) {
 	}
 }
 
+func TestPostInstanceRejectsBlankName(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	resp := postInstance(t, srvURL, token, []byte(`{"name":"   "}`))
+	assertInvalidBody(t, resp)
+
+	if instanceCount(t, pool, ctx) != 0 {
+		t.Fatal("instance row created")
+	}
+}
+
 func TestPostInstanceTrimsNameWhitespace(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
