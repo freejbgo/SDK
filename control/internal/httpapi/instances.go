@@ -233,6 +233,45 @@ func handleGetInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	}
 }
 
+func handleDeleteInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete {
+			http.NotFound(w, r)
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawID := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawID)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		var deletedID uuid.UUID
+		err = pool.QueryRow(r.Context(),
+			`DELETE FROM instances WHERE id = $1 AND customer_id = $2 RETURNING id`,
+			instanceID, sess.UserID,
+		).Scan(&deletedID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		if caBase, err := ca.Dir(); err == nil {
+			_ = ca.RemoveInstanceClientCA(caBase, deletedID)
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 func normalizeInstanceName(name string) (string, bool) {
 	trimmed := strings.TrimSpace(name)
 	if trimmed == "" {
