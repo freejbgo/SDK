@@ -1,6 +1,9 @@
 package auth
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestNormalizeEmailRejectsNotAnEmail(t *testing.T) {
 	_, err := NormalizeEmail("not-an-email")
@@ -35,6 +38,20 @@ func TestNormalizeEmailAcceptsMinimumLength(t *testing.T) {
 		t.Fatalf("normalize: %v", err)
 	}
 	if email != "a@b" {
+		t.Fatalf("email: %q", email)
+	}
+}
+
+func TestNormalizeEmailAcceptsMaximumLength(t *testing.T) {
+	want := strings.Repeat("a", 252) + "@b"
+	if len(want) != 254 {
+		t.Fatalf("length: %d", len(want))
+	}
+	email, err := NormalizeEmail(want)
+	if err != nil {
+		t.Fatalf("normalize: %v", err)
+	}
+	if email != want {
 		t.Fatalf("email: %q", email)
 	}
 }
