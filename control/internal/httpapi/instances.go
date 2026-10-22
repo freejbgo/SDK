@@ -115,16 +115,121 @@ func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(instanceJSON{
-			ID:               strings.ToLower(instanceID.String()),
-			Name:             name,
-			Status:           "active",
-			ExpireAt:         expireAt.UTC().Format(time.RFC3339Nano),
-			DeviceLimit:      deviceLimit,
-			ConcurrencyLimit: concurrencyLimit,
-			BandwidthMbps:    bandwidthMbps,
-			CreatedAt:        createdAt.UTC().Format(time.RFC3339Nano),
+		_ = json.NewEncoder(w).Encode(instanceFromRow(instanceID, name, "active", deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, expireAt))
+	}
+}
+
+func instanceFromRow(id uuid.UUID, name, status string, deviceLimit, concurrencyLimit, bandwidthMbps int, createdAt, expireAt time.Time) instanceJSON {
+	return instanceJSON{
+		ID:               strings.ToLower(id.String()),
+		Name:             name,
+		Status:           status,
+		ExpireAt:         expireAt.UTC().Format(time.RFC3339Nano),
+		DeviceLimit:      deviceLimit,
+		ConcurrencyLimit: concurrencyLimit,
+		BandwidthMbps:    bandwidthMbps,
+		CreatedAt:        createdAt.UTC().Format(time.RFC3339Nano),
+	}
+}
+
+func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.NotFound(w, r)
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+
+		rows, err := pool.Query(r.Context(), `
+			SELECT id, name, status, device_limit, concurrency_limit, bandwidth_mbps, created_at, expire_at
+			FROM instances
+			WHERE customer_id = $1
+			ORDER BY created_at ASC, id ASC
+		`, sess.UserID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		defer rows.Close()
+
+		items := make([]instanceJSON, 0)
+		for rows.Next() {
+			var (
+				id               uuid.UUID
+				name             string
+				status           string
+				deviceLimit      int
+				concurrencyLimit int
+				bandwidthMbps    int
+				createdAt        time.Time
+				expireAt         time.Time
+			)
+			if err := rows.Scan(&id, &name, &status, &deviceLimit, &concurrencyLimit, &bandwidthMbps, &createdAt, &expireAt); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			items = append(items, instanceFromRow(id, name, status, deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, expireAt))
+		}
+		if err := rows.Err(); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"items":      items,
+			"nextCursor": "",
 		})
+	}
+}
+
+func handleGetInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.NotFound(w, r)
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawID := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawID)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		var (
+			name             string
+			status           string
+			deviceLimit      int
+			concurrencyLimit int
+			bandwidthMbps    int
+			createdAt        time.Time
+			expireAt         time.Time
+		)
+		err = pool.QueryRow(r.Context(), `
+			SELECT name, status, device_limit, concurrency_limit, bandwidth_mbps, created_at, expire_at
+			FROM instances
+			WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&name, &status, &deviceLimit, &concurrencyLimit, &bandwidthMbps, &createdAt, &expireAt)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(instanceFromRow(instanceID, name, status, deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, expireAt))
 	}
 }
 
