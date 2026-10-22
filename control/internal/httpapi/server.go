@@ -25,6 +25,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("POST /v1/auth/login", handleLogin(pool, rdb))
 	mux.HandleFunc("POST /v1/auth/register", handleRegister(pool, rdb))
 	mux.HandleFunc("POST /v1/auth/logout", handleLogout(rdb))
+	mux.HandleFunc("POST /v1/auth/password", handleChangePassword(pool, rdb))
 	mux.HandleFunc("GET /v1/auth/session", handleSessionWhoami(rdb))
 	return mux
 }
