@@ -71,6 +71,12 @@ func getInstanceByID(t *testing.T, srvURL, token, id string) *http.Response {
 	return resp
 }
 
+func TestGetInstancesUnauthorizedShortBearer(t *testing.T) {
+	_, srvURL, _, _ := setupCustomerHTTPServer(t)
+	short := strings.Repeat("a", 63)
+	assertAPIUnauthorized(t, getInstances(t, srvURL, short))
+}
+
 func TestGetInstancesUnauthorizedUnknownBearer(t *testing.T) {
 	_, srvURL, _, _ := setupCustomerHTTPServer(t)
 	unknown := strings.Repeat("a", 64)

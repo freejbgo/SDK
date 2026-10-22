@@ -13,9 +13,8 @@ func handleLogout(rdb *redis.Client) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-		token, ok := session.BearerToken(r.Header.Get("Authorization"))
-		if !ok || token == "" {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
+		token, ok := bearerConsoleToken(w, r.Header.Get("Authorization"))
+		if !ok {
 			return
 		}
 		if !writeSessionRedisError(w, session.Delete(r.Context(), rdb, token)) {

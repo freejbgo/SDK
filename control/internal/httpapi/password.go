@@ -27,9 +27,8 @@ func handleChangePassword(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			return
 		}
 
-		token, ok := session.BearerToken(r.Header.Get("Authorization"))
-		if !ok || token == "" {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
+		token, ok := bearerConsoleToken(w, r.Header.Get("Authorization"))
+		if !ok {
 			return
 		}
 		sess, err := session.Get(r.Context(), rdb, token)
