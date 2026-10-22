@@ -15,6 +15,10 @@ func footerFieldLenOK(s string) bool {
 	return runeLen(s) <= 512
 }
 
+func pageSizeOK(n int) bool {
+	return n >= 10 && n <= 100
+}
+
 func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !validateOperatorTimezone(req.Timezone) {
 		return false
@@ -32,6 +36,9 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 		return false
 	}
 	if !footerFieldLenOK(req.Footer) {
+		return false
+	}
+	if !pageSizeOK(req.PageSize) {
 		return false
 	}
 	return true
