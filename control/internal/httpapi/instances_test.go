@@ -116,6 +116,54 @@ func TestPostInstanceRejects65CodePointName(t *testing.T) {
 	}
 }
 
+func TestPostInstanceAllowsSameNameForOtherCustomer(t *testing.T) {
+	pool, srvURL, token, caDir := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	first := postInstance(t, srvURL, token, []byte(`{"name":"Ab"}`))
+	first.Body.Close()
+	if first.StatusCode != http.StatusOK {
+		t.Fatalf("first status: %d", first.StatusCode)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"other@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	second := postInstance(t, srvURL, regOut.Token, []byte(`{"name":"Ab"}`))
+	defer second.Body.Close()
+	if second.StatusCode != http.StatusOK {
+		t.Fatalf("second status: %d", second.StatusCode)
+	}
+	var out struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(second.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.Name != "Ab" {
+		t.Fatalf("name: %q", out.Name)
+	}
+	if instanceCount(t, pool, ctx) != 2 {
+		t.Fatalf("instance count: %d", instanceCount(t, pool, ctx))
+	}
+	entries, err := os.ReadDir(filepath.Join(caDir, "instances"))
+	if err != nil {
+		t.Fatalf("instances dir: %v", err)
+	}
+	if len(entries) != 4 {
+		t.Fatalf("expected 4 CA files, got %d", len(entries))
+	}
+}
+
 func TestPostInstanceRejectsTrimmedDuplicateName(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
