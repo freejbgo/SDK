@@ -18,8 +18,7 @@ func handleLogout(rdb *redis.Client) http.HandlerFunc {
 			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
 			return
 		}
-		if err := session.Delete(r.Context(), rdb, token); err != nil {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
+		if !writeSessionRedisError(w, session.Delete(r.Context(), rdb, token)) {
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
