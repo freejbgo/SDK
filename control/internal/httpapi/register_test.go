@@ -989,3 +989,74 @@ func TestRegisterClosedBeforeEmailVerification(t *testing.T) {
 		t.Fatalf("users: %d", count)
 	}
 }
+
+func TestRegisterClosedWithExistingEmail(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate: %v", err)
+	}
+	if _, err := pool.Exec(ctx,
+		"UPDATE system_settings SET registration_enabled = true, email_verification_required = false WHERE id = 1",
+	); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	defer srv.Close()
+
+	body := []byte(`{"email":"user@example.com","password":"secret-12"}`)
+	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("first post: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("first status: %d", resp.StatusCode)
+	}
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET registration_enabled = false WHERE id = 1"); err != nil {
+		t.Fatalf("close registration: %v", err)
+	}
+
+	resp, err = http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("second post: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("second status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "registration_closed" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+
+	var count int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM users").Scan(&count); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if count != 1 {
+		t.Fatalf("users: %d", count)
+	}
+}
