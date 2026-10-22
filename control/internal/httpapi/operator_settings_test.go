@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
@@ -16,7 +17,7 @@ import (
 	"shield/control/internal/migrate"
 )
 
-func validOperatorSettingsBody(timezone string) []byte {
+func operatorSettingsBody(timezone string, overrides map[string]interface{}) []byte {
 	body := map[string]interface{}{
 		"productName":               "SDK",
 		"browserTitle":              "SDK",
@@ -33,11 +34,18 @@ func validOperatorSettingsBody(timezone string) []byte {
 		"trialConcurrency":          100,
 		"trialBandwidthMbps":        10,
 	}
+	for k, v := range overrides {
+		body[k] = v
+	}
 	raw, err := json.Marshal(body)
 	if err != nil {
 		panic(err)
 	}
 	return raw
+}
+
+func validOperatorSettingsBody(timezone string) []byte {
+	return operatorSettingsBody(timezone, nil)
 }
 
 func putOperatorSettings(t *testing.T, srvURL, token string, body []byte) *http.Response {
@@ -123,6 +131,28 @@ func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
 	}
 	if tz != "Europe/Berlin" {
 		t.Fatalf("timezone changed: %q", tz)
+	}
+}
+
+func TestPutOperatorSettingsProductName64Runes(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	name64 := strings.Repeat("测", 64)
+	resp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("UTC", map[string]interface{}{
+		"productName": name64,
+	}))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT product_name FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("product_name: %v", err)
+	}
+	if stored != name64 {
+		t.Fatalf("product_name: %q", stored)
 	}
 }
 
