@@ -101,6 +101,28 @@ func TestPutOperatorLogoForbiddenForCustomer(t *testing.T) {
 	}
 }
 
+func TestGetBrandingLogoContentTypePNG(t *testing.T) {
+	_, srvURL, token := setupOperatorHTTPServer(t)
+
+	resp := putOperatorLogo(t, srvURL, token, testPNG)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("upload status: %d", resp.StatusCode)
+	}
+
+	getResp, err := http.Get(srvURL + "/v1/branding/logo")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer getResp.Body.Close()
+	if getResp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", getResp.StatusCode)
+	}
+	if getResp.Header.Get("Content-Type") != "image/png" {
+		t.Fatalf("Content-Type: %q", getResp.Header.Get("Content-Type"))
+	}
+}
+
 func TestPutOperatorLogoSavesPNG(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
