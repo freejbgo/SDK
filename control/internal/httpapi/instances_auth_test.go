@@ -1,0 +1,101 @@
+package httpapi_test
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+func assertAPIUnauthorized(t *testing.T, resp *http.Response) {
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "unauthorized" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+}
+
+func assertAPINotFound(t *testing.T, resp *http.Response) {
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "not_found" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+}
+
+func getInstances(t *testing.T, srvURL, token string) *http.Response {
+	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	return resp
+}
+
+func getInstanceByID(t *testing.T, srvURL, token, id string) *http.Response {
+	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances/"+id, nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	return resp
+}
+
+func TestGetInstanceByIDUppercaseUUID(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"uuid-case"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	upper := strings.ToUpper(created.ID)
+	resp := getInstanceByID(t, srvURL, token, upper)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.ID != created.ID {
+		t.Fatalf("id: got %q want %q", out.ID, created.ID)
+	}
+}
