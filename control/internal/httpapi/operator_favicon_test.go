@@ -155,6 +155,34 @@ func TestPutOperatorFaviconSavesPNG(t *testing.T) {
 	}
 }
 
+func TestGetBrandingFaviconContentTypeICO(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	resp := putOperatorFavicon(t, srvURL, token, testICO)
+	resp.Body.Close()
+
+	getResp, err := http.Get(srvURL + "/v1/branding/favicon")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer getResp.Body.Close()
+	if getResp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", getResp.StatusCode)
+	}
+	if getResp.Header.Get("Content-Type") != "image/x-icon" {
+		t.Fatalf("Content-Type: %q", getResp.Header.Get("Content-Type"))
+	}
+
+	var contentType *string
+	if err := pool.QueryRow(ctx, "SELECT favicon_content_type FROM system_settings WHERE id = 1").Scan(&contentType); err != nil {
+		t.Fatalf("favicon_content_type: %v", err)
+	}
+	if contentType == nil || *contentType != "image/x-icon" {
+		t.Fatalf("db content type: %v", contentType)
+	}
+}
+
 func TestGetBrandingFaviconContentTypePNG(t *testing.T) {
 	_, srvURL, token := setupOperatorHTTPServer(t)
 
