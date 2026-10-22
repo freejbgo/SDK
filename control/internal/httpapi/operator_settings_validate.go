@@ -1,0 +1,26 @@
+package httpapi
+
+import "unicode/utf8"
+
+func runeLen(s string) int {
+	return utf8.RuneCountInString(s)
+}
+
+func titleFieldLenOK(s string) bool {
+	n := runeLen(s)
+	return n >= 1 && n <= 64
+}
+
+func footerFieldLenOK(s string) bool {
+	return runeLen(s) <= 512
+}
+
+func validateOperatorSettings(req operatorSettingsRequest) bool {
+	if !validateOperatorTimezone(req.Timezone) {
+		return false
+	}
+	if !titleFieldLenOK(req.ProductName) {
+		return false
+	}
+	return true
+}

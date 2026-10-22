@@ -62,7 +62,7 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 		if !ok {
 			return
 		}
-		if !validateOperatorTimezone(req.Timezone) {
+		if !validateOperatorSettings(req) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
