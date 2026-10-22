@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -95,6 +96,46 @@ func TestGetInstancesUnauthorizedUnknownBearer(t *testing.T) {
 func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	_, srvURL, _, _ := setupCustomerHTTPServer(t)
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
+}
+
+func TestGetInstanceDisabledStatus(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"disabled-one"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'disabled' WHERE id = $1", created.ID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT status FROM instances WHERE id = $1", created.ID).Scan(&stored); err != nil {
+		t.Fatalf("db status: %v", err)
+	}
+	if stored != "disabled" {
+		t.Fatalf("db status: %q", stored)
+	}
+
+	resp := getInstanceByID(t, srvURL, token, created.ID)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		Status string `json:"status"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.Status != "disabled" {
+		t.Fatalf("body status: %q", out.Status)
+	}
 }
 
 func TestGetInstanceMissingNotFound(t *testing.T) {
