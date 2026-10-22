@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -144,12 +145,54 @@ func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc 
 			return
 		}
 
-		rows, err := pool.Query(r.Context(), `
+		q := r.URL.Query()
+		paginate := q.Has("limit")
+		var limit int
+		if paginate {
+			parsedLimit, parseErr := parseInstanceListLimit(q.Get("limit"))
+			if parseErr != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			limit = parsedLimit
+		}
+
+		cursorParam := strings.TrimSpace(q.Get("cursor"))
+		var (
+			cursorTime time.Time
+			cursorID   uuid.UUID
+			hasCursor  bool
+		)
+		if cursorParam != "" {
+			var decodeErr error
+			cursorTime, cursorID, decodeErr = decodeInstanceCursor(cursorParam)
+			if decodeErr != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			hasCursor = true
+		}
+
+		query := `
 			SELECT id, name, status, device_limit, concurrency_limit, bandwidth_mbps, created_at, expire_at
 			FROM instances
-			WHERE customer_id = $1
-			ORDER BY created_at ASC, id ASC
-		`, sess.UserID)
+			WHERE customer_id = $1`
+		args := []interface{}{sess.UserID}
+		argN := 2
+		if hasCursor {
+			query += fmt.Sprintf(" AND (created_at, id) > ($%d, $%d)", argN, argN+1)
+			args = append(args, cursorTime, cursorID)
+			argN += 2
+		}
+		query += " ORDER BY created_at ASC, id ASC"
+		fetchLimit := 0
+		if paginate {
+			fetchLimit = limit + 1
+			query += fmt.Sprintf(" LIMIT $%d", argN)
+			args = append(args, fetchLimit)
+		}
+
+		rows, err := pool.Query(r.Context(), query, args...)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
@@ -157,6 +200,8 @@ func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc 
 		defer rows.Close()
 
 		items := make([]instanceJSON, 0)
+		rowCreated := make([]time.Time, 0)
+		rowIDs := make([]uuid.UUID, 0)
 		for rows.Next() {
 			var (
 				id               uuid.UUID
@@ -173,17 +218,25 @@ func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc 
 				return
 			}
 			items = append(items, instanceFromRow(id, name, status, deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, expireAt))
+			rowCreated = append(rowCreated, createdAt)
+			rowIDs = append(rowIDs, id)
 		}
 		if err := rows.Err(); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
 
+		nextCursor := ""
+		if paginate && len(items) > limit {
+			nextCursor = encodeInstanceCursor(rowCreated[limit-1], rowIDs[limit-1])
+			items = items[:limit]
+		}
+
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"items":      items,
-			"nextCursor": "",
+			"nextCursor": nextCursor,
 		})
 	}
 }
