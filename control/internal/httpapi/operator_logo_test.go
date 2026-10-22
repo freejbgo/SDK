@@ -138,6 +138,30 @@ func TestPutOperatorLogoForbiddenForCustomer(t *testing.T) {
 	}
 }
 
+func TestGetBrandingLogoNotFoundWhenMissing(t *testing.T) {
+	_, srvURL, _ := setupOperatorHTTPServer(t)
+
+	resp, err := http.Get(srvURL + "/v1/branding/logo")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "not_found" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+}
+
 func TestGetBrandingLogoContentTypePNG(t *testing.T) {
 	_, srvURL, token := setupOperatorHTTPServer(t)
 
