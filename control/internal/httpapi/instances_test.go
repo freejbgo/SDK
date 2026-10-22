@@ -395,6 +395,37 @@ func loadInstanceClientCert(t *testing.T, caDir, instanceID string) *x509.Certif
 	return cert
 }
 
+func TestPostInstanceClientCAFilePermissions(t *testing.T) {
+	_, srvURL, token, caDir := setupCustomerHTTPServer(t)
+
+	resp := postInstance(t, srvURL, token, []byte(`{"name":"perm-check"}`))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	keyInfo, err := os.Stat(ca.InstanceKeyPath(caDir, out.ID))
+	if err != nil {
+		t.Fatalf("key stat: %v", err)
+	}
+	if keyInfo.Mode().Perm() != 0o600 {
+		t.Fatalf("key perm: %o", keyInfo.Mode().Perm())
+	}
+	certInfo, err := os.Stat(ca.InstanceCertPath(caDir, out.ID))
+	if err != nil {
+		t.Fatalf("cert stat: %v", err)
+	}
+	if certInfo.Mode().Perm() != 0o644 {
+		t.Fatalf("cert perm: %o", certInfo.Mode().Perm())
+	}
+}
+
 func TestPostInstanceClientCAContent(t *testing.T) {
 	_, srvURL, token, caDir := setupCustomerHTTPServer(t)
 
