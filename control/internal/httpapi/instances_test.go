@@ -116,6 +116,35 @@ func TestPostInstanceRejects65CodePointName(t *testing.T) {
 	}
 }
 
+func TestPostInstanceAllowsDistinctCaseNames(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	for _, name := range []string{"A", "a"} {
+		body, err := json.Marshal(map[string]string{"name": name})
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		resp := postInstance(t, srvURL, token, body)
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("status for %q: %d", name, resp.StatusCode)
+		}
+		var out struct {
+			Name string `json:"name"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if out.Name != name {
+			t.Fatalf("name: got %q want %q", out.Name, name)
+		}
+	}
+	if instanceCount(t, pool, ctx) != 2 {
+		t.Fatalf("instance count: %d", instanceCount(t, pool, ctx))
+	}
+}
+
 func TestPostInstanceRejectsBlankName(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
