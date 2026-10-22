@@ -31,6 +31,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("GET /v1/branding/logo", handleGetBrandingLogo(pool))
 	mux.HandleFunc("PUT /v1/operator/settings", handlePutOperatorSettings(pool, rdb))
 	mux.HandleFunc("PUT /v1/operator/settings/logo", handlePutOperatorLogo(pool, rdb))
+	mux.HandleFunc("PUT /v1/operator/settings/favicon", handlePutOperatorFavicon(pool, rdb))
 	return mux
 }
 
