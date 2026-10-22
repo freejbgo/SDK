@@ -55,3 +55,14 @@ func TestNormalizeEmailAcceptsMaximumLength(t *testing.T) {
 		t.Fatalf("email: %q", email)
 	}
 }
+
+func TestNormalizeEmailRejectsOverMaximumLength(t *testing.T) {
+	tooLong := strings.Repeat("a", 253) + "@b"
+	if len(tooLong) != 255 {
+		t.Fatalf("length: %d", len(tooLong))
+	}
+	_, err := NormalizeEmail(tooLong)
+	if err == nil {
+		t.Fatal("expected error")
+	}
+}
