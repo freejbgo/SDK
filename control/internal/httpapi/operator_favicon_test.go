@@ -88,6 +88,26 @@ func TestPutOperatorFaviconForbiddenForCustomer(t *testing.T) {
 	}
 }
 
+func TestPutOperatorFaviconRejectsBadPNGMagic(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	save := putOperatorFavicon(t, srvURL, token, testPNG)
+	save.Body.Close()
+
+	bad := []byte("not-a-valid-favicon!!")
+	resp := putOperatorFavicon(t, srvURL, token, bad)
+	assertInvalidBody(t, resp)
+
+	var stored []byte
+	if err := pool.QueryRow(ctx, "SELECT favicon FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("favicon: %v", err)
+	}
+	if !bytes.Equal(stored, testPNG) {
+		t.Fatal("favicon changed")
+	}
+}
+
 func TestPutOperatorFaviconSavesPNG(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
