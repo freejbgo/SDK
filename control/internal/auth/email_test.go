@@ -18,3 +18,13 @@ func TestNormalizeEmailLowercases(t *testing.T) {
 		t.Fatalf("email: %q", email)
 	}
 }
+
+func TestNormalizeEmailTrimsWhitespace(t *testing.T) {
+	email, err := NormalizeEmail(" user@example.com ")
+	if err != nil {
+		t.Fatalf("normalize: %v", err)
+	}
+	if email != "user@example.com" {
+		t.Fatalf("email: %q", email)
+	}
+}
