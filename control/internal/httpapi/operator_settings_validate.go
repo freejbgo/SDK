@@ -25,5 +25,11 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !titleFieldLenOK(req.BrowserTitle) {
 		return false
 	}
+	if !titleFieldLenOK(req.CustomerConsoleTitle) {
+		return false
+	}
+	if !titleFieldLenOK(req.OperatorConsoleTitle) {
+		return false
+	}
 	return true
 }

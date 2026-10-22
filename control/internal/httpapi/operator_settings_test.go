@@ -134,6 +134,46 @@ func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsRejectsTitleFields65Runes(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `
+		UPDATE system_settings SET
+			browser_title = 'B',
+			customer_console_title = 'C',
+			operator_console_title = 'O'
+		WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	long65 := strings.Repeat("测", 65)
+	cases := []struct {
+		field string
+		key   string
+		col   string
+		want  string
+	}{
+		{"browserTitle", "browserTitle", "browser_title", "B"},
+		{"customerConsoleTitle", "customerConsoleTitle", "customer_console_title", "C"},
+		{"operatorConsoleTitle", "operatorConsoleTitle", "operator_console_title", "O"},
+	}
+	for _, tc := range cases {
+		resp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("UTC", map[string]interface{}{
+			tc.key: long65,
+		}))
+		assertInvalidBody(t, resp)
+
+		var stored string
+		if err := pool.QueryRow(ctx, "SELECT "+tc.col+" FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+			t.Fatalf("%s: %v", tc.col, err)
+		}
+		if stored != tc.want {
+			t.Fatalf("%s after %s: %q", tc.col, tc.field, stored)
+		}
+	}
+}
+
 func TestPutOperatorSettingsBrowserTitle64Runes(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
