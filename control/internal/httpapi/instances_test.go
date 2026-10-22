@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/google/uuid"
@@ -375,6 +376,79 @@ func TestPostInstanceWritesClientCABeforeInsert(t *testing.T) {
 	}
 	if filepath.Base(keyPath) != out.ID+".key" {
 		t.Fatalf("key name: %s", keyPath)
+	}
+}
+
+func TestPostInstanceUsesUpdatedTrialQuotasForNewOnly(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	first := postInstance(t, srvURL, token, []byte(`{"name":"first"}`))
+	defer first.Body.Close()
+	if first.StatusCode != http.StatusOK {
+		t.Fatalf("first status: %d", first.StatusCode)
+	}
+	var firstOut struct {
+		DeviceLimit      int `json:"deviceLimit"`
+		ConcurrencyLimit int `json:"concurrencyLimit"`
+		BandwidthMbps    int `json:"bandwidthMbps"`
+		ExpireAt         string `json:"expireAt"`
+	}
+	if err := json.NewDecoder(first.Body).Decode(&firstOut); err != nil {
+		t.Fatalf("decode first: %v", err)
+	}
+
+	if _, err := pool.Exec(ctx, `
+		UPDATE system_settings SET
+			trial_days = 14,
+			trial_device_limit = 20,
+			trial_concurrency = 200,
+			trial_bandwidth_mbps = 20
+		WHERE id = 1
+	`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	second := postInstance(t, srvURL, token, []byte(`{"name":"second"}`))
+	defer second.Body.Close()
+	if second.StatusCode != http.StatusOK {
+		t.Fatalf("second status: %d", second.StatusCode)
+	}
+	var secondOut struct {
+		DeviceLimit      int `json:"deviceLimit"`
+		ConcurrencyLimit int `json:"concurrencyLimit"`
+		BandwidthMbps    int `json:"bandwidthMbps"`
+	}
+	if err := json.NewDecoder(second.Body).Decode(&secondOut); err != nil {
+		t.Fatalf("decode second: %v", err)
+	}
+	if secondOut.DeviceLimit != 20 || secondOut.ConcurrencyLimit != 200 || secondOut.BandwidthMbps != 20 {
+		t.Fatalf("second quotas: %+v", secondOut)
+	}
+
+	var (
+		deviceLimit      int
+		concurrencyLimit int
+		bandwidthMbps    int
+		expireAt         time.Time
+	)
+	if err := pool.QueryRow(ctx, `
+		SELECT device_limit, concurrency_limit, bandwidth_mbps, expire_at
+		FROM instances WHERE name = 'first'
+	`).Scan(&deviceLimit, &concurrencyLimit, &bandwidthMbps, &expireAt); err != nil {
+		t.Fatalf("first row: %v", err)
+	}
+	if deviceLimit != firstOut.DeviceLimit ||
+		concurrencyLimit != firstOut.ConcurrencyLimit ||
+		bandwidthMbps != firstOut.BandwidthMbps {
+		t.Fatalf("first quotas changed in DB")
+	}
+	firstExpire, err := time.Parse(time.RFC3339Nano, firstOut.ExpireAt)
+	if err != nil {
+		t.Fatalf("parse expireAt: %v", err)
+	}
+	if !expireAt.UTC().Equal(firstExpire.UTC()) {
+		t.Fatalf("first expire_at changed: db %v json %v", expireAt, firstExpire)
 	}
 }
 
