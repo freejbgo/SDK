@@ -66,3 +66,12 @@ func TestNormalizeEmailRejectsOverMaximumLength(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func TestNormalizeEmailRejectsEmptyLocalOrDomain(t *testing.T) {
+	for _, raw := range []string{"@b", "a@"} {
+		_, err := NormalizeEmail(raw)
+		if err == nil {
+			t.Fatalf("%q: expected error", raw)
+		}
+	}
+}
