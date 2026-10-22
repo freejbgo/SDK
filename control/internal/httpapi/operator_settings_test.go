@@ -134,6 +134,28 @@ func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsRejectsPageSize101(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET page_size = 25 WHERE id = 1"); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	resp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("UTC", map[string]interface{}{
+		"pageSize": 101,
+	}))
+	assertInvalidBody(t, resp)
+
+	var stored int
+	if err := pool.QueryRow(ctx, "SELECT page_size FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("page_size: %v", err)
+	}
+	if stored != 25 {
+		t.Fatalf("page_size: %d", stored)
+	}
+}
+
 func TestPutOperatorSettingsRejectsPageSize9(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
