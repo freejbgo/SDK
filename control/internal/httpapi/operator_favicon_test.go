@@ -113,3 +113,22 @@ func TestPutOperatorFaviconSavesPNG(t *testing.T) {
 		t.Fatalf("favicon_content_type: %v", contentType)
 	}
 }
+
+func TestGetBrandingFaviconContentTypePNG(t *testing.T) {
+	_, srvURL, token := setupOperatorHTTPServer(t)
+
+	resp := putOperatorFavicon(t, srvURL, token, testPNG)
+	resp.Body.Close()
+
+	getResp, err := http.Get(srvURL + "/v1/branding/favicon")
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	defer getResp.Body.Close()
+	if getResp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", getResp.StatusCode)
+	}
+	if getResp.Header.Get("Content-Type") != "image/png" {
+		t.Fatalf("Content-Type: %q", getResp.Header.Get("Content-Type"))
+	}
+}
