@@ -10,7 +10,11 @@ import (
 )
 
 type brandingResponse struct {
-	RegistrationEnabled bool `json:"registrationEnabled"`
+	BrowserTitle          string `json:"browserTitle"`
+	CustomerConsoleTitle  string `json:"customerConsoleTitle"`
+	OperatorConsoleTitle  string `json:"operatorConsoleTitle"`
+	ShowVersion           bool   `json:"showVersion"`
+	RegistrationEnabled   bool   `json:"registrationEnabled"`
 }
 
 func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
@@ -20,10 +24,17 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 			return
 		}
 
-		var registrationEnabled bool
+		var out brandingResponse
 		err := pool.QueryRow(r.Context(),
-			"SELECT registration_enabled FROM system_settings WHERE id = 1",
-		).Scan(&registrationEnabled)
+			`SELECT browser_title, customer_console_title, operator_console_title, show_version, registration_enabled
+			 FROM system_settings WHERE id = 1`,
+		).Scan(
+			&out.BrowserTitle,
+			&out.CustomerConsoleTitle,
+			&out.OperatorConsoleTitle,
+			&out.ShowVersion,
+			&out.RegistrationEnabled,
+		)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
@@ -35,6 +46,6 @@ func handleGetBranding(pool *pgxpool.Pool) http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(brandingResponse{RegistrationEnabled: registrationEnabled})
+		_ = json.NewEncoder(w).Encode(out)
 	}
 }
