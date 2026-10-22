@@ -378,6 +378,54 @@ func TestPostInstanceWritesClientCABeforeInsert(t *testing.T) {
 	}
 }
 
+func restoreSystemSettings(t *testing.T, pool *pgxpool.Pool, ctx context.Context) {
+	_, err := pool.Exec(ctx, `
+		INSERT INTO system_settings (
+			id, product_name, browser_title, customer_console_title, operator_console_title
+		) VALUES (1, 'SDK', 'SDK', '客户后台', '运营后台')
+		ON CONFLICT (id) DO UPDATE SET
+			product_name = EXCLUDED.product_name,
+			browser_title = EXCLUDED.browser_title,
+			customer_console_title = EXCLUDED.customer_console_title,
+			operator_console_title = EXCLUDED.operator_console_title
+	`)
+	if err != nil {
+		t.Fatalf("restore settings: %v", err)
+	}
+}
+
+func TestPostInstanceRemovesCAOnInsertFailure(t *testing.T) {
+	pool, srvURL, token, caDir := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	httpapi.SetBeforeInstanceInsert(func(instanceID uuid.UUID, caBase string) {
+		if _, err := pool.Exec(ctx, "DELETE FROM system_settings WHERE id = 1"); err != nil {
+			t.Fatalf("delete settings: %v", err)
+		}
+	})
+	t.Cleanup(func() {
+		httpapi.SetBeforeInstanceInsert(nil)
+		restoreSystemSettings(t, pool, ctx)
+	})
+
+	resp := postInstance(t, srvURL, token, []byte(`{"name":"rollback"}`))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	if instanceCount(t, pool, ctx) != 0 {
+		t.Fatal("instance row created")
+	}
+	entries, err := os.ReadDir(filepath.Join(caDir, "instances"))
+	if err != nil {
+		if !os.IsNotExist(err) {
+			t.Fatalf("instances dir: %v", err)
+		}
+	} else if len(entries) != 0 {
+		t.Fatalf("CA files left behind: %d", len(entries))
+	}
+}
+
 func loadInstanceClientCert(t *testing.T, caDir, instanceID string) *x509.Certificate {
 	certPath := ca.InstanceCertPath(caDir, instanceID)
 	pemBytes, err := os.ReadFile(certPath)
