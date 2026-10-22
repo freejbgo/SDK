@@ -83,6 +83,39 @@ func postInstance(t *testing.T, srvURL, token string, body []byte) *http.Respons
 	return resp
 }
 
+func instanceCount(t *testing.T, pool *pgxpool.Pool, ctx context.Context) int {
+	var n int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM instances").Scan(&n); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	return n
+}
+
+func TestPostInstanceRejects65CodePointName(t *testing.T) {
+	pool, srvURL, token, caDir := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	name := strings.Repeat("测", 65)
+	body, err := json.Marshal(map[string]string{"name": name})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	resp := postInstance(t, srvURL, token, body)
+	assertInvalidBody(t, resp)
+
+	if instanceCount(t, pool, ctx) != 0 {
+		t.Fatal("instance row created")
+	}
+	entries, err := os.ReadDir(filepath.Join(caDir, "instances"))
+	if err != nil {
+		if !os.IsNotExist(err) {
+			t.Fatalf("instances dir: %v", err)
+		}
+	} else if len(entries) != 0 {
+		t.Fatalf("unexpected CA files: %d", len(entries))
+	}
+}
+
 func TestPostInstanceAccepts64CodePointName(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
