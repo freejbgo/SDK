@@ -88,3 +88,79 @@ func TestChangePasswordWrongPassword(t *testing.T) {
 		t.Fatalf("session token removed: %v", err)
 	}
 }
+
+func postChangePassword(t *testing.T, srvURL, token string, body []byte) *http.Response {
+	req, err := http.NewRequest(http.MethodPost, srvURL+"/v1/auth/password", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("password: %v", err)
+	}
+	return resp
+}
+
+func TestChangePasswordShortNewPassword(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate: %v", err)
+	}
+	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
+	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
+		t.Fatalf("bootstrap: %v", err)
+	}
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	defer srv.Close()
+
+	token := loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+
+	var hashBefore string
+	if err := pool.QueryRow(ctx, "SELECT password_hash FROM users WHERE email = $1", "op@example.com").Scan(&hashBefore); err != nil {
+		t.Fatalf("hash before: %v", err)
+	}
+
+	body := []byte(`{"oldPassword":"op-secret-91","newPassword":"1234567"}`)
+	resp := postChangePassword(t, srv.URL, token, body)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "invalid_body" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+
+	var hashAfter string
+	if err := pool.QueryRow(ctx, "SELECT password_hash FROM users WHERE email = $1", "op@example.com").Scan(&hashAfter); err != nil {
+		t.Fatalf("hash after: %v", err)
+	}
+	if hashBefore != hashAfter {
+		t.Fatal("password_hash changed")
+	}
+}
