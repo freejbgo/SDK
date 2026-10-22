@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"log"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -111,6 +113,58 @@ func TestGetInstancesUnauthorizedUnknownBearer(t *testing.T) {
 func TestGetInstancesUnauthorizedWithoutBearer(t *testing.T) {
 	_, srvURL, _, _ := setupCustomerHTTPServer(t)
 	assertAPIUnauthorized(t, getInstances(t, srvURL, ""))
+}
+
+func TestDeleteInstanceNoContentWhenCAFilesCannotBeRemoved(t *testing.T) {
+	pool, srvURL, token, caDir := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"sticky-ca"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	keyPath := ca.InstanceKeyPath(caDir, created.ID)
+	pemBytes, err := os.ReadFile(keyPath)
+	if err != nil {
+		t.Fatalf("read key: %v", err)
+	}
+	instancesDir := filepath.Join(caDir, "instances")
+	if err := os.Chmod(instancesDir, 0o555); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(instancesDir, 0o700) })
+
+	var logBuf bytes.Buffer
+	prev := log.Writer()
+	log.SetOutput(&logBuf)
+	t.Cleanup(func() { log.SetOutput(prev) })
+
+	resp := deleteInstanceByID(t, srvURL, token, created.ID)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var n int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM instances WHERE id = $1", created.ID).Scan(&n); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if n != 0 {
+		t.Fatal("instance row still present")
+	}
+	if _, err := os.Stat(keyPath); err != nil {
+		t.Fatalf("key should remain: %v", err)
+	}
+	logText := logBuf.String()
+	if strings.Contains(logText, "BEGIN") {
+		t.Fatalf("log contains PEM marker: %s", logText)
+	}
+	if strings.Contains(logText, string(pemBytes)) {
+		t.Fatal("log contains PEM bytes")
+	}
 }
 
 func TestDeleteInstanceRemovesClientCAFiles(t *testing.T) {
