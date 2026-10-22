@@ -10,9 +10,8 @@ import (
 
 func handleSessionWhoami(rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		token, ok := session.BearerToken(r.Header.Get("Authorization"))
+		token, ok := bearerConsoleToken(w, r.Header.Get("Authorization"))
 		if !ok {
-			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
 			return
 		}
 		sess, err := session.Get(r.Context(), rdb, token)

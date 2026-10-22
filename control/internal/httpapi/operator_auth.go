@@ -8,9 +8,8 @@ import (
 )
 
 func requireOperator(w http.ResponseWriter, r *http.Request, rdb *redis.Client) (session.ConsoleSession, bool) {
-	token, ok := session.BearerToken(r.Header.Get("Authorization"))
-	if !ok || token == "" {
-		writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
+	token, ok := bearerConsoleToken(w, r.Header.Get("Authorization"))
+	if !ok {
 		return session.ConsoleSession{}, false
 	}
 	sess, err := session.Get(r.Context(), rdb, token)
