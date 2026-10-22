@@ -19,6 +19,10 @@ func pageSizeOK(n int) bool {
 	return n >= 10 && n <= 100
 }
 
+func trialValueOK(n int) bool {
+	return n > 0
+}
+
 func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !validateOperatorTimezone(req.Timezone) {
 		return false
@@ -39,6 +43,18 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 		return false
 	}
 	if !pageSizeOK(req.PageSize) {
+		return false
+	}
+	if !trialValueOK(req.TrialDays) {
+		return false
+	}
+	if !trialValueOK(req.TrialDeviceLimit) {
+		return false
+	}
+	if !trialValueOK(req.TrialConcurrency) {
+		return false
+	}
+	if !trialValueOK(req.TrialBandwidthMbps) {
 		return false
 	}
 	return true

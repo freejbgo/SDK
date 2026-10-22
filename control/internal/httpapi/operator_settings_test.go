@@ -134,6 +134,60 @@ func TestPutOperatorSettingsRejectsLocalTimezone(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsRejectsZeroTrialFields(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `
+		UPDATE system_settings SET
+			trial_days = 7,
+			trial_device_limit = 10,
+			trial_concurrency = 100,
+			trial_bandwidth_mbps = 10
+		WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	cases := []struct {
+		field string
+		key   string
+		col   string
+		want  int
+	}{
+		{"trialDays", "trialDays", "trial_days", 7},
+		{"trialDeviceLimit", "trialDeviceLimit", "trial_device_limit", 10},
+		{"trialConcurrency", "trialConcurrency", "trial_concurrency", 100},
+		{"trialBandwidthMbps", "trialBandwidthMbps", "trial_bandwidth_mbps", 10},
+	}
+	for _, tc := range cases {
+		body := operatorSettingsBody("UTC", map[string]interface{}{
+			"trialDays":          1,
+			"trialDeviceLimit":   1,
+			"trialConcurrency":   1,
+			"trialBandwidthMbps": 1,
+		})
+		var m map[string]interface{}
+		if err := json.Unmarshal(body, &m); err != nil {
+			t.Fatalf("unmarshal: %v", err)
+		}
+		m[tc.key] = 0
+		raw, err := json.Marshal(m)
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		resp := putOperatorSettings(t, srvURL, token, raw)
+		assertInvalidBody(t, resp)
+
+		var stored int
+		if err := pool.QueryRow(ctx, "SELECT "+tc.col+" FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+			t.Fatalf("%s: %v", tc.col, err)
+		}
+		if stored != tc.want {
+			t.Fatalf("%s after %s: %d", tc.col, tc.field, stored)
+		}
+	}
+}
+
 func TestPutOperatorSettingsRejectsPageSize101(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()
