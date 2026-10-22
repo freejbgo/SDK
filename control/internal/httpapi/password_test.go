@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
@@ -139,6 +140,69 @@ func TestChangePasswordShortNewPassword(t *testing.T) {
 	}
 
 	body := []byte(`{"oldPassword":"op-secret-91","newPassword":"1234567"}`)
+	resp := postChangePassword(t, srv.URL, token, body)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "invalid_body" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+
+	var hashAfter string
+	if err := pool.QueryRow(ctx, "SELECT password_hash FROM users WHERE email = $1", "op@example.com").Scan(&hashAfter); err != nil {
+		t.Fatalf("hash after: %v", err)
+	}
+	if hashBefore != hashAfter {
+		t.Fatal("password_hash changed")
+	}
+}
+
+func TestChangePasswordLongNewPassword(t *testing.T) {
+	url := testDatabaseURL(t)
+	ctx := context.Background()
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+
+	if _, err := pool.Exec(ctx, "TRUNCATE users CASCADE"); err != nil {
+		t.Fatalf("truncate: %v", err)
+	}
+	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
+	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
+		t.Fatalf("bootstrap: %v", err)
+	}
+
+	mr := miniredis.RunT(t)
+	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	defer rdb.Close()
+
+	srv := httptest.NewServer(httpapi.New(pool, rdb))
+	defer srv.Close()
+
+	token := loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+
+	var hashBefore string
+	if err := pool.QueryRow(ctx, "SELECT password_hash FROM users WHERE email = $1", "op@example.com").Scan(&hashBefore); err != nil {
+		t.Fatalf("hash before: %v", err)
+	}
+
+	newPassword := strings.Repeat("a", 73)
+	body := []byte(`{"oldPassword":"op-secret-91","newPassword":"` + newPassword + `"}`)
 	resp := postChangePassword(t, srv.URL, token, body)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusBadRequest {
