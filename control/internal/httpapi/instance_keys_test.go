@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"shield/control/internal/instancekey"
 )
 
 func postInstanceKeys(t *testing.T, srvURL, token, instanceID string) *http.Response {
@@ -105,5 +107,44 @@ func TestPostInstanceKeysOtherCustomerNotFound(t *testing.T) {
 	}
 	if after != before {
 		t.Fatalf("keys: before %d after %d", before, after)
+	}
+}
+
+func TestPostInstanceKeysStoresHashNotPlaintext(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"hash-store"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	resp := postInstanceKeys(t, srvURL, token, created.ID)
+	defer resp.Body.Close()
+	var out struct {
+		ID  string `json:"id"`
+		Key string `json:"key"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	wantHash := instancekey.HashPlaintext(out.Key)
+	var storedHash, storedPrefix string
+	if err := pool.QueryRow(ctx, "SELECT key_hash, prefix FROM instance_keys WHERE id = $1", out.ID).Scan(&storedHash, &storedPrefix); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if storedHash != wantHash {
+		t.Fatalf("key_hash: %q want %q", storedHash, wantHash)
+	}
+	if len(storedHash) != 64 {
+		t.Fatalf("hash len: %d", len(storedHash))
+	}
+	if storedHash == out.Key || storedPrefix == out.Key {
+		t.Fatalf("plaintext stored in database columns")
 	}
 }
