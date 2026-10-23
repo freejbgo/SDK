@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -164,5 +165,61 @@ func TestEnableDisabledInstanceSetsActivePreservesExpireAt(t *testing.T) {
 	}
 	if after.ExpireAt != created.ExpireAt {
 		t.Fatalf("expireAt changed: %q -> %q", created.ExpireAt, after.ExpireAt)
+	}
+}
+
+func TestEnableOtherCustomerInstanceNotFound(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"foreign-disabled"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'disabled' WHERE id = $1", created.ID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	var statusBefore string
+	var expireBefore time.Time
+	if err := pool.QueryRow(ctx, "SELECT status, expire_at FROM instances WHERE id = $1", created.ID).Scan(&statusBefore, &expireBefore); err != nil {
+		t.Fatalf("row before: %v", err)
+	}
+	if statusBefore != "disabled" {
+		t.Fatalf("status before: %q", statusBefore)
+	}
+	if !expireBefore.After(time.Now().UTC()) {
+		t.Fatalf("expire_at not in future: %v", expireBefore)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"enable-other@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode reg: %v", err)
+	}
+
+	assertAPINotFound(t, postEnableInstance(t, srvURL, regOut.Token, created.ID))
+
+	var statusAfter string
+	var expireAfter time.Time
+	if err := pool.QueryRow(ctx, "SELECT status, expire_at FROM instances WHERE id = $1", created.ID).Scan(&statusAfter, &expireAfter); err != nil {
+		t.Fatalf("row after: %v", err)
+	}
+	if statusAfter != "disabled" {
+		t.Fatalf("status after: %q", statusAfter)
+	}
+	if !expireAfter.UTC().Equal(expireBefore.UTC()) {
+		t.Fatalf("expire_at changed")
 	}
 }
