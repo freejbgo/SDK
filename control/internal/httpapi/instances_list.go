@@ -29,6 +29,13 @@ func encodeInstanceCursor(createdAt time.Time, id uuid.UUID) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(raw))
 }
 
+func validateInstanceListCursorParam(encoded string) error {
+	if strings.ContainsAny(encoded, "+/=") {
+		return errors.New("forbidden cursor character")
+	}
+	return nil
+}
+
 func decodeInstanceCursor(encoded string) (time.Time, uuid.UUID, error) {
 	decoded, err := base64.RawURLEncoding.DecodeString(encoded)
 	if err != nil {

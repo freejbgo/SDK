@@ -169,6 +169,10 @@ func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc 
 			hasCursor  bool
 		)
 		if cursorParam != "" {
+			if err := validateInstanceListCursorParam(cursorParam); err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
 			var decodeErr error
 			cursorTime, cursorID, decodeErr = decodeInstanceCursor(cursorParam)
 			if decodeErr != nil {
