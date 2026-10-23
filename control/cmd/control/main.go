@@ -10,6 +10,7 @@ import (
 	"shield/control/internal/bootstrap"
 	"shield/control/internal/config"
 	"shield/control/internal/httpapi"
+	"shield/control/internal/instanceexpire"
 	"shield/control/internal/migrate"
 	"shield/control/internal/startup"
 )
@@ -89,5 +90,7 @@ func runServe() error {
 	defer rdb.Close()
 
 	startup.LogReady(addr)
-	return httpapi.ListenAndServe(context.Background(), addr, pool, rdb)
+	ctx := context.Background()
+	instanceexpire.Start(ctx, pool)
+	return httpapi.ListenAndServe(ctx, addr, pool, rdb)
 }
