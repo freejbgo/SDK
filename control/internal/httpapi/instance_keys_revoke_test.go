@@ -145,3 +145,51 @@ func TestRevokeMissingInstanceKeyNotFound(t *testing.T) {
 		t.Fatalf("existing key revoked")
 	}
 }
+
+func TestRevokeInstanceKeyAgainPreservesRevokedAt(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"double-revoke"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	post := postInstanceKeys(t, srvURL, token, created.ID)
+	defer post.Body.Close()
+	var keyOut struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(post.Body).Decode(&keyOut); err != nil {
+		t.Fatalf("decode key: %v", err)
+	}
+
+	first := postRevokeInstanceKey(t, srvURL, token, created.ID, keyOut.ID)
+	first.Body.Close()
+	if first.StatusCode != http.StatusNoContent {
+		t.Fatalf("first: %d", first.StatusCode)
+	}
+
+	var afterFirst time.Time
+	if err := pool.QueryRow(ctx, "SELECT revoked_at FROM instance_keys WHERE id = $1", keyOut.ID).Scan(&afterFirst); err != nil {
+		t.Fatalf("after first: %v", err)
+	}
+
+	second := postRevokeInstanceKey(t, srvURL, token, created.ID, keyOut.ID)
+	second.Body.Close()
+	if second.StatusCode != http.StatusNoContent {
+		t.Fatalf("second: %d", second.StatusCode)
+	}
+
+	var afterSecond time.Time
+	if err := pool.QueryRow(ctx, "SELECT revoked_at FROM instance_keys WHERE id = $1", keyOut.ID).Scan(&afterSecond); err != nil {
+		t.Fatalf("after second: %v", err)
+	}
+	if !afterSecond.UTC().Equal(afterFirst.UTC()) {
+		t.Fatalf("revoked_at changed")
+	}
+}
