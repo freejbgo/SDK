@@ -26,6 +26,22 @@ func decodeInstanceList(t *testing.T, resp *http.Response) (int, string, string)
 	return len(out.Items), *out.NextCursor, string(raw)
 }
 
+func TestListInstancesEmptyCursorParamReturnsFirstPage(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"solo"}`))
+	create.Body.Close()
+
+	list := listInstances(t, srvURL, token, "cursor=")
+	if list.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", list.StatusCode)
+	}
+	n, _, _ := decodeInstanceList(t, list)
+	if n != 1 {
+		t.Fatalf("items: %d", n)
+	}
+}
+
 func TestListInstancesPartialPageEmptyNextCursor(t *testing.T) {
 	_, srvURL, token, _ := setupCustomerHTTPServer(t)
 
