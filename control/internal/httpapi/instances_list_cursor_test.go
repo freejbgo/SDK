@@ -42,6 +42,25 @@ func TestListInstancesEmptyCursorParamReturnsFirstPage(t *testing.T) {
 	}
 }
 
+func TestListInstancesFullPageNonEmptyNextCursor(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"only-one"}`))
+	create.Body.Close()
+
+	list := listInstances(t, srvURL, token, "limit=1")
+	if list.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", list.StatusCode)
+	}
+	n, next, _ := decodeInstanceList(t, list)
+	if n != 1 {
+		t.Fatalf("items: %d", n)
+	}
+	if next == "" {
+		t.Fatalf("nextCursor empty")
+	}
+}
+
 func TestListInstancesPartialPageEmptyNextCursor(t *testing.T) {
 	_, srvURL, token, _ := setupCustomerHTTPServer(t)
 

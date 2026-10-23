@@ -235,10 +235,13 @@ func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc 
 			return
 		}
 
-		nextCursor := ""
 		if paginate && len(items) > limit {
-			nextCursor = encodeInstanceCursor(rowCreated[limit-1], rowIDs[limit-1])
 			items = items[:limit]
+		}
+		nextCursor := ""
+		if paginate && len(items) == limit {
+			last := len(items) - 1
+			nextCursor = encodeInstanceCursor(rowCreated[last], rowIDs[last])
 		}
 
 		w.Header().Set("Content-Type", "application/json")
