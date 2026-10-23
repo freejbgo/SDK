@@ -51,6 +51,24 @@ func assertAPINotFound(t *testing.T, resp *http.Response) {
 	}
 }
 
+func assertAPIError(t *testing.T, resp *http.Response, status int, code string) {
+	defer resp.Body.Close()
+	if resp.StatusCode != status {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var body struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if body.Error.Code != code {
+		t.Fatalf("code: %q", body.Error.Code)
+	}
+}
+
 func getInstances(t *testing.T, srvURL, token string) *http.Response {
 	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances", nil)
 	if err != nil {

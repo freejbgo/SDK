@@ -224,7 +224,6 @@ func TestDisableExpiredInstanceReturnsInstanceInactive(t *testing.T) {
 	}
 
 	resp := postDisableInstance(t, srvURL, token, created.ID)
-	defer resp.Body.Close()
 	assertAPIError(t, resp, http.StatusConflict, "instance_inactive")
 
 	var status string
