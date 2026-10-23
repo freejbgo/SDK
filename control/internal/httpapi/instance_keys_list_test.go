@@ -219,3 +219,48 @@ func TestListInstanceKeysRevokedKeyKeepsCreatedAtOrder(t *testing.T) {
 		t.Fatalf("revokedAt missing on first item")
 	}
 }
+
+func TestListInstanceKeysReturnsAllWithoutNextCursor(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET page_size = 10 WHERE id = 1"); err != nil {
+		t.Fatalf("page_size: %v", err)
+	}
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"many-keys"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	for i := 0; i < 21; i++ {
+		resp := postInstanceKeys(t, srvURL, token, created.ID)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("create %d: %d", i, resp.StatusCode)
+		}
+	}
+
+	list := getInstanceKeys(t, srvURL, token, created.ID)
+	defer list.Body.Close()
+	raw, err := io.ReadAll(list.Body)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if strings.Contains(string(raw), "nextCursor") {
+		t.Fatalf("unexpected nextCursor in body: %s", raw)
+	}
+	var out struct {
+		Items []json.RawMessage `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 21 {
+		t.Fatalf("items: %d", len(out.Items))
+	}
+}
