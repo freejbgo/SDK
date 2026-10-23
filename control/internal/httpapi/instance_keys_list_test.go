@@ -1,11 +1,17 @@
 package httpapi_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/instancekey"
 )
 
 func getInstanceKeys(t *testing.T, srvURL, token, instanceID string) *http.Response {
@@ -74,5 +80,57 @@ func TestListInstanceKeysOmitsPlaintextAndNullRevokedAt(t *testing.T) {
 	}
 	if string(out.Items[0].RevokedAt) != "null" {
 		t.Fatalf("revokedAt: %s", out.Items[0].RevokedAt)
+	}
+}
+
+func insertTestInstanceKey(t *testing.T, pool *pgxpool.Pool, ctx context.Context, instanceID, keyID uuid.UUID, createdAt time.Time) {
+	plain := "fixture-" + keyID.String()
+	hash := instancekey.HashPlaintext(plain)
+	prefix := instancekey.KeyPrefix("sk_" + strings.Repeat("a", 64))
+	_, err := pool.Exec(ctx, `
+		INSERT INTO instance_keys (id, instance_id, key_hash, prefix, created_at)
+		VALUES ($1, $2, $3, $4, $5)
+	`, keyID, instanceID, hash, prefix, createdAt)
+	if err != nil {
+		t.Fatalf("insert key: %v", err)
+	}
+}
+
+func TestListInstanceKeysOrdersByCreatedAtDespiteSmallerLaterID(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"key-order"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	instanceID := uuid.MustParse(created.ID)
+
+	firstID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
+	secondID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	t1 := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	t2 := t1.Add(time.Second)
+	insertTestInstanceKey(t, pool, ctx, instanceID, firstID, t1)
+	insertTestInstanceKey(t, pool, ctx, instanceID, secondID, t2)
+
+	list := getInstanceKeys(t, srvURL, token, created.ID)
+	defer list.Body.Close()
+	var out struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(list.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 2 {
+		t.Fatalf("items: %d", len(out.Items))
+	}
+	if out.Items[0].ID != firstID.String() {
+		t.Fatalf("first id: %s", out.Items[0].ID)
 	}
 }
