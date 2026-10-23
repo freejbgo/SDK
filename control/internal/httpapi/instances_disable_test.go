@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -78,5 +79,54 @@ func TestDisableActiveInstanceSetsDisabledPreservesExpireAt(t *testing.T) {
 	}
 	if !expireAfter.UTC().Equal(expireBefore.UTC()) {
 		t.Fatalf("expire_at in db changed")
+	}
+}
+
+func TestDisableOtherCustomerInstanceNotFound(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"victim"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	var statusBefore string
+	var expireBefore time.Time
+	if err := pool.QueryRow(ctx, "SELECT status, expire_at FROM instances WHERE id = $1", created.ID).Scan(&statusBefore, &expireBefore); err != nil {
+		t.Fatalf("row before: %v", err)
+	}
+	if statusBefore != "active" {
+		t.Fatalf("status before: %q", statusBefore)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"other@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode reg: %v", err)
+	}
+
+	assertAPINotFound(t, postDisableInstance(t, srvURL, regOut.Token, created.ID))
+
+	var statusAfter string
+	var expireAfter time.Time
+	if err := pool.QueryRow(ctx, "SELECT status, expire_at FROM instances WHERE id = $1", created.ID).Scan(&statusAfter, &expireAfter); err != nil {
+		t.Fatalf("row after: %v", err)
+	}
+	if statusAfter != "active" {
+		t.Fatalf("status after: %q", statusAfter)
+	}
+	if !expireAfter.UTC().Equal(expireBefore.UTC()) {
+		t.Fatalf("expire_at changed")
 	}
 }
