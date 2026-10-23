@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"testing"
@@ -50,6 +51,42 @@ func listInstances(t *testing.T, srvURL, token, query string) *http.Response {
 		t.Fatalf("get: %v", err)
 	}
 	return resp
+}
+
+func TestListInstancesCursorSkipsToNextIDAtSameCreatedAt(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	custID := customerUserID(t, pool, ctx)
+
+	same := time.Date(2026, 10, 18, 0, 0, 0, 0, time.UTC)
+	firstID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	secondID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
+
+	insertTestInstance(t, pool, ctx, custID, firstID, "a", same)
+	insertTestInstance(t, pool, ctx, custID, secondID, "b", same)
+
+	cursorRaw := "2026-10-18T00:00:00Z/11111111-1111-4111-8111-111111111111"
+	cursor := base64.RawURLEncoding.EncodeToString([]byte(cursorRaw))
+
+	resp := listInstances(t, srvURL, token, "limit=1&cursor="+cursor)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 1 {
+		t.Fatalf("items: %d", len(out.Items))
+	}
+	if out.Items[0].ID != secondID.String() {
+		t.Fatalf("id: %s", out.Items[0].ID)
+	}
 }
 
 func TestListInstancesLimitCursorPagesByCreatedAt(t *testing.T) {
