@@ -1,0 +1,223 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"shield/control/internal/originhost"
+)
+
+type instanceRuleJSON struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	LocalPort   int    `json:"localPort"`
+	NodePort    int    `json:"nodePort"`
+	OriginHost  string `json:"originHost"`
+	OriginPort  int    `json:"originPort"`
+	CreatedAt   string `json:"createdAt"`
+}
+
+type postInstanceRuleBody struct {
+	Name        string `json:"name"`
+	LocalPort   int    `json:"localPort"`
+	OriginHost  string `json:"originHost"`
+	OriginPort  int    `json:"originPort"`
+}
+
+func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r)
+			return
+		}
+		if !isJSONContentType(r.Header.Get("Content-Type")) {
+			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawID := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawID)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		var status string
+		err = pool.QueryRow(r.Context(), `
+			SELECT status FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&status)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if status != "active" {
+			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+			return
+		}
+
+		var body postInstanceRuleBody
+		dec := json.NewDecoder(r.Body)
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&body); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if err := dec.Decode(&struct{}{}); err != ioEOFOrNil(err) {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		name := strings.TrimSpace(body.Name)
+		if utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 64 {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if !validRulePort(body.LocalPort) || !validRulePort(body.OriginPort) {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		originHost, err := originhost.Normalize(r.Context(), pool, body.OriginHost)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		rule, err := insertForwardRule(r.Context(), pool, instanceID, name, body.LocalPort, originHost, body.OriginPort)
+		if err != nil {
+			switch {
+			case errors.Is(err, errRuleLimit):
+				writeJSONError(w, http.StatusConflict, "rule_limit", "rule limit")
+			case errors.Is(err, errLocalPortTaken):
+				writeJSONError(w, http.StatusConflict, "local_port_taken", "local port taken")
+			case errors.Is(err, errPortExhausted):
+				writeJSONError(w, http.StatusConflict, "port_exhausted", "port exhausted")
+			default:
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			}
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(rule)
+	}
+}
+
+func validRulePort(p int) bool {
+	return p >= 1024 && p <= 65535
+}
+
+var (
+	errRuleLimit      = errors.New("rule limit")
+	errLocalPortTaken = errors.New("local port taken")
+	errPortExhausted  = errors.New("port exhausted")
+)
+
+func ioEOFOrNil(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, io.EOF) {
+		return nil
+	}
+	return err
+}
+
+func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, name string, localPort int, originHost string, originPort int) (instanceRuleJSON, error) {
+	for attempt := 0; attempt < 5; attempt++ {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			return instanceRuleJSON{}, err
+		}
+
+		if _, err := tx.Exec(ctx, `LOCK TABLE forward_rules IN EXCLUSIVE MODE`); err != nil {
+			_ = tx.Rollback(ctx)
+			return instanceRuleJSON{}, err
+		}
+
+		var ruleCount int
+		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM forward_rules`).Scan(&ruleCount); err != nil {
+			_ = tx.Rollback(ctx)
+			return instanceRuleJSON{}, err
+		}
+		if ruleCount >= 64 {
+			_ = tx.Rollback(ctx)
+			return instanceRuleJSON{}, errRuleLimit
+		}
+
+		var nodePort int
+		err = tx.QueryRow(ctx, `
+			SELECT p FROM generate_series(20000, 20999) AS p
+			WHERE NOT EXISTS (SELECT 1 FROM forward_rules WHERE node_port = p)
+			ORDER BY p
+			LIMIT 1
+		`).Scan(&nodePort)
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return instanceRuleJSON{}, errPortExhausted
+			}
+			return instanceRuleJSON{}, err
+		}
+
+		var (
+			ruleID    uuid.UUID
+			createdAt time.Time
+		)
+		err = tx.QueryRow(ctx, `
+			INSERT INTO forward_rules (instance_id, name, local_port, node_port, origin_host, origin_port)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			RETURNING id, created_at
+		`, instanceID, name, localPort, nodePort, originHost, originPort).Scan(&ruleID, &createdAt)
+		if err != nil {
+			var pgErr *pgconn.PgError
+			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				_ = tx.Rollback(ctx)
+				if strings.Contains(pgErr.ConstraintName, "local_port") {
+					return instanceRuleJSON{}, errLocalPortTaken
+				}
+				continue
+			}
+			_ = tx.Rollback(ctx)
+			return instanceRuleJSON{}, err
+		}
+
+		if _, err := tx.Exec(ctx, `UPDATE system_settings SET config_epoch = config_epoch + 1 WHERE id = 1`); err != nil {
+			_ = tx.Rollback(ctx)
+			return instanceRuleJSON{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return instanceRuleJSON{}, err
+		}
+
+		return instanceRuleJSON{
+			ID:         ruleID.String(),
+			Name:       name,
+			LocalPort:  localPort,
+			NodePort:   nodePort,
+			OriginHost: originHost,
+			OriginPort: originPort,
+			CreatedAt:  createdAt.UTC().Format(time.RFC3339Nano),
+		}, nil
+	}
+	return instanceRuleJSON{}, errPortExhausted
+}
