@@ -40,6 +40,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("GET /v1/instances", handleGetInstances(pool, rdb))
 	mux.HandleFunc("POST /v1/instances", handlePostInstances(pool, rdb))
 	mux.HandleFunc("GET /v1/instances/{id}/keys", handleGetInstanceKeys(pool, rdb))
+	mux.HandleFunc("POST /v1/instances/{id}/keys/{keyId}/revoke", handleRevokeInstanceKey(pool, rdb))
 	mux.HandleFunc("POST /v1/instances/{id}/keys", handlePostInstanceKeys(pool, rdb))
 	return mux
 }

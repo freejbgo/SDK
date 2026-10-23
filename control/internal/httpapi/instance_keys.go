@@ -184,3 +184,58 @@ func handlePostInstanceKeys(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 		})
 	}
 }
+
+func handleRevokeInstanceKey(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r)
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawInstanceID := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawInstanceID)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+		rawKeyID := strings.TrimSpace(r.PathValue("keyId"))
+		keyID, err := uuid.Parse(rawKeyID)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		var revokedAt *time.Time
+		err = pool.QueryRow(r.Context(), `
+			SELECT k.revoked_at
+			FROM instance_keys k
+			INNER JOIN instances i ON i.id = k.instance_id
+			WHERE k.id = $1 AND k.instance_id = $2 AND i.customer_id = $3
+		`, keyID, instanceID, sess.UserID).Scan(&revokedAt)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if revokedAt != nil {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		_, err = pool.Exec(r.Context(), `
+			UPDATE instance_keys SET revoked_at = now()
+			WHERE id = $1 AND instance_id = $2 AND revoked_at IS NULL
+		`, keyID, instanceID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
