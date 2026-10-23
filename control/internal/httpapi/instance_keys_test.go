@@ -1,6 +1,8 @@
 package httpapi_test
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -61,5 +63,47 @@ func TestPostInstanceKeysReturnsPlaintextOnce(t *testing.T) {
 	}
 	if strings.Count(string(raw), out.Key) != 1 {
 		t.Fatalf("key plaintext appears more than once in body")
+	}
+}
+
+func TestPostInstanceKeysOtherCustomerNotFound(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"victim-keys"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	var before int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM instance_keys").Scan(&before); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"keys-other@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode reg: %v", err)
+	}
+
+	resp := postInstanceKeys(t, srvURL, regOut.Token, created.ID)
+	assertAPINotFound(t, resp)
+
+	var after int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM instance_keys").Scan(&after); err != nil {
+		t.Fatalf("count after: %v", err)
+	}
+	if after != before {
+		t.Fatalf("keys: before %d after %d", before, after)
 	}
 }
