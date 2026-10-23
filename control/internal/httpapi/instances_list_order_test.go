@@ -52,6 +52,52 @@ func listInstances(t *testing.T, srvURL, token, query string) *http.Response {
 	return resp
 }
 
+func TestListInstancesLimitCursorPagesByCreatedAt(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	custID := customerUserID(t, pool, ctx)
+
+	t1 := time.Date(2026, 10, 18, 0, 0, 0, 0, time.UTC)
+	t2 := t1.Add(1)
+	firstID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	secondID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
+
+	insertTestInstance(t, pool, ctx, custID, firstID, "earlier", t1)
+	insertTestInstance(t, pool, ctx, custID, secondID, "later", t2)
+
+	page1 := listInstances(t, srvURL, token, "limit=1")
+	defer page1.Body.Close()
+	var out1 struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+		NextCursor string `json:"nextCursor"`
+	}
+	if err := json.NewDecoder(page1.Body).Decode(&out1); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out1.Items) != 1 || out1.Items[0].ID != firstID.String() {
+		t.Fatalf("page1: %+v", out1.Items)
+	}
+	if out1.NextCursor == "" {
+		t.Fatal("nextCursor empty")
+	}
+
+	page2 := listInstances(t, srvURL, token, "limit=1&cursor="+out1.NextCursor)
+	defer page2.Body.Close()
+	var out2 struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(page2.Body).Decode(&out2); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out2.Items) != 1 || out2.Items[0].ID != secondID.String() {
+		t.Fatalf("page2: %+v", out2.Items)
+	}
+}
+
 func TestListInstancesOrdersByIDWhenCreatedAtEqual(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
