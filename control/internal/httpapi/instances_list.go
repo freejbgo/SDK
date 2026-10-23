@@ -41,7 +41,15 @@ func decodeInstanceCursor(encoded string) (time.Time, uuid.UUID, error) {
 	if err != nil {
 		return time.Time{}, uuid.Nil, err
 	}
-	parts := strings.SplitN(string(decoded), "/", 2)
+	body := string(decoded)
+	slash := strings.Index(body, "/")
+	if slash <= 0 || slash >= len(body)-1 {
+		return time.Time{}, uuid.Nil, errors.New("invalid cursor")
+	}
+	if strings.Contains(body[slash+1:], "/") {
+		return time.Time{}, uuid.Nil, errors.New("invalid cursor")
+	}
+	parts := []string{body[:slash], body[slash+1:]}
 	if len(parts) != 2 {
 		return time.Time{}, uuid.Nil, errors.New("invalid cursor")
 	}
