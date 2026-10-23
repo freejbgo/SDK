@@ -1,11 +1,14 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func postRevokeInstanceKey(t *testing.T, srvURL, token, instanceID, keyID string) *http.Response {
@@ -63,5 +66,50 @@ func TestRevokeInstanceKeySetsRevokedAt(t *testing.T) {
 	}
 	if after == nil {
 		t.Fatalf("revoked_at not set")
+	}
+}
+
+func TestRevokeOtherCustomerInstanceKeyNotFound(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"victim-key"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	post := postInstanceKeys(t, srvURL, token, created.ID)
+	defer post.Body.Close()
+	var keyOut struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(post.Body).Decode(&keyOut); err != nil {
+		t.Fatalf("decode key: %v", err)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"revoke-other@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode reg: %v", err)
+	}
+
+	assertAPINotFound(t, postRevokeInstanceKey(t, srvURL, regOut.Token, created.ID, keyOut.ID))
+
+	var revoked *time.Time
+	if err := pool.QueryRow(ctx, "SELECT revoked_at FROM instance_keys WHERE id = $1", keyOut.ID).Scan(&revoked); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if revoked != nil {
+		t.Fatalf("key was revoked")
 	}
 }
