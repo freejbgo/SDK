@@ -35,6 +35,86 @@ type postInstanceRuleBody struct {
 	OriginPort  int    `json:"originPort"`
 }
 
+func handleGetInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.NotFound(w, r)
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawID := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawID)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		var found int
+		err = pool.QueryRow(r.Context(), `
+			SELECT 1 FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&found)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		rows, err := pool.Query(r.Context(), `
+			SELECT id, name, local_port, node_port, origin_host, origin_port, created_at
+			FROM forward_rules
+			WHERE instance_id = $1
+			ORDER BY created_at ASC, id ASC
+		`, instanceID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		defer rows.Close()
+
+		items := make([]instanceRuleJSON, 0)
+		for rows.Next() {
+			var (
+				id         uuid.UUID
+				name       string
+				localPort  int
+				nodePort   int
+				originHost string
+				originPort int
+				createdAt  time.Time
+			)
+			if err := rows.Scan(&id, &name, &localPort, &nodePort, &originHost, &originPort, &createdAt); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			items = append(items, instanceRuleJSON{
+				ID:         id.String(),
+				Name:       name,
+				LocalPort:  localPort,
+				NodePort:   nodePort,
+				OriginHost: originHost,
+				OriginPort: originPort,
+				CreatedAt:  createdAt.UTC().Format(time.RFC3339Nano),
+			})
+		}
+		if err := rows.Err(); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"items": items,
+		})
+	}
+}
+
 func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
