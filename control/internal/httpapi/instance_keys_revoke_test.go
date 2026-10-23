@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"testing"
 	"time"
-
-	"github.com/google/uuid"
 )
 
 func postRevokeInstanceKey(t *testing.T, srvURL, token, instanceID, keyID string) *http.Response {
@@ -111,5 +109,39 @@ func TestRevokeOtherCustomerInstanceKeyNotFound(t *testing.T) {
 	}
 	if revoked != nil {
 		t.Fatalf("key was revoked")
+	}
+}
+
+func TestRevokeMissingInstanceKeyNotFound(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"keep-key"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	post := postInstanceKeys(t, srvURL, token, created.ID)
+	defer post.Body.Close()
+	var keyOut struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(post.Body).Decode(&keyOut); err != nil {
+		t.Fatalf("decode key: %v", err)
+	}
+
+	missing := "00000000-0000-4000-8000-000000000001"
+	assertAPINotFound(t, postRevokeInstanceKey(t, srvURL, token, created.ID, missing))
+
+	var revoked *time.Time
+	if err := pool.QueryRow(ctx, "SELECT revoked_at FROM instance_keys WHERE id = $1", keyOut.ID).Scan(&revoked); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if revoked != nil {
+		t.Fatalf("existing key revoked")
 	}
 }
