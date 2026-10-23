@@ -172,3 +172,50 @@ func TestListInstanceKeysTieBreaksOnIDAtSameCreatedAt(t *testing.T) {
 		t.Fatalf("first id: %s", out.Items[0].ID)
 	}
 }
+
+func TestListInstanceKeysRevokedKeyKeepsCreatedAtOrder(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"key-revoked-order"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	instanceID := uuid.MustParse(created.ID)
+
+	firstID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
+	secondID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	t1 := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
+	t2 := t1.Add(time.Second)
+	insertTestInstanceKey(t, pool, ctx, instanceID, firstID, t1)
+	insertTestInstanceKey(t, pool, ctx, instanceID, secondID, t2)
+	revokedAt := time.Date(2026, 5, 2, 0, 0, 0, 0, time.UTC)
+	if _, err := pool.Exec(ctx, "UPDATE instance_keys SET revoked_at = $2 WHERE id = $1", firstID, revokedAt); err != nil {
+		t.Fatalf("revoke: %v", err)
+	}
+
+	list := getInstanceKeys(t, srvURL, token, created.ID)
+	defer list.Body.Close()
+	var out struct {
+		Items []struct {
+			ID        string          `json:"id"`
+			RevokedAt json.RawMessage `json:"revokedAt"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(list.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 2 {
+		t.Fatalf("items: %d", len(out.Items))
+	}
+	if out.Items[0].ID != firstID.String() {
+		t.Fatalf("first id: %s", out.Items[0].ID)
+	}
+	if string(out.Items[0].RevokedAt) == "null" {
+		t.Fatalf("revokedAt missing on first item")
+	}
+}
