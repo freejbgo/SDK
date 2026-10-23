@@ -52,6 +52,36 @@ func listInstances(t *testing.T, srvURL, token, query string) *http.Response {
 	return resp
 }
 
+func TestListInstancesOrdersByIDWhenCreatedAtEqual(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	custID := customerUserID(t, pool, ctx)
+
+	same := time.Date(2026, 10, 18, 0, 0, 0, 0, time.UTC)
+	smallerID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	largerID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
+
+	insertTestInstance(t, pool, ctx, custID, largerID, "b", same)
+	insertTestInstance(t, pool, ctx, custID, smallerID, "a", same)
+
+	resp := listInstances(t, srvURL, token, "")
+	defer resp.Body.Close()
+	var out struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 2 {
+		t.Fatalf("items: %d", len(out.Items))
+	}
+	if out.Items[0].ID != smallerID.String() {
+		t.Fatalf("first id: %s", out.Items[0].ID)
+	}
+}
+
 func TestListInstancesOrdersEarlierCreatedAtFirstDespiteSmallerLaterID(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
