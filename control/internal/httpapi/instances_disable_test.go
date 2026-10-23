@@ -239,3 +239,40 @@ func TestDisableExpiredInstanceReturnsInstanceInactive(t *testing.T) {
 		t.Fatalf("expire_at: %v", expireAt)
 	}
 }
+
+func TestDisableActivePastExpireAtSetsDisabled(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"stale-active"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	if _, err := pool.Exec(ctx, "UPDATE instances SET expire_at = $2 WHERE id = $1", created.ID, past); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	resp := postDisableInstance(t, srvURL, token, created.ID)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("disable: %d", resp.StatusCode)
+	}
+
+	var status string
+	var expireAt time.Time
+	if err := pool.QueryRow(ctx, "SELECT status, expire_at FROM instances WHERE id = $1", created.ID).Scan(&status, &expireAt); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if status != "disabled" {
+		t.Fatalf("status: %q", status)
+	}
+	if !expireAt.UTC().Equal(past) {
+		t.Fatalf("expire_at: %v", expireAt)
+	}
+}
