@@ -58,3 +58,41 @@ func TestListInstanceRulesOrdersByCreatedAtDespiteSmallerLaterID(t *testing.T) {
 		t.Fatalf("first id: %s", out.Items[0].ID)
 	}
 }
+
+func TestListInstanceRulesTieBreaksOnIDAtSameCreatedAt(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"rule-tie"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	instanceID := uuid.MustParse(created.ID)
+
+	same := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
+	largerID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
+	smallerID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	insertTestInstanceRule(t, pool, ctx, instanceID, largerID, 15003, 20003, same)
+	insertTestInstanceRule(t, pool, ctx, instanceID, smallerID, 15004, 20004, same)
+
+	list := getInstanceRules(t, srvURL, token, created.ID)
+	defer list.Body.Close()
+	var out struct {
+		Items []struct {
+			ID string `json:"id"`
+		} `json:"items"`
+	}
+	if err := json.NewDecoder(list.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 2 {
+		t.Fatalf("items: %d", len(out.Items))
+	}
+	if out.Items[0].ID != smallerID.String() {
+		t.Fatalf("first id: %s", out.Items[0].ID)
+	}
+}
