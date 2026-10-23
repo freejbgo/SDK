@@ -102,3 +102,42 @@ func TestExpiryScanOnStartupMarksPastActiveInstances(t *testing.T) {
 		t.Fatalf("future expire_at: %v", futureExpire)
 	}
 }
+
+func TestExpiryScanDoesNotExpireDisabledInstances(t *testing.T) {
+	pool, ctx, custID := setupCustomerPoolBeforeServe(t)
+
+	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	disabledID := uuid.New()
+	activePastID := uuid.New()
+	insertTestInstance(t, pool, ctx, custID, disabledID, "disabled-past", past)
+	insertTestInstance(t, pool, ctx, custID, activePastID, "active-past", past)
+	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'disabled' WHERE id = $1", disabledID); err != nil {
+		t.Fatalf("disable: %v", err)
+	}
+
+	instanceexpire.Start(ctx, pool)
+
+	var disabledStatus string
+	var disabledExpire time.Time
+	if err := pool.QueryRow(ctx, "SELECT status, expire_at FROM instances WHERE id = $1", disabledID).Scan(&disabledStatus, &disabledExpire); err != nil {
+		t.Fatalf("disabled row: %v", err)
+	}
+	if disabledStatus != "disabled" {
+		t.Fatalf("disabled status: %q", disabledStatus)
+	}
+	if !disabledExpire.UTC().Equal(past) {
+		t.Fatalf("disabled expire_at: %v", disabledExpire)
+	}
+
+	var activeStatus string
+	var activeExpire time.Time
+	if err := pool.QueryRow(ctx, "SELECT status, expire_at FROM instances WHERE id = $1", activePastID).Scan(&activeStatus, &activeExpire); err != nil {
+		t.Fatalf("active row: %v", err)
+	}
+	if activeStatus != "expired" {
+		t.Fatalf("active status: %q", activeStatus)
+	}
+	if !activeExpire.UTC().Equal(past) {
+		t.Fatalf("active expire_at: %v", activeExpire)
+	}
+}
