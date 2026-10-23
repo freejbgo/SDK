@@ -185,3 +185,46 @@ func TestPostInstanceKeysPrefixIsFirstElevenCharacters(t *testing.T) {
 		t.Fatalf("stored prefix: %q want %q", stored, want)
 	}
 }
+
+func TestPostInstanceKeysDisabledInstanceInactive(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"disabled-keys"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	future := "2099-01-01T00:00:00Z"
+	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'disabled', expire_at = $2::timestamptz WHERE id = $1", created.ID, future); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	resp := postInstanceKeys(t, srvURL, token, created.ID)
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "instance_inactive" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+	if strings.Contains(string(raw), `"key"`) {
+		t.Fatalf("body contains key: %s", raw)
+	}
+}
