@@ -1,0 +1,138 @@
+package originhost
+
+import (
+	"context"
+	"errors"
+	"net/netip"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// ErrInvalid means the origin host failed validation.
+var ErrInvalid = errors.New("invalid origin host")
+
+// Normalize validates and canonicalizes an origin host for storage.
+func Normalize(ctx context.Context, pool *pgxpool.Pool, raw string) (string, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return "", ErrInvalid
+	}
+	if err := rejectForbiddenChars(s); err != nil {
+		return "", err
+	}
+	if strings.Contains(s, ":") {
+		addr, err := netip.ParseAddr(s)
+		if err != nil {
+			return "", ErrInvalid
+		}
+		return normalizeIP(ctx, pool, addr)
+	}
+	if addr, err := netip.ParseAddr(s); err == nil {
+		return normalizeIP(ctx, pool, addr)
+	}
+	return normalizeHostname(ctx, pool, s)
+}
+
+func rejectForbiddenChars(s string) error {
+	for _, r := range s {
+		if r <= 0x20 || r == 0x7f {
+			return ErrInvalid
+		}
+		switch r {
+		case '/', '\\', '@', '?', '#':
+			return ErrInvalid
+		}
+		if r > 0x7f {
+			return ErrInvalid
+		}
+	}
+	return nil
+}
+
+func normalizeIP(ctx context.Context, pool *pgxpool.Pool, addr netip.Addr) (string, error) {
+	addr = addr.Unmap()
+	if addr.IsLoopback() || addr.IsUnspecified() || addr.IsLinkLocalUnicast() ||
+		addr.IsLinkLocalMulticast() || addr.IsMulticast() {
+		return "", ErrInvalid
+	}
+	canonical := addr.String()
+	if forbiddenNodeAddr(ctx, pool, addr) {
+		return "", ErrInvalid
+	}
+	return canonical, nil
+}
+
+func normalizeHostname(ctx context.Context, pool *pgxpool.Pool, s string) (string, error) {
+	if strings.HasSuffix(s, ".") {
+		s = s[:len(s)-1]
+	}
+	s = strings.ToLower(s)
+	if s == "" {
+		return "", ErrInvalid
+	}
+	if addr, err := netip.ParseAddr(s); err == nil {
+		return normalizeIP(ctx, pool, addr)
+	}
+	if s == "localhost" || strings.HasSuffix(s, ".localhost") {
+		return "", ErrInvalid
+	}
+	if strings.Contains(s, "*") {
+		return "", ErrInvalid
+	}
+	if utf8.RuneCountInString(s) > 253 {
+		return "", ErrInvalid
+	}
+	labels := strings.Split(s, ".")
+	for _, label := range labels {
+		if label == "" {
+			return "", ErrInvalid
+		}
+		if utf8.RuneCountInString(label) > 63 {
+			return "", ErrInvalid
+		}
+		if strings.HasPrefix(label, "-") || strings.HasSuffix(label, "-") {
+			return "", ErrInvalid
+		}
+		for _, r := range label {
+			if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' {
+				continue
+			}
+			return "", ErrInvalid
+		}
+	}
+	return s, nil
+}
+
+func forbiddenNodeAddr(ctx context.Context, pool *pgxpool.Pool, addr netip.Addr) bool {
+	rows, err := pool.Query(ctx, `
+		SELECT host::text, dial_addr::text, egress_ip::text, dial_addr6::text, egress_ip6::text
+		FROM access_nodes
+	`)
+	if err != nil {
+		return true
+	}
+	defer rows.Close()
+	target := addr.Unmap()
+	for rows.Next() {
+		var host string
+		var dial, egress, dial6, egress6 *string
+		if err := rows.Scan(&host, &dial, &egress, &dial6, &egress6); err != nil {
+			return true
+		}
+		for _, lit := range []*string{dial, egress, dial6, egress6} {
+			if lit == nil || *lit == "" {
+				continue
+			}
+			parsed, err := netip.ParseAddr(*lit)
+			if err != nil {
+				continue
+			}
+			if parsed.Unmap() == target {
+				return true
+			}
+		}
+	}
+	return rows.Err() != nil
+}
