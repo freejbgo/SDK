@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -51,6 +52,41 @@ func listInstances(t *testing.T, srvURL, token, query string) *http.Response {
 		t.Fatalf("get: %v", err)
 	}
 	return resp
+}
+
+func TestListInstancesDefaultPageSize(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, "UPDATE system_settings SET page_size = 15 WHERE id = 1"); err != nil {
+		t.Fatalf("page_size: %v", err)
+	}
+	for i := 0; i < 16; i++ {
+		resp := postInstance(t, srvURL, token, []byte(fmt.Sprintf(`{"name":"inst-%02d"}`, i)))
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("create %d: %d", i, resp.StatusCode)
+		}
+	}
+
+	resp := listInstances(t, srvURL, token, "")
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		Items      []struct{} `json:"items"`
+		NextCursor string     `json:"nextCursor"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Items) != 15 {
+		t.Fatalf("items: %d", len(out.Items))
+	}
+	if out.NextCursor == "" {
+		t.Fatal("nextCursor empty")
+	}
 }
 
 func TestListInstancesCursorSkipsToNextIDAtSameCreatedAt(t *testing.T) {

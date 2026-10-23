@@ -146,15 +146,20 @@ func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc 
 		}
 
 		q := r.URL.Query()
-		paginate := q.Has("limit")
+		paginate := true
 		var limit int
-		if paginate {
+		if q.Has("limit") {
 			parsedLimit, parseErr := parseInstanceListLimit(q.Get("limit"))
 			if parseErr != nil {
 				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 				return
 			}
 			limit = parsedLimit
+		} else {
+			if err := pool.QueryRow(r.Context(), "SELECT page_size FROM system_settings WHERE id = 1").Scan(&limit); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
 		}
 
 		cursorParam := strings.TrimSpace(q.Get("cursor"))
