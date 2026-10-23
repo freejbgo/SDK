@@ -345,6 +345,57 @@ func handleDisableInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 	}
 }
 
+func handleEnableInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r)
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawID := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawID)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		var status string
+		var expireAt time.Time
+		err = pool.QueryRow(r.Context(), `
+			SELECT status, expire_at FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&status, &expireAt)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if status == "active" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if !expireAt.After(time.Now().UTC()) {
+			writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
+			return
+		}
+
+		_, err = pool.Exec(r.Context(), `
+			UPDATE instances SET status = 'active'
+			WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 func handleDeleteInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodDelete {
