@@ -223,3 +223,57 @@ func TestEnableOtherCustomerInstanceNotFound(t *testing.T) {
 		t.Fatalf("expire_at changed")
 	}
 }
+
+func TestEnableAlreadyActiveInstanceReturnsNoContent(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"already-on"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID       string `json:"id"`
+		ExpireAt string `json:"expireAt"`
+		Status   string `json:"status"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if created.Status != "active" {
+		t.Fatalf("status before: %q", created.Status)
+	}
+
+	var expireBefore time.Time
+	if err := pool.QueryRow(ctx, "SELECT expire_at FROM instances WHERE id = $1", created.ID).Scan(&expireBefore); err != nil {
+		t.Fatalf("expire before: %v", err)
+	}
+
+	resp := postEnableInstance(t, srvURL, token, created.ID)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("enable: %d", resp.StatusCode)
+	}
+
+	get := getInstanceByID(t, srvURL, token, created.ID)
+	defer get.Body.Close()
+	var after struct {
+		Status   string `json:"status"`
+		ExpireAt string `json:"expireAt"`
+	}
+	if err := json.NewDecoder(get.Body).Decode(&after); err != nil {
+		t.Fatalf("decode get: %v", err)
+	}
+	if after.Status != "active" {
+		t.Fatalf("status after: %q", after.Status)
+	}
+	if after.ExpireAt != created.ExpireAt {
+		t.Fatalf("expireAt changed")
+	}
+
+	var expireAfter time.Time
+	if err := pool.QueryRow(ctx, "SELECT expire_at FROM instances WHERE id = $1", created.ID).Scan(&expireAfter); err != nil {
+		t.Fatalf("expire after: %v", err)
+	}
+	if !expireAfter.UTC().Equal(expireBefore.UTC()) {
+		t.Fatalf("expire_at in db changed")
+	}
+}
