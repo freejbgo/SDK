@@ -148,3 +148,40 @@ func TestPostInstanceKeysStoresHashNotPlaintext(t *testing.T) {
 		t.Fatalf("plaintext stored in database columns")
 	}
 }
+
+func TestPostInstanceKeysPrefixIsFirstElevenCharacters(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"prefix-host"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	resp := postInstanceKeys(t, srvURL, token, created.ID)
+	defer resp.Body.Close()
+	var out struct {
+		ID     string `json:"id"`
+		Key    string `json:"key"`
+		Prefix string `json:"prefix"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	want := out.Key[:11]
+	if out.Prefix != want {
+		t.Fatalf("response prefix: %q want %q", out.Prefix, want)
+	}
+
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT prefix FROM instance_keys WHERE id = $1", out.ID).Scan(&stored); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if stored != want {
+		t.Fatalf("stored prefix: %q want %q", stored, want)
+	}
+}
