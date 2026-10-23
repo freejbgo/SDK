@@ -1,10 +1,15 @@
 package httpapi_test
 
 import (
+	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 func decodeInstanceList(t *testing.T, resp *http.Response) (int, string, string) {
@@ -58,6 +63,29 @@ func TestListInstancesFullPageNonEmptyNextCursor(t *testing.T) {
 	}
 	if next == "" {
 		t.Fatalf("nextCursor empty")
+	}
+}
+
+func TestListInstancesCursorAtLastItemReturnsEmptyPage(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	custID := customerUserID(t, pool, ctx)
+
+	instanceID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
+	createdAt := time.Date(2026, 10, 18, 0, 0, 0, 0, time.UTC)
+	insertTestInstance(t, pool, ctx, custID, instanceID, "tail", createdAt)
+
+	cursor := base64.RawURLEncoding.EncodeToString([]byte("2026-10-18T00:00:00Z/11111111-1111-4111-8111-111111111111"))
+	list := listInstances(t, srvURL, token, "limit=1&cursor="+cursor)
+	if list.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", list.StatusCode)
+	}
+	n, next, _ := decodeInstanceList(t, list)
+	if n != 0 {
+		t.Fatalf("items: %d", n)
+	}
+	if next != "" {
+		t.Fatalf("nextCursor: %q", next)
 	}
 }
 
