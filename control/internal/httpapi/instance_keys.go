@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,92 @@ type instanceKeyCreateJSON struct {
 	ID     string `json:"id"`
 	Key    string `json:"key"`
 	Prefix string `json:"prefix"`
+}
+
+type instanceKeyListJSON struct {
+	ID        string  `json:"id"`
+	Prefix    string  `json:"prefix"`
+	CreatedAt string  `json:"createdAt"`
+	RevokedAt *string `json:"revokedAt"`
+}
+
+func handleGetInstanceKeys(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.NotFound(w, r)
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawID := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawID)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		var found int
+		err = pool.QueryRow(r.Context(), `
+			SELECT 1 FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&found)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		rows, err := pool.Query(r.Context(), `
+			SELECT id, prefix, created_at, revoked_at
+			FROM instance_keys
+			WHERE instance_id = $1
+			ORDER BY created_at ASC, id ASC
+		`, instanceID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		defer rows.Close()
+
+		items := make([]instanceKeyListJSON, 0)
+		for rows.Next() {
+			var (
+				id        uuid.UUID
+				prefix    string
+				createdAt time.Time
+				revokedAt *time.Time
+			)
+			if err := rows.Scan(&id, &prefix, &createdAt, &revokedAt); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			var revokedJSON *string
+			if revokedAt != nil {
+				formatted := revokedAt.UTC().Format(time.RFC3339Nano)
+				revokedJSON = &formatted
+			}
+			items = append(items, instanceKeyListJSON{
+				ID:        id.String(),
+				Prefix:    prefix,
+				CreatedAt: createdAt.UTC().Format(time.RFC3339Nano),
+				RevokedAt: revokedJSON,
+			})
+		}
+		if err := rows.Err(); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"items": items,
+		})
+	}
 }
 
 func handlePostInstanceKeys(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
