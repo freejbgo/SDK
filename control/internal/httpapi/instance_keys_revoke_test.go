@@ -194,6 +194,48 @@ func TestRevokeInstanceKeyAgainPreservesRevokedAt(t *testing.T) {
 	}
 }
 
+func TestRevokeKeyOnExpiredInstanceSucceeds(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"expired-revoke"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	post := postInstanceKeys(t, srvURL, token, created.ID)
+	defer post.Body.Close()
+	var keyOut struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(post.Body).Decode(&keyOut); err != nil {
+		t.Fatalf("decode key: %v", err)
+	}
+
+	future := "2099-01-01T00:00:00Z"
+	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'expired', expire_at = $2::timestamptz WHERE id = $1", created.ID, future); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	resp := postRevokeInstanceKey(t, srvURL, token, created.ID, keyOut.ID)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var revoked *time.Time
+	if err := pool.QueryRow(ctx, "SELECT revoked_at FROM instance_keys WHERE id = $1", keyOut.ID).Scan(&revoked); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if revoked == nil {
+		t.Fatalf("revoked_at not set")
+	}
+}
+
 func TestRevokeKeyOnDisabledInstanceSucceeds(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
@@ -218,6 +260,48 @@ func TestRevokeKeyOnDisabledInstanceSucceeds(t *testing.T) {
 
 	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'disabled' WHERE id = $1", created.ID); err != nil {
 		t.Fatalf("disable: %v", err)
+	}
+
+	resp := postRevokeInstanceKey(t, srvURL, token, created.ID, keyOut.ID)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var revoked *time.Time
+	if err := pool.QueryRow(ctx, "SELECT revoked_at FROM instance_keys WHERE id = $1", keyOut.ID).Scan(&revoked); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if revoked == nil {
+		t.Fatalf("revoked_at not set")
+	}
+}
+
+func TestRevokeKeyOnExpiredInstanceSucceeds(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"expired-revoke"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	post := postInstanceKeys(t, srvURL, token, created.ID)
+	defer post.Body.Close()
+	var keyOut struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(post.Body).Decode(&keyOut); err != nil {
+		t.Fatalf("decode key: %v", err)
+	}
+
+	future := "2099-01-01T00:00:00Z"
+	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'expired', expire_at = $2::timestamptz WHERE id = $1", created.ID, future); err != nil {
+		t.Fatalf("update: %v", err)
 	}
 
 	resp := postRevokeInstanceKey(t, srvURL, token, created.ID, keyOut.ID)
