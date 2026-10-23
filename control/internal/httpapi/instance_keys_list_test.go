@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -262,5 +263,52 @@ func TestListInstanceKeysReturnsAllWithoutNextCursor(t *testing.T) {
 	}
 	if len(out.Items) != 21 {
 		t.Fatalf("items: %d", len(out.Items))
+	}
+}
+
+func TestListInstanceKeysOtherCustomerNotFound(t *testing.T) {
+	_, srvURL, token, _ := setupCustomerHTTPServer(t)
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"foreign-keys"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	post := postInstanceKeys(t, srvURL, token, created.ID)
+	defer post.Body.Close()
+	var keyOut struct {
+		Prefix string `json:"prefix"`
+	}
+	if err := json.NewDecoder(post.Body).Decode(&keyOut); err != nil {
+		t.Fatalf("decode post: %v", err)
+	}
+
+	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"keys-list-other@example.com","password":"secret-12"}`)))
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer regResp.Body.Close()
+	var regOut struct {
+		Token string `json:"token"`
+	}
+	if err := json.NewDecoder(regResp.Body).Decode(&regOut); err != nil {
+		t.Fatalf("decode reg: %v", err)
+	}
+
+	resp := getInstanceKeys(t, srvURL, regOut.Token, created.ID)
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
+	}
+	if strings.Contains(string(raw), keyOut.Prefix) {
+		t.Fatalf("body contains prefix: %s", raw)
 	}
 }
