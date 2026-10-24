@@ -212,6 +212,13 @@ var (
 	errPortExhausted  = errors.New("port exhausted")
 )
 
+var beforeForwardRuleInsert func(ctx context.Context, tx pgx.Tx, instanceID uuid.UUID, nodePort int) error
+
+// SetBeforeForwardRuleInsert is only for tests; it runs after node_port is chosen and before the INSERT.
+func SetBeforeForwardRuleInsert(fn func(ctx context.Context, tx pgx.Tx, instanceID uuid.UUID, nodePort int) error) {
+	beforeForwardRuleInsert = fn
+}
+
 func ioEOFOrNil(err error) error {
 	if err == nil {
 		return nil
@@ -257,6 +264,13 @@ func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.
 				return instanceRuleJSON{}, errPortExhausted
 			}
 			return instanceRuleJSON{}, err
+		}
+
+		if beforeForwardRuleInsert != nil {
+			if err := beforeForwardRuleInsert(ctx, tx, instanceID, nodePort); err != nil {
+				_ = tx.Rollback(ctx)
+				return instanceRuleJSON{}, err
+			}
 		}
 
 		var (
