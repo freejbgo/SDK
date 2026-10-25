@@ -3,10 +3,24 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 )
+
+type operatorInstanceJSON struct {
+	ID                string             `json:"id"`
+	CustomerEmail     string             `json:"customerEmail"`
+	Name              string             `json:"name"`
+	Status            string             `json:"status"`
+	ExpireAt          string             `json:"expireAt"`
+	DeviceLimit       int                `json:"deviceLimit"`
+	ConcurrencyLimit  int                `json:"concurrencyLimit"`
+	BandwidthMbps     int                `json:"bandwidthMbps"`
+	Rules             []instanceRuleJSON `json:"rules"`
+}
 
 func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -18,10 +32,104 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 			return
 		}
 
+		ctx := r.Context()
+		rows, err := pool.Query(ctx, `
+			SELECT i.id, u.email, i.name, i.status, i.expire_at,
+				i.device_limit, i.concurrency_limit, i.bandwidth_mbps
+			FROM instances i
+			JOIN users u ON u.id = i.customer_id
+			ORDER BY i.created_at ASC, i.id ASC
+		`)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		defer rows.Close()
+
+		items := make([]operatorInstanceJSON, 0)
+		instanceIDs := make([]uuid.UUID, 0)
+		for rows.Next() {
+			var (
+				id               uuid.UUID
+				email            string
+				name             string
+				status           string
+				expireAt         time.Time
+				deviceLimit      int
+				concurrencyLimit int
+				bandwidthMbps    int
+			)
+			if err := rows.Scan(&id, &email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			items = append(items, operatorInstanceJSON{
+				ID:               id.String(),
+				CustomerEmail:    email,
+				Name:             name,
+				Status:           status,
+				ExpireAt:         expireAt.UTC().Format(time.RFC3339Nano),
+				DeviceLimit:      deviceLimit,
+				ConcurrencyLimit: concurrencyLimit,
+				BandwidthMbps:    bandwidthMbps,
+				Rules:            nil,
+			})
+			instanceIDs = append(instanceIDs, id)
+		}
+		if err := rows.Err(); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		for i, instanceID := range instanceIDs {
+			ruleRows, err := pool.Query(ctx, `
+				SELECT id, name, local_port, node_port, origin_host, origin_port, created_at
+				FROM forward_rules
+				WHERE instance_id = $1
+				ORDER BY created_at ASC, id ASC
+			`, instanceID)
+			if err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			rules := make([]instanceRuleJSON, 0)
+			for ruleRows.Next() {
+				var (
+					ruleID     uuid.UUID
+					ruleName   string
+					localPort  int
+					nodePort   int
+					originHost string
+					originPort int
+					createdAt  time.Time
+				)
+				if err := ruleRows.Scan(&ruleID, &ruleName, &localPort, &nodePort, &originHost, &originPort, &createdAt); err != nil {
+					ruleRows.Close()
+					writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+					return
+				}
+				rules = append(rules, instanceRuleJSON{
+					ID:         ruleID.String(),
+					Name:       ruleName,
+					LocalPort:  localPort,
+					NodePort:   nodePort,
+					OriginHost: originHost,
+					OriginPort: originPort,
+					CreatedAt:  createdAt.UTC().Format(time.RFC3339Nano),
+				})
+			}
+			ruleRows.Close()
+			if err := ruleRows.Err(); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			items[i].Rules = rules
+		}
+
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"items": []interface{}{},
+			"items": items,
 		})
 	}
 }
