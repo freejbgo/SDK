@@ -29,9 +29,9 @@ func EnsureServerCAOnStartup(base string) error {
 		return err
 	}
 
-	keyPath := filepath.Join(base, "ca.key")
+	keyPath := serverCAKeyPath(base)
 	if _, err := os.Stat(keyPath); err == nil {
-		return nil
+		return ensureServerCAFilePermissions(base)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -70,7 +70,7 @@ func EnsureServerCAOnStartup(base string) error {
 	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER})
 	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 
-	certPath := filepath.Join(base, "ca.crt")
+	certPath := serverCACertPath(base)
 	if err := os.WriteFile(keyPath, keyPEM, 0o600); err != nil {
 		return err
 	}
@@ -78,5 +78,20 @@ func EnsureServerCAOnStartup(base string) error {
 		_ = os.Remove(keyPath)
 		return err
 	}
-	return nil
+	return ensureServerCAFilePermissions(base)
+}
+
+func serverCAKeyPath(base string) string {
+	return filepath.Join(base, "ca.key")
+}
+
+func serverCACertPath(base string) string {
+	return filepath.Join(base, "ca.crt")
+}
+
+func ensureServerCAFilePermissions(base string) error {
+	if err := os.Chmod(serverCAKeyPath(base), 0o600); err != nil {
+		return err
+	}
+	return os.Chmod(serverCACertPath(base), 0o644)
 }
