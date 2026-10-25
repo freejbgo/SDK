@@ -202,6 +202,68 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 	}
 }
 
+func handleDeleteInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete {
+			http.NotFound(w, r)
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawInst := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawInst)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+		rawRule := strings.TrimSpace(r.PathValue("ruleId"))
+		ruleID, err := uuid.Parse(rawRule)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		ctx := r.Context()
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		var deleted uuid.UUID
+		err = tx.QueryRow(ctx, `
+			DELETE FROM forward_rules fr
+			USING instances i
+			WHERE fr.id = $1 AND fr.instance_id = $2
+			  AND i.id = fr.instance_id AND i.customer_id = $3
+			RETURNING fr.id
+		`, ruleID, instanceID, sess.UserID).Scan(&deleted)
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		if _, err := tx.Exec(ctx, `UPDATE system_settings SET config_epoch = config_epoch + 1 WHERE id = 1`); err != nil {
+			_ = tx.Rollback(ctx)
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if err := tx.Commit(ctx); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 func validRulePort(p int) bool {
 	return p >= 1024 && p <= 65535
 }
