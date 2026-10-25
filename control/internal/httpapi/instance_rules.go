@@ -35,6 +35,12 @@ type postInstanceRuleBody struct {
 	OriginPort  int    `json:"originPort"`
 }
 
+type putInstanceRuleBody struct {
+	Name       string `json:"name"`
+	OriginHost string `json:"originHost"`
+	OriginPort int    `json:"originPort"`
+}
+
 func handleGetInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
@@ -199,6 +205,151 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(rule)
+	}
+}
+
+func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			http.NotFound(w, r)
+			return
+		}
+		if !isJSONContentType(r.Header.Get("Content-Type")) {
+			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+			return
+		}
+		sess, ok := requireCustomer(w, r, rdb)
+		if !ok {
+			return
+		}
+		rawInst := strings.TrimSpace(r.PathValue("id"))
+		instanceID, err := uuid.Parse(rawInst)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+		rawRule := strings.TrimSpace(r.PathValue("ruleId"))
+		ruleID, err := uuid.Parse(rawRule)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
+
+		var status string
+		err = pool.QueryRow(r.Context(), `
+			SELECT status FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&status)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if status != "active" {
+			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+			return
+		}
+
+		rawBody, err := io.ReadAll(r.Body)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		var keys map[string]json.RawMessage
+		if err := json.Unmarshal(rawBody, &keys); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if _, ok := keys["localPort"]; ok {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if _, ok := keys["nodePort"]; ok {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		var body putInstanceRuleBody
+		dec := json.NewDecoder(strings.NewReader(string(rawBody)))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&body); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if err := dec.Decode(&struct{}{}); err != ioEOFOrNil(err) {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		name := strings.TrimSpace(body.Name)
+		if utf8.RuneCountInString(name) < 1 || utf8.RuneCountInString(name) > 64 {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if !validRulePort(body.OriginPort) {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		originHost, err := originhost.Normalize(r.Context(), pool, body.OriginHost)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		ctx := r.Context()
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		var (
+			localPort  int
+			nodePort   int
+			createdAt  time.Time
+		)
+		err = tx.QueryRow(ctx, `
+			UPDATE forward_rules fr
+			SET name = $4, origin_host = $5, origin_port = $6
+			FROM instances i
+			WHERE fr.id = $1 AND fr.instance_id = $2
+			  AND i.id = fr.instance_id AND i.customer_id = $3
+			RETURNING fr.local_port, fr.node_port, fr.created_at
+		`, ruleID, instanceID, sess.UserID, name, originHost, body.OriginPort).Scan(&localPort, &nodePort, &createdAt)
+		if err != nil {
+			_ = tx.Rollback(ctx)
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		if _, err := tx.Exec(ctx, `UPDATE system_settings SET config_epoch = config_epoch + 1 WHERE id = 1`); err != nil {
+			_ = tx.Rollback(ctx)
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if err := tx.Commit(ctx); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(instanceRuleJSON{
+			ID:         ruleID.String(),
+			Name:       name,
+			LocalPort:  localPort,
+			NodePort:   nodePort,
+			OriginHost: originHost,
+			OriginPort: body.OriginPort,
+			CreatedAt:  createdAt.UTC().Format(time.RFC3339Nano),
+		})
 	}
 }
 
