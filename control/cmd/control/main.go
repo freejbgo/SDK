@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"shield/control/internal/bootstrap"
+	"shield/control/internal/ca"
 	"shield/control/internal/config"
 	"shield/control/internal/httpapi"
 	"shield/control/internal/instanceexpire"
@@ -71,6 +72,14 @@ func runServe() error {
 	err = migrate.RequireApplied(context.Background(), conn.Conn())
 	conn.Release()
 	if err != nil {
+		return err
+	}
+
+	caDir, err := ca.Dir()
+	if err != nil {
+		return err
+	}
+	if err := ca.EnsureServerCAOnStartup(caDir); err != nil {
 		return err
 	}
 
