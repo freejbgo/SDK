@@ -140,6 +140,27 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			return
 		}
 
+		taken, err := nodeDialAddrTaken(ctx, pool, dialAddr)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if taken {
+			writeJSONError(w, http.StatusConflict, "dial_addr_taken", "dial addr taken")
+			return
+		}
+		if dialAddr6SQL != nil {
+			taken, err = nodeDialAddrTaken(ctx, pool, dialAddr6SQL.(string))
+			if err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			if taken {
+				writeJSONError(w, http.StatusConflict, "dial_addr_taken", "dial addr taken")
+				return
+			}
+		}
+
 		caBase, err := ca.Dir()
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
