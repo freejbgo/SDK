@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"shield/control/internal/ca"
+	"shield/control/internal/nodeaddr"
 	"shield/control/internal/nodecredential"
 	"shield/control/internal/nodehost"
 )
@@ -48,11 +49,10 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		name := strings.TrimSpace(body.Name)
-		dialAddr := strings.TrimSpace(body.DialAddr)
 		egressIP := strings.TrimSpace(body.EgressIP)
 		region := strings.TrimSpace(body.Region)
 		isp := strings.TrimSpace(body.ISP)
-		if name == "" || dialAddr == "" || egressIP == "" || region == "" {
+		if name == "" || egressIP == "" || region == "" {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -62,6 +62,11 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 		ctx := r.Context()
 		host, err := nodehost.Normalize(ctx, pool, body.Host)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		dialAddr, err := nodeaddr.Normalize(body.DialAddr)
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return

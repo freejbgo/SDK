@@ -1,0 +1,7 @@
+package httpapi_test
+
+import "testing"
+
+func TestPostOperatorNodeRejectsLoopbackDialAddr(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "127.0.0.1", "node-p317", "node-p317.example", 252)
+}
