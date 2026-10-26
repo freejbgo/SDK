@@ -14,6 +14,12 @@ func nodeHostName253Chars() string {
 	return a63 + "." + a63 + "." + a63 + "." + a61
 }
 
+func nodeHostName254Chars() string {
+	a63 := strings.Repeat("a", 63)
+	a62 := strings.Repeat("a", 62)
+	return a63 + "." + a63 + "." + a63 + "." + a62
+}
+
 func TestPostOperatorNodeAcceptsHostname253Chars(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()
@@ -55,4 +61,12 @@ func TestPostOperatorNodeAcceptsHostname253Chars(t *testing.T) {
 	if stored != host {
 		t.Fatalf("host: %q", stored)
 	}
+}
+
+func TestPostOperatorNodeRejectsHostname254Chars(t *testing.T) {
+	host := nodeHostName254Chars()
+	if len(host) != 254 {
+		t.Fatalf("host len: %d", len(host))
+	}
+	rejectOperatorNodeHost(t, host, "node-p310", 190, 191)
 }
