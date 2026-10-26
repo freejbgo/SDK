@@ -53,3 +53,7 @@ func TestPostOperatorNodeRejectsMappedLoopbackDialAddr(t *testing.T) {
 func TestPostOperatorNodeRejectsDialAddrWithPort(t *testing.T) {
 	rejectOperatorNodeDialAddr(t, "1.2.3.4:80", "node-p329", "node-p329.example", 19)
 }
+
+func TestPostOperatorNodeRejectsBracketIPv6DialAddr(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "[2001:db8::1]", "node-p330", "node-p330.example", 20)
+}
