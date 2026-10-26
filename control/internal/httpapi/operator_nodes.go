@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -49,10 +50,9 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		name := strings.TrimSpace(body.Name)
-		egressIP := strings.TrimSpace(body.EgressIP)
 		region := strings.TrimSpace(body.Region)
 		isp := strings.TrimSpace(body.ISP)
-		if name == "" || egressIP == "" || region == "" {
+		if name == "" || region == "" {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -71,7 +71,70 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if body.DialAddr6 != nil || body.EgressIP6 != nil {
+		egressIP, err := nodeaddr.Normalize(body.EgressIP)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		dial6Present := body.DialAddr6 != nil
+		egress6Present := body.EgressIP6 != nil
+		if dial6Present != egress6Present {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		var dialAddr6SQL, egressIP6SQL interface{}
+		if dial6Present {
+			d6 := strings.TrimSpace(*body.DialAddr6)
+			e6 := strings.TrimSpace(*body.EgressIP6)
+			if (d6 == "" && e6 != "") || (d6 != "" && e6 == "") {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			if d6 != "" {
+				normD6, err := nodeaddr.Normalize(d6)
+				if err != nil {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				normE6, err := nodeaddr.Normalize(e6)
+				if err != nil {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				parsedDial, err := netip.ParseAddr(dialAddr)
+				if err != nil {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				parsedD6, err := netip.ParseAddr(normD6)
+				if err != nil {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				parsedE6, err := netip.ParseAddr(normE6)
+				if err != nil {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				if parsedDial.Is4() == parsedD6.Is4() {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				if parsedD6.Is4() != parsedE6.Is4() {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				dialAddr6SQL = normD6
+				egressIP6SQL = normE6
+			}
+		}
+		parsedDial, err := netip.ParseAddr(dialAddr)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if dialAddr6SQL == nil && !parsedDial.Is4() {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -103,10 +166,10 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 				return
 			}
 			err = pool.QueryRow(ctx, `
-				INSERT INTO access_nodes (name, host, dial_addr, egress_ip, region, isp, secret_hash)
-				VALUES ($1, $2, $3::inet, $4::inet, $5, $6, $7)
+				INSERT INTO access_nodes (name, host, dial_addr, egress_ip, dial_addr6, egress_ip6, region, isp, secret_hash)
+				VALUES ($1, $2, $3::inet, $4::inet, $5::inet, $6::inet, $7, $8, $9)
 				RETURNING id
-			`, name, host, dialAddr, egressIP, region, isp, hash).Scan(&nodeID)
+			`, name, host, dialAddr, egressIP, dialAddr6SQL, egressIP6SQL, region, isp, hash).Scan(&nodeID)
 			if err == nil {
 				secret = plain
 				break
@@ -120,7 +183,7 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 				case "access_nodes_host_key":
 					writeJSONError(w, http.StatusConflict, "host_taken", "host taken")
 					return
-				case "access_nodes_dial_addr_key":
+				case "access_nodes_dial_addr_key", "access_nodes_dial_addr6_key":
 					writeJSONError(w, http.StatusConflict, "dial_addr_taken", "dial addr taken")
 					return
 				case "access_nodes_secret_hash_key":
