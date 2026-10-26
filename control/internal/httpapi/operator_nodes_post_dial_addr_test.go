@@ -25,3 +25,7 @@ func TestPostOperatorNodeRejectsMappedLinkLocalDialAddr(t *testing.T) {
 func TestPostOperatorNodeRejectsMulticastDialAddr(t *testing.T) {
 	rejectOperatorNodeDialAddr(t, "224.0.1.1", "node-p322", "node-p322.example", 12)
 }
+
+func TestPostOperatorNodeRejectsMappedMulticastDialAddr(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "::ffff:224.0.1.1", "node-p323", "node-p323.example", 13)
+}
