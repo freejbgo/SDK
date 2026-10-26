@@ -35,14 +35,14 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		var body struct {
-			Name      string  `json:"name"`
-			Host      string  `json:"host"`
-			DialAddr  string  `json:"dialAddr"`
-			EgressIP  string  `json:"egressIp"`
-			Region    string  `json:"region"`
-			ISP       string  `json:"isp"`
-			DialAddr6 *string `json:"dialAddr6"`
-			EgressIP6 *string `json:"egressIp6"`
+			Name      string          `json:"name"`
+			Host      string          `json:"host"`
+			DialAddr  string          `json:"dialAddr"`
+			EgressIP  string          `json:"egressIp"`
+			Region    string          `json:"region"`
+			ISP       string          `json:"isp"`
+			DialAddr6 json.RawMessage `json:"dialAddr6"`
+			EgressIP6 json.RawMessage `json:"egressIp6"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
@@ -85,57 +85,50 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			return
 		}
 
-		dial6Present := body.DialAddr6 != nil
-		egress6Present := body.EgressIP6 != nil
-		if dial6Present != egress6Present {
+		d6Raw, e6Raw, invalidPair := resolveSecondAddrPair(body.DialAddr6, body.EgressIP6)
+		if invalidPair {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
 		var dialAddr6SQL, egressIP6SQL interface{}
-		if dial6Present {
-			d6 := strings.TrimSpace(*body.DialAddr6)
-			e6 := strings.TrimSpace(*body.EgressIP6)
-			if (d6 == "" && e6 != "") || (d6 != "" && e6 == "") {
+		if d6Raw != nil {
+			d6, _ := d6Raw.(string)
+			e6, _ := e6Raw.(string)
+			normD6, err := nodeaddr.Normalize(d6)
+			if err != nil {
 				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 				return
 			}
-			if d6 != "" {
-				normD6, err := nodeaddr.Normalize(d6)
-				if err != nil {
-					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-					return
-				}
-				normE6, err := nodeaddr.Normalize(e6)
-				if err != nil {
-					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-					return
-				}
-				parsedDial, err := netip.ParseAddr(dialAddr)
-				if err != nil {
-					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-					return
-				}
-				parsedD6, err := netip.ParseAddr(normD6)
-				if err != nil {
-					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-					return
-				}
-				parsedE6, err := netip.ParseAddr(normE6)
-				if err != nil {
-					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-					return
-				}
-				if parsedDial.Is4() == parsedD6.Is4() {
-					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-					return
-				}
-				if parsedD6.Is4() != parsedE6.Is4() {
-					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-					return
-				}
-				dialAddr6SQL = normD6
-				egressIP6SQL = normE6
+			normE6, err := nodeaddr.Normalize(e6)
+			if err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
 			}
+			parsedDial, err := netip.ParseAddr(dialAddr)
+			if err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			parsedD6, err := netip.ParseAddr(normD6)
+			if err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			parsedE6, err := netip.ParseAddr(normE6)
+			if err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			if parsedDial.Is4() == parsedD6.Is4() {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			if parsedD6.Is4() != parsedE6.Is4() {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			dialAddr6SQL = normD6
+			egressIP6SQL = normE6
 		}
 		parsedDial, err := netip.ParseAddr(dialAddr)
 		if err != nil {
