@@ -158,3 +158,39 @@ func TestPostOperatorNodeRejectsIPv6Host(t *testing.T) {
 		t.Fatalf("access_nodes count: before %d after %d", nodesBefore, nodesAfter)
 	}
 }
+
+func TestPostOperatorNodeNormalizesHostname(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+
+	body := []byte(`{
+		"name":"node-p301",
+		"host":"Node.Example.com.",
+		"dialAddr":"203.0.113.100",
+		"egressIp":"203.0.113.101",
+		"region":"cn",
+		"isp":""
+	}`)
+	resp := postOperatorNode(t, srvURL, token, body)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.ID == "" {
+		t.Fatal("missing id")
+	}
+
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT host FROM access_nodes WHERE id = $1", out.ID).Scan(&stored); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if stored != "node.example.com" {
+		t.Fatalf("host: %q", stored)
+	}
+}
