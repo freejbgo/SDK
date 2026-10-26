@@ -41,3 +41,7 @@ func TestPostOperatorNodeRejectsIPv6MulticastDialAddr(t *testing.T) {
 func TestPostOperatorNodeRejectsIPv6LoopbackDialAddr(t *testing.T) {
 	rejectOperatorNodeDialAddr(t, "::1", "node-p326", "node-p326.example", 16)
 }
+
+func TestPostOperatorNodeRejectsIPv6UnspecifiedDialAddr(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "::", "node-p327", "node-p327.example", 17)
+}
