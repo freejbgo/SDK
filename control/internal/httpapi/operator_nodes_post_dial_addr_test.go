@@ -13,3 +13,7 @@ func TestPostOperatorNodeRejectsUnspecifiedDialAddr(t *testing.T) {
 func TestPostOperatorNodeRejectsMappedUnspecifiedDialAddr(t *testing.T) {
 	rejectOperatorNodeDialAddr(t, "::ffff:0.0.0.0", "node-p319", "node-p319.example", 254)
 }
+
+func TestPostOperatorNodeRejectsLinkLocalDialAddr(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "169.254.1.1", "node-p320", "node-p320.example", 10)
+}
