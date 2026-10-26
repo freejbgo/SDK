@@ -5,3 +5,7 @@ import "testing"
 func TestPostOperatorNodeRejectsLoopbackDialAddr(t *testing.T) {
 	rejectOperatorNodeDialAddr(t, "127.0.0.1", "node-p317", "node-p317.example", 252)
 }
+
+func TestPostOperatorNodeRejectsUnspecifiedDialAddr(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "0.0.0.0", "node-p318", "node-p318.example", 253)
+}
