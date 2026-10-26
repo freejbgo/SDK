@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -31,12 +32,12 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		var body struct {
-			Name      string `json:"name"`
-			Host      string `json:"host"`
-			DialAddr  string `json:"dialAddr"`
-			EgressIP  string `json:"egressIp"`
-			Region    string `json:"region"`
-			ISP       string `json:"isp"`
+			Name      string  `json:"name"`
+			Host      string  `json:"host"`
+			DialAddr  string  `json:"dialAddr"`
+			EgressIP  string  `json:"egressIp"`
+			Region    string  `json:"region"`
+			ISP       string  `json:"isp"`
 			DialAddr6 *string `json:"dialAddr6"`
 			EgressIP6 *string `json:"egressIp6"`
 		}
@@ -52,6 +53,10 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		region := strings.TrimSpace(body.Region)
 		isp := strings.TrimSpace(body.ISP)
 		if name == "" || host == "" || dialAddr == "" || egressIP == "" || region == "" {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if utf8.RuneCountInString(name) > 64 {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
