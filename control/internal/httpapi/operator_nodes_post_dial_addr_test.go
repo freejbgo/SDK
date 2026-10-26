@@ -49,3 +49,7 @@ func TestPostOperatorNodeRejectsIPv6UnspecifiedDialAddr(t *testing.T) {
 func TestPostOperatorNodeRejectsMappedLoopbackDialAddr(t *testing.T) {
 	rejectOperatorNodeDialAddr(t, "::ffff:127.0.0.1", "node-p328", "node-p328.example", 18)
 }
+
+func TestPostOperatorNodeRejectsDialAddrWithPort(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "1.2.3.4:80", "node-p329", "node-p329.example", 19)
+}
