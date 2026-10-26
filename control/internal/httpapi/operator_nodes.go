@@ -15,6 +15,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"shield/control/internal/ca"
 	"shield/control/internal/nodecredential"
+	"shield/control/internal/nodehost"
 )
 
 func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
@@ -47,16 +48,21 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		name := strings.TrimSpace(body.Name)
-		host := strings.TrimSpace(body.Host)
 		dialAddr := strings.TrimSpace(body.DialAddr)
 		egressIP := strings.TrimSpace(body.EgressIP)
 		region := strings.TrimSpace(body.Region)
 		isp := strings.TrimSpace(body.ISP)
-		if name == "" || host == "" || dialAddr == "" || egressIP == "" || region == "" {
+		if name == "" || dialAddr == "" || egressIP == "" || region == "" {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
 		if utf8.RuneCountInString(name) > 64 {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		ctx := r.Context()
+		host, err := nodehost.Normalize(ctx, pool, body.Host)
+		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -71,7 +77,6 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			return
 		}
 
-		ctx := r.Context()
 		var now time.Time
 		if err := pool.QueryRow(ctx, "SELECT now()").Scan(&now); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
