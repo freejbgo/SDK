@@ -176,3 +176,56 @@ func TestGetOperatorNodesEgressIPText(t *testing.T) {
 	}
 	t.Fatalf("egressIp not found in %s", raw)
 }
+
+func TestGetOperatorNodesIPv6DialAddrText(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	insertTestAccessNodeAddrs(t, pool, ctx, "node-p369", "node-p369.example",
+		"2001:db8::1", "2001:db8::2", "203.0.113.20", "")
+
+	raw, status := getOperatorNodes(t, srvURL, token)
+	if status != http.StatusOK {
+		t.Fatalf("list status: %d", status)
+	}
+	var list struct {
+		Items []struct {
+			Name     string `json:"name"`
+			DialAddr string `json:"dialAddr"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &list); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	for _, item := range list.Items {
+		if item.Name == "node-p369" && item.DialAddr == "2001:db8::1" {
+			return
+		}
+	}
+	t.Fatalf("dialAddr not found in %s", raw)
+}
+
+func TestGetOperatorNodesIPv6EgressIPText(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	insertTestAccessNode(t, pool, ctx, "node-p370", "node-p370.example", "203.0.113.10", "2001:db8::1")
+
+	raw, status := getOperatorNodes(t, srvURL, token)
+	if status != http.StatusOK {
+		t.Fatalf("list status: %d", status)
+	}
+	var list struct {
+		Items []struct {
+			Name     string `json:"name"`
+			EgressIP string `json:"egressIp"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &list); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	for _, item := range list.Items {
+		if item.Name == "node-p370" && item.EgressIP == "2001:db8::1" {
+			return
+		}
+	}
+	t.Fatalf("egressIp not found in %s", raw)
+}
