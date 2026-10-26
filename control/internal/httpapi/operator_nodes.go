@@ -60,6 +60,14 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
+		if utf8.RuneCountInString(region) > 32 {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if utf8.RuneCountInString(isp) > 32 {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
 		ctx := r.Context()
 		host, err := nodehost.Normalize(ctx, pool, body.Host)
 		if err != nil {
