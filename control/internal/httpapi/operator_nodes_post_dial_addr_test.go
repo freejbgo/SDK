@@ -9,3 +9,7 @@ func TestPostOperatorNodeRejectsLoopbackDialAddr(t *testing.T) {
 func TestPostOperatorNodeRejectsUnspecifiedDialAddr(t *testing.T) {
 	rejectOperatorNodeDialAddr(t, "0.0.0.0", "node-p318", "node-p318.example", 253)
 }
+
+func TestPostOperatorNodeRejectsMappedUnspecifiedDialAddr(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "::ffff:0.0.0.0", "node-p319", "node-p319.example", 254)
+}
