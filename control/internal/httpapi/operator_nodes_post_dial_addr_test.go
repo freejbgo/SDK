@@ -57,3 +57,7 @@ func TestPostOperatorNodeRejectsDialAddrWithPort(t *testing.T) {
 func TestPostOperatorNodeRejectsBracketIPv6DialAddr(t *testing.T) {
 	rejectOperatorNodeDialAddr(t, "[2001:db8::1]", "node-p330", "node-p330.example", 20)
 }
+
+func TestPostOperatorNodeRejectsBracketIPv6DialAddrWithPort(t *testing.T) {
+	rejectOperatorNodeDialAddr(t, "[2001:db8::1]:80", "node-p331", "node-p331.example", 21)
+}
