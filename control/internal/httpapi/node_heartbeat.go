@@ -109,11 +109,17 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 			return
 		}
 
+		services, err := loadHeartbeatServices(ctx, pool)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"configEpoch": configEpoch,
-			"services":    []any{},
+			"services":    services,
 		})
 	}
 }
