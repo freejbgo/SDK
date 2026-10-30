@@ -105,8 +105,17 @@ func handlePostSession(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFunc {
 			return
 		}
 
-		// P561+ issues certificates with code 150; until then no ready nodes → code 0.
-		writeSessionBootstrapCode(w, 0)
+		// P561+ issues certificates with code 150 when nodes are ready; otherwise code 0.
+		success, err := trySessionBootstrap150(ctx, pool, r, instanceID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if success == nil {
+			writeSessionBootstrapCode(w, 0)
+			return
+		}
+		writeSessionBootstrap150(w, success)
 	}
 }
 
