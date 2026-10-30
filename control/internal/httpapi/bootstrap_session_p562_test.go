@@ -108,3 +108,13 @@ func TestSessionEarlierKeyP566(t *testing.T) {
 	resp, raw := postSession(t, srvURL, sessionBody(instanceID, earlierKey, "windows", "0.1.0"))
 	assertSessionBootstrap150TwoPlaces(t, pool, ctx, resp, raw, before)
 }
+
+func TestSessionSDKVersion32RunesP567(t *testing.T) {
+	pool, srvURL, instanceID, keyPlain := setupSessionBootstrap150Fixtures(t)
+	ctx := context.Background()
+	before := sessionCount(t, pool, ctx)
+
+	sdk := strings.Repeat("测", 32)
+	resp, raw := postSession(t, srvURL, sessionBody(instanceID, keyPlain, "windows", sdk))
+	assertSessionBootstrap150TwoPlaces(t, pool, ctx, resp, raw, before)
+}
