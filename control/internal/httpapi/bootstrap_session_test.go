@@ -116,6 +116,26 @@ func assertSessionBootstrapCode0TwoPlaces(t *testing.T, pool *pgxpool.Pool, ctx 
 	assertSessionCountUnchanged(t, pool, ctx, before)
 }
 
+func assertSessionBootstrap150TwoPlaces(t *testing.T, pool *pgxpool.Pool, ctx context.Context, resp *http.Response, raw []byte, before int) {
+	t.Helper()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
+	}
+	var out struct {
+		Code int `json:"code"`
+	}
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("decode: %v body=%s", err, raw)
+	}
+	if out.Code != 150 {
+		t.Fatalf("code: %d body=%s", out.Code, raw)
+	}
+	after := sessionCount(t, pool, ctx)
+	if after != before+1 {
+		t.Fatalf("sessions: before=%d after=%d", before, after)
+	}
+}
+
 func TestSessionEmptyKeyP488(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
