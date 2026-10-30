@@ -73,12 +73,13 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 			return
 		}
 
+		storedNorm := normalizedStoredSPKI(storedSPKI)
 		newTrusted := trusted
+		spkiChanged := false
 		if reqBody.SpkiUpdateValue != "" {
-			if storedSPKI != nil && *storedSPKI != "" {
-				if strings.ToLower(strings.TrimSpace(*storedSPKI)) != reqBody.SpkiUpdateValue {
-					newTrusted = false
-				}
+			if storedNorm != "" && storedNorm != reqBody.SpkiUpdateValue {
+				newTrusted = false
+				spkiChanged = true
 			}
 		}
 
@@ -89,7 +90,21 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 			spkiArg = reqBody.SpkiUpdateValue
 		}
 
-		_, err = pool.Exec(ctx, `
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+
+		if spkiChanged {
+			if _, err := tx.Exec(ctx, `UPDATE system_settings SET config_epoch = config_epoch + 1 WHERE id = 1`); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+		}
+
+		if _, err := tx.Exec(ctx, `
 			UPDATE access_nodes SET
 				last_heartbeat_at = now(),
 				gost_ok = $2,
@@ -97,8 +112,12 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 				spki_sha256 = CASE WHEN $4::text IS NULL THEN spki_sha256 ELSE $4::text END,
 				trusted = $5
 			WHERE id = $1`,
-			nodeID, reqBody.GostOK, listenPorts, spkiArg, newTrusted)
-		if err != nil {
+			nodeID, reqBody.GostOK, listenPorts, spkiArg, newTrusted); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		if err := tx.Commit(ctx); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
@@ -181,6 +200,13 @@ func parseHeartbeatBody(r *http.Request) (*heartbeatRequest, error) {
 		out.SpkiUpdateValue = spkiNorm
 	}
 	return out, nil
+}
+
+func normalizedStoredSPKI(stored *string) string {
+	if stored == nil {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(*stored))
 }
 
 func parseHeartbeatIntField(raw json.RawMessage) (int64, error) {
