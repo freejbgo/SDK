@@ -1,0 +1,220 @@
+package httpapi
+
+import (
+	"context"
+	"crypto/subtle"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"shield/control/internal/instancekey"
+)
+
+var allowedSessionPlatforms = map[string]struct{}{
+	"windows": {},
+	"android": {},
+	"ios":     {},
+}
+
+func handlePostSession(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !isJSONContentType(r.Header.Get("Content-Type")) {
+			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+			return
+		}
+
+		var raw map[string]json.RawMessage
+		dec := json.NewDecoder(r.Body)
+		if err := dec.Decode(&raw); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if dec.More() {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		if err := validateSessionKnownFields(raw); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		instanceRaw, hasInstance := raw["instanceId"]
+		keyRaw, hasKey := raw["key"]
+		keyEmpty := !hasKey || string(keyRaw) == "null"
+		var keyPlain string
+		if hasKey && !keyEmpty {
+			if err := json.Unmarshal(keyRaw, &keyPlain); err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			keyEmpty = keyPlain == ""
+		}
+
+		if keyEmpty {
+			if err := validateSessionInstanceIDField(instanceRaw, hasInstance); err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			writeSessionBootstrapCode(w, 170)
+			return
+		}
+
+		if err := validateSessionShapeBeforeKeyLookup(instanceRaw, hasInstance, raw); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		instanceID, err := parseSessionInstanceID(instanceRaw)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+
+		ctx := r.Context()
+		keyOK, err := sessionInstanceKeyMatches(ctx, pool, instanceID, keyPlain)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if !keyOK {
+			writeSessionBootstrapCode(w, 170)
+			return
+		}
+
+		var status string
+		var expireOK bool
+		if err := pool.QueryRow(ctx, `
+			SELECT status, expire_at > now() FROM instances WHERE id = $1
+		`, instanceID).Scan(&status, &expireOK); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeSessionBootstrapCode(w, 170)
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if status != "active" || !expireOK {
+			writeSessionBootstrapCode(w, 170)
+			return
+		}
+
+		// P561+ issues certificates with code 150; until then no ready nodes → code 0.
+		writeSessionBootstrapCode(w, 0)
+	}
+}
+
+func writeSessionBootstrapCode(w http.ResponseWriter, code int) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]int{"code": code})
+}
+
+func validateSessionKnownFields(raw map[string]json.RawMessage) error {
+	allowed := map[string]struct{}{
+		"instanceId": {},
+		"key":        {},
+		"sdkVersion": {},
+		"platform":   {},
+	}
+	for k := range raw {
+		if _, ok := allowed[k]; !ok {
+			return errors.New("unknown field")
+		}
+	}
+	return nil
+}
+
+func validateSessionInstanceIDField(instanceRaw json.RawMessage, hasInstance bool) error {
+	if !hasInstance {
+		return errors.New("missing instanceId")
+	}
+	var s string
+	if err := json.Unmarshal(instanceRaw, &s); err != nil {
+		return err
+	}
+	if strings.TrimSpace(s) == "" {
+		return errors.New("empty instanceId")
+	}
+	if _, err := uuid.Parse(strings.TrimSpace(s)); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validateSessionShapeBeforeKeyLookup(instanceRaw json.RawMessage, hasInstance bool, raw map[string]json.RawMessage) error {
+	if err := validateSessionInstanceIDField(instanceRaw, hasInstance); err != nil {
+		return err
+	}
+	platformRaw, hasPlatform := raw["platform"]
+	if !hasPlatform {
+		return errors.New("missing platform")
+	}
+	var platform string
+	if err := json.Unmarshal(platformRaw, &platform); err != nil {
+		return err
+	}
+	if _, ok := allowedSessionPlatforms[platform]; !ok {
+		return errors.New("bad platform")
+	}
+	sdkRaw, hasSDK := raw["sdkVersion"]
+	if !hasSDK {
+		return errors.New("missing sdkVersion")
+	}
+	var sdkVersion string
+	if err := json.Unmarshal(sdkRaw, &sdkVersion); err != nil {
+		return err
+	}
+	n := utf8.RuneCountInString(sdkVersion)
+	if n < 1 || n > 32 {
+		return errors.New("bad sdkVersion")
+	}
+	return nil
+}
+
+func parseSessionInstanceID(instanceRaw json.RawMessage) (uuid.UUID, error) {
+	var s string
+	if err := json.Unmarshal(instanceRaw, &s); err != nil {
+		return uuid.UUID{}, err
+	}
+	return uuid.Parse(strings.TrimSpace(s))
+}
+
+func sessionInstanceKeyMatches(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, keyPlain string) (bool, error) {
+	hash := instancekey.HashPlaintext(keyPlain)
+	rows, err := pool.Query(ctx, `
+		SELECT key_hash FROM instance_keys
+		WHERE instance_id = $1 AND revoked_at IS NULL
+	`, instanceID)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+
+	match := 0
+	foundRow := false
+	for rows.Next() {
+		foundRow = true
+		var stored string
+		if err := rows.Scan(&stored); err != nil {
+			return false, err
+		}
+		if subtle.ConstantTimeCompare([]byte(stored), []byte(hash)) == 1 {
+			match = 1
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+	if !foundRow {
+		return false, nil
+	}
+	return match == 1, nil
+}
