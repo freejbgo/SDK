@@ -88,6 +88,34 @@ func assertBootstrapCode170BodyOnly(t *testing.T, raw []byte) {
 	}
 }
 
+func assertBootstrapCode0BodyOnly(t *testing.T, raw []byte) {
+	t.Helper()
+	var out map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("decode: %v body=%s", err, raw)
+	}
+	if len(out) != 1 {
+		t.Fatalf("field count: %d body=%s", len(out), raw)
+	}
+	codeRaw, ok := out["code"]
+	if !ok {
+		t.Fatalf("missing code: %s", raw)
+	}
+	var code int
+	if err := json.Unmarshal(codeRaw, &code); err != nil || code != 0 {
+		t.Fatalf("code: %s", raw)
+	}
+}
+
+func assertSessionBootstrapCode0TwoPlaces(t *testing.T, pool *pgxpool.Pool, ctx context.Context, resp *http.Response, raw []byte, before int) {
+	t.Helper()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
+	}
+	assertBootstrapCode0BodyOnly(t, raw)
+	assertSessionCountUnchanged(t, pool, ctx, before)
+}
+
 func TestSessionEmptyKeyP488(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
