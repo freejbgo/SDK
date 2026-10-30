@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"sort"
 	"strings"
-	"sync"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -16,8 +15,6 @@ import (
 )
 
 const nodeSecretHeader = "X-Node-Secret"
-
-var nodeHeartbeatLocks sync.Map
 
 type heartbeatRequest struct {
 	ConfigEpoch     int64
@@ -52,10 +49,12 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 			return
 		}
 
-		lockVal, _ := nodeHeartbeatLocks.LoadOrStore(nodeID.String(), &sync.Mutex{})
-		mu := lockVal.(*sync.Mutex)
-		mu.Lock()
-		defer mu.Unlock()
+		gate := nodeHeartbeatGateFor(nodeID)
+		ticket := gate.acquire()
+		if NodeHeartbeatTestAfterLock != nil {
+			NodeHeartbeatTestAfterLock(nodeID)
+		}
+		defer gate.release()
 
 		reqBody, err := parseHeartbeatBody(r)
 		if err != nil {
@@ -65,31 +64,6 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 
 		listenPorts := normalizeListenPorts(reqBody.ListeningPorts)
 
-		var storedSPKI *string
-		var trusted bool
-		if err := pool.QueryRow(ctx, `SELECT spki_sha256, trusted FROM access_nodes WHERE id = $1`, nodeID).
-			Scan(&storedSPKI, &trusted); err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
-			return
-		}
-
-		storedNorm := normalizedStoredSPKI(storedSPKI)
-		newTrusted := trusted
-		spkiChanged := false
-		if reqBody.SpkiUpdateValue != "" {
-			if storedNorm != "" && storedNorm != reqBody.SpkiUpdateValue {
-				newTrusted = false
-				spkiChanged = true
-			}
-		}
-
-		var spkiArg any
-		if reqBody.SpkiUpdateValue == "" {
-			spkiArg = nil
-		} else {
-			spkiArg = reqBody.SpkiUpdateValue
-		}
-
 		tx, err := pool.Begin(ctx)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
@@ -97,24 +71,62 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
 
-		if spkiChanged {
-			if _, err := tx.Exec(ctx, `UPDATE system_settings SET config_epoch = config_epoch + 1 WHERE id = 1`); err != nil {
+		var lockRow int
+		if err := tx.QueryRow(ctx, `SELECT 1 FROM access_nodes WHERE id = $1 FOR UPDATE`, nodeID).Scan(&lockRow); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		skipWrite := gate.shouldSkip(ticket)
+		if !skipWrite {
+			if NodeHeartbeatTestBeforeWrite != nil {
+				NodeHeartbeatTestBeforeWrite(nodeID)
+			}
+
+			var storedSPKI *string
+			var trusted bool
+			if err := tx.QueryRow(ctx, `SELECT spki_sha256, trusted FROM access_nodes WHERE id = $1`, nodeID).
+				Scan(&storedSPKI, &trusted); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
-		}
 
-		if _, err := tx.Exec(ctx, `
-			UPDATE access_nodes SET
-				last_heartbeat_at = now(),
-				gost_ok = $2,
-				listen_ports = $3,
-				spki_sha256 = CASE WHEN $4::text IS NULL THEN spki_sha256 ELSE $4::text END,
-				trusted = $5
-			WHERE id = $1`,
-			nodeID, reqBody.GostOK, listenPorts, spkiArg, newTrusted); err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
-			return
+			storedNorm := normalizedStoredSPKI(storedSPKI)
+			newTrusted := trusted
+			spkiChanged := false
+			if reqBody.SpkiUpdateValue != "" {
+				if storedNorm != "" && storedNorm != reqBody.SpkiUpdateValue {
+					newTrusted = false
+					spkiChanged = true
+				}
+			}
+
+			var spkiArg any
+			if reqBody.SpkiUpdateValue == "" {
+				spkiArg = nil
+			} else {
+				spkiArg = reqBody.SpkiUpdateValue
+			}
+
+			if spkiChanged {
+				if _, err := tx.Exec(ctx, `UPDATE system_settings SET config_epoch = config_epoch + 1 WHERE id = 1`); err != nil {
+					writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+					return
+				}
+			}
+
+			if _, err := tx.Exec(ctx, `
+				UPDATE access_nodes SET
+					last_heartbeat_at = now(),
+					gost_ok = $2,
+					listen_ports = $3,
+					spki_sha256 = CASE WHEN $4::text IS NULL THEN spki_sha256 ELSE $4::text END,
+					trusted = $5
+				WHERE id = $1`,
+				nodeID, reqBody.GostOK, listenPorts, spkiArg, newTrusted); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
 		}
 
 		if err := tx.Commit(ctx); err != nil {
