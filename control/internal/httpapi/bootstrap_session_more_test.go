@@ -889,3 +889,467 @@ func TestSessionRevokedKeyEmptyPlatformP535(t *testing.T) {
 	resp, raw := postSession(t, srvURL, body)
 	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
 }
+
+func TestSessionWrongKeyLengthEmptyPlatformP536(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain[:66],
+		"platform":   "",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionDisabledEmptySDKVersionP537(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'disabled', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionExpiredStatusEmptySDKVersionP538(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'expired', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionPastExpireAtEmptySDKVersionP539(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'active', expire_at = '2020-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionRevokedKeyEmptySDKVersionP540(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	var keyID string
+	if err := pool.QueryRow(ctx, `SELECT id FROM instance_keys WHERE instance_id = $1`, instanceID).Scan(&keyID); err != nil {
+		t.Fatalf("key id: %v", err)
+	}
+	revokeResp := postRevokeInstanceKey(t, srvURL, token, instanceID, keyID)
+	revokeResp.Body.Close()
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionWrongKeyLengthEmptySDKVersionP541(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain[:66],
+		"platform":   "windows",
+		"sdkVersion": "",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionDisabledEmptyInstanceIDP542(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'disabled', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionExpiredStatusEmptyInstanceIDP543(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'expired', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionPastExpireAtEmptyInstanceIDP544(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'active', expire_at = '2020-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionRevokedKeyEmptyInstanceIDP545(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	var keyID string
+	if err := pool.QueryRow(ctx, `SELECT id FROM instance_keys WHERE instance_id = $1`, instanceID).Scan(&keyID); err != nil {
+		t.Fatalf("key id: %v", err)
+	}
+	revokeResp := postRevokeInstanceKey(t, srvURL, token, instanceID, keyID)
+	revokeResp.Body.Close()
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionDisabledBadInstanceIDP546(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'disabled', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "not-a-uuid",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionExpiredStatusBadInstanceIDP547(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'expired', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "not-a-uuid",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionPastExpireAtBadInstanceIDP548(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'active', expire_at = '2020-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "not-a-uuid",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionRevokedKeyBadInstanceIDP549(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	var keyID string
+	if err := pool.QueryRow(ctx, `SELECT id FROM instance_keys WHERE instance_id = $1`, instanceID).Scan(&keyID); err != nil {
+		t.Fatalf("key id: %v", err)
+	}
+	revokeResp := postRevokeInstanceKey(t, srvURL, token, instanceID, keyID)
+	revokeResp.Body.Close()
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "not-a-uuid",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionDisabledUnknownFieldP550(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'disabled', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+		"extra":      true,
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionExpiredStatusUnknownFieldP551(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'expired', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+		"extra":      true,
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionPastExpireAtUnknownFieldP552(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'active', expire_at = '2020-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+		"extra":      true,
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionRevokedKeyUnknownFieldP553(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	var keyID string
+	if err := pool.QueryRow(ctx, `SELECT id FROM instance_keys WHERE instance_id = $1`, instanceID).Scan(&keyID); err != nil {
+		t.Fatalf("key id: %v", err)
+	}
+	revokeResp := postRevokeInstanceKey(t, srvURL, token, instanceID, keyID)
+	revokeResp.Body.Close()
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+		"extra":      true,
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionWrongKeyLengthUnknownFieldP554(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain[:66],
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+		"extra":      true,
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionDisabledPlainContentTypeP555(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'disabled', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSessionContentType(t, srvURL, "text/plain", body)
+	assertSessionUnsupportedMediaTypeThreePlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionExpiredStatusPlainContentTypeP556(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'expired', expire_at = '2099-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSessionContentType(t, srvURL, "text/plain", body)
+	assertSessionUnsupportedMediaTypeThreePlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionPastExpireAtPlainContentTypeP557(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'active', expire_at = '2020-01-01T00:00:00Z'::timestamptz WHERE id = $1`, instanceID); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSessionContentType(t, srvURL, "text/plain", body)
+	assertSessionUnsupportedMediaTypeThreePlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionRevokedKeyPlainContentTypeP558(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	var keyID string
+	if err := pool.QueryRow(ctx, `SELECT id FROM instance_keys WHERE instance_id = $1`, instanceID).Scan(&keyID); err != nil {
+		t.Fatalf("key id: %v", err)
+	}
+	revokeResp := postRevokeInstanceKey(t, srvURL, token, instanceID, keyID)
+	revokeResp.Body.Close()
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSessionContentType(t, srvURL, "text/plain", body)
+	assertSessionUnsupportedMediaTypeThreePlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionWrongKeyLengthPlainContentTypeP559(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain[:66],
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSessionContentType(t, srvURL, "text/plain", body)
+	assertSessionUnsupportedMediaTypeThreePlaces(t, pool, ctx, resp, raw, before)
+}
