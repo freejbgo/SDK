@@ -48,6 +48,25 @@ func assertSessionBadRequestTwoPlaces(t *testing.T, pool *pgxpool.Pool, ctx cont
 	assertSessionCountUnchanged(t, pool, ctx, before)
 }
 
+func assertSessionUnsupportedMediaTypeThreePlaces(t *testing.T, pool *pgxpool.Pool, ctx context.Context, resp *http.Response, raw []byte, before int) {
+	t.Helper()
+	if resp.StatusCode != http.StatusUnsupportedMediaType {
+		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(raw, &errBody); err != nil {
+		t.Fatalf("decode: %v body=%s", err, raw)
+	}
+	if errBody.Error.Code != "unsupported_media_type" {
+		t.Fatalf("code: %q", errBody.Error.Code)
+	}
+	assertSessionCountUnchanged(t, pool, ctx, before)
+}
+
 func TestSessionUnknownFieldP496(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
@@ -444,4 +463,211 @@ func TestSessionEmptyPlatformP515(t *testing.T) {
 	})
 	resp, raw := postSession(t, srvURL, body)
 	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionKeyMismatchEmptyPlatformP516(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, _ := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        "sk_" + strings.Repeat("0", 64),
+		"platform":   "",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionKeyMismatchEmptySDKVersionP517(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, _ := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        "sk_" + strings.Repeat("0", 64),
+		"platform":   "windows",
+		"sdkVersion": "",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionEmptyInstanceIDP518(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	_, keyPlain := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "",
+		"key":        keyPlain,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionWrongKeyLengthBadInstanceIDP519(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	_, keyPlain := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": "not-a-uuid",
+		"key":        keyPlain[:66],
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionKeyMismatchUnknownFieldP520(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, _ := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        "sk_" + strings.Repeat("0", 64),
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+		"extra":      true,
+	})
+	resp, raw := postSession(t, srvURL, body)
+	assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionEmptyKeyUnknownFieldP521(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, _ := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	base := map[string]any{
+		"instanceId": instanceID,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+		"extra":      true,
+	}
+	for _, tc := range []struct {
+		name string
+		mut  func(m map[string]any)
+	}{
+		{"missing_key", func(m map[string]any) {}},
+		{"empty_key", func(m map[string]any) { m["key"] = "" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := map[string]any{}
+			for k, v := range base {
+				m[k] = v
+			}
+			tc.mut(m)
+			body, _ := json.Marshal(m)
+			resp, raw := postSession(t, srvURL, body)
+			assertSessionBadRequestTwoPlaces(t, pool, ctx, resp, raw, before)
+		})
+	}
+}
+
+func TestSessionBadPlatformPlainContentTypeP522(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, keyPlain := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        keyPlain,
+		"platform":   "Windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSessionContentType(t, srvURL, "text/plain", body)
+	assertSessionUnsupportedMediaTypeThreePlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionKeyMismatchPlainContentTypeP523(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, _ := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	body, _ := json.Marshal(map[string]any{
+		"instanceId": instanceID,
+		"key":        "sk_" + strings.Repeat("0", 64),
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	})
+	resp, raw := postSessionContentType(t, srvURL, "text/plain", body)
+	assertSessionUnsupportedMediaTypeThreePlaces(t, pool, ctx, resp, raw, before)
+}
+
+func TestSessionEmptyKeyPlainContentTypeP524(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, _ := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	base := map[string]any{
+		"instanceId": instanceID,
+		"platform":   "windows",
+		"sdkVersion": "0.1.0",
+	}
+	for _, tc := range []struct {
+		name string
+		mut  func(m map[string]any)
+	}{
+		{"missing_key", func(m map[string]any) {}},
+		{"empty_key", func(m map[string]any) { m["key"] = "" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := map[string]any{}
+			for k, v := range base {
+				m[k] = v
+			}
+			tc.mut(m)
+			body, _ := json.Marshal(m)
+			resp, raw := postSessionContentType(t, srvURL, "text/plain", body)
+			assertSessionUnsupportedMediaTypeThreePlaces(t, pool, ctx, resp, raw, before)
+		})
+	}
+}
+
+func TestSessionEmptyKeyEmptyPlatformP525(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+	instanceID, _ := createInstanceWithKey(t, srvURL, token)
+	before := sessionCount(t, pool, ctx)
+
+	base := map[string]any{
+		"instanceId": instanceID,
+		"platform":   "",
+		"sdkVersion": "0.1.0",
+	}
+	for _, tc := range []struct {
+		name string
+		mut  func(m map[string]any)
+	}{
+		{"missing_key", func(m map[string]any) {}},
+		{"empty_key", func(m map[string]any) { m["key"] = "" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := map[string]any{}
+			for k, v := range base {
+				m[k] = v
+			}
+			tc.mut(m)
+			body, _ := json.Marshal(m)
+			resp, raw := postSession(t, srvURL, body)
+			assertSessionBootstrap170TwoPlaces(t, pool, ctx, resp, raw, before)
+		})
+	}
 }
