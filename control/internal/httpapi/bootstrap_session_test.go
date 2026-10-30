@@ -31,6 +31,28 @@ func postSession(t *testing.T, srvURL string, body []byte) (*http.Response, []by
 	return resp, raw
 }
 
+func postSessionWithRequest(t *testing.T, srvURL string, body []byte, edit func(*http.Request)) (*http.Response, []byte) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPost, srvURL+"/v1/session", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if edit != nil {
+		edit(req)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	raw, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	return resp, raw
+}
+
 func sessionCount(t *testing.T, pool *pgxpool.Pool, ctx context.Context) int {
 	t.Helper()
 	var n int
