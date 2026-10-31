@@ -15,7 +15,18 @@ func Read(path string) (string, error) {
 	}
 	line := string(raw)
 	if idx := strings.IndexByte(line, '\n'); idx >= 0 {
-		line = line[:idx]
+		rest := line[idx+1:]
+		if strings.TrimSpace(rest) != "" {
+			first := strings.TrimSuffix(line[:idx], "\r")
+			extra := strings.TrimSpace(rest)
+			if extra == "" {
+				line = first
+			} else {
+				return first + extra, nil
+			}
+		} else {
+			line = line[:idx]
+		}
 	}
 	line = strings.TrimSuffix(line, "\r")
 	if line == "" {
