@@ -7,6 +7,7 @@ import (
 	"syscall"
 	"time"
 
+	"shield/node-agent/internal/align"
 	"shield/node-agent/internal/alignfail"
 	"shield/node-agent/internal/gostapi"
 	"shield/node-agent/internal/heartbeat"
@@ -108,7 +109,7 @@ func Run(opts Options) int {
 	}
 
 	for {
-		status, err := heartbeat.Post(sigCtx, heartbeatURL, secret, body)
+		status, respBody, err := heartbeat.Post(sigCtx, heartbeatURL, secret, body)
 		if err != nil {
 			if sigCtx.Err() != nil {
 				cancel()
@@ -124,8 +125,12 @@ func Run(opts Options) int {
 				return code
 			}
 			if status == http.StatusOK {
+				gostapi.AllowMutatingAPI()
 				alignStart := time.Now()
-				_, alignErr := gostapi.GetServices(sigCtx)
+				alignErr := align.ApplyResponse(sigCtx, respBody)
+				if alignErr == nil {
+					_, alignErr = gostapi.GetServices(sigCtx)
+				}
 				if opts.OnAlignAttempt != nil {
 					opts.OnAlignAttempt(alignErr, time.Since(alignStart))
 				}

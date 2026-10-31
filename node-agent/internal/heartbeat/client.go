@@ -23,10 +23,10 @@ func FirstBody() ([]byte, error) {
 
 // Post sends one heartbeat request. Proxy environment variables are ignored.
 // Redirect responses are not followed (§10); the status code of the first response is returned.
-func Post(ctx context.Context, url, secret string, body []byte) (status int, err error) {
+func Post(ctx context.Context, url, secret string, body []byte) (status int, respBody []byte, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(nodeSecretHeader, secret)
@@ -40,11 +40,14 @@ func Post(ctx context.Context, url, secret string, body []byte) (status int, err
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
-	return resp.StatusCode, nil
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return resp.StatusCode, nil, err
+	}
+	return resp.StatusCode, raw, nil
 }
 
 // IsUnauthorized reports whether the server rejected node credentials.

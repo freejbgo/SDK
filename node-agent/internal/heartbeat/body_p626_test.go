@@ -57,7 +57,7 @@ func TestFirstHeartbeatIncludesSPKIWhenServerCertExistsP626(t *testing.T) {
 	}))
 	defer stub.Close()
 
-	status, err := heartbeat.Post(context.Background(), stub.URL+"/v1/node/heartbeat", nodesecret.ValidTestSecret(), raw)
+	status, _, err := heartbeat.Post(context.Background(), stub.URL+"/v1/node/heartbeat", nodesecret.ValidTestSecret(), raw)
 	if err != nil {
 		t.Fatalf("Post: %v", err)
 	}

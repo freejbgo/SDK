@@ -32,7 +32,7 @@ func TestPostDoesNotFollow302RedirectP631(t *testing.T) {
 	if err != nil {
 		t.Fatalf("body: %v", err)
 	}
-	status, err := heartbeat.Post(context.Background(), primary.URL+"/v1/node/heartbeat", nodesecret.ValidTestSecret(), body)
+	status, _, err := heartbeat.Post(context.Background(), primary.URL+"/v1/node/heartbeat", nodesecret.ValidTestSecret(), body)
 	if err != nil {
 		t.Fatalf("Post: %v", err)
 	}

@@ -43,7 +43,7 @@ func TestPostRejectsUntrustedShieldExampleP624(t *testing.T) {
 	if err != nil {
 		t.Fatalf("body: %v", err)
 	}
-	_, err = heartbeat.Post(context.Background(), "https://shield.example/v1/node/heartbeat", nodesecret.ValidTestSecret(), body)
+	_, _, err = heartbeat.Post(context.Background(), "https://shield.example/v1/node/heartbeat", nodesecret.ValidTestSecret(), body)
 	if err == nil {
 		t.Fatal("expected TLS verification error")
 	}

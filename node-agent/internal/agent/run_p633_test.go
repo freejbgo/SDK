@@ -46,6 +46,7 @@ func TestRunHangingHeartbeatNoGostAPIWithin9SecondsP633(t *testing.T) {
 	fakeGost := buildFakeGost(t)
 	t.Setenv("SHIELD_FAKE_GOST_PORT", itoa(listenPort))
 	t.Setenv("SHIELD_FAKE_GOST_API", "1")
+	configureFakeGostAPI(t)
 	t.Setenv("SHIELD_GOST_API_COUNT_FILE", apiCountPath)
 
 	done := make(chan int, 1)
