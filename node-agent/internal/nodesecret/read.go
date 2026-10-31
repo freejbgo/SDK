@@ -14,11 +14,10 @@ func Read(path string) (string, error) {
 		return "", err
 	}
 	line := string(raw)
-	line = strings.TrimSpace(line)
 	if idx := strings.IndexByte(line, '\n'); idx >= 0 {
 		line = line[:idx]
 	}
-	line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+	line = strings.TrimSuffix(line, "\r")
 	if line == "" {
 		return "", fmt.Errorf("empty node secret file")
 	}
@@ -37,11 +36,12 @@ func ValidTestSecret() string {
 
 // Normalize trims a secret the same way as Read would return.
 func Normalize(raw string) string {
-	line := strings.TrimSpace(raw)
+	line := raw
 	if idx := strings.IndexByte(line, '\n'); idx >= 0 {
 		line = line[:idx]
 	}
-	return strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+	line = strings.TrimSuffix(line, "\r")
+	return line
 }
 
 // Equal compares two secrets after normalization.
