@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/supervisor"
 )
 
@@ -16,8 +17,10 @@ func main() {
 		os.Exit(2)
 	}
 	switch os.Args[1] {
+	case "run":
+		runAgent()
 	case "supervise":
-		if err := runSupervise(); err != nil {
+		if err := runSuperviseOnly(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -28,10 +31,26 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: node-agent supervise")
+	fmt.Fprintln(os.Stderr, "usage: node-agent run | node-agent supervise")
 }
 
-func runSupervise() error {
+func runAgent() {
+	cfg, err := nodeconfig.Load(nodeconfig.ConfigPath())
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	if err := nodeconfig.ValidateControlURL(cfg.ControlURL); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	if err := runSuperviseOnly(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func runSuperviseOnly() error {
 	gostBin := os.Getenv("GOST_BIN")
 	if gostBin == "" {
 		gostBin = "gost"
