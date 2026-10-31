@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"shield/node-agent/internal/agent"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/supervisor"
 )
@@ -44,29 +45,30 @@ func runAgent() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if err := runSuperviseOnly(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+
+	code := agent.Run(agent.Options{
+		Config:   cfg,
+		GostBin:  envOr("GOST_BIN", "gost"),
+		GostArgs: supervisor.SplitArgs(os.Getenv("GOST_ARGS")),
+		WorkDir:  envOr("GOST_WORKDIR", "/var/empty"),
+	})
+	os.Exit(code)
+}
+
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
 	}
+	return def
 }
 
 func runSuperviseOnly() error {
-	gostBin := os.Getenv("GOST_BIN")
-	if gostBin == "" {
-		gostBin = "gost"
-	}
-	extra := supervisor.SplitArgs(os.Getenv("GOST_ARGS"))
-	workDir := os.Getenv("GOST_WORKDIR")
-	if workDir == "" {
-		workDir = "/var/empty"
-	}
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	return supervisor.RunSupervise(ctx, supervisor.Config{
-		GostBin:   gostBin,
-		ExtraArgs: extra,
-		WorkDir:   workDir,
+		GostBin:   envOr("GOST_BIN", "gost"),
+		ExtraArgs: supervisor.SplitArgs(os.Getenv("GOST_ARGS")),
+		WorkDir:   envOr("GOST_WORKDIR", "/var/empty"),
 	})
 }
