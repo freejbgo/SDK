@@ -23,6 +23,8 @@ type Options struct {
 	OnChildStart func(pid int)
 	// Shutdown, when closed, stops the run loop with exit code 0 (tests only).
 	Shutdown <-chan struct{}
+	// OnAlignAttempt is invoked after GET /config/services on HTTP 200 heartbeats (tests).
+	OnAlignAttempt func(err error, elapsed time.Duration)
 }
 
 // Run validates configuration, supervises gost, and sends heartbeats to the control plane.
@@ -52,18 +54,37 @@ func Run(opts Options) int {
 	defer cancel()
 
 	superviseDone := make(chan error, 1)
+	childStarted := make(chan struct{}, 1)
 	go func() {
 		superviseDone <- supervisor.RunSupervise(ctx, supervisor.Config{
 			GostBin:      opts.GostBin,
 			ExtraArgs:    opts.GostArgs,
 			WorkDir:      opts.WorkDir,
-			OnChildStart: opts.OnChildStart,
+			OnChildStart: func(pid int) {
+				if opts.OnChildStart != nil {
+					opts.OnChildStart(pid)
+				}
+				select {
+				case childStarted <- struct{}{}:
+				default:
+				}
+			},
 		})
 	}()
 
 	sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	childWait := time.NewTimer(5 * time.Second)
+	defer childWait.Stop()
+	select {
+	case <-childStarted:
+	case <-childWait.C:
+	case <-sigCtx.Done():
+		cancel()
+		<-superviseDone
+		return 0
+	}
 	tick := time.NewTimer(200 * time.Millisecond)
 	defer tick.Stop()
 	select {
@@ -86,6 +107,18 @@ func Run(opts Options) int {
 			<-superviseDone
 			return code
 		}
+		if status == http.StatusOK {
+			alignStart := time.Now()
+			_, alignErr := gostapi.GetServices(sigCtx)
+			if opts.OnAlignAttempt != nil {
+				opts.OnAlignAttempt(alignErr, time.Since(alignStart))
+			}
+			if alignErr != nil {
+				gostapi.DisallowMutatingAPI()
+			} else {
+				gostapi.AllowMutatingAPI()
+			}
+		}
 
 		select {
 		case <-sigCtx.Done():
@@ -105,9 +138,7 @@ func applyHeartbeatStatus(status int) (exitCode int, stop bool) {
 	if heartbeat.IsUnauthorized(status) {
 		return 2, true
 	}
-	if status == http.StatusOK {
-		gostapi.AllowMutatingAPI()
-	} else {
+	if status != http.StatusOK {
 		gostapi.DisallowMutatingAPI()
 	}
 	return 0, false
