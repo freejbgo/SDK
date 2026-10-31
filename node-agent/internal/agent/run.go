@@ -110,30 +110,35 @@ func Run(opts Options) int {
 	for {
 		status, err := heartbeat.Post(sigCtx, heartbeatURL, secret, body)
 		if err != nil {
-			cancel()
-			<-superviseDone
-			return 1
-		}
-		if code, stop := applyHeartbeatStatus(status); stop {
-			cancel()
-			<-superviseDone
-			return code
-		}
-		if status == http.StatusOK {
-			alignStart := time.Now()
-			_, alignErr := gostapi.GetServices(sigCtx)
-			if opts.OnAlignAttempt != nil {
-				opts.OnAlignAttempt(alignErr, time.Since(alignStart))
+			if sigCtx.Err() != nil {
+				cancel()
+				<-superviseDone
+				return 0
 			}
-			if alignErr != nil {
-				gostapi.DisallowMutatingAPI()
-				failTracker.RecordFailure()
-			} else {
-				gostapi.AllowMutatingAPI()
-				failTracker.RecordSuccess()
-			}
-		} else if !heartbeat.IsUnauthorized(status) {
+			gostapi.DisallowMutatingAPI()
 			failTracker.RecordFailure()
+		} else {
+			if code, stop := applyHeartbeatStatus(status); stop {
+				cancel()
+				<-superviseDone
+				return code
+			}
+			if status == http.StatusOK {
+				alignStart := time.Now()
+				_, alignErr := gostapi.GetServices(sigCtx)
+				if opts.OnAlignAttempt != nil {
+					opts.OnAlignAttempt(alignErr, time.Since(alignStart))
+				}
+				if alignErr != nil {
+					gostapi.DisallowMutatingAPI()
+					failTracker.RecordFailure()
+				} else {
+					gostapi.AllowMutatingAPI()
+					failTracker.RecordSuccess()
+				}
+			} else if !heartbeat.IsUnauthorized(status) {
+				failTracker.RecordFailure()
+			}
 		}
 
 		select {

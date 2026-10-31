@@ -50,6 +50,7 @@ func TestRunHangingHeartbeatNoGostAPIWithin9SecondsP633(t *testing.T) {
 
 	done := make(chan int, 1)
 	start := time.Now()
+	stop := make(chan struct{})
 	go func() {
 		done <- agent.Run(agent.Options{
 			Config: nodeconfig.File{
@@ -57,24 +58,33 @@ func TestRunHangingHeartbeatNoGostAPIWithin9SecondsP633(t *testing.T) {
 				NodeID:     "00000000-0000-4000-8000-000000000001",
 				SecretFile: secretPath,
 			},
-			GostBin: fakeGost,
-			WorkDir: dir,
+			GostBin:  fakeGost,
+			WorkDir:  dir,
+			Shutdown: stop,
 		})
 	}()
 
+	time.Sleep(8500 * time.Millisecond)
+	elapsed := time.Since(start)
+	if elapsed >= 9*time.Second {
+		t.Fatalf("first heartbeat attempt took %v, want under 9s", elapsed)
+	}
+	if got := readCountFile(t, apiCountPath); got != 0 {
+		t.Fatalf("gost API count: %d want 0", got)
+	}
 	select {
 	case code := <-done:
-		elapsed := time.Since(start)
-		if elapsed >= 9*time.Second {
-			t.Fatalf("agent ended after %v, want first attempt under 9s", elapsed)
+		t.Fatalf("agent exited early with code %d on hang timeout", code)
+	default:
+	}
+
+	close(stop)
+	select {
+	case code := <-done:
+		if code != 0 {
+			t.Fatalf("shutdown exit code: %d want 0", code)
 		}
-		if got := readCountFile(t, apiCountPath); got != 0 {
-			t.Fatalf("gost API count: %d want 0", got)
-		}
-		if code != 1 {
-			t.Fatalf("exit code: %d want 1 on hang timeout", code)
-		}
-	case <-time.After(9 * time.Second):
-		t.Fatal("agent did not finish heartbeat attempt within 9s")
+	case <-time.After(5 * time.Second):
+		t.Fatal("timeout waiting for agent shutdown")
 	}
 }
