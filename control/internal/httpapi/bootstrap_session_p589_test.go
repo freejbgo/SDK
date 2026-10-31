@@ -231,7 +231,7 @@ func TestSessionSameHeartbeatPicksLowerNodeIDP590(t *testing.T) {
 }
 
 func TestUntrustedHidden(t *testing.T) {
-	_, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
 	enableRegistration(t, pool, context.Background())
 	custToken := registerCustomer(t, srvURL, "session-p591@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
@@ -353,7 +353,7 @@ func TestGostNotOKHiddenP592(t *testing.T) {
 }
 
 func TestSessionAccessPointsNewerHeartbeatFirstP593(t *testing.T) {
-	_, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
 	enableRegistration(t, pool, context.Background())
 	custToken := registerCustomer(t, srvURL, "session-p593@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
