@@ -3,6 +3,8 @@ package heartbeat
 import (
 	"encoding/json"
 	"os"
+
+	"shield/node-agent/internal/servercert"
 )
 
 const defaultServerCertPath = "/etc/shield/server.crt"
@@ -17,10 +19,19 @@ func setServerCertPathForTest(path string) {
 	serverCertPath = path
 }
 
-// BuildInitialBody returns the first heartbeat JSON when the server certificate file is absent.
+// BuildInitialBody returns the first heartbeat JSON (§10).
 func BuildInitialBody() ([]byte, error) {
 	if _, err := os.Stat(serverCertPath); err == nil {
-		return FirstBody()
+		spki, err := servercert.SPKISha256FromFile(serverCertPath)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(map[string]any{
+			"configEpoch":    0,
+			"gostOk":         false,
+			"listeningPorts": []int{},
+			"spkiSha256":     spki,
+		})
 	} else if !os.IsNotExist(err) {
 		return nil, err
 	}
