@@ -36,9 +36,7 @@ func Post(ctx context.Context, url, secret string, body []byte) (status int, err
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
-		Transport: &http.Transport{
-			Proxy: nil,
-		},
+		Transport: heartbeatTransport(),
 	}
 	resp, err := client.Do(req)
 	if err != nil {
