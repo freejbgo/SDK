@@ -53,11 +53,11 @@ func RunSupervise(ctx context.Context, cfg Config) error {
 		cmd.Dir = cfg.WorkDir
 		stdout := cfg.ChildStdout
 		if stdout == nil {
-			stdout = os.Stdout
+			stdout = io.Discard
 		}
 		stderr := cfg.ChildStderr
 		if stderr == nil {
-			stderr = os.Stderr
+			stderr = io.Discard
 		}
 		cmd.Stdout = stdout
 		cmd.Stderr = stderr

@@ -27,7 +27,7 @@ func GetServices(ctx context.Context) ([]byte, error) {
 	if password == "" {
 		return nil, fmt.Errorf("missing GOST_API_PASSWORD")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, servicesGETURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, effectiveServicesURL(), nil)
 	if err != nil {
 		return nil, err
 	}

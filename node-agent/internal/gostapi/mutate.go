@@ -45,7 +45,7 @@ func DeleteService(ctx context.Context, name string) error {
 	if err != nil {
 		return err
 	}
-	target := apiBaseURL + "/config/services/" + url.PathEscape(name)
+	target := effectiveAPIBase() + "/config/services/" + url.PathEscape(name)
 	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, target, nil)
 	if err != nil {
 		return err
@@ -72,7 +72,7 @@ func CreateService(ctx context.Context, body []byte) error {
 	if err != nil {
 		return err
 	}
-	target := apiBaseURL + "/config/services"
+	target := effectiveAPIBase() + "/config/services"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(body))
 	if err != nil {
 		return err
