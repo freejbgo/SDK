@@ -8,6 +8,12 @@ import (
 
 // Generate returns a 32-character lowercase hex API password for gost.
 func Generate() (string, error) {
+	if generateHook != nil {
+		return generateHook()
+	}
+	if v, ok := generateFromTestEnv(); ok {
+		return v, nil
+	}
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		return "", err

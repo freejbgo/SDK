@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"os/signal"
 	"syscall"
@@ -29,6 +30,9 @@ type Options struct {
 	OnAlignAttempt func(err error, elapsed time.Duration)
 	// HeartbeatInterval overrides the default 10s gap between heartbeat cycles (tests only).
 	HeartbeatInterval time.Duration
+	// GostChildStdout and GostChildStderr override supervised gost output (tests only).
+	GostChildStdout io.Writer
+	GostChildStderr io.Writer
 }
 
 // Run validates configuration, supervises gost, and sends heartbeats to the control plane.
@@ -73,6 +77,8 @@ func Run(opts Options) int {
 			ExtraArgs:     opts.GostArgs,
 			WorkDir:       opts.WorkDir,
 			ForceRestart:  forceRestart,
+			ChildStdout:   opts.GostChildStdout,
+			ChildStderr:   opts.GostChildStderr,
 			OnChildStart: func(pid int) {
 				if opts.OnChildStart != nil {
 					opts.OnChildStart(pid)
