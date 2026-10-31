@@ -59,6 +59,9 @@ func runServe() error {
 	if err != nil {
 		return err
 	}
+	if _, err := config.TrustedProxies(); err != nil {
+		return err
+	}
 	pool, err := pgxpool.New(context.Background(), url)
 	if err != nil {
 		return err
