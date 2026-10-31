@@ -1,0 +1,96 @@
+package agent_test
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"shield/node-agent/internal/agent"
+	"shield/node-agent/internal/gostapi"
+	"shield/node-agent/internal/nodeconfig"
+	"shield/node-agent/internal/nodesecret"
+)
+
+func TestRunKeepsRunningOnHeartbeat500NoGostAPIP630(t *testing.T) {
+	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer stub.Close()
+
+	dir := t.TempDir()
+	secretPath := filepath.Join(dir, "secret")
+	if err := nodesecret.WriteTestSecret(secretPath, nodesecret.ValidTestSecret()); err != nil {
+		t.Fatalf("secret: %v", err)
+	}
+	apiCountPath := filepath.Join(dir, "api.count")
+
+	listenPort := freePort(t)
+	fakeGost := buildFakeGost(t)
+	t.Setenv("SHIELD_FAKE_GOST_PORT", itoa(listenPort))
+	t.Setenv("SHIELD_FAKE_GOST_API", "1")
+	t.Setenv("SHIELD_GOST_API_COUNT_FILE", apiCountPath)
+
+	cfg := nodeconfig.File{
+		ControlURL: stub.URL,
+		NodeID:     "00000000-0000-4000-8000-000000000001",
+		SecretFile: secretPath,
+	}
+
+	gostapi.AllowMutatingAPI()
+	stop := make(chan struct{})
+	done := make(chan int, 1)
+	go func() {
+		done <- agent.Run(agent.Options{
+			Config:   cfg,
+			GostBin:  fakeGost,
+			WorkDir:  dir,
+			Shutdown: stop,
+		})
+	}()
+
+	time.Sleep(800 * time.Millisecond)
+
+	select {
+	case code := <-done:
+		t.Fatalf("agent exited early with code %d on HTTP 500", code)
+	default:
+	}
+
+	if gostapi.MutatingAllowed() {
+		t.Fatal("gost mutating API should be disallowed after HTTP 500")
+	}
+	if got := readCountFile(t, apiCountPath); got != 0 {
+		t.Fatalf("gost API POST/PUT/DELETE count: %d want 0", got)
+	}
+
+	close(stop)
+	select {
+	case code := <-done:
+		if code != 0 {
+			t.Fatalf("shutdown exit code: %d want 0", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("timeout waiting for agent shutdown")
+	}
+}
+
+func readCountFile(t *testing.T, path string) int {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return 0
+		}
+		t.Fatalf("read api count: %v", err)
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(string(raw)))
+	if err != nil {
+		t.Fatalf("parse api count: %v", err)
+	}
+	return n
+}
