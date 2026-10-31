@@ -15,3 +15,8 @@ func SetDialContextForTest(fn func(context.Context, string, string) (net.Conn, e
 func SetRootCAsForTest(pool *x509.CertPool) {
 	setRootCAsForTest(pool)
 }
+
+// SetServerCertPathForTest overrides the server certificate path (tests only).
+func SetServerCertPathForTest(path string) {
+	setServerCertPathForTest(path)
+}

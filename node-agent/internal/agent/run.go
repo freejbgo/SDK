@@ -40,7 +40,7 @@ func Run(opts Options) int {
 	if err != nil {
 		return 2
 	}
-	body, err := heartbeat.FirstBody()
+	body, err := heartbeat.BuildInitialBody()
 	if err != nil {
 		return 1
 	}
