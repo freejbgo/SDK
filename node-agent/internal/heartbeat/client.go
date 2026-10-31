@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"time"
 )
 
 const nodeSecretHeader = "X-Node-Secret"
@@ -33,7 +32,7 @@ func Post(ctx context.Context, url, secret string, body []byte) (status int, err
 	req.Header.Set(nodeSecretHeader, secret)
 
 	client := &http.Client{
-		Timeout: 8 * time.Second,
+		Timeout: postTimeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},

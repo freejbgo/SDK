@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/x509"
 	"net"
+	"time"
 )
 
 // SetDialContextForTest redirects heartbeat dials (tests only).
@@ -19,4 +20,9 @@ func SetRootCAsForTest(pool *x509.CertPool) {
 // SetServerCertPathForTest overrides the server certificate path (tests only).
 func SetServerCertPathForTest(path string) {
 	setServerCertPathForTest(path)
+}
+
+// PostTimeoutForTest exposes the heartbeat POST client timeout.
+func PostTimeoutForTest() time.Duration {
+	return postTimeout
 }
