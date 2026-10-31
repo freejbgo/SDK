@@ -101,10 +101,15 @@ func setupSessionBootstrap150WithNodeBody(t *testing.T, nodeBody []byte) (pool *
 
 func sessionHeartbeatAndTrust(t *testing.T, srvURL, opToken, nodeID, secret string, nodePort int, spki string) {
 	t.Helper()
+	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeID, secret, []int{nodePort}, spki)
+}
+
+func sessionHeartbeatAndTrustPorts(t *testing.T, srvURL, opToken, nodeID, secret string, ports []int, spki string) {
+	t.Helper()
 	hbBody, err := json.Marshal(map[string]any{
 		"configEpoch":    1,
 		"gostOk":         true,
-		"listeningPorts": []int{nodePort},
+		"listeningPorts": ports,
 		"spkiSha256":     spki,
 	})
 	if err != nil {
