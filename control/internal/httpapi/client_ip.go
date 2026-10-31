@@ -4,28 +4,13 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"os"
 	"strings"
+
+	"shield/control/internal/config"
 )
 
-func loadTrustedProxies() []netip.Addr {
-	raw, ok := os.LookupEnv("TRUSTED_PROXIES")
-	if !ok {
-		raw = "127.0.0.1"
-	}
-	out := make([]netip.Addr, 0)
-	for _, part := range strings.Split(raw, ",") {
-		part = strings.TrimSpace(part)
-		if part == "" {
-			continue
-		}
-		addr, err := netip.ParseAddr(part)
-		if err != nil {
-			continue
-		}
-		out = append(out, addr.Unmap())
-	}
-	return out
+func loadTrustedProxies() ([]netip.Addr, error) {
+	return config.TrustedProxies()
 }
 
 func requestPeerAddr(r *http.Request) (netip.Addr, bool) {
@@ -58,7 +43,10 @@ func sessionClientIP(r *http.Request) string {
 	if !ok {
 		return ""
 	}
-	trusted := loadTrustedProxies()
+	trusted, err := loadTrustedProxies()
+	if err != nil {
+		return peer.String()
+	}
 	if len(trusted) > 0 && peerIsTrustedProxy(peer, trusted) {
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 			left := strings.TrimSpace(strings.Split(xff, ",")[0])
