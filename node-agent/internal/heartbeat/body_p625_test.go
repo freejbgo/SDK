@@ -48,7 +48,7 @@ func TestFirstHeartbeatOnStubWithoutServerCertP625(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildInitialBody: %v", err)
 	}
-	status, err := heartbeat.Post(context.Background(), stub.URL+"/v1/node/heartbeat", nodesecret.ValidTestSecret(), payload)
+	status, _, err := heartbeat.Post(context.Background(), stub.URL+"/v1/node/heartbeat", nodesecret.ValidTestSecret(), payload)
 	if err != nil {
 		t.Fatalf("Post: %v", err)
 	}

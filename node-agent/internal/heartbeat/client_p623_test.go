@@ -66,7 +66,7 @@ func TestPostIgnoresProxyShieldExampleP623(t *testing.T) {
 	if err != nil {
 		t.Fatalf("body: %v", err)
 	}
-	status, err := heartbeat.Post(context.Background(), "https://shield.example/v1/node/heartbeat", nodesecret.ValidTestSecret(), body)
+	status, _, err := heartbeat.Post(context.Background(), "https://shield.example/v1/node/heartbeat", nodesecret.ValidTestSecret(), body)
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}

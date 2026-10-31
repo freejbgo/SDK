@@ -1,0 +1,34 @@
+package heartbeat
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+// DesiredService is one rule from a heartbeat response (§9.8).
+type DesiredService struct {
+	Name         string `json:"name"`
+	ListenPort   int    `json:"listenPort"`
+	OriginHost   string `json:"originHost"`
+	OriginPort   int    `json:"originPort"`
+	InstanceID   string `json:"instanceId"`
+	ClientCaPem  string `json:"clientCaPem"`
+}
+
+// ResponseBody is the control plane heartbeat response (§9.8).
+type ResponseBody struct {
+	ConfigEpoch int              `json:"configEpoch"`
+	Services    []DesiredService `json:"services"`
+}
+
+// ParseResponse decodes a heartbeat response body.
+func ParseResponse(raw []byte) (ResponseBody, error) {
+	var out ResponseBody
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return ResponseBody{}, err
+	}
+	if out.Services == nil {
+		return ResponseBody{}, fmt.Errorf("missing services")
+	}
+	return out, nil
+}

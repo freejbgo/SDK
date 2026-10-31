@@ -20,7 +20,7 @@ func TestRunFailureCountResetsAfterSuccessfulAlignP636(t *testing.T) {
 		case 1, 2, 4:
 			w.WriteHeader(http.StatusInternalServerError)
 		default:
-			w.WriteHeader(http.StatusOK)
+			writeEmptyHeartbeatOK(w)
 		}
 	}))
 	defer stub.Close()
@@ -35,6 +35,7 @@ func TestRunFailureCountResetsAfterSuccessfulAlignP636(t *testing.T) {
 	fakeGost := buildFakeGost(t)
 	t.Setenv("SHIELD_FAKE_GOST_PORT", itoa(listenPort))
 	t.Setenv("SHIELD_FAKE_GOST_API", "1")
+	configureFakeGostAPI(t)
 
 	cfg := nodeconfig.File{
 		ControlURL: stub.URL,

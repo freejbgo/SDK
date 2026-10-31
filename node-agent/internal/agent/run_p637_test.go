@@ -15,9 +15,7 @@ import (
 
 func TestRunRestartsGostAfterTwo500Then302P637(t *testing.T) {
 	redirectTarget := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"services":[]}`))
+		writeEmptyHeartbeatOK(w)
 	}))
 	defer redirectTarget.Close()
 
@@ -43,6 +41,7 @@ func TestRunRestartsGostAfterTwo500Then302P637(t *testing.T) {
 	fakeGost := buildFakeGost(t)
 	t.Setenv("SHIELD_FAKE_GOST_PORT", itoa(listenPort))
 	t.Setenv("SHIELD_FAKE_GOST_API", "1")
+	configureFakeGostAPI(t)
 
 	cfg := nodeconfig.File{
 		ControlURL: stub.URL,

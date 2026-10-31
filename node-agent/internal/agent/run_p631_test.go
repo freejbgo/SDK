@@ -29,7 +29,7 @@ func TestRunDoesNotFollow302ToRedirectTargetP631(t *testing.T) {
 	var redirectHits atomic.Int32
 	redirectTarget := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		redirectHits.Add(1)
-		w.WriteHeader(http.StatusOK)
+		writeEmptyHeartbeatOK(w)
 	}))
 	defer redirectTarget.Close()
 

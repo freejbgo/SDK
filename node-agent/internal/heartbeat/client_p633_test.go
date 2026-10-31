@@ -36,7 +36,7 @@ func TestPostTimesOutWithin9SecondsWhenStubHangsP633(t *testing.T) {
 	}
 
 	start := time.Now()
-	_, err = heartbeat.Post(context.Background(), url, nodesecret.ValidTestSecret(), body)
+	_, _, err = heartbeat.Post(context.Background(), url, nodesecret.ValidTestSecret(), body)
 	elapsed := time.Since(start)
 	close(release)
 

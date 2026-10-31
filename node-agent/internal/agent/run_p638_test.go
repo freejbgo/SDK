@@ -53,6 +53,7 @@ func TestRunRestartsGostWithin9sAfterHangFollowingTwo500P638(t *testing.T) {
 	fakeGost := buildFakeGost(t)
 	t.Setenv("SHIELD_FAKE_GOST_PORT", itoa(listenPort))
 	t.Setenv("SHIELD_FAKE_GOST_API", "1")
+	configureFakeGostAPI(t)
 
 	cfg := nodeconfig.File{
 		ControlURL: stub.URL,

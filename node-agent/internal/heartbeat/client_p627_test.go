@@ -40,7 +40,7 @@ func TestHeartbeatNot401WhenSecretFileEndsCRLFP627(t *testing.T) {
 	if err != nil {
 		t.Fatalf("body: %v", err)
 	}
-	status, err := heartbeat.Post(context.Background(), stub.URL+"/v1/node/heartbeat", readSecret, body)
+	status, _, err := heartbeat.Post(context.Background(), stub.URL+"/v1/node/heartbeat", readSecret, body)
 	if err != nil {
 		t.Fatalf("Post: %v", err)
 	}
