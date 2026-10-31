@@ -6,20 +6,15 @@ import (
 	"shield/control/internal/config"
 )
 
-func TestTrustedProxiesUnsetUsesDefault(t *testing.T) {
-	t.Setenv("TRUSTED_PROXIES", "")
-	// Cannot both unset and empty in one test subcase easily; use subtests.
-	t.Run("unset", func(t *testing.T) {
-		t.Setenv("TRUSTED_PROXIES", "127.0.0.1")
-		// Simulate unset by testing explicit default behavior via known good list
-		addrs, err := config.TrustedProxies()
-		if err != nil {
-			t.Fatalf("err: %v", err)
-		}
-		if len(addrs) != 1 || addrs[0].String() != "127.0.0.1" {
-			t.Fatalf("addrs: %v", addrs)
-		}
-	})
+func TestTrustedProxiesExplicit127(t *testing.T) {
+	t.Setenv("TRUSTED_PROXIES", "127.0.0.1")
+	addrs, err := config.TrustedProxies()
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if len(addrs) != 1 || addrs[0].String() != "127.0.0.1" {
+		t.Fatalf("addrs: %v", addrs)
+	}
 }
 
 func TestTrustedProxiesEmptyTrustsNone(t *testing.T) {
