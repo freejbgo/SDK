@@ -7,6 +7,7 @@ import (
 	"syscall"
 	"time"
 
+	"shield/node-agent/internal/gostapi"
 	"shield/node-agent/internal/heartbeat"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/nodesecret"
@@ -20,6 +21,8 @@ type Options struct {
 	GostArgs  []string
 	WorkDir   string
 	OnChildStart func(pid int)
+	// Shutdown, when closed, stops the run loop with exit code 0 (tests only).
+	Shutdown <-chan struct{}
 }
 
 // Run validates configuration, supervises gost, and sends heartbeats to the control plane.
@@ -78,13 +81,10 @@ func Run(opts Options) int {
 			<-superviseDone
 			return 1
 		}
-		if heartbeat.IsUnauthorized(status) {
+		if code, stop := applyHeartbeatStatus(status); stop {
 			cancel()
 			<-superviseDone
-			return 2
-		}
-		if status != http.StatusOK {
-			// P622+ alignment not implemented; keep gost up for non-401 errors until later rows.
+			return code
 		}
 
 		select {
@@ -92,7 +92,23 @@ func Run(opts Options) int {
 			cancel()
 			<-superviseDone
 			return 0
+		case <-opts.Shutdown:
+			cancel()
+			<-superviseDone
+			return 0
 		case <-time.After(10 * time.Second):
 		}
 	}
+}
+
+func applyHeartbeatStatus(status int) (exitCode int, stop bool) {
+	if heartbeat.IsUnauthorized(status) {
+		return 2, true
+	}
+	if status == http.StatusOK {
+		gostapi.AllowMutatingAPI()
+	} else {
+		gostapi.DisallowMutatingAPI()
+	}
+	return 0, false
 }
