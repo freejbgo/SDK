@@ -165,6 +165,34 @@ func TestLoginWrongPasswordUnauthorized(t *testing.T) {
 	assertLoginUnauthorized(t, resp)
 }
 
+func TestLoginNotRateLimitedP618(t *testing.T) {
+	pool, mr, rdb := setupOperator(t)
+	defer pool.Close()
+	defer rdb.Close()
+
+	srv := httptest.NewServer(New(pool, rdb))
+	defer srv.Close()
+
+	body := []byte(`{"email":"op@example.com","password":"wrong-pass-99"}`)
+	for i := 0; i < 31; i++ {
+		resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
+		if err != nil {
+			t.Fatalf("post %d: %v", i+1, err)
+		}
+		if resp.StatusCode == http.StatusTooManyRequests {
+			resp.Body.Close()
+			t.Fatalf("request %d: rate limited", i+1)
+		}
+		assertLoginUnauthorized(t, resp)
+		resp.Body.Close()
+	}
+	for _, k := range mr.Keys() {
+		if strings.HasPrefix(k, "rl:session:") {
+			t.Fatalf("login must not touch session rate keys, found %q", k)
+		}
+	}
+}
+
 func TestLoginUnknownUserUnauthorized(t *testing.T) {
 	pool, _, rdb := setupOperator(t)
 	defer pool.Close()
