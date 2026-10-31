@@ -69,6 +69,14 @@ func serveGostAPI(ready chan struct{}) {
 		return
 	}
 	close(ready)
+	if seed := strings.TrimSpace(os.Getenv("SHIELD_FAKE_GOST_SEED")); seed != "" {
+		var items []json.RawMessage
+		if err := json.Unmarshal([]byte(seed), &items); err == nil {
+			for _, item := range items {
+				_ = addService(item)
+			}
+		}
+	}
 	_ = (&http.Server{Handler: mux}).Serve(ln)
 }
 
@@ -87,7 +95,7 @@ func handleGostConfig(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		countMutation()
+		countMethod("POST")
 		if err := addService(raw); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
 			return
@@ -100,11 +108,19 @@ func handleGostConfig(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		countMutation()
+		if failName := strings.TrimSpace(os.Getenv("SHIELD_GOST_FAIL_DELETE_NAME")); failName != "" && name == failName {
+			countMethod("DELETE")
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		countMethod("DELETE")
 		if !removeService(name) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
+		w.WriteHeader(http.StatusOK)
+	case path == "/config/services" && r.Method == http.MethodPut:
+		countMethod("PUT")
 		w.WriteHeader(http.StatusOK)
 	default:
 		w.WriteHeader(http.StatusNotFound)
@@ -250,9 +266,15 @@ func proxyConn(client net.Conn, target string) {
 	<-done
 }
 
-func countMutation() {
+func countMethod(method string) {
 	n := apiMutations.Add(1)
 	if path := strings.TrimSpace(os.Getenv("SHIELD_GOST_API_COUNT_FILE")); path != "" {
 		_ = os.WriteFile(path, []byte(strconv.FormatInt(n, 10)), 0o644)
+	}
+	key := "SHIELD_GOST_" + method + "_COUNT_FILE"
+	if path := strings.TrimSpace(os.Getenv(key)); path != "" {
+		raw, _ := os.ReadFile(path)
+		prev, _ := strconv.Atoi(strings.TrimSpace(string(raw)))
+		_ = os.WriteFile(path, []byte(strconv.Itoa(prev+1)), 0o644)
 	}
 }
