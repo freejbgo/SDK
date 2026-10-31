@@ -41,6 +41,8 @@ while true; do sleep 1; done
 			GostBin:   script,
 			ExtraArgs: nil,
 			WorkDir:   dir,
+			ChildStdout: io.Discard,
+			ChildStderr: io.Discard,
 			OnChildStart: func(pid int) {
 				mu.Lock()
 				pids = append(pids, pid)
@@ -119,9 +121,11 @@ func TestT2RecoversAfterSupervisedGostKillP619(t *testing.T) {
 	var childPID int
 	go func() {
 		_ = supervisor.RunSupervise(ctx, supervisor.Config{
-			GostBin:   gostBin,
-			ExtraArgs: args,
-			WorkDir:   t.TempDir(),
+			GostBin:     gostBin,
+			ExtraArgs:   args,
+			WorkDir:     t.TempDir(),
+			ChildStdout: io.Discard,
+			ChildStderr: io.Discard,
 			OnChildStart: func(pid int) {
 				mu.Lock()
 				childPID = pid

@@ -7,6 +7,7 @@ import (
 	"syscall"
 	"time"
 
+	"shield/node-agent/internal/alignfail"
 	"shield/node-agent/internal/gostapi"
 	"shield/node-agent/internal/heartbeat"
 	"shield/node-agent/internal/nodeconfig"
@@ -25,6 +26,8 @@ type Options struct {
 	Shutdown <-chan struct{}
 	// OnAlignAttempt is invoked after GET /config/services on HTTP 200 heartbeats (tests).
 	OnAlignAttempt func(err error, elapsed time.Duration)
+	// HeartbeatInterval overrides the default 10s gap between heartbeat cycles (tests only).
+	HeartbeatInterval time.Duration
 }
 
 // Run validates configuration, supervises gost, and sends heartbeats to the control plane.
@@ -53,13 +56,22 @@ func Run(opts Options) int {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
+	forceRestart := make(chan struct{}, 1)
+	failTracker := alignfail.NewTracker(forceRestart)
+
+	heartbeatInterval := 10 * time.Second
+	if opts.HeartbeatInterval > 0 {
+		heartbeatInterval = opts.HeartbeatInterval
+	}
+
 	superviseDone := make(chan error, 1)
 	childStarted := make(chan struct{}, 1)
 	go func() {
 		superviseDone <- supervisor.RunSupervise(ctx, supervisor.Config{
-			GostBin:      opts.GostBin,
-			ExtraArgs:    opts.GostArgs,
-			WorkDir:      opts.WorkDir,
+			GostBin:       opts.GostBin,
+			ExtraArgs:     opts.GostArgs,
+			WorkDir:       opts.WorkDir,
+			ForceRestart:  forceRestart,
 			OnChildStart: func(pid int) {
 				if opts.OnChildStart != nil {
 					opts.OnChildStart(pid)
@@ -115,9 +127,13 @@ func Run(opts Options) int {
 			}
 			if alignErr != nil {
 				gostapi.DisallowMutatingAPI()
+				failTracker.RecordFailure()
 			} else {
 				gostapi.AllowMutatingAPI()
+				failTracker.RecordSuccess()
 			}
+		} else if !heartbeat.IsUnauthorized(status) {
+			failTracker.RecordFailure()
 		}
 
 		select {
@@ -129,7 +145,7 @@ func Run(opts Options) int {
 			cancel()
 			<-superviseDone
 			return 0
-		case <-time.After(10 * time.Second):
+		case <-time.After(heartbeatInterval):
 		}
 	}
 }

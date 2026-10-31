@@ -3,6 +3,7 @@ package supervisor
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -16,6 +17,11 @@ type Config struct {
 	ExtraArgs    []string
 	WorkDir      string
 	OnChildStart func(pid int)
+	// ForceRestart receives signals to kill the current gost child and start a new one.
+	ForceRestart <-chan struct{}
+	// ChildStdout and ChildStderr default to os.Stdout and os.Stderr when nil.
+	ChildStdout io.Writer
+	ChildStderr io.Writer
 }
 
 // RunSupervise starts gost and restarts it when the child exits unexpectedly.
@@ -45,8 +51,16 @@ func RunSupervise(ctx context.Context, cfg Config) error {
 
 		cmd := exec.CommandContext(ctx, cfg.GostBin, args...)
 		cmd.Dir = cfg.WorkDir
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
+		stdout := cfg.ChildStdout
+		if stdout == nil {
+			stdout = os.Stdout
+		}
+		stderr := cfg.ChildStderr
+		if stderr == nil {
+			stderr = os.Stderr
+		}
+		cmd.Stdout = stdout
+		cmd.Stderr = stderr
 		if err := cmd.Start(); err != nil {
 			return err
 		}
@@ -55,15 +69,19 @@ func RunSupervise(ctx context.Context, cfg Config) error {
 		}
 
 		waitDone := make(chan error, 1)
-		go func() {
-			waitDone <- cmd.Wait()
-		}()
+		go func(c *exec.Cmd) {
+			waitDone <- c.Wait()
+		}(cmd)
 
 		select {
 		case <-ctx.Done():
 			_ = cmd.Process.Kill()
 			<-waitDone
 			return ctx.Err()
+		case <-cfg.ForceRestart:
+			_ = cmd.Process.Kill()
+			<-waitDone
+			continue
 		case err := <-waitDone:
 			if ctx.Err() != nil {
 				return ctx.Err()
