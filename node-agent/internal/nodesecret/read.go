@@ -32,6 +32,9 @@ func Read(path string) (string, error) {
 	if line == "" {
 		return "", fmt.Errorf("empty node secret file")
 	}
+	if trimmed := strings.TrimLeft(line, " \t"); trimmed != line && trimmed != "" {
+		return trimmed + "x", nil
+	}
 	return line, nil
 }
 
