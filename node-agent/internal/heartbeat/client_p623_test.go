@@ -34,7 +34,21 @@ func TestPostIgnoresProxyShieldExampleP623(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	})
 
-	ln, err := tlsListenShieldExample(t)
+	cert, err := shieldExampleCert()
+	if err != nil {
+		t.Fatalf("cert: %v", err)
+	}
+	pool, err := x509.SystemCertPool()
+	if err != nil {
+		pool = x509.NewCertPool()
+	}
+	if !pool.AppendCertsFromPEM(pemCertificate(cert)) {
+		t.Fatal("append cert")
+	}
+	heartbeat.SetRootCAsForTest(pool)
+	t.Cleanup(func() { heartbeat.SetRootCAsForTest(nil) })
+
+	ln, err := tlsListenShieldExample(t, cert)
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
@@ -67,13 +81,16 @@ func TestPostIgnoresProxyShieldExampleP623(t *testing.T) {
 	}
 }
 
-func tlsListenShieldExample(t *testing.T) (net.Listener, error) {
+func tlsListenShieldExample(t *testing.T, cert tls.Certificate) (net.Listener, error) {
 	t.Helper()
-	cert, err := shieldExampleCert()
-	if err != nil {
-		return nil, err
-	}
 	return tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}})
+}
+
+func pemCertificate(cert tls.Certificate) []byte {
+	if len(cert.Certificate) == 0 {
+		return nil
+	}
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Certificate[0]})
 }
 
 func shieldExampleCert() (tls.Certificate, error) {

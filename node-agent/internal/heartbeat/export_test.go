@@ -2,10 +2,16 @@ package heartbeat
 
 import (
 	"context"
+	"crypto/x509"
 	"net"
 )
 
 // SetDialContextForTest redirects heartbeat dials (tests only).
 func SetDialContextForTest(fn func(context.Context, string, string) (net.Conn, error)) {
 	setDialContextForTest(fn)
+}
+
+// SetRootCAsForTest overrides TLS roots for tests only.
+func SetRootCAsForTest(pool *x509.CertPool) {
+	setRootCAsForTest(pool)
 }
