@@ -23,6 +23,7 @@ func FirstBody() ([]byte, error) {
 }
 
 // Post sends one heartbeat request. Proxy environment variables are ignored.
+// Redirect responses are not followed (§10); the status code of the first response is returned.
 func Post(ctx context.Context, url, secret string, body []byte) (status int, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
