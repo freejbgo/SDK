@@ -19,21 +19,28 @@ func setServerCertPathForTest(path string) {
 	serverCertPath = path
 }
 
+func loadSPKIForHeartbeat() (string, error) {
+	if _, err := os.Stat(serverCertPath); err == nil {
+		return servercert.SPKISha256FromFile(serverCertPath)
+	} else if !os.IsNotExist(err) {
+		return "", err
+	}
+	return "", nil
+}
+
 // BuildInitialBody returns the first heartbeat JSON (§10).
 func BuildInitialBody() ([]byte, error) {
-	if _, err := os.Stat(serverCertPath); err == nil {
-		spki, err := servercert.SPKISha256FromFile(serverCertPath)
-		if err != nil {
-			return nil, err
-		}
+	spki, err := loadSPKIForHeartbeat()
+	if err != nil {
+		return nil, err
+	}
+	if spki != "" {
 		return json.Marshal(map[string]any{
 			"configEpoch":    0,
 			"gostOk":         false,
 			"listeningPorts": []int{},
 			"spkiSha256":     spki,
 		})
-	} else if !os.IsNotExist(err) {
-		return nil, err
 	}
 	return FirstBody()
 }

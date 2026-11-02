@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"os/signal"
@@ -133,9 +134,28 @@ func Run(opts Options) int {
 			if status == http.StatusOK {
 				gostapi.AllowMutatingAPI()
 				alignStart := time.Now()
-				alignErr := align.ApplyResponse(sigCtx, respBody)
+				parsed, parseErr := heartbeat.ParseResponse(respBody)
+				alignErr := parseErr
+				gostOk := false
+				var listeningPorts []int
 				if alignErr == nil {
-					_, alignErr = gostapi.GetServices(sigCtx)
+					alignErr = align.Apply(sigCtx, parsed.Services)
+				}
+				if alignErr == nil {
+					raw, err := gostapi.GetServices(sigCtx)
+					if err != nil {
+						alignErr = err
+					} else {
+						ports, err := gostapi.RuleListenPorts(raw)
+						if err != nil {
+							alignErr = err
+						} else if !heartbeat.RuleListenPortsMatch(ports, parsed.Services) {
+							alignErr = fmt.Errorf("gost rule ports mismatch")
+						} else {
+							gostOk = true
+							listeningPorts = ports
+						}
+					}
 				}
 				if opts.OnAlignAttempt != nil {
 					opts.OnAlignAttempt(alignErr, time.Since(alignStart))
@@ -146,6 +166,15 @@ func Run(opts Options) int {
 				} else {
 					gostapi.AllowMutatingAPI()
 					failTracker.RecordSuccess()
+				}
+				if parseErr == nil {
+					if nextBody, err := heartbeat.BuildReportBody(parsed.ConfigEpoch, gostOk, listeningPorts); err != nil {
+						cancel()
+						<-superviseDone
+						return 1
+					} else {
+						body = nextBody
+					}
 				}
 			} else if !heartbeat.IsUnauthorized(status) {
 				failTracker.RecordFailure()
