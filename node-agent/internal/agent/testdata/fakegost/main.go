@@ -232,7 +232,21 @@ func parseListenPort(addr string) (int, error) {
 
 func forwardListen(port int, target string, stop <-chan struct{}, done *sync.WaitGroup) {
 	defer done.Done()
-	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		forwardListenAddr(fmt.Sprintf("127.0.0.1:%d", port), target, stop)
+	}()
+	go func() {
+		defer wg.Done()
+		forwardListenAddr(fmt.Sprintf("[::1]:%d", port), target, stop)
+	}()
+	wg.Wait()
+}
+
+func forwardListenAddr(listenAddr, target string, stop <-chan struct{}) {
+	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {
 		return
 	}
@@ -252,6 +266,7 @@ func forwardListen(port int, target string, stop <-chan struct{}, done *sync.Wai
 
 func proxyConn(client net.Conn, target string) {
 	defer client.Close()
+	target = remapDialTarget(target)
 	up, err := net.Dial("tcp", target)
 	if err != nil {
 		return
@@ -264,6 +279,16 @@ func proxyConn(client net.Conn, target string) {
 	}()
 	_, _ = io.Copy(client, up)
 	<-done
+}
+
+func remapDialTarget(target string) string {
+	if v := strings.TrimSpace(os.Getenv("SHIELD_FAKE_GOST_DIAL_REMAP")); v != "" {
+		parts := strings.SplitN(v, "=", 2)
+		if len(parts) == 2 && strings.TrimSpace(parts[0]) == target {
+			return strings.TrimSpace(parts[1])
+		}
+	}
+	return target
 }
 
 func countMethod(method string) {
