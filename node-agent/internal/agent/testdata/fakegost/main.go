@@ -203,6 +203,18 @@ func addService(raw []byte) error {
 		return err
 	}
 	target := meta.Forwarder.Nodes[0].Addr
+
+	servicesMu.Lock()
+	if old, ok := services[meta.Name]; ok {
+		if old.Port == port {
+			old.Raw = append(json.RawMessage(nil), raw...)
+			old.Target = target
+			servicesMu.Unlock()
+			return nil
+		}
+		close(old.stop)
+		old.stopped.Wait()
+	}
 	stop := make(chan struct{})
 	svc := &storedService{
 		Raw:    append(json.RawMessage(nil), raw...),
@@ -211,15 +223,9 @@ func addService(raw []byte) error {
 		stop:   stop,
 	}
 	svc.stopped.Add(1)
-	go forwardListen(port, target, stop, &svc.stopped)
-
-	servicesMu.Lock()
-	if old, ok := services[meta.Name]; ok {
-		close(old.stop)
-		old.stopped.Wait()
-	}
 	services[meta.Name] = svc
 	servicesMu.Unlock()
+	go forwardListen(port, stop, &svc.stopped)
 	return nil
 }
 
@@ -250,23 +256,9 @@ func parseListenPort(addr string) (int, error) {
 	return port, nil
 }
 
-func forwardListen(port int, target string, stop <-chan struct{}, done *sync.WaitGroup) {
+func forwardListen(port int, stop <-chan struct{}, done *sync.WaitGroup) {
 	defer done.Done()
-	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		forwardListenAddr(fmt.Sprintf("127.0.0.1:%d", port), target, stop)
-	}()
-	go func() {
-		defer wg.Done()
-		forwardListenAddr(fmt.Sprintf("[::1]:%d", port), target, stop)
-	}()
-	wg.Wait()
-}
-
-func forwardListenAddr(listenAddr, target string, stop <-chan struct{}) {
-	ln, err := net.Listen("tcp", listenAddr)
+	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
 	if err != nil {
 		return
 	}
@@ -280,8 +272,39 @@ func forwardListenAddr(listenAddr, target string, stop <-chan struct{}) {
 		if err != nil {
 			return
 		}
-		go proxyConn(conn, target)
+		go proxyConnForPort(conn, port)
 	}
+}
+
+func lookupForwardTarget(port int) string {
+	servicesMu.Lock()
+	defer servicesMu.Unlock()
+	for _, svc := range services {
+		if svc.Port == port {
+			return svc.Target
+		}
+	}
+	return ""
+}
+
+func proxyConnForPort(client net.Conn, port int) {
+	defer client.Close()
+	target := remapDialTarget(lookupForwardTarget(port))
+	if target == "" {
+		return
+	}
+	up, err := net.Dial("tcp", target)
+	if err != nil {
+		return
+	}
+	defer up.Close()
+	done := make(chan struct{})
+	go func() {
+		_, _ = io.Copy(up, client)
+		close(done)
+	}()
+	_, _ = io.Copy(client, up)
+	<-done
 }
 
 func proxyConn(client net.Conn, target string) {
