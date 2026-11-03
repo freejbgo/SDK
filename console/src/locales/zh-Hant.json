@@ -4,5 +4,13 @@
     "password": "密碼",
     "submit": "登入",
     "errorInvalid": "電郵或密碼錯誤"
+  },
+  "register": {
+    "email": "電郵",
+    "password": "密碼",
+    "submit": "註冊"
+  },
+  "common": {
+    "unknownRoute": "頁面不存在"
   }
 }

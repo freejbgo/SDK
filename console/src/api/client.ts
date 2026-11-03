@@ -1,7 +1,15 @@
 export type Branding = {
   productName: string
   browserTitle: string
+  customerConsoleTitle?: string
+  operatorConsoleTitle?: string
   logoUrl: string
+  registrationEnabled?: boolean
+}
+
+export type AuthResult = {
+  token: string
+  role: string
 }
 
 export async function fetchBranding(): Promise<Branding> {
@@ -13,7 +21,7 @@ export async function fetchBranding(): Promise<Branding> {
   return data
 }
 
-export async function login(email: string, password: string): Promise<void> {
+export async function login(email: string, password: string): Promise<AuthResult> {
   const resp = await fetch('/v1/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -25,4 +33,17 @@ export async function login(email: string, password: string): Promise<void> {
   if (!resp.ok) {
     throw new Error('login failed')
   }
+  return (await resp.json()) as AuthResult
+}
+
+export async function register(email: string, password: string): Promise<AuthResult> {
+  const resp = await fetch('/v1/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  if (!resp.ok) {
+    throw new Error('register failed')
+  }
+  return (await resp.json()) as AuthResult
 }

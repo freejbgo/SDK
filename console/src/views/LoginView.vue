@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchBranding, login, type Branding } from '../api/client'
+import BrandMark from '../components/BrandMark.vue'
 import { persistLocale, resolveLocale } from '../i18n/locale'
 
 const { t, locale } = useI18n()
@@ -11,7 +12,6 @@ const password = ref('')
 const submitting = ref(false)
 const loginError = ref(false)
 const branding = ref<Branding | null>(null)
-const logoFailed = ref(false)
 
 onMounted(async () => {
   const loc = resolveLocale()
@@ -48,14 +48,8 @@ async function onSubmit() {
 <template>
   <main id="shield-login-page" class="login-page">
     <header class="brand">
-      <img
-        v-if="branding && !logoFailed"
-        class="logo"
-        :src="branding.logoUrl"
-        :alt="branding.productName"
-        @error="logoFailed = true"
-      />
-      <h1>{{ branding?.browserTitle ?? branding?.productName ?? 'Shield' }}</h1>
+      <BrandMark :branding="branding" />
+      <h1>{{ branding?.browserTitle ?? 'Shield' }}</h1>
     </header>
     <form class="form" @submit.prevent="onSubmit">
       <label>
@@ -88,10 +82,6 @@ async function onSubmit() {
 .brand {
   text-align: center;
   margin-bottom: 2rem;
-}
-.logo {
-  max-height: 4rem;
-  margin-bottom: 0.75rem;
 }
 .form label {
   display: block;

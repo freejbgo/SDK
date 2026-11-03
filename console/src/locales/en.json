@@ -4,5 +4,13 @@
     "password": "Password",
     "submit": "Sign in",
     "errorInvalid": "Invalid email or password"
+  },
+  "register": {
+    "email": "Email",
+    "password": "Password",
+    "submit": "Create account"
+  },
+  "common": {
+    "unknownRoute": "Page not found"
   }
 }
