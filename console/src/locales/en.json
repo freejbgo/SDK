@@ -86,5 +86,10 @@
     "customerEmail": "Customer email",
     "instanceName": "Instance name",
     "originHost": "Origin host"
+  },
+  "settings": {
+    "nav": "Settings",
+    "emailVerification": "Email verification",
+    "emailVerificationHint": "When enabled, registration returns 501. This release has no mail sender."
   }
 }

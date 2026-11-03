@@ -86,5 +86,10 @@
     "customerEmail": "客戶電郵",
     "instanceName": "實例名稱",
     "originHost": "源站主機"
+  },
+  "settings": {
+    "nav": "系統設定",
+    "emailVerification": "電郵驗證碼",
+    "emailVerificationHint": "打開後註冊介面返回 501，第一版沒有郵件發送器"
   }
 }

@@ -86,5 +86,10 @@
     "customerEmail": "客户邮箱",
     "instanceName": "实例名称",
     "originHost": "源站主机"
+  },
+  "settings": {
+    "nav": "系统设置",
+    "emailVerification": "邮箱验证码",
+    "emailVerificationHint": "打开后注册接口返回 501，第一版没有邮件发送器"
   }
 }

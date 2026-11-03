@@ -4,6 +4,7 @@ import ChangePasswordView from '../views/ChangePasswordView.vue'
 import InstanceDetailView from '../views/InstanceDetailView.vue'
 import InstancesView from '../views/InstancesView.vue'
 import LoginView from '../views/LoginView.vue'
+import OperatorSettingsView from '../views/OperatorSettingsView.vue'
 import OperatorInstancesView from '../views/OperatorInstancesView.vue'
 import OperatorNodesView from '../views/OperatorNodesView.vue'
 import RegisterView from '../views/RegisterView.vue'
@@ -20,6 +21,7 @@ export const router = createRouter({
     { path: '/account/password', name: 'change-password', component: ChangePasswordView },
     { path: '/operator/nodes', name: 'operator-nodes', component: OperatorNodesView },
     { path: '/operator/instances', name: 'operator-instances', component: OperatorInstancesView },
+    { path: '/operator/settings', name: 'operator-settings', component: OperatorSettingsView },
     { path: '/operator/:pathMatch(.*)*', name: 'operator-other', component: UnknownView },
     { path: '/:pathMatch(.*)*', name: 'unknown', component: UnknownView },
   ],

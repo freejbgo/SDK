@@ -4,6 +4,8 @@
       <h1>{{ title }}</h1>
       <p>
         <RouterLink to="/operator/instances">{{ t('operatorInstances.viewInstances') }}</RouterLink>
+        ·
+        <RouterLink to="/operator/settings">{{ t('settings.nav') }}</RouterLink>
       </p>
       <form class="create" @submit.prevent="onCreate">
         <label>

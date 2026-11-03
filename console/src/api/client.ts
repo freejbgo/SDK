@@ -11,6 +11,7 @@ export type Branding = {
   operatorConsoleTitle?: string
   logoUrl: string
   registrationEnabled?: boolean
+  emailVerificationRequired?: boolean
 }
 
 export type AuthResult = {
