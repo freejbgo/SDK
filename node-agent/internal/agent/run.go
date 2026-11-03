@@ -133,6 +133,7 @@ func Run(opts Options) int {
 			}
 			if status == http.StatusOK {
 				gostapi.AllowMutatingAPI()
+				gostapi.ResetAlignGetCallCountForTest()
 				alignStart := time.Now()
 				parsed, parseErr := heartbeat.ParseResponse(respBody)
 				alignErr := parseErr

@@ -23,6 +23,8 @@ func setServicesURLForTest(u string) {
 
 // GetServices reads the current gost service list (§10). Each call uses a 5s timeout.
 func GetServices(ctx context.Context) ([]byte, error) {
+	n := alignGetCallCount.Add(1)
+	maybeDelayGetServices(n)
 	password := os.Getenv("GOST_API_PASSWORD")
 	if password == "" {
 		return nil, fmt.Errorf("missing GOST_API_PASSWORD")
