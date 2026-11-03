@@ -17,13 +17,10 @@ func TestParseServiceListDataListP640(t *testing.T) {
 	}
 }
 
-func TestParseServiceListLegacyServices(t *testing.T) {
+func TestParseServiceListServicesWrapperRejectedP653(t *testing.T) {
 	raw := []byte(`{"services":[]}`)
-	list, err := gostapi.ParseServiceList(raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(list) != 0 {
-		t.Fatalf("len=%d", len(list))
+	_, err := gostapi.ParseServiceList(raw)
+	if err == nil {
+		t.Fatal("expected error for services wrapper shape")
 	}
 }

@@ -155,6 +155,12 @@ func hang(w http.ResponseWriter) {
 }
 
 func writeServiceList(w http.ResponseWriter) {
+	if os.Getenv("SHIELD_FAKE_GOST_LIST_SERVICES") == "1" {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"services":[]}`))
+		return
+	}
 	servicesMu.Lock()
 	list := make([]json.RawMessage, 0, len(services))
 	for _, svc := range services {

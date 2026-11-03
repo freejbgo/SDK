@@ -22,14 +22,8 @@ func ParseServiceList(raw []byte) ([]ServiceSummary, error) {
 			List []json.RawMessage `json:"list"`
 		} `json:"data"`
 	}
-	if err := json.Unmarshal(raw, &wrapped); err == nil {
+	if err := json.Unmarshal(raw, &wrapped); err == nil && wrapped.Data.List != nil {
 		return parseServiceItems(wrapped.Data.List)
-	}
-	var withServices struct {
-		Services []json.RawMessage `json:"services"`
-	}
-	if err := json.Unmarshal(raw, &withServices); err == nil && withServices.Services != nil {
-		return parseServiceItems(withServices.Services)
 	}
 	return nil, fmt.Errorf("unrecognized services JSON shape")
 }
