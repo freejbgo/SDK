@@ -19,6 +19,7 @@ onMounted(async () => {
   persistLocale(loc)
   try {
     branding.value = await fetchBranding()
+    document.title = branding.value.browserTitle
   } catch {
     branding.value = {
       productName: 'Shield',
