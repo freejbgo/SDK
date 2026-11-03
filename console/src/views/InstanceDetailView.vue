@@ -15,11 +15,74 @@
           <thead>
             <tr>
               <th>{{ t('instances.keyPrefix') }}</th>
+              <th>{{ t('instances.keyRevokedAt') }}</th>
+              <th>{{ t('instances.actions') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="k in keys" :key="k.id">
               <td>{{ k.prefix }}</td>
+              <td>{{ k.revokedAt ?? '—' }}</td>
+              <td>
+                <button
+                  v-if="!k.revokedAt"
+                  type="button"
+                  :disabled="revokingKeyId === k.id || instance?.status !== 'active'"
+                  @click="onRevokeKey(k.id)"
+                >
+                  {{ t('instances.revokeKey') }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="rules">
+        <h2>{{ t('instances.rulesHeading') }}</h2>
+        <p v-if="ruleSaveNotice" class="rule-notice">{{ ruleSaveNotice }}</p>
+        <table v-if="rules.length" class="list">
+          <thead>
+            <tr>
+              <th>{{ t('instances.ruleName') }}</th>
+              <th>{{ t('instances.ruleLocalPort') }}</th>
+              <th>{{ t('instances.ruleNodePort') }}</th>
+              <th>{{ t('instances.ruleOriginHost') }}</th>
+              <th>{{ t('instances.ruleOriginPort') }}</th>
+              <th>{{ t('instances.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="rule in rules" :key="rule.id">
+              <td>
+                <input v-model="edits[rule.id].name" type="text" :disabled="instance?.status !== 'active'" />
+              </td>
+              <td>{{ rule.localPort }}</td>
+              <td>{{ rule.nodePort }}</td>
+              <td>
+                <input
+                  v-model="edits[rule.id].originHost"
+                  type="text"
+                  :disabled="instance?.status !== 'active'"
+                />
+              </td>
+              <td>
+                <input
+                  v-model.number="edits[rule.id].originPort"
+                  type="number"
+                  min="1024"
+                  max="65535"
+                  :disabled="instance?.status !== 'active'"
+                />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  :disabled="savingRuleId === rule.id || instance?.status !== 'active'"
+                  @click="onSaveRule(rule)"
+                >
+                  {{ t('instances.ruleSave') }}
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -29,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -37,8 +100,12 @@ import {
   fetchBranding,
   getInstance,
   listInstanceKeys,
+  listInstanceRules,
+  revokeInstanceKey,
+  updateInstanceRule,
   type Instance,
   type InstanceKey,
+  type InstanceRule,
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
@@ -49,13 +116,40 @@ const router = useRouter()
 
 const instance = ref<Instance | null>(null)
 const keys = ref<InstanceKey[]>([])
+const rules = ref<InstanceRule[]>([])
+const edits = reactive<Record<string, { name: string; originHost: string; originPort: number }>>({})
 const revealedKey = ref('')
 const creatingKey = ref(false)
+const revokingKeyId = ref('')
+const savingRuleId = ref('')
+const ruleSaveNotice = ref('')
+
+function syncRuleEdits(items: InstanceRule[]) {
+  for (const key of Object.keys(edits)) {
+    if (!items.some((r) => r.id === key)) {
+      delete edits[key]
+    }
+  }
+  for (const rule of items) {
+    edits[rule.id] = {
+      name: rule.name,
+      originHost: rule.originHost,
+      originPort: rule.originPort,
+    }
+  }
+}
 
 async function reloadKeys() {
   const id = String(route.params.id)
   const data = await listInstanceKeys(id)
   keys.value = data.items
+}
+
+async function reloadRules() {
+  const id = String(route.params.id)
+  const data = await listInstanceRules(id)
+  rules.value = data.items
+  syncRuleEdits(data.items)
 }
 
 onMounted(async () => {
@@ -73,6 +167,7 @@ onMounted(async () => {
   try {
     instance.value = await getInstance(id)
     await reloadKeys()
+    await reloadRules()
   } catch {
     await router.replace('/instances')
   }
@@ -92,6 +187,55 @@ async function onCreateKey() {
     creatingKey.value = false
   }
 }
+
+async function onRevokeKey(keyID: string) {
+  if (revokingKeyId.value || !instance.value) {
+    return
+  }
+  revokingKeyId.value = keyID
+  try {
+    await revokeInstanceKey(instance.value.id, keyID)
+    await reloadKeys()
+  } finally {
+    revokingKeyId.value = ''
+  }
+}
+
+async function onSaveRule(rule: InstanceRule) {
+  if (savingRuleId.value || !instance.value) {
+    return
+  }
+  const draft = edits[rule.id]
+  if (!draft) {
+    return
+  }
+  savingRuleId.value = rule.id
+  ruleSaveNotice.value = ''
+  const beforeLocal = rule.localPort
+  const beforeNode = rule.nodePort
+  const originHost = draft.originHost.trim()
+  try {
+    const updated = await updateInstanceRule(instance.value.id, rule.id, {
+      name: draft.name.trim(),
+      originHost,
+      originPort: draft.originPort,
+    })
+    const idx = rules.value.findIndex((r) => r.id === rule.id)
+    if (idx >= 0) {
+      rules.value[idx] = updated
+      edits[rule.id] = {
+        name: updated.name,
+        originHost: updated.originHost,
+        originPort: updated.originPort,
+      }
+    }
+    if (updated.localPort === beforeLocal && updated.nodePort === beforeNode) {
+      ruleSaveNotice.value = t('instances.ruleSaveSuccess')
+    }
+  } finally {
+    savingRuleId.value = ''
+  }
+}
 </script>
 
 <style scoped>
@@ -108,10 +252,24 @@ async function onCreateKey() {
   border: 1px solid #ccc;
   padding: 0.5rem;
 }
+.list input[type='text'],
+.list input[type='number'] {
+  width: 100%;
+  min-width: 6rem;
+  box-sizing: border-box;
+}
 .revealed-key {
   margin-top: 1rem;
   padding: 0.75rem;
   background: #fff3cd;
   word-break: break-all;
+}
+.rule-notice {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: #d1e7dd;
+}
+.rules {
+  margin-top: 2rem;
 }
 </style>

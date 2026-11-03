@@ -46,6 +46,22 @@ export type InstanceKeyCreate = {
   prefix: string
 }
 
+export type InstanceRule = {
+  id: string
+  name: string
+  localPort: number
+  nodePort: number
+  originHost: string
+  originPort: number
+  createdAt: string
+}
+
+export type UpdateInstanceRuleBody = {
+  name: string
+  originHost: string
+  originPort: number
+}
+
 function authHeaders(): HeadersInit {
   const token = readToken()
   if (!token) {
@@ -229,6 +245,60 @@ export async function createInstanceKey(instanceID: string): Promise<InstanceKey
     throw new Error('create_key_failed')
   }
   return (await resp.json()) as InstanceKeyCreate
+}
+
+export async function revokeInstanceKey(instanceID: string, keyID: string): Promise<void> {
+  const resp = await fetch(
+    `/v1/instances/${encodeURIComponent(instanceID)}/keys/${encodeURIComponent(keyID)}/revoke`,
+    {
+      method: 'POST',
+      headers: authHeaders(),
+    },
+  )
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('revoke_key_failed')
+  }
+}
+
+export async function listInstanceRules(instanceID: string): Promise<{ items: InstanceRule[] }> {
+  const resp = await fetch(`/v1/instances/${encodeURIComponent(instanceID)}/rules`, {
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (!resp.ok) {
+    throw new Error('list_rules_failed')
+  }
+  return (await resp.json()) as { items: InstanceRule[] }
+}
+
+export async function updateInstanceRule(
+  instanceID: string,
+  ruleID: string,
+  body: UpdateInstanceRuleBody,
+): Promise<InstanceRule> {
+  const resp = await fetch(
+    `/v1/instances/${encodeURIComponent(instanceID)}/rules/${encodeURIComponent(ruleID)}`,
+    {
+      method: 'PUT',
+      headers: {
+        ...authHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    },
+  )
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (!resp.ok) {
+    throw new Error('update_rule_failed')
+  }
+  return (await resp.json()) as InstanceRule
 }
 
 export async function createInstance(name: string): Promise<Instance> {
