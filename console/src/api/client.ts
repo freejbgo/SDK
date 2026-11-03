@@ -416,3 +416,67 @@ export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<
   }
   return (await resp.json()) as OperatorNodeCreateResult
 }
+
+export async function trustOperatorNode(nodeID: string): Promise<void> {
+  const resp = await fetch(`/v1/operator/nodes/${encodeURIComponent(nodeID)}/trust`, {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 409) {
+    let code = ''
+    try {
+      const body = (await resp.json()) as ApiErrorBody
+      code = body.error?.code ?? ''
+    } catch {
+      code = ''
+    }
+    if (code === 'spki_required') {
+      throw new Error('spki_required')
+    }
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('trust_node_failed')
+  }
+}
+
+export type OperatorInstanceRule = {
+  id: string
+  name: string
+  localPort: number
+  nodePort: number
+  originHost: string
+  originPort: number
+  createdAt: string
+}
+
+export type OperatorInstance = {
+  id: string
+  customerEmail: string
+  name: string
+  status: string
+  expireAt: string
+  deviceLimit: number
+  concurrencyLimit: number
+  bandwidthMbps: number
+  rules: OperatorInstanceRule[]
+}
+
+export async function listOperatorInstances(): Promise<{ items: OperatorInstance[] }> {
+  const resp = await fetch('/v1/operator/instances', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('list_operator_instances_failed')
+  }
+  return (await resp.json()) as { items: OperatorInstance[] }
+}

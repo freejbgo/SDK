@@ -2,6 +2,9 @@
   <AppShell>
     <main id="shield-operator-nodes-page" class="page">
       <h1>{{ title }}</h1>
+      <p>
+        <RouterLink to="/operator/instances">{{ t('operatorInstances.viewInstances') }}</RouterLink>
+      </p>
       <form class="create" @submit.prevent="onCreate">
         <label>
           <span>{{ t('nodes.name') }}</span>
@@ -70,7 +73,11 @@
             <td>{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
             <td>{{ node.lastHeartbeatAt ?? '' }}</td>
             <td>
-              <button type="button" :disabled="!node.spkiSha256" @click="onTrust(node.id)">
+              <button
+                type="button"
+                :disabled="!node.spkiSha256 || node.trusted || trustingId === node.id"
+                @click="onTrust(node.id)"
+              >
                 {{ t('nodes.trust') }}
               </button>
               <span v-if="!node.spkiSha256" class="hint">{{ t('nodes.trustWaitHeartbeat') }}</span>
@@ -90,6 +97,7 @@ import {
   createOperatorNode,
   fetchBranding,
   listOperatorNodes,
+  trustOperatorNode,
   type CreateOperatorNodeBody,
   type OperatorNode,
 } from '../api/client'
@@ -104,6 +112,7 @@ const creating = ref(false)
 const revealedSecret = ref('')
 const revealedServerKeyPem = ref('')
 const nodes = ref<OperatorNode[]>([])
+const trustingId = ref('')
 
 const form = reactive({
   name: '',
@@ -184,8 +193,17 @@ async function onCreate() {
   }
 }
 
-function onTrust(_nodeID: string) {
-  // P716: trust API wired in a later PR
+async function onTrust(nodeID: string) {
+  if (trustingId.value) {
+    return
+  }
+  trustingId.value = nodeID
+  try {
+    await trustOperatorNode(nodeID)
+    await reloadNodes()
+  } finally {
+    trustingId.value = ''
+  }
 }
 </script>
 

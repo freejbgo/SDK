@@ -79,5 +79,12 @@
     "actions": "Actions",
     "trust": "Trust",
     "trustWaitHeartbeat": "Wait for a heartbeat first"
+  },
+  "operatorInstances": {
+    "backToNodes": "Back to nodes",
+    "viewInstances": "All instances",
+    "customerEmail": "Customer email",
+    "instanceName": "Instance name",
+    "originHost": "Origin host"
   }
 }

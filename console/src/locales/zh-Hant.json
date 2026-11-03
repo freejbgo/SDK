@@ -79,5 +79,12 @@
     "actions": "操作",
     "trust": "信任",
     "trustWaitHeartbeat": "先等待心跳"
+  },
+  "operatorInstances": {
+    "backToNodes": "返回節點列表",
+    "viewInstances": "全部實例",
+    "customerEmail": "客戶電郵",
+    "instanceName": "實例名稱",
+    "originHost": "源站主機"
   }
 }
