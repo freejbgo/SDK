@@ -1,0 +1,8 @@
+{
+  "login": {
+    "email": "邮箱",
+    "password": "密码",
+    "submit": "登录",
+    "errorInvalid": "邮箱或密码错误"
+  }
+}

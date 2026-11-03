@@ -17,6 +17,21 @@ if [ ! -f certs/proxy.crt ]; then
   ./gencerts.sh
 fi
 
+if [ ! -f ../console/dist/index.html ]; then
+  (cd ../console && npm ci && npm run build)
+fi
+
+for locale in zh-Hans.json zh-Hant.json en.json; do
+  if [ ! -f "../console/src/locales/${locale}" ]; then
+    echo "missing console/src/locales/${locale}"
+    exit 1
+  fi
+done
+
+if ! grep -q '/usr/share/shield/console' nginx.conf; then
+  echo "nginx.conf: expected console static root mount path"
+  exit 1
+fi
 if ! grep -q 'client_max_body_size 1m;' nginx.conf; then
   echo "nginx.conf: expected client_max_body_size 1m"
   exit 1
@@ -60,6 +75,27 @@ done
 body="$(curl -fsS --cacert certs/proxy.crt "https://127.0.0.1/healthz")"
 if [ "$body" != "ok" ]; then
   echo "host /healthz expected ok, got: $body"
+  exit 1
+fi
+
+for path in / /login; do
+  code="$(curl -sS -o /tmp/shield-console-page.html -w '%{http_code}' --cacert certs/proxy.crt "https://127.0.0.1${path}")"
+  if [ "$code" != "200" ]; then
+    echo "GET ${path} expected 200, got ${code}"
+    exit 1
+  fi
+  if ! grep -q 'shield-console-login' /tmp/shield-console-page.html; then
+    echo "GET ${path} expected console login shell"
+    exit 1
+  fi
+done
+
+login_fail_code="$(curl -sS -o /dev/null -w '%{http_code}' --cacert certs/proxy.crt \
+  -X POST "https://127.0.0.1/v1/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"nobody@example.com","password":"wrong"}')"
+if [ "$login_fail_code" != "401" ]; then
+  echo "login failure expected 401, got ${login_fail_code}"
   exit 1
 fi
 

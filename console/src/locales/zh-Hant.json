@@ -1,0 +1,8 @@
+{
+  "login": {
+    "email": "電郵",
+    "password": "密碼",
+    "submit": "登入",
+    "errorInvalid": "電郵或密碼錯誤"
+  }
+}

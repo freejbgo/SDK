@@ -1,0 +1,8 @@
+{
+  "login": {
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "errorInvalid": "Invalid email or password"
+  }
+}
