@@ -2,6 +2,8 @@
 package main
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -44,11 +46,15 @@ func main() {
 var apiMutations atomic.Int64
 
 type storedService struct {
-	Raw     json.RawMessage
-	Target  string
-	Port    int
-	stop    chan struct{}
-	stopped sync.WaitGroup
+	Raw      json.RawMessage
+	Target   string
+	Port     int
+	useTLS   bool
+	certFile string
+	keyFile  string
+	caFile   string
+	stop     chan struct{}
+	stopped  sync.WaitGroup
 }
 
 var (
@@ -186,6 +192,13 @@ func addService(raw []byte) error {
 	var meta struct {
 		Name string `json:"name"`
 		Addr string `json:"addr"`
+		Listener struct {
+			TLS struct {
+				CertFile string `json:"certFile"`
+				KeyFile  string `json:"keyFile"`
+				CAFile   string `json:"caFile"`
+			} `json:"tls"`
+		} `json:"listener"`
 		Forwarder struct {
 			Nodes []struct {
 				Addr string `json:"addr"`
@@ -203,12 +216,25 @@ func addService(raw []byte) error {
 		return err
 	}
 	target := meta.Forwarder.Nodes[0].Addr
+	certFile := strings.TrimSpace(meta.Listener.TLS.CertFile)
+	keyFile := strings.TrimSpace(meta.Listener.TLS.KeyFile)
+	caFile := strings.TrimSpace(meta.Listener.TLS.CAFile)
+	useTLS := false
+	if certFile != "" && keyFile != "" {
+		if _, err := loadServerTLS(certFile, keyFile, caFile); err == nil {
+			useTLS = true
+		}
+	}
 
 	servicesMu.Lock()
 	if old, ok := services[meta.Name]; ok {
 		if old.Port == port {
 			old.Raw = append(json.RawMessage(nil), raw...)
 			old.Target = target
+			old.useTLS = useTLS
+			old.certFile = certFile
+			old.keyFile = keyFile
+			old.caFile = caFile
 			servicesMu.Unlock()
 			return nil
 		}
@@ -217,15 +243,19 @@ func addService(raw []byte) error {
 	}
 	stop := make(chan struct{})
 	svc := &storedService{
-		Raw:    append(json.RawMessage(nil), raw...),
-		Target: target,
-		Port:   port,
-		stop:   stop,
+		Raw:      append(json.RawMessage(nil), raw...),
+		Target:   target,
+		Port:     port,
+		useTLS:   useTLS,
+		certFile: certFile,
+		keyFile:  keyFile,
+		caFile:   caFile,
+		stop:     stop,
 	}
 	svc.stopped.Add(1)
 	services[meta.Name] = svc
 	servicesMu.Unlock()
-	go forwardListen(port, stop, &svc.stopped)
+	go forwardListen(port, stop, &svc.stopped, useTLS)
 	return nil
 }
 
@@ -256,7 +286,7 @@ func parseListenPort(addr string) (int, error) {
 	return port, nil
 }
 
-func forwardListen(port int, stop <-chan struct{}, done *sync.WaitGroup) {
+func forwardListen(port int, stop <-chan struct{}, done *sync.WaitGroup, useTLS bool) {
 	defer done.Done()
 	ln, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
 	if err != nil {
@@ -272,8 +302,79 @@ func forwardListen(port int, stop <-chan struct{}, done *sync.WaitGroup) {
 		if err != nil {
 			return
 		}
-		go proxyConnForPort(conn, port)
+		if useTLS {
+			go handleTLSClient(conn, port)
+		} else {
+			go proxyConnForPort(conn, port)
+		}
 	}
+}
+
+func handleTLSClient(raw net.Conn, port int) {
+	defer raw.Close()
+	certFile, keyFile, caFile, ok := tlsMaterialForPort(port)
+	if !ok {
+		return
+	}
+	cfg, err := loadServerTLS(certFile, keyFile, caFile)
+	if err != nil {
+		return
+	}
+	tlsConn := tls.Server(raw, cfg)
+	if err := tlsConn.Handshake(); err != nil {
+		return
+	}
+	target := remapDialTarget(lookupForwardTarget(port))
+	if target == "" {
+		return
+	}
+	up, err := net.Dial("tcp", target)
+	if err != nil {
+		return
+	}
+	defer up.Close()
+	done := make(chan struct{})
+	go func() {
+		_, _ = io.Copy(up, tlsConn)
+		close(done)
+	}()
+	_, _ = io.Copy(tlsConn, up)
+	<-done
+}
+
+func tlsMaterialForPort(port int) (certFile, keyFile, caFile string, ok bool) {
+	servicesMu.Lock()
+	defer servicesMu.Unlock()
+	for _, svc := range services {
+		if svc.Port == port && svc.useTLS {
+			return svc.certFile, svc.keyFile, svc.caFile, true
+		}
+	}
+	return "", "", "", false
+}
+
+func loadServerTLS(certFile, keyFile, caFile string) (*tls.Config, error) {
+	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+	if err != nil {
+		return nil, err
+	}
+	cfg := &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		MinVersion:   tls.VersionTLS12,
+	}
+	if caFile != "" {
+		caPEM, err := os.ReadFile(caFile)
+		if err != nil {
+			return nil, err
+		}
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(caPEM) {
+			return nil, fmt.Errorf("invalid client CA")
+		}
+		cfg.ClientAuth = tls.RequireAndVerifyClientCert
+		cfg.ClientCAs = pool
+	}
+	return cfg, nil
 }
 
 func lookupForwardTarget(port int) string {
