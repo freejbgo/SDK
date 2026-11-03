@@ -45,6 +45,8 @@
     "ruleOriginPort": "源站端口",
     "ruleSave": "保存",
     "ruleSaveSuccess": "节点下一轮心跳后才会出现在引导里，正在运行的游戏需要重新 Init。",
+    "ruleDelete": "删除",
+    "ruleDeleteConfirm": "下一次心跳会关闭该公网端口。确定删除这条规则吗？",
     "statusValues": {
       "active": "活跃",
       "disabled": "停用",

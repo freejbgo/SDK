@@ -82,6 +82,13 @@
                 >
                   {{ t('instances.ruleSave') }}
                 </button>
+                <button
+                  type="button"
+                  :disabled="deletingRuleId === rule.id || instance?.status !== 'active'"
+                  @click="onDeleteRule(rule.id)"
+                >
+                  {{ t('instances.ruleDelete') }}
+                </button>
               </td>
             </tr>
           </tbody>
@@ -102,6 +109,7 @@ import {
   listInstanceKeys,
   listInstanceRules,
   revokeInstanceKey,
+  deleteInstanceRule,
   updateInstanceRule,
   type Instance,
   type InstanceKey,
@@ -122,6 +130,7 @@ const revealedKey = ref('')
 const creatingKey = ref(false)
 const revokingKeyId = ref('')
 const savingRuleId = ref('')
+const deletingRuleId = ref('')
 const ruleSaveNotice = ref('')
 
 function syncRuleEdits(items: InstanceRule[]) {
@@ -234,6 +243,22 @@ async function onSaveRule(rule: InstanceRule) {
     }
   } finally {
     savingRuleId.value = ''
+  }
+}
+
+async function onDeleteRule(ruleID: string) {
+  if (deletingRuleId.value || !instance.value) {
+    return
+  }
+  if (!window.confirm(t('instances.ruleDeleteConfirm'))) {
+    return
+  }
+  deletingRuleId.value = ruleID
+  try {
+    await deleteInstanceRule(instance.value.id, ruleID)
+    await reloadRules()
+  } finally {
+    deletingRuleId.value = ''
   }
 }
 </script>

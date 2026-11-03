@@ -301,6 +301,22 @@ export async function updateInstanceRule(
   return (await resp.json()) as InstanceRule
 }
 
+export async function deleteInstanceRule(instanceID: string, ruleID: string): Promise<void> {
+  const resp = await fetch(
+    `/v1/instances/${encodeURIComponent(instanceID)}/rules/${encodeURIComponent(ruleID)}`,
+    {
+      method: 'DELETE',
+      headers: authHeaders(),
+    },
+  )
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('delete_rule_failed')
+  }
+}
+
 export async function createInstance(name: string): Promise<Instance> {
   const resp = await fetch('/v1/instances', {
     method: 'POST',

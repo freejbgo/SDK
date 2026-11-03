@@ -45,6 +45,8 @@
     "ruleOriginPort": "Origin port",
     "ruleSave": "Save",
     "ruleSaveSuccess": "Changes apply after the next node heartbeat. Running games must Init again.",
+    "ruleDelete": "Delete",
+    "ruleDeleteConfirm": "The next heartbeat will close this public port. Delete this rule?",
     "statusValues": {
       "active": "Active",
       "disabled": "Disabled",
