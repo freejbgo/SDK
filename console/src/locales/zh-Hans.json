@@ -90,6 +90,11 @@
   "settings": {
     "nav": "系统设置",
     "emailVerification": "邮箱验证码",
-    "emailVerificationHint": "打开后注册接口返回 501，第一版没有邮件发送器"
+    "emailVerificationHint": "打开后注册接口返回 501，第一版没有邮件发送器",
+    "timezone": "时区",
+    "registrationEnabled": "开放注册",
+    "save": "保存",
+    "logoUpload": "Logo（PNG）",
+    "logoUploadFailed": "Logo 上传失败"
   }
 }

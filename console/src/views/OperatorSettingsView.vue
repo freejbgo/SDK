@@ -5,13 +5,30 @@
       <p>
         <RouterLink to="/operator/nodes">{{ t('operatorInstances.backToNodes') }}</RouterLink>
       </p>
-      <section class="field">
-        <label class="checkbox">
-          <input v-model="emailVerificationRequired" type="checkbox" disabled />
-          <span>{{ t('settings.emailVerification') }}</span>
+      <form v-if="settings" class="form" @submit.prevent="onSave">
+        <label>
+          <span>{{ t('settings.timezone') }}</span>
+          <input v-model="settings.timezone" type="text" required />
         </label>
-        <p class="hint">{{ t('settings.emailVerificationHint') }}</p>
-      </section>
+        <label class="checkbox">
+          <input v-model="settings.registrationEnabled" type="checkbox" />
+          <span>{{ t('settings.registrationEnabled') }}</span>
+        </label>
+        <section class="field">
+          <label class="checkbox">
+            <input v-model="settings.emailVerificationRequired" type="checkbox" disabled />
+            <span>{{ t('settings.emailVerification') }}</span>
+          </label>
+          <p class="hint">{{ t('settings.emailVerificationHint') }}</p>
+        </section>
+        <label>
+          <span>{{ t('settings.logoUpload') }}</span>
+          <input type="file" accept="image/png" @change="onLogoSelected" />
+        </label>
+        <p v-if="logoError" class="error">{{ t('settings.logoUploadFailed') }}</p>
+        <img v-if="logoSrc" class="logo" :src="logoSrc" alt="" />
+        <button type="submit" :disabled="saving">{{ t('settings.save') }}</button>
+      </form>
     </main>
   </AppShell>
 </template>
@@ -20,7 +37,13 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import { fetchBranding } from '../api/client'
+import {
+  fetchBranding,
+  getOperatorSettings,
+  updateOperatorSettings,
+  uploadOperatorLogo,
+  type OperatorSettings,
+} from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 
@@ -28,7 +51,25 @@ const { t } = useI18n()
 const router = useRouter()
 
 const title = ref('')
-const emailVerificationRequired = ref(false)
+const settings = ref<OperatorSettings | null>(null)
+const saving = ref(false)
+const logoSrc = ref('')
+const logoError = ref(false)
+let logoVersion = 0
+
+async function reloadLogo() {
+  try {
+    const branding = await fetchBranding()
+    logoVersion += 1
+    logoSrc.value = `${branding.logoUrl}?v=${logoVersion}`
+  } catch {
+    logoSrc.value = ''
+  }
+}
+
+async function loadSettings() {
+  settings.value = await getOperatorSettings()
+}
 
 onMounted(async () => {
   if (!readToken()) {
@@ -39,11 +80,46 @@ onMounted(async () => {
     const branding = await fetchBranding()
     title.value = branding.operatorConsoleTitle ?? branding.productName
     document.title = branding.operatorConsoleTitle ?? branding.productName
-    emailVerificationRequired.value = branding.emailVerificationRequired ?? false
   } catch {
     title.value = 'Settings'
   }
+  try {
+    await loadSettings()
+    await reloadLogo()
+  } catch {
+    settings.value = null
+  }
 })
+
+async function onSave() {
+  if (saving.value || !settings.value) {
+    return
+  }
+  saving.value = true
+  try {
+    await updateOperatorSettings(settings.value)
+    await loadSettings()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function onLogoSelected(ev: Event) {
+  logoError.value = false
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) {
+    return
+  }
+  try {
+    await uploadOperatorLogo(file)
+    await reloadLogo()
+  } catch {
+    logoError.value = true
+  } finally {
+    input.value = ''
+  }
+}
 </script>
 
 <style scoped>
@@ -51,17 +127,33 @@ onMounted(async () => {
   padding: 1rem 2rem 2rem;
   font-family: system-ui, sans-serif;
 }
-.field {
-  max-width: 32rem;
+.form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+}
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 .checkbox {
-  display: flex;
+  flex-direction: row !important;
   align-items: center;
-  gap: 0.5rem;
+}
+.field {
+  margin: 0;
 }
 .hint {
   margin: 0.5rem 0 0;
   color: #444;
   font-size: 0.95rem;
+}
+.logo {
+  max-width: 12rem;
+  max-height: 4rem;
+}
+.error {
+  color: #842029;
 }
 </style>

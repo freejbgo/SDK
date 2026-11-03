@@ -90,6 +90,11 @@
   "settings": {
     "nav": "系統設定",
     "emailVerification": "電郵驗證碼",
-    "emailVerificationHint": "打開後註冊介面返回 501，第一版沒有郵件發送器"
+    "emailVerificationHint": "打開後註冊介面返回 501，第一版沒有郵件發送器",
+    "timezone": "時區",
+    "registrationEnabled": "開放註冊",
+    "save": "儲存",
+    "logoUpload": "Logo（PNG）",
+    "logoUploadFailed": "Logo 上傳失敗"
   }
 }

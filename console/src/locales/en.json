@@ -90,6 +90,11 @@
   "settings": {
     "nav": "Settings",
     "emailVerification": "Email verification",
-    "emailVerificationHint": "When enabled, registration returns 501. This release has no mail sender."
+    "emailVerificationHint": "When enabled, registration returns 501. This release has no mail sender.",
+    "timezone": "Timezone",
+    "registrationEnabled": "Registration open",
+    "save": "Save",
+    "logoUpload": "Logo (PNG)",
+    "logoUploadFailed": "Logo upload failed"
   }
 }

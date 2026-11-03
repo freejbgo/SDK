@@ -481,3 +481,75 @@ export async function listOperatorInstances(): Promise<{ items: OperatorInstance
   }
   return (await resp.json()) as { items: OperatorInstance[] }
 }
+
+export type OperatorSettings = {
+  productName: string
+  browserTitle: string
+  customerConsoleTitle: string
+  operatorConsoleTitle: string
+  footer: string
+  showVersion: boolean
+  timezone: string
+  pageSize: number
+  registrationEnabled: boolean
+  emailVerificationRequired: boolean
+  trialDays: number
+  trialDeviceLimit: number
+  trialConcurrency: number
+  trialBandwidthMbps: number
+}
+
+export async function getOperatorSettings(): Promise<OperatorSettings> {
+  const resp = await fetch('/v1/operator/settings', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('get_settings_failed')
+  }
+  return (await resp.json()) as OperatorSettings
+}
+
+export async function updateOperatorSettings(body: OperatorSettings): Promise<void> {
+  const resp = await fetch('/v1/operator/settings', {
+    method: 'PUT',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('update_settings_failed')
+  }
+}
+
+export async function uploadOperatorLogo(file: File): Promise<void> {
+  const form = new FormData()
+  form.append('file', file)
+  const resp = await fetch('/v1/operator/settings/logo', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${readToken()}`,
+    },
+    body: form,
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('upload_logo_failed')
+  }
+}

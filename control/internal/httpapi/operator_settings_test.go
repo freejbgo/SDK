@@ -48,6 +48,19 @@ func validOperatorSettingsBody(timezone string) []byte {
 	return operatorSettingsBody(timezone, nil)
 }
 
+func getOperatorSettings(t *testing.T, srvURL, token string) *http.Response {
+	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/operator/settings", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("get settings: %v", err)
+	}
+	return resp
+}
+
 func putOperatorSettings(t *testing.T, srvURL, token string, body []byte) *http.Response {
 	req, err := http.NewRequest(http.MethodPut, srvURL+"/v1/operator/settings", bytes.NewReader(body))
 	if err != nil {
@@ -92,6 +105,37 @@ func setupOperatorHTTPServer(t *testing.T) (*pgxpool.Pool, string, string) {
 
 	token := loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
 	return pool, srv.URL, token
+}
+
+func TestGetOperatorSettingsReturnsStoredFields(t *testing.T) {
+	_, srvURL, token := setupOperatorHTTPServer(t)
+
+	putResp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("Europe/Berlin", map[string]interface{}{
+		"registrationEnabled": true,
+	}))
+	putResp.Body.Close()
+	if putResp.StatusCode != http.StatusNoContent {
+		t.Fatalf("put status: %d", putResp.StatusCode)
+	}
+
+	getResp := getOperatorSettings(t, srvURL, token)
+	defer getResp.Body.Close()
+	if getResp.StatusCode != http.StatusOK {
+		t.Fatalf("get status: %d", getResp.StatusCode)
+	}
+	var out struct {
+		Timezone            string `json:"timezone"`
+		RegistrationEnabled bool   `json:"registrationEnabled"`
+	}
+	if err := json.NewDecoder(getResp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.Timezone != "Europe/Berlin" {
+		t.Fatalf("timezone: %q", out.Timezone)
+	}
+	if !out.RegistrationEnabled {
+		t.Fatal("expected registrationEnabled true")
+	}
 }
 
 func TestPutOperatorSettingsRejectsEmptyTimezone(t *testing.T) {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 )
@@ -42,6 +43,54 @@ var operatorSettingsRequiredKeys = []string{
 	"trialDeviceLimit",
 	"trialConcurrency",
 	"trialBandwidthMbps",
+}
+
+func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			http.NotFound(w, r)
+			return
+		}
+		if _, ok := requireOperator(w, r, rdb); !ok {
+			return
+		}
+
+		var req operatorSettingsRequest
+		err := pool.QueryRow(r.Context(), `
+			SELECT product_name, browser_title, customer_console_title, operator_console_title,
+				footer, show_version, timezone, page_size, registration_enabled,
+				email_verification_required, trial_days, trial_device_limit,
+				trial_concurrency, trial_bandwidth_mbps
+			FROM system_settings WHERE id = 1
+		`).Scan(
+			&req.ProductName,
+			&req.BrowserTitle,
+			&req.CustomerConsoleTitle,
+			&req.OperatorConsoleTitle,
+			&req.Footer,
+			&req.ShowVersion,
+			&req.Timezone,
+			&req.PageSize,
+			&req.RegistrationEnabled,
+			&req.EmailVerificationRequired,
+			&req.TrialDays,
+			&req.TrialDeviceLimit,
+			&req.TrialConcurrency,
+			&req.TrialBandwidthMbps,
+		)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(req)
+	}
 }
 
 func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
