@@ -24,7 +24,22 @@
     "deviceLimit": "设备数（只展示，不切断）",
     "concurrencyLimit": "并发数（只展示，不切断）",
     "bandwidthMbps": "带宽 Mbps（只展示，不切断）",
-    "create": "创建实例"
+    "create": "创建实例",
+    "actions": "操作",
+    "disable": "停用",
+    "enable": "启用",
+    "delete": "删除",
+    "loadMore": "下一页",
+    "enableExpired": "实例已过期，无法启用",
+    "backToList": "返回实例列表",
+    "keysHeading": "密钥",
+    "createKey": "创建密钥",
+    "keyPrefix": "前缀",
+    "statusValues": {
+      "active": "活跃",
+      "disabled": "停用",
+      "expired": "过期"
+    }
   },
   "common": {
     "unknownRoute": "页面不存在"

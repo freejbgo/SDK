@@ -24,7 +24,22 @@
     "deviceLimit": "裝置數（僅展示，不截斷）",
     "concurrencyLimit": "並發數（僅展示，不截斷）",
     "bandwidthMbps": "頻寬 Mbps（僅展示，不截斷）",
-    "create": "建立實例"
+    "create": "建立實例",
+    "actions": "操作",
+    "disable": "停用",
+    "enable": "啟用",
+    "delete": "刪除",
+    "loadMore": "下一頁",
+    "enableExpired": "實例已過期，無法啟用",
+    "backToList": "返回實例列表",
+    "keysHeading": "密鑰",
+    "createKey": "建立密鑰",
+    "keyPrefix": "前綴",
+    "statusValues": {
+      "active": "活躍",
+      "disabled": "停用",
+      "expired": "過期"
+    }
   },
   "common": {
     "unknownRoute": "頁面不存在"

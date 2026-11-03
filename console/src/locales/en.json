@@ -24,7 +24,22 @@
     "deviceLimit": "Devices (display only, not enforced)",
     "concurrencyLimit": "Concurrency (display only, not enforced)",
     "bandwidthMbps": "Bandwidth Mbps (display only, not enforced)",
-    "create": "Create instance"
+    "create": "Create instance",
+    "actions": "Actions",
+    "disable": "Disable",
+    "enable": "Enable",
+    "delete": "Delete",
+    "loadMore": "Next page",
+    "enableExpired": "This instance has expired and cannot be enabled",
+    "backToList": "Back to instances",
+    "keysHeading": "Keys",
+    "createKey": "Create key",
+    "keyPrefix": "Prefix",
+    "statusValues": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "expired": "Expired"
+    }
   },
   "common": {
     "unknownRoute": "Page not found"

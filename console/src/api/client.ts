@@ -33,6 +33,19 @@ export type InstanceList = {
   nextCursor: string
 }
 
+export type InstanceKey = {
+  id: string
+  prefix: string
+  createdAt: string
+  revokedAt: string | null
+}
+
+export type InstanceKeyCreate = {
+  id: string
+  key: string
+  prefix: string
+}
+
 function authHeaders(): HeadersInit {
   const token = readToken()
   if (!token) {
@@ -117,8 +130,9 @@ export async function changePassword(oldPassword: string, newPassword: string): 
   throw new Error('change_password_failed')
 }
 
-export async function listInstances(): Promise<InstanceList> {
-  const resp = await fetch('/v1/instances', { headers: authHeaders() })
+export async function listInstances(cursor?: string): Promise<InstanceList> {
+  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
+  const resp = await fetch(`/v1/instances${qs}`, { headers: authHeaders() })
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
@@ -126,6 +140,95 @@ export async function listInstances(): Promise<InstanceList> {
     throw new Error('list_instances_failed')
   }
   return (await resp.json()) as InstanceList
+}
+
+export async function getInstance(id: string): Promise<Instance> {
+  const resp = await fetch(`/v1/instances/${encodeURIComponent(id)}`, { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (!resp.ok) {
+    throw new Error('get_instance_failed')
+  }
+  return (await resp.json()) as Instance
+}
+
+export async function disableInstance(id: string): Promise<void> {
+  const resp = await fetch(`/v1/instances/${encodeURIComponent(id)}/disable`, {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('disable_instance_failed')
+  }
+}
+
+export async function enableInstance(id: string): Promise<void> {
+  const resp = await fetch(`/v1/instances/${encodeURIComponent(id)}/enable`, {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 409) {
+    let code = ''
+    try {
+      const body = (await resp.json()) as ApiErrorBody
+      code = body.error?.code ?? ''
+    } catch {
+      code = ''
+    }
+    if (code === 'instance_expired') {
+      throw new Error('instance_expired')
+    }
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('enable_instance_failed')
+  }
+}
+
+export async function deleteInstance(id: string): Promise<void> {
+  const resp = await fetch(`/v1/instances/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('delete_instance_failed')
+  }
+}
+
+export async function listInstanceKeys(instanceID: string): Promise<{ items: InstanceKey[] }> {
+  const resp = await fetch(`/v1/instances/${encodeURIComponent(instanceID)}/keys`, {
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (!resp.ok) {
+    throw new Error('list_keys_failed')
+  }
+  return (await resp.json()) as { items: InstanceKey[] }
+}
+
+export async function createInstanceKey(instanceID: string): Promise<InstanceKeyCreate> {
+  const resp = await fetch(`/v1/instances/${encodeURIComponent(instanceID)}/keys`, {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (!resp.ok) {
+    throw new Error('create_key_failed')
+  }
+  return (await resp.json()) as InstanceKeyCreate
 }
 
 export async function createInstance(name: string): Promise<Instance> {

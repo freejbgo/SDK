@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { readRole } from '../auth/session'
 import ChangePasswordView from '../views/ChangePasswordView.vue'
+import InstanceDetailView from '../views/InstanceDetailView.vue'
 import InstancesView from '../views/InstancesView.vue'
 import LoginView from '../views/LoginView.vue'
 import OperatorNodesView from '../views/OperatorNodesView.vue'
@@ -14,7 +15,7 @@ export const router = createRouter({
     { path: '/login', name: 'login', component: LoginView },
     { path: '/register', name: 'register', component: RegisterView },
     { path: '/instances', name: 'instances', component: InstancesView },
-    { path: '/instances/:pathMatch(.*)*', name: 'instances-child', component: InstancesView },
+    { path: '/instances/:id', name: 'instance-detail', component: InstanceDetailView },
     { path: '/account/password', name: 'change-password', component: ChangePasswordView },
     { path: '/operator/nodes', name: 'operator-nodes', component: OperatorNodesView },
     { path: '/operator/:pathMatch(.*)*', name: 'operator-other', component: UnknownView },
