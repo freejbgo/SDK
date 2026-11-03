@@ -59,5 +59,16 @@
   "nav": {
     "logout": "Sign out",
     "changePassword": "Change password"
+  },
+  "nodes": {
+    "name": "Name",
+    "host": "Host",
+    "dialAddr": "Dial address",
+    "egressIp": "Egress IP",
+    "region": "Region",
+    "isp": "ISP",
+    "create": "Create node",
+    "secretLabel": "Secret (shown once)",
+    "serverKeyPemLabel": "Server key PEM (shown once)"
   }
 }

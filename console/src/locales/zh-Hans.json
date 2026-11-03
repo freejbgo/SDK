@@ -59,5 +59,16 @@
   "nav": {
     "logout": "退出",
     "changePassword": "修改密码"
+  },
+  "nodes": {
+    "name": "名称",
+    "host": "主机名",
+    "dialAddr": "拨号地址",
+    "egressIp": "出口 IP",
+    "region": "区域",
+    "isp": "运营商",
+    "create": "创建节点",
+    "secretLabel": "密钥（仅显示一次）",
+    "serverKeyPemLabel": "服务器私钥 PEM（仅显示一次）"
   }
 }

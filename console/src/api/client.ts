@@ -334,3 +334,79 @@ export async function createInstance(name: string): Promise<Instance> {
   }
   return (await resp.json()) as Instance
 }
+
+export type OperatorNode = {
+  id: string
+  name: string
+  host: string
+  dialAddr: string
+  egressIp: string
+  dialAddr6: string | null
+  egressIp6: string | null
+  region: string
+  isp: string
+  spkiSha256: string | null
+  trusted: boolean
+  gostOk: boolean
+  lastHeartbeatAt: string | null
+  listenPorts: number[]
+}
+
+export type CreateOperatorNodeBody = {
+  name: string
+  host: string
+  dialAddr: string
+  egressIp: string
+  region: string
+  isp?: string
+}
+
+export type OperatorNodeCreateResult = {
+  id: string
+  secret: string
+  serverCertPem: string
+  serverKeyPem: string
+}
+
+export async function listOperatorNodes(): Promise<{ items: OperatorNode[] }> {
+  const resp = await fetch('/v1/operator/nodes', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('list_nodes_failed')
+  }
+  return (await resp.json()) as { items: OperatorNode[] }
+}
+
+export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<OperatorNodeCreateResult> {
+  const payload: Record<string, string> = {
+    name: body.name,
+    host: body.host,
+    dialAddr: body.dialAddr,
+    egressIp: body.egressIp,
+    region: body.region,
+    isp: body.isp ?? '',
+  }
+  const resp = await fetch('/v1/operator/nodes', {
+    method: 'POST',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('create_node_failed')
+  }
+  return (await resp.json()) as OperatorNodeCreateResult
+}
