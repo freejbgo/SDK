@@ -10,10 +10,27 @@
     "password": "密碼",
     "submit": "註冊"
   },
+  "password": {
+    "title": "修改密碼",
+    "old": "舊密碼",
+    "new": "新密碼",
+    "submit": "儲存",
+    "wrongOld": "舊密碼不正確"
+  },
+  "instances": {
+    "name": "名稱",
+    "status": "狀態",
+    "expireAt": "到期",
+    "deviceLimit": "裝置數（只展示，不切断）",
+    "concurrencyLimit": "並發數（只展示，不切断）",
+    "bandwidthMbps": "頻寬 Mbps（只展示，不切断）",
+    "create": "建立實例"
+  },
   "common": {
     "unknownRoute": "頁面不存在"
   },
   "nav": {
-    "logout": "登出"
+    "logout": "登出",
+    "changePassword": "修改密碼"
   }
 }

@@ -10,10 +10,27 @@
     "password": "密码",
     "submit": "注册"
   },
+  "password": {
+    "title": "修改密码",
+    "old": "旧密码",
+    "new": "新密码",
+    "submit": "保存",
+    "wrongOld": "旧密码不正确"
+  },
+  "instances": {
+    "name": "名称",
+    "status": "状态",
+    "expireAt": "到期",
+    "deviceLimit": "设备数（只展示，不切断）",
+    "concurrencyLimit": "并发数（只展示，不切断）",
+    "bandwidthMbps": "带宽 Mbps（只展示，不切断）",
+    "create": "创建实例"
+  },
   "common": {
     "unknownRoute": "页面不存在"
   },
   "nav": {
-    "logout": "退出"
+    "logout": "退出",
+    "changePassword": "修改密码"
   }
 }

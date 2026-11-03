@@ -1,3 +1,9 @@
+import { readToken } from '../auth/session'
+
+export type ApiErrorBody = {
+  error?: { code?: string }
+}
+
 export type Branding = {
   productName: string
   browserTitle: string
@@ -12,13 +18,38 @@ export type AuthResult = {
   role: string
 }
 
+export type Instance = {
+  id: string
+  name: string
+  status: string
+  expireAt: string
+  deviceLimit: number
+  concurrencyLimit: number
+  bandwidthMbps: number
+}
+
+export type InstanceList = {
+  items: Instance[]
+  nextCursor: string
+}
+
+function authHeaders(): HeadersInit {
+  const token = readToken()
+  if (!token) {
+    throw new Error('unauthorized')
+  }
+  return {
+    Accept: 'application/json',
+    Authorization: `Bearer ${token}`,
+  }
+}
+
 export async function fetchBranding(): Promise<Branding> {
   const resp = await fetch('/v1/branding', { headers: { Accept: 'application/json' } })
   if (!resp.ok) {
     throw new Error('branding unavailable')
   }
-  const data = (await resp.json()) as Branding
-  return data
+  return (await resp.json()) as Branding
 }
 
 export async function login(email: string, password: string): Promise<AuthResult> {
@@ -56,4 +87,61 @@ export async function logout(token: string): Promise<void> {
   if (resp.status !== 204 && !resp.ok) {
     throw new Error('logout failed')
   }
+}
+
+export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
+  const resp = await fetch('/v1/auth/password', {
+    method: 'POST',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ oldPassword, newPassword }),
+  })
+  if (resp.status === 204) {
+    return
+  }
+  let code = ''
+  try {
+    const body = (await resp.json()) as ApiErrorBody
+    code = body.error?.code ?? ''
+  } catch {
+    code = ''
+  }
+  if (resp.status === 401 && code === 'wrong_password') {
+    throw new Error('wrong_password')
+  }
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  throw new Error('change_password_failed')
+}
+
+export async function listInstances(): Promise<InstanceList> {
+  const resp = await fetch('/v1/instances', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (!resp.ok) {
+    throw new Error('list_instances_failed')
+  }
+  return (await resp.json()) as InstanceList
+}
+
+export async function createInstance(name: string): Promise<Instance> {
+  const resp = await fetch('/v1/instances', {
+    method: 'POST',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (!resp.ok) {
+    throw new Error('create_instance_failed')
+  }
+  return (await resp.json()) as Instance
 }
