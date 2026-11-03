@@ -68,6 +68,8 @@
     "region": "區域",
     "isp": "運營商",
     "create": "建立節點",
+    "dialAddr6": "第二撥號地址",
+    "egressIp6": "第二出口 IP",
     "secretLabel": "密鑰（僅顯示一次）",
     "serverKeyPemLabel": "伺服器私鑰 PEM（僅顯示一次）"
   }

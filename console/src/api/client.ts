@@ -359,6 +359,8 @@ export type CreateOperatorNodeBody = {
   egressIp: string
   region: string
   isp?: string
+  dialAddr6?: string
+  egressIp6?: string
 }
 
 export type OperatorNodeCreateResult = {
@@ -390,6 +392,10 @@ export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<
     egressIp: body.egressIp,
     region: body.region,
     isp: body.isp ?? '',
+  }
+  if (body.dialAddr6 !== undefined && body.egressIp6 !== undefined) {
+    payload.dialAddr6 = body.dialAddr6
+    payload.egressIp6 = body.egressIp6
   }
   const resp = await fetch('/v1/operator/nodes', {
     method: 'POST',

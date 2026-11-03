@@ -27,6 +27,14 @@
           <span>{{ t('nodes.isp') }}</span>
           <input v-model="form.isp" type="text" maxlength="32" />
         </label>
+        <label>
+          <span>{{ t('nodes.dialAddr6') }}</span>
+          <input v-model="form.dialAddr6" type="text" />
+        </label>
+        <label>
+          <span>{{ t('nodes.egressIp6') }}</span>
+          <input v-model="form.egressIp6" type="text" />
+        </label>
         <button type="submit" :disabled="creating">{{ t('nodes.create') }}</button>
       </form>
       <div v-if="revealedSecret || revealedServerKeyPem" class="revealed">
@@ -66,6 +74,8 @@ const form = reactive({
   egressIp: '',
   region: '',
   isp: '',
+  dialAddr6: '',
+  egressIp6: '',
 })
 
 onMounted(async () => {
@@ -90,14 +100,21 @@ async function onCreate() {
   revealedSecret.value = ''
   revealedServerKeyPem.value = ''
   try {
-    const out = await createOperatorNode({
+    const body: Parameters<typeof createOperatorNode>[0] = {
       name: form.name.trim(),
       host: form.host.trim(),
       dialAddr: form.dialAddr.trim(),
       egressIp: form.egressIp.trim(),
       region: form.region.trim(),
       isp: form.isp.trim(),
-    })
+    }
+    const d6 = form.dialAddr6.trim()
+    const e6 = form.egressIp6.trim()
+    if (d6 !== '' && e6 !== '') {
+      body.dialAddr6 = d6
+      body.egressIp6 = e6
+    }
+    const out = await createOperatorNode(body)
     revealedSecret.value = out.secret
     revealedServerKeyPem.value = out.serverKeyPem
   } finally {

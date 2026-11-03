@@ -68,6 +68,8 @@
     "region": "Region",
     "isp": "ISP",
     "create": "Create node",
+    "dialAddr6": "Second dial address",
+    "egressIp6": "Second egress IP",
     "secretLabel": "Secret (shown once)",
     "serverKeyPemLabel": "Server key PEM (shown once)"
   }
