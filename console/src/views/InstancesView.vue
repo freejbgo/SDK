@@ -1,12 +1,15 @@
 <template>
-  <main id="shield-instances-page" class="page">
-    <h1>{{ title }}</h1>
-  </main>
+  <AppShell>
+    <main id="shield-instances-page" class="page">
+      <h1>{{ title }}</h1>
+    </main>
+  </AppShell>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { fetchBranding } from '../api/client'
+import AppShell from '../components/AppShell.vue'
 
 const title = ref('')
 

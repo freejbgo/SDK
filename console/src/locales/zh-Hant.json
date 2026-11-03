@@ -12,5 +12,8 @@
   },
   "common": {
     "unknownRoute": "頁面不存在"
+  },
+  "nav": {
+    "logout": "登出"
   }
 }

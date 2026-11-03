@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { fetchBranding, register, type Branding } from '../api/client'
-import { saveToken } from '../auth/session'
+import { saveSession } from '../auth/session'
 import BrandMark from '../components/BrandMark.vue'
 import UnknownView from './UnknownView.vue'
 import { persistLocale, resolveLocale } from '../i18n/locale'
@@ -45,7 +45,7 @@ async function onSubmit() {
   submitting.value = true
   try {
     const out = await register(email.value, password.value)
-    saveToken(out.token)
+    saveSession(out.token, out.role)
     await router.push('/instances')
   } finally {
     submitting.value = false

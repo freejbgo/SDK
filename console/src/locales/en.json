@@ -12,5 +12,8 @@
   },
   "common": {
     "unknownRoute": "Page not found"
+  },
+  "nav": {
+    "logout": "Sign out"
   }
 }

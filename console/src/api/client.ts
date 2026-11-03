@@ -47,3 +47,13 @@ export async function register(email: string, password: string): Promise<AuthRes
   }
   return (await resp.json()) as AuthResult
 }
+
+export async function logout(token: string): Promise<void> {
+  const resp = await fetch('/v1/auth/logout', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('logout failed')
+  }
+}

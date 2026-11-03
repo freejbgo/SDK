@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { readRole } from '../auth/session'
 import InstancesView from '../views/InstancesView.vue'
 import LoginView from '../views/LoginView.vue'
+import OperatorNodesView from '../views/OperatorNodesView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import UnknownView from '../views/UnknownView.vue'
 
@@ -11,6 +13,20 @@ export const router = createRouter({
     { path: '/login', name: 'login', component: LoginView },
     { path: '/register', name: 'register', component: RegisterView },
     { path: '/instances', name: 'instances', component: InstancesView },
+    { path: '/instances/:pathMatch(.*)*', name: 'instances-child', component: InstancesView },
+    { path: '/operator/nodes', name: 'operator-nodes', component: OperatorNodesView },
+    { path: '/operator/:pathMatch(.*)*', name: 'operator-other', component: UnknownView },
     { path: '/:pathMatch(.*)*', name: 'unknown', component: UnknownView },
   ],
+})
+
+router.beforeEach((to) => {
+  const role = readRole()
+  if (role === 'customer' && to.path.startsWith('/operator')) {
+    return '/instances'
+  }
+  if (role === 'operator' && to.path.startsWith('/instances')) {
+    return '/operator/nodes'
+  }
+  return true
 })

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { fetchBranding, login, type Branding } from '../api/client'
+import { saveSession } from '../auth/session'
 import BrandMark from '../components/BrandMark.vue'
 import { persistLocale, resolveLocale } from '../i18n/locale'
 
 const { t, locale } = useI18n()
+const router = useRouter()
 
 const email = ref('')
 const password = ref('')
@@ -36,7 +39,13 @@ async function onSubmit() {
   submitting.value = true
   loginError.value = false
   try {
-    await login(email.value, password.value)
+    const out = await login(email.value, password.value)
+    saveSession(out.token, out.role)
+    if (out.role === 'operator') {
+      await router.push('/operator/nodes')
+    } else {
+      await router.push('/instances')
+    }
   } catch {
     loginError.value = true
   } finally {

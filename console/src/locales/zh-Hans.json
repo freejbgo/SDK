@@ -12,5 +12,8 @@
   },
   "common": {
     "unknownRoute": "页面不存在"
+  },
+  "nav": {
+    "logout": "退出"
   }
 }
