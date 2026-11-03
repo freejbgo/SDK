@@ -71,6 +71,13 @@
     "dialAddr6": "Second dial address",
     "egressIp6": "Second egress IP",
     "secretLabel": "Secret (shown once)",
-    "serverKeyPemLabel": "Server key PEM (shown once)"
+    "serverKeyPemLabel": "Server key PEM (shown once)",
+    "trusted": "Trusted",
+    "trustedYes": "Yes",
+    "trustedNo": "No",
+    "lastHeartbeat": "Last heartbeat",
+    "actions": "Actions",
+    "trust": "Trust",
+    "trustWaitHeartbeat": "Wait for a heartbeat first"
   }
 }

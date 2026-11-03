@@ -71,6 +71,13 @@
     "dialAddr6": "第二撥號地址",
     "egressIp6": "第二出口 IP",
     "secretLabel": "密鑰（僅顯示一次）",
-    "serverKeyPemLabel": "伺服器私鑰 PEM（僅顯示一次）"
+    "serverKeyPemLabel": "伺服器私鑰 PEM（僅顯示一次）",
+    "trusted": "已信任",
+    "trustedYes": "是",
+    "trustedNo": "否",
+    "lastHeartbeat": "最近心跳",
+    "actions": "操作",
+    "trust": "信任",
+    "trustWaitHeartbeat": "先等待心跳"
   }
 }

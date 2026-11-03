@@ -47,6 +47,37 @@
         </p>
         <pre v-if="revealedServerKeyPem" class="pem">{{ revealedServerKeyPem }}</pre>
       </div>
+      <table v-if="nodes.length" class="list">
+        <thead>
+          <tr>
+            <th>{{ t('nodes.name') }}</th>
+            <th>{{ t('nodes.dialAddr') }}</th>
+            <th>{{ t('nodes.egressIp') }}</th>
+            <th>{{ t('nodes.dialAddr6') }}</th>
+            <th>{{ t('nodes.egressIp6') }}</th>
+            <th>{{ t('nodes.trusted') }}</th>
+            <th>{{ t('nodes.lastHeartbeat') }}</th>
+            <th>{{ t('nodes.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="node in nodes" :key="node.id">
+            <td>{{ node.name }}</td>
+            <td>{{ node.dialAddr }}</td>
+            <td>{{ node.egressIp }}</td>
+            <td>{{ node.dialAddr6 ?? '' }}</td>
+            <td>{{ node.egressIp6 ?? '' }}</td>
+            <td>{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
+            <td>{{ node.lastHeartbeatAt ?? '' }}</td>
+            <td>
+              <button type="button" :disabled="!node.spkiSha256" @click="onTrust(node.id)">
+                {{ t('nodes.trust') }}
+              </button>
+              <span v-if="!node.spkiSha256" class="hint">{{ t('nodes.trustWaitHeartbeat') }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </main>
   </AppShell>
 </template>
@@ -55,7 +86,13 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { createOperatorNode, fetchBranding } from '../api/client'
+import {
+  createOperatorNode,
+  fetchBranding,
+  listOperatorNodes,
+  type CreateOperatorNodeBody,
+  type OperatorNode,
+} from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 
@@ -66,6 +103,7 @@ const title = ref('')
 const creating = ref(false)
 const revealedSecret = ref('')
 const revealedServerKeyPem = ref('')
+const nodes = ref<OperatorNode[]>([])
 
 const form = reactive({
   name: '',
@@ -77,6 +115,34 @@ const form = reactive({
   dialAddr6: '',
   egressIp6: '',
 })
+
+function buildCreateBody(): CreateOperatorNodeBody | null {
+  const d6 = form.dialAddr6.trim()
+  const e6 = form.egressIp6.trim()
+  const hasD6 = d6 !== ''
+  const hasE6 = e6 !== ''
+  if (hasD6 !== hasE6) {
+    return null
+  }
+  const body: CreateOperatorNodeBody = {
+    name: form.name.trim(),
+    host: form.host.trim(),
+    dialAddr: form.dialAddr.trim(),
+    egressIp: form.egressIp.trim(),
+    region: form.region.trim(),
+    isp: form.isp.trim(),
+  }
+  if (hasD6 && hasE6) {
+    body.dialAddr6 = d6
+    body.egressIp6 = e6
+  }
+  return body
+}
+
+async function reloadNodes() {
+  const data = await listOperatorNodes()
+  nodes.value = data.items
+}
 
 onMounted(async () => {
   if (!readToken()) {
@@ -90,36 +156,36 @@ onMounted(async () => {
   } catch {
     title.value = 'Nodes'
   }
+  try {
+    await reloadNodes()
+  } catch {
+    nodes.value = []
+  }
 })
 
 async function onCreate() {
   if (creating.value) {
     return
   }
+  const body = buildCreateBody()
+  if (!body) {
+    return
+  }
   creating.value = true
   revealedSecret.value = ''
   revealedServerKeyPem.value = ''
   try {
-    const body: Parameters<typeof createOperatorNode>[0] = {
-      name: form.name.trim(),
-      host: form.host.trim(),
-      dialAddr: form.dialAddr.trim(),
-      egressIp: form.egressIp.trim(),
-      region: form.region.trim(),
-      isp: form.isp.trim(),
-    }
-    const d6 = form.dialAddr6.trim()
-    const e6 = form.egressIp6.trim()
-    if (d6 !== '' && e6 !== '') {
-      body.dialAddr6 = d6
-      body.egressIp6 = e6
-    }
     const out = await createOperatorNode(body)
     revealedSecret.value = out.secret
     revealedServerKeyPem.value = out.serverKeyPem
+    await reloadNodes()
   } finally {
     creating.value = false
   }
+}
+
+function onTrust(_nodeID: string) {
+  // P716: trust API wired in a later PR
 }
 </script>
 
@@ -149,5 +215,20 @@ async function onCreate() {
   word-break: break-all;
   margin: 0.5rem 0 1rem;
   font-size: 0.85rem;
+}
+.list {
+  border-collapse: collapse;
+  margin-top: 2rem;
+}
+.list th,
+.list td {
+  border: 1px solid #ccc;
+  padding: 0.5rem;
+}
+.hint {
+  display: block;
+  font-size: 0.85rem;
+  color: #666;
+  margin-top: 0.25rem;
 }
 </style>
