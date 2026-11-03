@@ -23,15 +23,17 @@ func ruleServiceMatchesDesired(existing gostapi.ParsedRuleService, d heartbeat.D
 		existing.CAFile != wantCA {
 		return false, nil
 	}
-	wantHash, err := fileContentSHA256Hex(wantCA)
-	if err != nil {
-		return false, err
-	}
+	wantHash := sha256Hex([]byte(d.ClientCaPem))
 	gotHash, err := fileContentSHA256Hex(existing.CAFile)
 	if err != nil {
 		return false, err
 	}
 	return wantHash == gotHash, nil
+}
+
+func sha256Hex(raw []byte) string {
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
 }
 
 func fileContentSHA256Hex(path string) (string, error) {

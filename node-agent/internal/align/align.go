@@ -64,15 +64,15 @@ func Apply(ctx context.Context, desired []heartbeat.DesiredService) error {
 			}
 			continue
 		}
-		if err := clientca.WriteInstance(d.InstanceID, d.ClientCaPem); err != nil {
-			return err
-		}
 		existing, err := gostapi.ParseRuleService(rawItem)
 		if err != nil {
 			return err
 		}
 		same, err := ruleServiceMatchesDesired(existing, d)
 		if err != nil {
+			return err
+		}
+		if err := clientca.WriteInstance(d.InstanceID, d.ClientCaPem); err != nil {
 			return err
 		}
 		if same {
