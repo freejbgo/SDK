@@ -21,9 +21,9 @@
     "name": "名稱",
     "status": "狀態",
     "expireAt": "到期",
-    "deviceLimit": "裝置數（只展示，不切断）",
-    "concurrencyLimit": "並發數（只展示，不切断）",
-    "bandwidthMbps": "頻寬 Mbps（只展示，不切断）",
+    "deviceLimit": "裝置數（僅展示，不截斷）",
+    "concurrencyLimit": "並發數（僅展示，不截斷）",
+    "bandwidthMbps": "頻寬 Mbps（僅展示，不截斷）",
     "create": "建立實例"
   },
   "common": {
