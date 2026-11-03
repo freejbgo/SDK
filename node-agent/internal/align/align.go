@@ -86,6 +86,14 @@ func Apply(ctx context.Context, desired []heartbeat.DesiredService) error {
 			return err
 		}
 	}
+
+	keep := make(map[string]struct{}, len(desired))
+	for _, d := range desired {
+		keep[d.InstanceID] = struct{}{}
+	}
+	if err := clientca.RemoveOrphans(keep); err != nil {
+		return err
+	}
 	return nil
 }
 
