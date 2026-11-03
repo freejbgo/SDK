@@ -120,7 +120,16 @@ func handleGostConfig(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusOK)
 	case path == "/config/services" && r.Method == http.MethodPut:
+		raw, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
 		countMethod("PUT")
+		if err := addService(raw); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
 		w.WriteHeader(http.StatusOK)
 	default:
 		w.WriteHeader(http.StatusNotFound)
@@ -152,11 +161,16 @@ func writeServiceList(w http.ResponseWriter) {
 		list = append(list, svc.Raw)
 	}
 	servicesMu.Unlock()
-	out, _ := json.Marshal(map[string]any{
-		"data": map[string]any{
-			"list": list,
-		},
-	})
+	var out []byte
+	if os.Getenv("SHIELD_FAKE_GOST_LIST_TOP") == "1" {
+		out, _ = json.Marshal(list)
+	} else {
+		out, _ = json.Marshal(map[string]any{
+			"data": map[string]any{
+				"list": list,
+			},
+		})
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(out)

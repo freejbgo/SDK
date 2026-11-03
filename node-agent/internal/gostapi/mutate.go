@@ -63,6 +63,34 @@ func DeleteService(ctx context.Context, name string) error {
 	return nil
 }
 
+// UpdateService PUTs a full service body when an existing rule changed (§10).
+func UpdateService(ctx context.Context, body []byte) error {
+	if !MutatingAllowed() {
+		return fmt.Errorf("gost mutating API disabled")
+	}
+	client, password, err := apiClient(ctx)
+	if err != nil {
+		return err
+	}
+	target := effectiveAPIBase() + "/config/services"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, target, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.SetBasicAuth("agent", password)
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("gost PUT /config/services: status %d", resp.StatusCode)
+	}
+	return nil
+}
+
 // CreateService POSTs a new service body (§10, fields from services.sample.json).
 func CreateService(ctx context.Context, body []byte) error {
 	if !MutatingAllowed() {

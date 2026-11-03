@@ -46,23 +46,43 @@ func Apply(ctx context.Context, desired []heartbeat.DesiredService) error {
 		}
 	}
 
-	existingNames := make(map[string]struct{}, len(existing))
-	for _, svc := range existing {
-		existingNames[svc.Name] = struct{}{}
-	}
-
 	for _, d := range desired {
-		if _, ok := existingNames[d.Name]; ok {
+		rawItem, ok, err := gostapi.ServiceRawByName(raw, d.Name)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			if err := clientca.WriteInstance(d.InstanceID, d.ClientCaPem); err != nil {
+				return err
+			}
+			body, err := buildServiceJSON(d)
+			if err != nil {
+				return err
+			}
+			if err := gostapi.CreateService(ctx, body); err != nil {
+				return err
+			}
 			continue
 		}
 		if err := clientca.WriteInstance(d.InstanceID, d.ClientCaPem); err != nil {
 			return err
 		}
+		existing, err := gostapi.ParseRuleService(rawItem)
+		if err != nil {
+			return err
+		}
+		same, err := ruleServiceMatchesDesired(existing, d)
+		if err != nil {
+			return err
+		}
+		if same {
+			continue
+		}
 		body, err := buildServiceJSON(d)
 		if err != nil {
 			return err
 		}
-		if err := gostapi.CreateService(ctx, body); err != nil {
+		if err := gostapi.UpdateService(ctx, body); err != nil {
 			return err
 		}
 	}
