@@ -34,7 +34,11 @@ func sessionURLAllowed(raw string) bool {
 	if u.RawQuery != "" || u.Fragment != "" {
 		return false
 	}
-	if strings.TrimSpace(u.Host) == "" {
+	host := u.Hostname()
+	if strings.TrimSpace(host) == "" {
+		return false
+	}
+	if !sessionSchemeAllowed(u.Scheme, host) {
 		return false
 	}
 	return true
