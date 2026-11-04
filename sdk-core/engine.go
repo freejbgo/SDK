@@ -159,12 +159,11 @@ func requestBootstrap(instance, key string) int {
 
 func finishInit(code int) {
 	switch code {
-	case 150:
-		state = 150
+	case 150, 0, 170:
+		// Binding not implemented yet; State 150 comes with successful listen (P768+).
+		state = 0
 	case 2:
 		state = 2
-	case 0, 170:
-		state = 0
 	}
 }
 

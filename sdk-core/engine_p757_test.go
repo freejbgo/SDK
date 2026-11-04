@@ -67,9 +67,6 @@ func TestBootstrapJSONContentTypeReturns150P757(t *testing.T) {
 	if got != 150 {
 		t.Fatalf("Init = %d, want 150", got)
 	}
-	if State() != 150 {
-		t.Fatalf("State = %d, want 150", State())
-	}
 	if atomic.LoadInt32(&posts) != 1 {
 		t.Fatal("expected bootstrap POST with application/json")
 	}
