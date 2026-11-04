@@ -230,6 +230,10 @@ func Init(instance, key string) int {
 	mu.Lock()
 	defer mu.Unlock()
 
+	if state == 150 {
+		closeListeners()
+	}
+
 	code, rules := requestBootstrap(instance, key)
 	if code == 150 {
 		bindCode := bindLocalPorts(rules)
