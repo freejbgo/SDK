@@ -383,7 +383,7 @@ func probeAccessPoint(ap bootstrapAccessPoint, nodePort int, clientCert tls.Cert
 	if len(peer) == 0 {
 		return false
 	}
-	return certSPKIHex(peer[0]) == want
+	return strings.ToLower(certSPKIHex(peer[0])) == want
 }
 
 func probeAccessPoints(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, roots *x509.CertPool) (bootstrapAccessPoint, bool) {
