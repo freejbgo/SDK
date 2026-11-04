@@ -347,6 +347,19 @@ func certSPKIHex(c *x509.Certificate) string {
 	return hex.EncodeToString(sum[:])
 }
 
+func certHasHostDNS(c *x509.Certificate, host string) bool {
+	want := strings.ToLower(strings.TrimSpace(host))
+	if want == "" {
+		return false
+	}
+	for _, name := range c.DNSNames {
+		if strings.ToLower(strings.TrimSpace(name)) == want {
+			return true
+		}
+	}
+	return false
+}
+
 func probePortForRules(rules []bootstrapRule) (int, bool) {
 	if len(rules) == 0 {
 		return 0, false
@@ -381,6 +394,9 @@ func probeAccessPoint(ap bootstrapAccessPoint, nodePort int, clientCert tls.Cert
 	}
 	peer := tlsConn.ConnectionState().PeerCertificates
 	if len(peer) == 0 {
+		return false
+	}
+	if !certHasHostDNS(peer[0], ap.Host) {
 		return false
 	}
 	return strings.ToLower(certSPKIHex(peer[0])) == want

@@ -54,14 +54,19 @@ func mustTunnelCA(t *testing.T) (*x509.Certificate, *rsa.PrivateKey, []byte) {
 
 func mustTunnelServerCert(t *testing.T, ca *x509.Certificate, caKey *rsa.PrivateKey, dns string) tls.Certificate {
 	t.Helper()
+	return mustTunnelServerCertDNS(t, ca, caKey, dns, []string{dns})
+}
+
+func mustTunnelServerCertDNS(t *testing.T, ca *x509.Certificate, caKey *rsa.PrivateKey, cn string, dnsNames []string) tls.Certificate {
+	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber:          big.NewInt(2),
-		Subject:               pkix.Name{CommonName: dns},
-		DNSNames:              []string{dns},
+		Subject:               pkix.Name{CommonName: cn},
+		DNSNames:              dnsNames,
 		NotBefore:             time.Now().Add(-time.Hour),
 		NotAfter:              time.Now().Add(24 * time.Hour),
 		BasicConstraintsValid: true,
