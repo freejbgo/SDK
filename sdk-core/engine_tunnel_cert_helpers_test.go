@@ -5,9 +5,11 @@ package sdkcore
 import (
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/hex"
 	"encoding/pem"
 	"math/big"
 	"testing"
@@ -109,4 +111,27 @@ func mustTunnelClientCert(t *testing.T, ca *x509.Certificate, caKey *rsa.Private
 		t.Fatal(err)
 	}
 	return cert, certPEM, keyPEM
+}
+
+func spkiSHA256HexFromTLSCert(t *testing.T, c tls.Certificate) string {
+	t.Helper()
+	if len(c.Certificate) == 0 {
+		t.Fatal("empty tls certificate")
+	}
+	derCert, err := x509.ParseCertificate(c.Certificate[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(derCert.RawSubjectPublicKeyInfo)
+	return hex.EncodeToString(sum[:])
+}
+
+func tunnelAccessPointRow(t *testing.T, nodeCert tls.Certificate) map[string]string {
+	t.Helper()
+	return map[string]string{
+		"host":         "node-a.example",
+		"dialAddr":     "127.0.0.1",
+		"region":       "r",
+		"spkiSha256":   spkiSHA256HexFromTLSCert(t, nodeCert),
+	}
 }

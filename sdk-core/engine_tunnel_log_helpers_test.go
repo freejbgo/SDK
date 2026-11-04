@@ -88,7 +88,7 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 			{"id": "a", "localPort": localPort, "nodePort": 20001},
 		},
 		"accessPoints": []map[string]string{
-			{"host": "node-a.example", "dialAddr": "127.0.0.1", "region": "r", "spkiSha256": "ab"},
+			tunnelAccessPointRow(t, nodeCert),
 		},
 		"clientCertPem": string(clientCertPEM),
 		"clientKeyPem":  string(clientKeyPEM),

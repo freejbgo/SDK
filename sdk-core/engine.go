@@ -5,10 +5,12 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/json"
+	"encoding/hex"
 	"encoding/pem"
 	"io"
 	"math/big"
@@ -340,6 +342,63 @@ func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn
 	})
 }
 
+func certSPKIHex(c *x509.Certificate) string {
+	sum := sha256.Sum256(c.RawSubjectPublicKeyInfo)
+	return hex.EncodeToString(sum[:])
+}
+
+func probePortForRules(rules []bootstrapRule) (int, bool) {
+	if len(rules) == 0 {
+		return 0, false
+	}
+	sorted := append([]bootstrapRule(nil), rules...)
+	sort.Slice(sorted, func(i, j int) bool {
+		return strings.Compare(sorted[i].ID, sorted[j].ID) > 0
+	})
+	return sorted[0].NodePort, true
+}
+
+func probeAccessPoint(ap bootstrapAccessPoint, nodePort int, clientCert tls.Certificate, roots *x509.CertPool) bool {
+	want := strings.ToLower(strings.TrimSpace(ap.SpkiSha256))
+	if len(want) != 64 {
+		return false
+	}
+	snap := &tunnelSnapshot{
+		accessPoint: ap,
+		clientCert:  clientCert,
+		serverRoots: roots,
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	conn, err := dialNode(ctx, snap, nodePort)
+	if err != nil {
+		return false
+	}
+	defer conn.Close()
+	tlsConn, ok := conn.(*tls.Conn)
+	if !ok {
+		return false
+	}
+	peer := tlsConn.ConnectionState().PeerCertificates
+	if len(peer) == 0 {
+		return false
+	}
+	return certSPKIHex(peer[0]) == want
+}
+
+func probeAccessPoints(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, roots *x509.CertPool) (bootstrapAccessPoint, bool) {
+	nodePort, ok := probePortForRules(rules)
+	if !ok || len(accessPoints) == 0 {
+		return bootstrapAccessPoint{}, false
+	}
+	for _, ap := range accessPoints {
+		if probeAccessPoint(ap, nodePort, clientCert, roots) {
+			return ap, true
+		}
+	}
+	return bootstrapAccessPoint{}, false
+}
+
 func relayLocalConnection(local net.Conn, localPort int) {
 	snap := tunnelSnap
 	if snap == nil {
@@ -532,7 +591,18 @@ func Init(instance, key string) int {
 
 	code, rules, accessPoints, clientCert, serverRoots := requestBootstrap(instance, key)
 	if code == 150 {
-		bindCode := bindLocalPorts(rules, accessPoints, clientCert, serverRoots)
+		bindAccessPoints := accessPoints
+		tunnelReady := len(clientCert.Certificate) > 0 && serverRoots != nil
+		if tunnelReady {
+			ap, ok := probeAccessPoints(rules, accessPoints, clientCert, serverRoots)
+			if !ok {
+				closeListeners()
+				finishInit(0)
+				return 0
+			}
+			bindAccessPoints = []bootstrapAccessPoint{ap}
+		}
+		bindCode := bindLocalPorts(rules, bindAccessPoints, clientCert, serverRoots)
 		if bindCode != 150 {
 			finishInit(2)
 			return 2

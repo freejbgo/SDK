@@ -7,6 +7,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"io"
 	"net"
 	"net/http"
 	"testing"
@@ -20,7 +21,7 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	nodeLn, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{
+	nodeLn, err := tls.Listen("tcp", "127.0.0.1:20003", &tls.Config{
 		Certificates: []tls.Certificate{nodeCert},
 	})
 	if err != nil {
@@ -28,17 +29,27 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = nodeLn.Close() })
 
-	nodeConnected := make(chan struct{}, 1)
+	nodeConnected := make(chan struct{}, 4)
 	go func() {
+		var accepts int
 		for {
 			c, err := nodeLn.Accept()
 			if err != nil {
 				return
 			}
-			nodeConnected <- struct{}{}
-			// Deliberately never read from the client; backpressure the relay.
-			_ = c
-			select {}
+			accepts++
+			if accepts >= 2 {
+				nodeConnected <- struct{}{}
+			}
+			n := accepts
+			go func(client net.Conn) {
+				if n < 2 {
+					_, _ = io.Copy(io.Discard, client)
+					_ = client.Close()
+					return
+				}
+				select {}
+			}(c)
 		}
 	}()
 
@@ -46,10 +57,10 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": 20003},
 		},
 		"accessPoints": []map[string]string{
-			{"host": "node-a.example", "dialAddr": "127.0.0.1", "region": "r", "spkiSha256": "ab"},
+			tunnelAccessPointRow(t, nodeCert),
 		},
 		"clientCertPem": string(clientCertPEM),
 		"clientKeyPem":  string(clientKeyPEM),
