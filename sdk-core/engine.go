@@ -240,6 +240,7 @@ func Init(instance, key string) int {
 		finishInit(150)
 		return 150
 	}
+	closeListeners()
 	finishInit(code)
 	return code
 }
