@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"encoding/hex"
 	"encoding/pem"
+	"errors"
 	"io"
 	"math/big"
 	"net"
@@ -335,11 +336,61 @@ func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn
 		return tunnelDialContext(ctx, "tcp", addr)
 	}
 	d := &net.Dialer{Timeout: 2 * time.Second}
-	return tls.DialWithDialer(d, "tcp", addr, &tls.Config{
-		Certificates: []tls.Certificate{snap.clientCert},
-		RootCAs:      snap.serverRoots,
-		ServerName:   snap.accessPoint.Host,
+	return tls.DialWithDialer(d, "tcp", addr, nodeTLSConfig(snap))
+}
+
+func nodeTLSConfig(snap *tunnelSnapshot) *tls.Config {
+	roots := snap.serverRoots
+	host := snap.accessPoint.Host
+	return &tls.Config{
+		Certificates:       []tls.Certificate{snap.clientCert},
+		InsecureSkipVerify: true,
+		VerifyConnection: func(cs tls.ConnectionState) error {
+			if len(cs.PeerCertificates) == 0 {
+				return errors.New("no peer certificate")
+			}
+			return verifyNodeLeaf(cs.PeerCertificates[0], host, roots, cs.PeerCertificates)
+		},
+	}
+}
+
+func verifyNodeCertChain(peer []*x509.Certificate, roots *x509.CertPool) error {
+	if len(peer) == 0 {
+		return errors.New("no peer certificate")
+	}
+	leaf := peer[0]
+	intermediates := x509.NewCertPool()
+	for _, c := range peer[1:] {
+		intermediates.AddCert(c)
+	}
+	verifyAt := time.Now()
+	if leaf.NotBefore.After(verifyAt) {
+		verifyAt = leaf.NotBefore
+	}
+	_, err := leaf.Verify(x509.VerifyOptions{
+		Roots:         roots,
+		Intermediates: intermediates,
+		CurrentTime:   verifyAt,
+		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	})
+	return err
+}
+
+func verifyNodeLeaf(leaf *x509.Certificate, host string, roots *x509.CertPool, peer []*x509.Certificate) error {
+	if err := verifyNodeCertChain(peer, roots); err != nil {
+		return err
+	}
+	now := time.Now()
+	if !certHasHostDNS(leaf, host) {
+		return errors.New("server certificate SAN missing host")
+	}
+	if !certNotBeforeAccepted(leaf, now) {
+		return errors.New("server certificate not yet valid")
+	}
+	if !certNotAfterAccepted(leaf, now) {
+		return errors.New("server certificate expired")
+	}
+	return nil
 }
 
 func certSPKIHex(c *x509.Certificate) string {
@@ -404,13 +455,7 @@ func probeAccessPoint(ap bootstrapAccessPoint, nodePort int, clientCert tls.Cert
 	if len(peer) == 0 {
 		return false
 	}
-	if !certHasHostDNS(peer[0], ap.Host) {
-		return false
-	}
-	if !certNotBeforeAccepted(peer[0], time.Now()) {
-		return false
-	}
-	if !certNotAfterAccepted(peer[0], time.Now()) {
+	if err := verifyNodeLeaf(peer[0], ap.Host, roots, peer); err != nil {
 		return false
 	}
 	return strings.ToLower(certSPKIHex(peer[0])) == want
