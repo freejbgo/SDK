@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -123,9 +124,13 @@ func closeListeners() {
 
 func bindLocalPorts(rules []bootstrapRule) int {
 	closeListeners()
-	ports := make([]int, 0, len(rules))
-	opened := make([]net.Listener, 0, len(rules))
-	for _, rule := range rules {
+	sorted := append([]bootstrapRule(nil), rules...)
+	sort.Slice(sorted, func(i, j int) bool {
+		return strings.Compare(sorted[i].ID, sorted[j].ID) > 0
+	})
+	ports := make([]int, 0, len(sorted))
+	opened := make([]net.Listener, 0, len(sorted))
+	for _, rule := range sorted {
 		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(rule.LocalPort))
 		ln, err := net.Listen("tcp", addr)
 		if err != nil {
