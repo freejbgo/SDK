@@ -59,6 +59,11 @@ func mustTunnelServerCert(t *testing.T, ca *x509.Certificate, caKey *rsa.Private
 
 func mustTunnelServerCertDNS(t *testing.T, ca *x509.Certificate, caKey *rsa.PrivateKey, cn string, dnsNames []string) tls.Certificate {
 	t.Helper()
+	return mustTunnelServerCertDNSValidity(t, ca, caKey, cn, dnsNames, time.Now().Add(-time.Hour), time.Now().Add(24*time.Hour))
+}
+
+func mustTunnelServerCertDNSValidity(t *testing.T, ca *x509.Certificate, caKey *rsa.PrivateKey, cn string, dnsNames []string, notBefore, notAfter time.Time) tls.Certificate {
+	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
@@ -67,8 +72,8 @@ func mustTunnelServerCertDNS(t *testing.T, ca *x509.Certificate, caKey *rsa.Priv
 		SerialNumber:          big.NewInt(2),
 		Subject:               pkix.Name{CommonName: cn},
 		DNSNames:              dnsNames,
-		NotBefore:             time.Now().Add(-time.Hour),
-		NotAfter:              time.Now().Add(24 * time.Hour),
+		NotBefore:             notBefore,
+		NotAfter:              notAfter,
 		BasicConstraintsValid: true,
 		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
 		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
