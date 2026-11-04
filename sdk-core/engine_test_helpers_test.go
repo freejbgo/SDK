@@ -23,10 +23,6 @@ func resetEngineGlobals(t *testing.T) {
 	tunnelDialContext = nil
 	tunnelSnap = nil
 	mu.Lock()
-	for _, c := range activeConns {
-		_ = c.Close()
-	}
-	activeConns = nil
 	for _, ln := range listeners {
 		_ = ln.Close()
 	}
@@ -34,6 +30,12 @@ func resetEngineGlobals(t *testing.T) {
 	ruleLocalPorts = nil
 	state = 0
 	mu.Unlock()
+	forwardMu.Lock()
+	for _, c := range activeConns {
+		_ = c.Close()
+	}
+	activeConns = nil
+	forwardMu.Unlock()
 	t.Cleanup(func() {
 		SessionURL = ""
 		Version = ""
@@ -42,10 +44,6 @@ func resetEngineGlobals(t *testing.T) {
 		tunnelDialContext = nil
 		tunnelSnap = nil
 		mu.Lock()
-		for _, c := range activeConns {
-			_ = c.Close()
-		}
-		activeConns = nil
 		for _, ln := range listeners {
 			_ = ln.Close()
 		}
@@ -53,6 +51,12 @@ func resetEngineGlobals(t *testing.T) {
 		ruleLocalPorts = nil
 		state = 0
 		mu.Unlock()
+		forwardMu.Lock()
+		for _, c := range activeConns {
+			_ = c.Close()
+		}
+		activeConns = nil
+		forwardMu.Unlock()
 	})
 }
 

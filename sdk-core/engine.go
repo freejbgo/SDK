@@ -56,6 +56,7 @@ var tunnelSnap *tunnelSnapshot
 
 var (
 	mu             sync.Mutex
+	forwardMu      sync.Mutex
 	state          int
 	listeners      []net.Listener
 	ruleLocalPorts []int
@@ -171,11 +172,17 @@ func loopbackServerCert() (tls.Certificate, error) {
 	return localCert, localCertErr
 }
 
-func closeListeners() {
+func closeActiveConns() {
+	forwardMu.Lock()
+	defer forwardMu.Unlock()
 	for _, c := range activeConns {
 		_ = c.Close()
 	}
 	activeConns = nil
+}
+
+func closeListeners() {
+	closeActiveConns()
 	for _, ln := range listeners {
 		_ = ln.Close()
 	}
@@ -185,9 +192,9 @@ func closeListeners() {
 }
 
 func trackConn(c net.Conn) {
-	mu.Lock()
+	forwardMu.Lock()
 	activeConns = append(activeConns, c)
-	mu.Unlock()
+	forwardMu.Unlock()
 }
 
 func acceptLoopHTTP(ln net.Listener) {
