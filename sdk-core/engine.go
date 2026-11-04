@@ -144,14 +144,21 @@ func requestBootstrap(instance, key string) int {
 		return 0
 	}
 	var parsed struct {
-		Code int `json:"code"`
+		Code         int               `json:"code"`
+		Rules        []json.RawMessage `json:"rules"`
+		AccessPoints []json.RawMessage `json:"accessPoints"`
 	}
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		return 0
 	}
 	switch parsed.Code {
-	case 150, 170, 0:
+	case 170, 0:
 		return parsed.Code
+	case 150:
+		if len(parsed.Rules) == 0 || len(parsed.AccessPoints) == 0 {
+			return 0
+		}
+		return 150
 	default:
 		return 0
 	}

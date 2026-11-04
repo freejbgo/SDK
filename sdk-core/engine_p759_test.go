@@ -19,7 +19,7 @@ func TestBootstrapCodesSetStateZeroP759(t *testing.T) {
 	}{
 		{name: "HTTP170", body: `{"code":170}`, wantInit: 170},
 		{name: "code0", body: `{"code":0}`, wantInit: 0},
-		{name: "code150", body: `{"code":150}`, wantInit: 150},
+		{name: "code150", body: `{"code":150,"rules":[{"id":"a","localPort":10000,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, wantInit: 150},
 	}
 
 	for _, tc := range cases {
