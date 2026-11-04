@@ -68,9 +68,17 @@ func sdkVersionSent() string {
 	return Version
 }
 
+// bootstrapRoundTripper is production nil (system roots and environment proxy).
+var bootstrapRoundTripper http.RoundTripper
+
 func bootstrapHTTPClient() *http.Client {
+	tr := bootstrapRoundTripper
+	if tr == nil {
+		tr = &http.Transport{Proxy: http.ProxyFromEnvironment}
+	}
 	return &http.Client{
-		Timeout: 8 * time.Second,
+		Timeout:   8 * time.Second,
+		Transport: tr,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
