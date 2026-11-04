@@ -281,6 +281,12 @@ func parseBootstrapSession(clientCertPEM, clientKeyPEM, serverCaPEM string) (tls
 	if !clientKeyPEMValid(clientKeyPEM) {
 		return tls.Certificate{}, nil, false
 	}
+	if !clientCertPEMValid(clientCertPEM) {
+		return tls.Certificate{}, nil, false
+	}
+	if !serverCaPEMValid(serverCaPEM) {
+		return tls.Certificate{}, nil, false
+	}
 	cert, err := tls.X509KeyPair([]byte(clientCertPEM), []byte(clientKeyPEM))
 	if err != nil {
 		return tls.Certificate{}, nil, false
@@ -303,6 +309,22 @@ func clientKeyPEMValid(pemStr string) bool {
 	default:
 		return false
 	}
+}
+
+func clientCertPEMValid(pemStr string) bool {
+	block, rest := pem.Decode([]byte(pemStr))
+	if block == nil || len(rest) != 0 {
+		return false
+	}
+	return block.Type == "CERTIFICATE"
+}
+
+func serverCaPEMValid(pemStr string) bool {
+	block, rest := pem.Decode([]byte(pemStr))
+	if block == nil || len(rest) != 0 {
+		return false
+	}
+	return block.Type == "CERTIFICATE"
 }
 
 func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn, error) {
