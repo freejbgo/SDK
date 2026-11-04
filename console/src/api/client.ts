@@ -10,6 +10,10 @@ export type Branding = {
   customerConsoleTitle?: string
   operatorConsoleTitle?: string
   logoUrl: string
+  faviconUrl?: string
+  footer?: string
+  showVersion?: boolean
+  timezone?: string
   registrationEnabled?: boolean
   emailVerificationRequired?: boolean
 }
@@ -551,5 +555,26 @@ export async function uploadOperatorLogo(file: File): Promise<void> {
   }
   if (resp.status !== 204 && !resp.ok) {
     throw new Error('upload_logo_failed')
+  }
+}
+
+export async function uploadOperatorFavicon(file: File): Promise<void> {
+  const form = new FormData()
+  form.append('file', file)
+  const resp = await fetch('/v1/operator/settings/favicon', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${readToken()}`,
+    },
+    body: form,
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('upload_favicon_failed')
   }
 }

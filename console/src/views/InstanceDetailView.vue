@@ -22,7 +22,7 @@
           <tbody>
             <tr v-for="k in keys" :key="k.id">
               <td>{{ k.prefix }}</td>
-              <td>{{ k.revokedAt ?? '—' }}</td>
+              <td>{{ formatRevokedAt(k.revokedAt) }}</td>
               <td>
                 <button
                   v-if="!k.revokedAt"
@@ -117,8 +117,9 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import { formatInstant } from '../utils/formatTime'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
@@ -132,6 +133,14 @@ const revokingKeyId = ref('')
 const savingRuleId = ref('')
 const deletingRuleId = ref('')
 const ruleSaveNotice = ref('')
+const displayTimezone = ref('UTC')
+
+function formatRevokedAt(iso: string | null): string {
+  if (!iso) {
+    return '—'
+  }
+  return formatInstant(iso, displayTimezone.value, locale.value)
+}
 
 function syncRuleEdits(items: InstanceRule[]) {
   for (const key of Object.keys(edits)) {
@@ -169,6 +178,7 @@ onMounted(async () => {
   try {
     const branding = await fetchBranding()
     document.title = branding.customerConsoleTitle
+    displayTimezone.value = branding.timezone?.trim() || 'UTC'
   } catch {
     document.title = 'Shield'
   }

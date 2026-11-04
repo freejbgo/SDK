@@ -5,6 +5,8 @@ import { useRouter } from 'vue-router'
 import { fetchBranding, login, type Branding } from '../api/client'
 import { saveSession } from '../auth/session'
 import BrandMark from '../components/BrandMark.vue'
+import LocaleSwitcher from '../components/LocaleSwitcher.vue'
+import SiteFooter from '../components/SiteFooter.vue'
 import { persistLocale, resolveLocale } from '../i18n/locale'
 
 const { t, locale } = useI18n()
@@ -56,6 +58,9 @@ async function onSubmit() {
 
 <template>
   <main id="shield-login-page" class="login-page">
+    <header class="page-top">
+      <LocaleSwitcher />
+    </header>
     <header class="brand">
       <BrandMark :branding="branding" />
       <h1>{{ branding?.browserTitle ?? 'Shield' }}</h1>
@@ -78,10 +83,16 @@ async function onSubmit() {
       <button type="submit" :disabled="submitting">{{ t('login.submit') }}</button>
       <p v-if="loginError" class="error">{{ t('login.errorInvalid') }}</p>
     </form>
+    <SiteFooter />
   </main>
 </template>
 
 <style scoped>
+.page-top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
 .login-page {
   max-width: 24rem;
   margin: 4rem auto;

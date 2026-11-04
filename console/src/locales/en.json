@@ -95,6 +95,8 @@
     "registrationEnabled": "Registration open",
     "save": "Save",
     "logoUpload": "Logo (PNG)",
-    "logoUploadFailed": "Logo upload failed"
+    "logoUploadFailed": "Logo upload failed",
+    "faviconUpload": "Favicon (PNG or ICO)",
+    "faviconUploadFailed": "Favicon upload failed"
   }
 }

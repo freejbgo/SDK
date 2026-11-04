@@ -27,6 +27,11 @@
         </label>
         <p v-if="logoError" class="error">{{ t('settings.logoUploadFailed') }}</p>
         <img v-if="logoSrc" class="logo" :src="logoSrc" alt="" />
+        <label>
+          <span>{{ t('settings.faviconUpload') }}</span>
+          <input type="file" accept="image/png,image/x-icon,.ico" @change="onFaviconSelected" />
+        </label>
+        <p v-if="faviconError" class="error">{{ t('settings.faviconUploadFailed') }}</p>
         <button type="submit" :disabled="saving">{{ t('settings.save') }}</button>
       </form>
     </main>
@@ -42,10 +47,12 @@ import {
   getOperatorSettings,
   updateOperatorSettings,
   uploadOperatorLogo,
+  uploadOperatorFavicon,
   type OperatorSettings,
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import { applyFaviconHref } from '../utils/favicon'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -55,6 +62,7 @@ const settings = ref<OperatorSettings | null>(null)
 const saving = ref(false)
 const logoSrc = ref('')
 const logoError = ref(false)
+const faviconError = ref(false)
 let logoVersion = 0
 
 async function reloadLogo() {
@@ -116,6 +124,26 @@ async function onLogoSelected(ev: Event) {
     await reloadLogo()
   } catch {
     logoError.value = true
+  } finally {
+    input.value = ''
+  }
+}
+
+async function onFaviconSelected(ev: Event) {
+  faviconError.value = false
+  const input = ev.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) {
+    return
+  }
+  try {
+    await uploadOperatorFavicon(file)
+    const branding = await fetchBranding()
+    if (branding.faviconUrl) {
+      applyFaviconHref(`${branding.faviconUrl}?v=${Date.now()}`)
+    }
+  } catch {
+    faviconError.value = true
   } finally {
     input.value = ''
   }

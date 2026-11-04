@@ -95,6 +95,8 @@
     "registrationEnabled": "开放注册",
     "save": "保存",
     "logoUpload": "Logo（PNG）",
-    "logoUploadFailed": "Logo 上传失败"
+    "logoUploadFailed": "Logo 上传失败",
+    "faviconUpload": "Favicon（PNG 或 ICO）",
+    "faviconUploadFailed": "Favicon 上传失败"
   }
 }
