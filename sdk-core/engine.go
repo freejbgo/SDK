@@ -1,9 +1,16 @@
 package sdkcore
 
 import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
 	"net/url"
+	"runtime"
 	"strings"
 	"sync"
+	"time"
 )
 
 // SessionURL and Version are set at link time (-ldflags -X).
@@ -25,9 +32,6 @@ func sessionURLAllowed(raw string) bool {
 	if err != nil {
 		return false
 	}
-	if u.Scheme != "https" {
-		return false
-	}
 	if u.Path != "/v1/session" {
 		return false
 	}
@@ -44,6 +48,99 @@ func sessionURLAllowed(raw string) bool {
 	return true
 }
 
+func bootstrapPlatform() string {
+	switch runtime.GOOS {
+	case "windows":
+		return "windows"
+	case "android":
+		return "android"
+	case "darwin":
+		return "ios"
+	default:
+		return "windows"
+	}
+}
+
+func sdkVersionSent() string {
+	if Version == "" {
+		return "0.0.0"
+	}
+	return Version
+}
+
+func bootstrapHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout: 8 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
+func requestBootstrap(instance, key string) int {
+	ver := sdkVersionSent()
+	body, err := json.Marshal(struct {
+		InstanceID string `json:"instanceId"`
+		Key        string `json:"key"`
+		SDKVersion string `json:"sdkVersion"`
+		Platform   string `json:"platform"`
+	}{
+		InstanceID: instance,
+		Key:        key,
+		SDKVersion: ver,
+		Platform:   bootstrapPlatform(),
+	})
+	if err != nil {
+		return 0
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, SessionURL, bytes.NewReader(body))
+	if err != nil {
+		return 0
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := bootstrapHTTPClient().Do(req)
+	if err != nil {
+		return 0
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return 0
+	}
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return 0
+	}
+	var parsed struct {
+		Code int `json:"code"`
+	}
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		return 0
+	}
+	switch parsed.Code {
+	case 150, 170, 0:
+		return parsed.Code
+	default:
+		return 0
+	}
+}
+
+func finishInit(code int) {
+	switch code {
+	case 150:
+		state = 150
+	case 2:
+		state = 2
+	case 0, 170:
+		state = 0
+	}
+}
+
 // Init starts or refreshes the SDK session. See §12 for return codes.
 func Init(instance, key string) int {
 	if instance == "" || key == "" {
@@ -52,7 +149,13 @@ func Init(instance, key string) int {
 	if !sessionURLAllowed(SessionURL) {
 		return 2
 	}
-	return 0
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	code := requestBootstrap(instance, key)
+	finishInit(code)
+	return code
 }
 
 // Stop shuts down listeners and connections.
