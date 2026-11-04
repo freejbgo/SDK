@@ -6,10 +6,13 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/json"
 	"encoding/pem"
 	"math/big"
 	"net"
+	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -22,6 +25,8 @@ func resetEngineGlobals(t *testing.T) {
 	bootstrapDialContext = nil
 	tunnelDialContext = nil
 	tunnelSnap = nil
+	engineLogWriter = os.Stderr
+	sessionInstanceID = ""
 	mu.Lock()
 	for _, ln := range listeners {
 		_ = ln.Close()
@@ -43,6 +48,8 @@ func resetEngineGlobals(t *testing.T) {
 		bootstrapDialContext = nil
 		tunnelDialContext = nil
 		tunnelSnap = nil
+		engineLogWriter = os.Stderr
+		sessionInstanceID = ""
 		mu.Lock()
 		for _, ln := range listeners {
 			_ = ln.Close()
@@ -95,4 +102,77 @@ func shieldExampleCert() (tls.Certificate, []byte, error) {
 	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
 	cert, err := tls.X509KeyPair(certPEM, keyPEM)
 	return cert, caPEM, err
+}
+
+var engineLogAllowedFields = map[string]struct{}{
+	"time":       {},
+	"level":      {},
+	"msg":        {},
+	"instanceId": {},
+	"nodeHost":   {},
+	"localPort":  {},
+	"nodePort":   {},
+	"code":       {},
+	"rttMs":      {},
+}
+
+func parseEngineLogLines(t *testing.T, raw string) []map[string]json.RawMessage {
+	t.Helper()
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	var lines []map[string]json.RawMessage
+	for _, line := range strings.Split(raw, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(line), &obj); err != nil {
+			t.Fatalf("log line is not JSON: %q: %v", line, err)
+		}
+		lines = append(lines, obj)
+	}
+	return lines
+}
+
+func assertEngineLogFieldNamesP784(t *testing.T, lines []map[string]json.RawMessage) {
+	t.Helper()
+	for i, obj := range lines {
+		for name := range obj {
+			if name == "key" {
+				t.Fatalf("log line %d has forbidden field key", i)
+			}
+			if _, ok := engineLogAllowedFields[name]; !ok {
+				t.Fatalf("log line %d field %q not allowed", i, name)
+			}
+		}
+	}
+}
+
+func assertEngineLogNoPEMInValuesP784(t *testing.T, lines []map[string]json.RawMessage) {
+	t.Helper()
+	for i, obj := range lines {
+		for name, raw := range obj {
+			val := string(raw)
+			if strings.Contains(val, "BEGIN CERTIFICATE") || strings.Contains(val, "BEGIN PRIVATE KEY") || strings.Contains(val, "BEGIN RSA PRIVATE KEY") {
+				t.Fatalf("log line %d field %q contains PEM material", i, name)
+			}
+		}
+	}
+}
+
+func assertEngineLogValuesP785(t *testing.T, lines []map[string]json.RawMessage, forbidden ...string) {
+	t.Helper()
+	for i, obj := range lines {
+		for name, raw := range obj {
+			val := string(raw)
+			for _, sub := range forbidden {
+				if strings.Contains(val, sub) {
+					t.Fatalf("log line %d field %q contains forbidden value fragment %q", i, name, sub)
+				}
+			}
+		}
+	}
 }

@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"runtime"
 	"sort"
 	"strconv"
@@ -53,6 +54,52 @@ type tunnelSnapshot struct {
 var tunnelDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
 
 var tunnelSnap *tunnelSnapshot
+
+// engineLogWriter defaults to stderr; tests may redirect.
+var engineLogWriter io.Writer = os.Stderr
+
+var sessionInstanceID string
+
+type engineLogLine struct {
+	Time       string `json:"time,omitempty"`
+	Level      string `json:"level,omitempty"`
+	Msg        string `json:"msg,omitempty"`
+	InstanceID string `json:"instanceId,omitempty"`
+	NodeHost   string `json:"nodeHost,omitempty"`
+	LocalPort  int    `json:"localPort,omitempty"`
+	NodePort   int    `json:"nodePort,omitempty"`
+	Code       int    `json:"code,omitempty"`
+	RttMs      int    `json:"rttMs,omitempty"`
+}
+
+func emitEngineLog(line engineLogLine) {
+	if line.Time == "" {
+		line.Time = time.Now().UTC().Format(time.RFC3339Nano)
+	}
+	b, err := json.Marshal(line)
+	if err != nil {
+		return
+	}
+	w := engineLogWriter
+	if w == nil {
+		w = os.Stderr
+	}
+	_, _ = w.Write(append(b, '\n'))
+}
+
+type firstWriteLogger struct {
+	net.Conn
+	once   sync.Once
+	notify func()
+}
+
+func (c *firstWriteLogger) Write(p []byte) (int, error) {
+	n, err := c.Conn.Write(p)
+	if n > 0 && c.notify != nil {
+		c.once.Do(c.notify)
+	}
+	return n, err
+}
 
 var (
 	mu             sync.Mutex
@@ -272,6 +319,16 @@ func relayLocalConnection(local net.Conn, localPort int) {
 		return
 	}
 	trackConn(remote)
+	remote = &firstWriteLogger{Conn: remote, notify: func() {
+		emitEngineLog(engineLogLine{
+			Level:      "info",
+			Msg:        "forward",
+			InstanceID: sessionInstanceID,
+			NodeHost:   snap.accessPoint.Host,
+			LocalPort:  localPort,
+			NodePort:   rule.NodePort,
+		})
+	}}
 	var wg sync.WaitGroup
 	wg.Add(2)
 	go func() {
@@ -435,10 +492,18 @@ func Init(instance, key string) int {
 			finishInit(2)
 			return 2
 		}
+		sessionInstanceID = instance
+		emitEngineLog(engineLogLine{
+			Level:      "info",
+			Msg:        "listen",
+			InstanceID: instance,
+			Code:       150,
+		})
 		finishInit(150)
 		return 150
 	}
 	closeListeners()
+	sessionInstanceID = ""
 	finishInit(code)
 	return code
 }
@@ -448,6 +513,7 @@ func Stop() int {
 	mu.Lock()
 	defer mu.Unlock()
 	closeListeners()
+	sessionInstanceID = ""
 	state = 1
 	return 1
 }
