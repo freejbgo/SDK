@@ -16,11 +16,31 @@ import (
 
 func resetEngineGlobals(t *testing.T) {
 	t.Helper()
+	SessionURL = ""
+	Version = ""
+	bootstrapRoundTripper = nil
+	bootstrapDialContext = nil
+	tunnelDialContext = nil
+	tunnelSnap = nil
+	mu.Lock()
+	for _, c := range activeConns {
+		_ = c.Close()
+	}
+	activeConns = nil
+	for _, ln := range listeners {
+		_ = ln.Close()
+	}
+	listeners = nil
+	ruleLocalPorts = nil
+	state = 0
+	mu.Unlock()
 	t.Cleanup(func() {
 		SessionURL = ""
 		Version = ""
 		bootstrapRoundTripper = nil
 		bootstrapDialContext = nil
+		tunnelDialContext = nil
+		tunnelSnap = nil
 		mu.Lock()
 		for _, c := range activeConns {
 			_ = c.Close()
@@ -38,7 +58,9 @@ func resetEngineGlobals(t *testing.T) {
 
 func dialLoopbackTLS(t *testing.T, port int) net.Conn {
 	t.Helper()
-	conn, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), &tls.Config{
+	time.Sleep(25 * time.Millisecond)
+	d := net.Dialer{Timeout: 5 * time.Second}
+	conn, err := tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), &tls.Config{
 		InsecureSkipVerify: true,
 	})
 	if err != nil {

@@ -35,6 +35,25 @@ type bootstrapRule struct {
 	NodePort  int    `json:"nodePort"`
 }
 
+type bootstrapAccessPoint struct {
+	Host       string `json:"host"`
+	DialAddr   string `json:"dialAddr"`
+	Region     string `json:"region"`
+	SpkiSha256 string `json:"spkiSha256"`
+}
+
+type tunnelSnapshot struct {
+	rulesByLocal map[int]bootstrapRule
+	accessPoint  bootstrapAccessPoint
+	clientCert   tls.Certificate
+	serverRoots  *x509.CertPool
+}
+
+// tunnelDialContext is production nil; tests may redirect node dials.
+var tunnelDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
+
+var tunnelSnap *tunnelSnapshot
+
 var (
 	mu             sync.Mutex
 	state          int
@@ -162,6 +181,7 @@ func closeListeners() {
 	}
 	listeners = nil
 	ruleLocalPorts = nil
+	tunnelSnap = nil
 }
 
 func trackConn(c net.Conn) {
@@ -170,7 +190,7 @@ func trackConn(c net.Conn) {
 	mu.Unlock()
 }
 
-func acceptLoop(ln net.Listener) {
+func acceptLoopHTTP(ln net.Listener) {
 	srv := &http.Server{
 		ConnState: func(c net.Conn, s http.ConnState) {
 			if s == http.StateNew {
@@ -182,19 +202,99 @@ func acceptLoop(ln net.Listener) {
 	_ = srv.Serve(ln)
 }
 
-func bindLocalPorts(rules []bootstrapRule) int {
+func acceptLoopRelay(tcpLn net.Listener, tlsCfg *tls.Config, localPort int) {
+	for {
+		raw, err := tcpLn.Accept()
+		if err != nil {
+			return
+		}
+		go func(raw net.Conn) {
+			tlsConn := tls.Server(raw, tlsCfg)
+			if err := tlsConn.Handshake(); err != nil {
+				_ = raw.Close()
+				return
+			}
+			trackConn(tlsConn)
+			relayLocalConnection(tlsConn, localPort)
+		}(raw)
+	}
+}
+
+func parseBootstrapSession(clientCertPEM, clientKeyPEM, serverCaPEM string) (tls.Certificate, *x509.CertPool, bool) {
+	if clientCertPEM == "" || clientKeyPEM == "" || serverCaPEM == "" {
+		return tls.Certificate{}, nil, false
+	}
+	cert, err := tls.X509KeyPair([]byte(clientCertPEM), []byte(clientKeyPEM))
+	if err != nil {
+		return tls.Certificate{}, nil, false
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM([]byte(serverCaPEM)) {
+		return tls.Certificate{}, nil, false
+	}
+	return cert, pool, true
+}
+
+func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn, error) {
+	addr := net.JoinHostPort(snap.accessPoint.DialAddr, strconv.Itoa(nodePort))
+	if tunnelDialContext != nil {
+		return tunnelDialContext(ctx, "tcp", addr)
+	}
+	d := &net.Dialer{Timeout: 2 * time.Second}
+	return tls.DialWithDialer(d, "tcp", addr, &tls.Config{
+		Certificates: []tls.Certificate{snap.clientCert},
+		RootCAs:      snap.serverRoots,
+		ServerName:   snap.accessPoint.Host,
+	})
+}
+
+func relayLocalConnection(local net.Conn, localPort int) {
+	snap := tunnelSnap
+	if snap == nil {
+		return
+	}
+	rule, ok := snap.rulesByLocal[localPort]
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	remote, err := dialNode(ctx, snap, rule.NodePort)
+	if err != nil {
+		_ = local.Close()
+		return
+	}
+	trackConn(remote)
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		_, _ = io.Copy(remote, local)
+	}()
+	go func() {
+		defer wg.Done()
+		_, _ = io.Copy(local, remote)
+	}()
+	wg.Wait()
+	_ = remote.Close()
+	_ = local.Close()
+}
+
+func bindLocalPorts(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, serverRoots *x509.CertPool) int {
 	closeListeners()
 	cert, err := loopbackServerCert()
 	if err != nil {
 		return 2
 	}
 	tlsCfg := &tls.Config{Certificates: []tls.Certificate{cert}}
+	tunnelReady := len(accessPoints) > 0 && len(clientCert.Certificate) > 0 && serverRoots != nil
 	sorted := append([]bootstrapRule(nil), rules...)
 	sort.Slice(sorted, func(i, j int) bool {
 		return strings.Compare(sorted[i].ID, sorted[j].ID) > 0
 	})
 	ports := make([]int, 0, len(sorted))
 	opened := make([]net.Listener, 0, len(sorted))
+	rulesByLocal := make(map[int]bootstrapRule, len(sorted))
 	for _, rule := range sorted {
 		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(rule.LocalPort))
 		ln, err := net.Listen("tcp", addr)
@@ -204,17 +304,33 @@ func bindLocalPorts(rules []bootstrapRule) int {
 			}
 			return 2
 		}
-		tlLn := tls.NewListener(ln, tlsCfg)
-		opened = append(opened, tlLn)
+		rulesByLocal[rule.LocalPort] = rule
+		lp := rule.LocalPort
+		if tunnelReady {
+			cfg := tlsCfg.Clone()
+			go acceptLoopRelay(ln, cfg, lp)
+			opened = append(opened, ln)
+		} else {
+			tlLn := tls.NewListener(ln, tlsCfg)
+			go acceptLoopHTTP(tlLn)
+			opened = append(opened, tlLn)
+		}
 		ports = append(ports, rule.LocalPort)
-		go acceptLoop(tlLn)
 	}
 	listeners = opened
 	ruleLocalPorts = ports
+	if tunnelReady {
+		tunnelSnap = &tunnelSnapshot{
+			rulesByLocal: rulesByLocal,
+			accessPoint:  accessPoints[0],
+			clientCert:   clientCert,
+			serverRoots:  serverRoots,
+		}
+	}
 	return 150
 }
 
-func requestBootstrap(instance, key string) (code int, rules []bootstrapRule) {
+func requestBootstrap(instance, key string) (code int, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, serverRoots *x509.CertPool) {
 	ver := sdkVersionSent()
 	body, err := json.Marshal(struct {
 		InstanceID string `json:"instanceId"`
@@ -228,7 +344,7 @@ func requestBootstrap(instance, key string) (code int, rules []bootstrapRule) {
 		Platform:   bootstrapPlatform(),
 	})
 	if err != nil {
-		return 0, nil
+		return 0, nil, nil, tls.Certificate{}, nil
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
@@ -236,41 +352,45 @@ func requestBootstrap(instance, key string) (code int, rules []bootstrapRule) {
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, SessionURL, bytes.NewReader(body))
 	if err != nil {
-		return 0, nil
+		return 0, nil, nil, tls.Certificate{}, nil
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := bootstrapHTTPClient().Do(req)
 	if err != nil {
-		return 0, nil
+		return 0, nil, nil, tls.Certificate{}, nil
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return 0, nil
+		return 0, nil, nil, tls.Certificate{}, nil
 	}
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return 0, nil
+		return 0, nil, nil, tls.Certificate{}, nil
 	}
 	var parsed struct {
-		Code         int             `json:"code"`
-		Rules        []bootstrapRule `json:"rules"`
-		AccessPoints []json.RawMessage `json:"accessPoints"`
+		Code          int                    `json:"code"`
+		Rules         []bootstrapRule          `json:"rules"`
+		AccessPoints  []bootstrapAccessPoint   `json:"accessPoints"`
+		ClientCertPem string                 `json:"clientCertPem"`
+		ClientKeyPem  string                 `json:"clientKeyPem"`
+		ServerCaPem   string                 `json:"serverCaPem"`
 	}
 	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return 0, nil
+		return 0, nil, nil, tls.Certificate{}, nil
 	}
 	switch parsed.Code {
 	case 170, 0:
-		return parsed.Code, nil
+		return parsed.Code, nil, nil, tls.Certificate{}, nil
 	case 150:
 		if len(parsed.Rules) == 0 || len(parsed.AccessPoints) == 0 {
-			return 0, nil
+			return 0, nil, nil, tls.Certificate{}, nil
 		}
-		return 150, parsed.Rules
+		cert, pool, _ := parseBootstrapSession(parsed.ClientCertPem, parsed.ClientKeyPem, parsed.ServerCaPem)
+		return 150, parsed.Rules, parsed.AccessPoints, cert, pool
 	default:
-		return 0, nil
+		return 0, nil, nil, tls.Certificate{}, nil
 	}
 }
 
@@ -301,9 +421,9 @@ func Init(instance, key string) int {
 		closeListeners()
 	}
 
-	code, rules := requestBootstrap(instance, key)
+	code, rules, accessPoints, clientCert, serverRoots := requestBootstrap(instance, key)
 	if code == 150 {
-		bindCode := bindLocalPorts(rules)
+		bindCode := bindLocalPorts(rules, accessPoints, clientCert, serverRoots)
 		if bindCode != 150 {
 			finishInit(2)
 			return 2
