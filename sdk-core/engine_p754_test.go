@@ -4,14 +4,9 @@ package sdkcore
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/rsa"
 	"crypto/tls"
 	"crypto/x509"
-	"crypto/x509/pkix"
-	"encoding/pem"
 	"io"
-	"math/big"
 	"net"
 	"net/http"
 	"sync/atomic"
@@ -20,6 +15,8 @@ import (
 )
 
 func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
+	resetEngineGlobals(t)
+
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
 		t.Fatalf("cert: %v", err)
@@ -66,7 +63,6 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 			ServerName: "shield.example",
 		},
 	}
-	t.Cleanup(func() { bootstrapRoundTripper = nil })
 
 	SessionURL = "https://shield.example/v1/session"
 
@@ -125,27 +121,4 @@ func serveCONNECTProxy(t *testing.T, ln net.Listener, backendAddr string) func()
 		defer cancel()
 		_ = srv.Shutdown(ctx)
 	}
-}
-
-func shieldExampleCert() (tls.Certificate, []byte, error) {
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		return tls.Certificate{}, nil, err
-	}
-	tmpl := &x509.Certificate{
-		SerialNumber: big.NewInt(1),
-		Subject:      pkix.Name{CommonName: "shield.example"},
-		DNSNames:     []string{"shield.example"},
-		NotBefore:    time.Now().Add(-time.Hour),
-		NotAfter:     time.Now().Add(24 * time.Hour),
-	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
-	if err != nil {
-		return tls.Certificate{}, nil, err
-	}
-	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	certPEM := caPEM
-	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
-	cert, err := tls.X509KeyPair(certPEM, keyPEM)
-	return cert, caPEM, err
 }

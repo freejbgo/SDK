@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"runtime"
@@ -71,14 +72,32 @@ func sdkVersionSent() string {
 // bootstrapRoundTripper is production nil (system roots and environment proxy).
 var bootstrapRoundTripper http.RoundTripper
 
-func bootstrapHTTPClient() *http.Client {
-	tr := bootstrapRoundTripper
-	if tr == nil {
-		tr = &http.Transport{Proxy: http.ProxyFromEnvironment}
+// bootstrapDialContext is production nil; tests may redirect dials to local stubs.
+var bootstrapDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
+
+func bootstrapTransport() http.RoundTripper {
+	if bootstrapRoundTripper != nil {
+		if bootstrapDialContext == nil {
+			return bootstrapRoundTripper
+		}
+		if tr, ok := bootstrapRoundTripper.(*http.Transport); ok {
+			cloned := tr.Clone()
+			cloned.DialContext = bootstrapDialContext
+			return cloned
+		}
+		return bootstrapRoundTripper
 	}
+	tr := &http.Transport{Proxy: http.ProxyFromEnvironment}
+	if bootstrapDialContext != nil {
+		tr.DialContext = bootstrapDialContext
+	}
+	return tr
+}
+
+func bootstrapHTTPClient() *http.Client {
 	return &http.Client{
 		Timeout:   8 * time.Second,
-		Transport: tr,
+		Transport: bootstrapTransport(),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
