@@ -278,6 +278,9 @@ func parseBootstrapSession(clientCertPEM, clientKeyPEM, serverCaPEM string) (tls
 	if clientCertPEM == "" || clientKeyPEM == "" || serverCaPEM == "" {
 		return tls.Certificate{}, nil, false
 	}
+	if !clientKeyPEMValid(clientKeyPEM) {
+		return tls.Certificate{}, nil, false
+	}
 	cert, err := tls.X509KeyPair([]byte(clientCertPEM), []byte(clientKeyPEM))
 	if err != nil {
 		return tls.Certificate{}, nil, false
@@ -287,6 +290,19 @@ func parseBootstrapSession(clientCertPEM, clientKeyPEM, serverCaPEM string) (tls
 		return tls.Certificate{}, nil, false
 	}
 	return cert, pool, true
+}
+
+func clientKeyPEMValid(pemStr string) bool {
+	block, rest := pem.Decode([]byte(pemStr))
+	if block == nil || len(rest) != 0 {
+		return false
+	}
+	switch block.Type {
+	case "PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY":
+		return true
+	default:
+		return false
+	}
 }
 
 func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn, error) {
@@ -451,8 +467,15 @@ func requestBootstrap(instance, key string) (code int, rules []bootstrapRule, ac
 		if len(parsed.Rules) == 0 || len(parsed.AccessPoints) == 0 {
 			return 0, nil, nil, tls.Certificate{}, nil
 		}
-		cert, pool, _ := parseBootstrapSession(parsed.ClientCertPem, parsed.ClientKeyPem, parsed.ServerCaPem)
-		return 150, parsed.Rules, parsed.AccessPoints, cert, pool
+		hasTunnelPEM := parsed.ClientCertPem != "" || parsed.ClientKeyPem != "" || parsed.ServerCaPem != ""
+		if hasTunnelPEM {
+			cert, pool, ok := parseBootstrapSession(parsed.ClientCertPem, parsed.ClientKeyPem, parsed.ServerCaPem)
+			if !ok {
+				return 0, nil, nil, tls.Certificate{}, nil
+			}
+			return 150, parsed.Rules, parsed.AccessPoints, cert, pool
+		}
+		return 150, parsed.Rules, parsed.AccessPoints, tls.Certificate{}, nil
 	default:
 		return 0, nil, nil, tls.Certificate{}, nil
 	}
