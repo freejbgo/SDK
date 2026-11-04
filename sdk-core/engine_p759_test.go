@@ -69,8 +69,12 @@ func TestBootstrapCodesSetStateZeroP759(t *testing.T) {
 			if got != tc.wantInit {
 				t.Fatalf("Init = %d, want %d", got, tc.wantInit)
 			}
-			if State() != 0 {
-				t.Fatalf("State = %d, want 0", State())
+			wantState := 0
+			if tc.wantInit == 150 {
+				wantState = 150
+			}
+			if State() != wantState {
+				t.Fatalf("State = %d, want %d", State(), wantState)
 			}
 		})
 	}

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -20,9 +21,17 @@ var (
 	Version    string
 )
 
+type bootstrapRule struct {
+	ID        string `json:"id"`
+	LocalPort int    `json:"localPort"`
+	NodePort  int    `json:"nodePort"`
+}
+
 var (
-	mu    sync.Mutex
-	state int
+	mu             sync.Mutex
+	state          int
+	listeners      []net.Listener
+	ruleLocalPorts []int
 )
 
 func sessionURLAllowed(raw string) bool {
@@ -104,7 +113,36 @@ func bootstrapHTTPClient() *http.Client {
 	}
 }
 
-func requestBootstrap(instance, key string) int {
+func closeListeners() {
+	for _, ln := range listeners {
+		_ = ln.Close()
+	}
+	listeners = nil
+	ruleLocalPorts = nil
+}
+
+func bindLocalPorts(rules []bootstrapRule) int {
+	closeListeners()
+	ports := make([]int, 0, len(rules))
+	opened := make([]net.Listener, 0, len(rules))
+	for _, rule := range rules {
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(rule.LocalPort))
+		ln, err := net.Listen("tcp", addr)
+		if err != nil {
+			for _, o := range opened {
+				_ = o.Close()
+			}
+			return 2
+		}
+		opened = append(opened, ln)
+		ports = append(ports, rule.LocalPort)
+	}
+	listeners = opened
+	ruleLocalPorts = ports
+	return 150
+}
+
+func requestBootstrap(instance, key string) (code int, rules []bootstrapRule) {
 	ver := sdkVersionSent()
 	body, err := json.Marshal(struct {
 		InstanceID string `json:"instanceId"`
@@ -118,7 +156,7 @@ func requestBootstrap(instance, key string) int {
 		Platform:   bootstrapPlatform(),
 	})
 	if err != nil {
-		return 0
+		return 0, nil
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
@@ -126,48 +164,49 @@ func requestBootstrap(instance, key string) int {
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, SessionURL, bytes.NewReader(body))
 	if err != nil {
-		return 0
+		return 0, nil
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := bootstrapHTTPClient().Do(req)
 	if err != nil {
-		return 0
+		return 0, nil
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return 0
+		return 0, nil
 	}
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return 0
+		return 0, nil
 	}
 	var parsed struct {
-		Code         int               `json:"code"`
-		Rules        []json.RawMessage `json:"rules"`
+		Code         int             `json:"code"`
+		Rules        []bootstrapRule `json:"rules"`
 		AccessPoints []json.RawMessage `json:"accessPoints"`
 	}
 	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return 0
+		return 0, nil
 	}
 	switch parsed.Code {
 	case 170, 0:
-		return parsed.Code
+		return parsed.Code, nil
 	case 150:
 		if len(parsed.Rules) == 0 || len(parsed.AccessPoints) == 0 {
-			return 0
+			return 0, nil
 		}
-		return 150
+		return 150, parsed.Rules
 	default:
-		return 0
+		return 0, nil
 	}
 }
 
 func finishInit(code int) {
 	switch code {
-	case 150, 0, 170:
-		// Binding not implemented yet; State 150 comes with successful listen (P768+).
+	case 150:
+		state = 150
+	case 0, 170:
 		state = 0
 	case 2:
 		state = 2
@@ -186,7 +225,16 @@ func Init(instance, key string) int {
 	mu.Lock()
 	defer mu.Unlock()
 
-	code := requestBootstrap(instance, key)
+	code, rules := requestBootstrap(instance, key)
+	if code == 150 {
+		bindCode := bindLocalPorts(rules)
+		if bindCode != 150 {
+			finishInit(2)
+			return 2
+		}
+		finishInit(150)
+		return 150
+	}
 	finishInit(code)
 	return code
 }
@@ -195,6 +243,7 @@ func Init(instance, key string) int {
 func Stop() int {
 	mu.Lock()
 	defer mu.Unlock()
+	closeListeners()
 	state = 1
 	return 1
 }
@@ -210,8 +259,8 @@ func State() int {
 func LocalPort(index int) int {
 	mu.Lock()
 	defer mu.Unlock()
-	if state != 150 || index < 0 {
+	if state != 150 || index < 0 || index >= len(ruleLocalPorts) {
 		return 0
 	}
-	return 0
+	return ruleLocalPorts[index]
 }

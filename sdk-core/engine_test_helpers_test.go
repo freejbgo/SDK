@@ -20,6 +20,11 @@ func resetEngineGlobals(t *testing.T) {
 		bootstrapRoundTripper = nil
 		bootstrapDialContext = nil
 		mu.Lock()
+		for _, ln := range listeners {
+			_ = ln.Close()
+		}
+		listeners = nil
+		ruleLocalPorts = nil
 		state = 0
 		mu.Unlock()
 	})
