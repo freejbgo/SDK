@@ -364,6 +364,10 @@ func certNotBeforeAccepted(c *x509.Certificate, now time.Time) bool {
 	return !c.NotBefore.After(now.Add(120 * time.Second))
 }
 
+func certNotAfterAccepted(c *x509.Certificate, now time.Time) bool {
+	return !c.NotAfter.Before(now.Add(-120 * time.Second))
+}
+
 func probePortForRules(rules []bootstrapRule) (int, bool) {
 	if len(rules) == 0 {
 		return 0, false
@@ -404,6 +408,9 @@ func probeAccessPoint(ap bootstrapAccessPoint, nodePort int, clientCert tls.Cert
 		return false
 	}
 	if !certNotBeforeAccepted(peer[0], time.Now()) {
+		return false
+	}
+	if !certNotAfterAccepted(peer[0], time.Now()) {
 		return false
 	}
 	return strings.ToLower(certSPKIHex(peer[0])) == want
