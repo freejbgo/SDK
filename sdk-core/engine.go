@@ -172,17 +172,12 @@ func trackConn(c net.Conn) {
 
 func acceptLoop(ln net.Listener) {
 	srv := &http.Server{
-		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			hj, ok := w.(http.Hijacker)
-			if !ok {
-				return
+		ConnState: func(c net.Conn, s http.ConnState) {
+			if s == http.StateNew {
+				trackConn(c)
 			}
-			c, _, err := hj.Hijack()
-			if err != nil {
-				return
-			}
-			trackConn(c)
-		}),
+		},
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}),
 	}
 	_ = srv.Serve(ln)
 }
