@@ -32,6 +32,12 @@ func TestInitDevhttpLoopbackPostsBootstrap(t *testing.T) {
 		_, _ = w.Write([]byte(`{"code":0}`))
 	}))
 	t.Cleanup(srv.Close)
+	t.Cleanup(func() {
+		SessionURL = ""
+		mu.Lock()
+		state = 0
+		mu.Unlock()
+	})
 
 	SessionURL = srv.URL + "/v1/session"
 
