@@ -3,8 +3,15 @@ package sdkcore
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
+	"encoding/pem"
 	"io"
+	"math/big"
 	"net"
 	"net/http"
 	"net/url"
@@ -33,6 +40,11 @@ var (
 	state          int
 	listeners      []net.Listener
 	ruleLocalPorts []int
+	activeConns    []net.Conn
+
+	localCertOnce sync.Once
+	localCert     tls.Certificate
+	localCertErr  error
 )
 
 func sessionURLAllowed(raw string) bool {
@@ -114,7 +126,37 @@ func bootstrapHTTPClient() *http.Client {
 	}
 }
 
+func loopbackServerCert() (tls.Certificate, error) {
+	localCertOnce.Do(func() {
+		key, err := rsa.GenerateKey(rand.Reader, 2048)
+		if err != nil {
+			localCertErr = err
+			return
+		}
+		tmpl := &x509.Certificate{
+			SerialNumber: big.NewInt(1),
+			Subject:      pkix.Name{CommonName: "127.0.0.1"},
+			IPAddresses:  []net.IP{net.IPv4(127, 0, 0, 1)},
+			NotBefore:    time.Now().Add(-time.Hour),
+			NotAfter:     time.Now().Add(24 * time.Hour),
+		}
+		der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+		if err != nil {
+			localCertErr = err
+			return
+		}
+		certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+		keyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+		localCert, localCertErr = tls.X509KeyPair(certPEM, keyPEM)
+	})
+	return localCert, localCertErr
+}
+
 func closeListeners() {
+	for _, c := range activeConns {
+		_ = c.Close()
+	}
+	activeConns = nil
 	for _, ln := range listeners {
 		_ = ln.Close()
 	}
@@ -122,8 +164,36 @@ func closeListeners() {
 	ruleLocalPorts = nil
 }
 
+func trackConn(c net.Conn) {
+	mu.Lock()
+	activeConns = append(activeConns, c)
+	mu.Unlock()
+}
+
+func acceptLoop(ln net.Listener) {
+	srv := &http.Server{
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			hj, ok := w.(http.Hijacker)
+			if !ok {
+				return
+			}
+			c, _, err := hj.Hijack()
+			if err != nil {
+				return
+			}
+			trackConn(c)
+		}),
+	}
+	_ = srv.Serve(ln)
+}
+
 func bindLocalPorts(rules []bootstrapRule) int {
 	closeListeners()
+	cert, err := loopbackServerCert()
+	if err != nil {
+		return 2
+	}
+	tlsCfg := &tls.Config{Certificates: []tls.Certificate{cert}}
 	sorted := append([]bootstrapRule(nil), rules...)
 	sort.Slice(sorted, func(i, j int) bool {
 		return strings.Compare(sorted[i].ID, sorted[j].ID) > 0
@@ -139,8 +209,10 @@ func bindLocalPorts(rules []bootstrapRule) int {
 			}
 			return 2
 		}
-		opened = append(opened, ln)
+		tlLn := tls.NewListener(ln, tlsCfg)
+		opened = append(opened, tlLn)
 		ports = append(ports, rule.LocalPort)
+		go acceptLoop(tlLn)
 	}
 	listeners = opened
 	ruleLocalPorts = ports

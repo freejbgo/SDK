@@ -71,10 +71,7 @@ func TestEmptyKeyWhileRunningP774(t *testing.T) {
 	if atomic.LoadInt32(&bootstrapPosts) != postsBefore {
 		t.Fatal("empty key must not send bootstrap HTTP")
 	}
-	conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", "19881"))
-	if err != nil {
-		t.Fatalf("listener should still accept: %v", err)
-	}
+	conn := dialLoopbackTLS(t, localPort)
 	_ = conn.Close()
 	if LocalPort(0) != localPort {
 		t.Fatalf("LocalPort(0) = %d, want %d", LocalPort(0), localPort)

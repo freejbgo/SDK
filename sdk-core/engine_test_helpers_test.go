@@ -8,6 +8,8 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"math/big"
+	"net"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -20,6 +22,10 @@ func resetEngineGlobals(t *testing.T) {
 		bootstrapRoundTripper = nil
 		bootstrapDialContext = nil
 		mu.Lock()
+		for _, c := range activeConns {
+			_ = c.Close()
+		}
+		activeConns = nil
 		for _, ln := range listeners {
 			_ = ln.Close()
 		}
@@ -28,6 +34,18 @@ func resetEngineGlobals(t *testing.T) {
 		state = 0
 		mu.Unlock()
 	})
+}
+
+func dialLoopbackTLS(t *testing.T, port int) net.Conn {
+	t.Helper()
+	conn, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), &tls.Config{
+		InsecureSkipVerify: true,
+	})
+	if err != nil {
+		t.Fatalf("tls dial 127.0.0.1:%d: %v", port, err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	return conn
 }
 
 func shieldExampleCert() (tls.Certificate, []byte, error) {

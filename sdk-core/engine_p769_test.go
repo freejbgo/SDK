@@ -54,9 +54,6 @@ func TestBindListenLoopbackP769(t *testing.T) {
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
 		t.Fatalf("Init = %d, want 150", got)
 	}
-	conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", "19877"))
-	if err != nil {
-		t.Fatalf("dial 127.0.0.1:%d: %v", localPort, err)
-	}
+	conn := dialLoopbackTLS(t, localPort)
 	_ = conn.Close()
 }

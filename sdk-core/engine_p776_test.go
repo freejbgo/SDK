@@ -1,0 +1,105 @@
+//go:build !devhttp
+
+package sdkcore
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"io"
+	"net"
+	"net/http"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestReinitClosesActiveTLSConnP776(t *testing.T) {
+	resetEngineGlobals(t)
+
+	const localPort = 19883
+	body := `{"code":150,"rules":[{"id":"a","localPort":19883,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
+
+	hang := make(chan struct{})
+	var posts int32
+
+	cert, caPEM, err := shieldExampleCert()
+	if err != nil {
+		t.Fatalf("cert: %v", err)
+	}
+	stubLn, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}})
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	t.Cleanup(func() { _ = stubLn.Close() })
+	stubAddr := stubLn.Addr().String()
+	stub := &http.Server{
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if atomic.AddInt32(&posts, 1) > 1 {
+				<-hang
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(body))
+		}),
+	}
+	go func() { _ = stub.Serve(stubLn) }()
+
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(caPEM) {
+		t.Fatal("append CA")
+	}
+	bootstrapRoundTripper = &http.Transport{
+		TLSClientConfig: &tls.Config{
+			RootCAs:    pool,
+			ServerName: "shield.example",
+		},
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
+		},
+	}
+
+	SessionURL = "https://shield.example/v1/session"
+
+	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
+		t.Fatalf("first Init = %d, want 150", got)
+	}
+
+	client, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", "19883"), &tls.Config{InsecureSkipVerify: true})
+	if err != nil {
+		t.Fatalf("tls dial: %v", err)
+	}
+
+	done := make(chan struct{})
+	go func() {
+		_ = Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91")
+		close(done)
+	}()
+
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if atomic.LoadInt32(&posts) >= 2 {
+			buf := make([]byte, 1)
+			_ = client.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+			_, err := client.Read(buf)
+			if err == io.EOF {
+				close(hang)
+				select {
+				case <-done:
+				case <-time.After(10 * time.Second):
+					t.Fatal("second Init did not finish")
+				}
+				return
+			}
+			if err != nil {
+				close(hang)
+				<-done
+				return
+			}
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	close(hang)
+	_ = client.Close()
+	<-done
+	t.Fatal("expected EOF on active TLS connection during second Init")
+}

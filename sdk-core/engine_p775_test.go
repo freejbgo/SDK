@@ -71,7 +71,12 @@ func TestReinitClosesListenersBeforeBootstrapP775(t *testing.T) {
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
 		if atomic.LoadInt32(&posts) >= 2 {
-			conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", "19882"), 100*time.Millisecond)
+			conn, err := func() (net.Conn, error) {
+				d := net.Dialer{Timeout: 100 * time.Millisecond}
+				return tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", "19882"), &tls.Config{
+					InsecureSkipVerify: true,
+				})
+			}()
 			if err != nil {
 				close(hang)
 				select {

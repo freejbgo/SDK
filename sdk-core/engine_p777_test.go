@@ -1,0 +1,74 @@
+//go:build !devhttp
+
+package sdkcore
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"net"
+	"net/http"
+	"testing"
+	"time"
+)
+
+func TestReinitBootstrap170P777(t *testing.T) {
+	resetEngineGlobals(t)
+
+	okBody := `{"code":150,"rules":[{"id":"a","localPort":19884,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
+	var posts int
+
+	cert, caPEM, err := shieldExampleCert()
+	if err != nil {
+		t.Fatalf("cert: %v", err)
+	}
+	stubLn, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}})
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	t.Cleanup(func() { _ = stubLn.Close() })
+	stubAddr := stubLn.Addr().String()
+	stub := &http.Server{
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			posts++
+			w.Header().Set("Content-Type", "application/json")
+			if posts == 1 {
+				_, _ = w.Write([]byte(okBody))
+				return
+			}
+			_, _ = w.Write([]byte(`{"code":170}`))
+		}),
+	}
+	go func() { _ = stub.Serve(stubLn) }()
+
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(caPEM) {
+		t.Fatal("append CA")
+	}
+	bootstrapRoundTripper = &http.Transport{
+		TLSClientConfig: &tls.Config{
+			RootCAs:    pool,
+			ServerName: "shield.example",
+		},
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
+		},
+	}
+
+	SessionURL = "https://shield.example/v1/session"
+
+	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
+		t.Fatalf("first Init = %d, want 150", got)
+	}
+	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 170 {
+		t.Fatalf("second Init = %d, want 170", got)
+	}
+	if State() != 0 {
+		t.Fatalf("State = %d, want 0", State())
+	}
+	d := net.Dialer{Timeout: 200 * time.Millisecond}
+	_, err = tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", "19884"), &tls.Config{InsecureSkipVerify: true})
+	if err == nil {
+		t.Fatal("expected port to reject connections after bootstrap 170")
+	}
+}
