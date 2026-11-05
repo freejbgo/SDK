@@ -368,6 +368,9 @@ func verifyNodeCertChain(peer []*x509.Certificate, roots *x509.CertPool) error {
 	if leaf.NotBefore.After(verifyAt) {
 		verifyAt = leaf.NotBefore
 	}
+	if leaf.NotAfter.Before(verifyAt) {
+		verifyAt = leaf.NotAfter
+	}
 	_, err := leaf.Verify(x509.VerifyOptions{
 		Roots:         roots,
 		Intermediates: intermediates,
