@@ -802,13 +802,14 @@ func relayLocalConnection(local net.Conn, localPort int) {
 	rule, ok := snap.rulesByLocal[localPort]
 	acceptRefreshed := false
 	age := time.Since(bootstrapListAt)
+	cooled := allCandidatesInCooldown(snap)
 	mu.Unlock()
 	if !ok {
 		return
 	}
 	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(relayConnectionBudget-25*time.Millisecond))
 	defer cancel()
-	if age > bootstrapListMaxAge && !acceptRefreshed {
+	if !acceptRefreshed && (age > bootstrapListMaxAge || cooled) {
 		acceptRefreshed = true
 		refreshBootstrapForAccept(ctx)
 	}
