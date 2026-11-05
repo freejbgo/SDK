@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+# P842: step 6 verification — no new product behavior.
+set -eu
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+
+if [ -e .github/workflows ]; then
+  echo "unexpected .github/workflows (hosted CI is forbidden)"
+  exit 1
+fi
+
+for path in gateway sdk docker-compose.yml; do
+  if [ -e "$path" ]; then
+    echo "legacy HTTP shield path still present: $path"
+    exit 1
+  fi
+done
+
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.0}"
+
+(cd control && go test ./...)
+(cd node-agent && go test ./...)
+(cd sdk-core && CGO_ENABLED=1 ./test.sh)
+
+if command -v docker >/dev/null 2>&1; then
+  if docker compose -f proof/compose.yaml ps --status running --format '{{.Service}}' 2>/dev/null \
+    | grep -qx origin; then
+    (cd proof && ./test.sh)
+  else
+    echo "proof compose not running; skip proof/test.sh (start with: docker compose -f proof/compose.yaml up --build -d)"
+  fi
+else
+  echo "docker not available; skip proof/test.sh"
+fi
+
+echo "step 6 ok"
