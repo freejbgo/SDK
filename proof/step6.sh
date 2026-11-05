@@ -31,8 +31,14 @@ if command -v docker >/dev/null 2>&1; then
   else
     echo "proof compose not running; skip proof/test.sh (start with: docker compose -f proof/compose.yaml up --build -d)"
   fi
+  if docker compose -f deploy/compose.yaml ps --status running --format '{{.Service}}' 2>/dev/null \
+    | grep -qx control; then
+    (cd deploy && ./test.sh)
+  else
+    echo "deploy compose not running; skip deploy/test.sh (start with: docker compose -f deploy/compose.yaml up --build -d)"
+  fi
 else
-  echo "docker not available; skip proof/test.sh"
+  echo "docker not available; skip proof/test.sh and deploy/test.sh"
 fi
 
 echo "step 6 ok"

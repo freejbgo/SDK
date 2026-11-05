@@ -20,6 +20,15 @@
 | 错误密钥 → 170 | |
 | 170 前后游戏/SDK 进程 PID 不变 | |
 
+**HTTP 对照（可选）**：在控制面 443 上，`POST /v1/session` 体为合法 JSON；错误密钥时响应体应只有 `{"code":170}`，正确密钥为 `150` 且带证书字段（与 SDK 返回值一致）。记录 `curl -w` 的完整响应体即可。
+
+```sh
+# 将 INSTANCE_ID、KEY、CA 换成你的测试值；错误密钥时 KEY 故意写错
+curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" \
+  -H 'Content-Type: application/json' \
+  -d '{"instanceId":"INSTANCE_ID","key":"KEY","platform":"windows","sdkVersion":"0.0.0"}'
+```
+
 ### A2 — 本机地址与源站对端
 
 | 观察 | 原始输出 |
@@ -73,6 +82,16 @@ Windows / Android / iOS（**iOS 真机**）各保留 A1、A2 同等证据：
 | `POST /v1/auth/register` → 403 | |
 | 已有客户登录成功 | |
 
+运营关闭注册后，匿名注册应被拒绝：
+
+```sh
+curl -sS -o /tmp/reg-body.txt -w '%{http_code}\n' --cacert deploy/certs/proxy.crt \
+  -X POST "https://127.0.0.1/v1/auth/register" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"new@example.com","password":"long-enough-password"}'
+cat /tmp/reg-body.txt
+```
+
 ### A8 — 品牌刷新
 
 更换 Logo、favicon、浏览器标题、客户/运营后台标题后 **仅刷新页面**（不重新编译）：
@@ -93,4 +112,7 @@ Windows / Android / iOS（**iOS 真机**）各保留 A1、A2 同等证据：
 ./proof/step6.sh
 ```
 
-Docker 可用且 `proof/compose.yaml` 已运行时，脚本会顺带执行 `proof/test.sh`。
+Docker 可用且 compose 已运行时，脚本会顺带执行：
+
+- `proof/test.sh`（需 `docker compose -f proof/compose.yaml up --build -d`）
+- `deploy/test.sh`（需 `docker compose -f deploy/compose.yaml up --build -d`）
