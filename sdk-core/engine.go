@@ -344,6 +344,7 @@ func nodeTLSConfig(snap *tunnelSnapshot) *tls.Config {
 	host := snap.accessPoint.Host
 	return &tls.Config{
 		Certificates:       []tls.Certificate{snap.clientCert},
+		ServerName:           host,
 		InsecureSkipVerify: true,
 		VerifyConnection: func(cs tls.ConnectionState) error {
 			if len(cs.PeerCertificates) == 0 {
