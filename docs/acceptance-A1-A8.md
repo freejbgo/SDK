@@ -67,7 +67,13 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 
 | 检索位置 | 命令/工具 | 结果（应为空） |
 | --- | --- | --- |
-| | | |
+| 引导 JSON 文件 | `grep -F 'origin-9f3c.example' path/to/bootstrap.json; echo exit:$?` | |
+| SDK / 游戏 stderr | `grep -F 'origin-9f3c.example' path/to/stderr.log; echo exit:$?` | |
+| 安装包或 DLL 目录 | `grep -rF 'origin-9f3c.example' path/to/artifact/; echo exit:$?` | |
+
+（`grep` 无匹配时 exit 为 1 属正常；有匹配则 A3 不通过。源站 IP 同样用 `grep -F` 检索。）
+
+归档路径示例：`docs/acceptance-records/A3-grep.txt`（该目录内容默认不提交仓库。）
 
 ### A4 — 90 秒下线
 
@@ -129,15 +135,4 @@ cat /tmp/reg-body.txt
 | 客户后台标题 | | |
 | 运营后台标题 | | |
 
-## 本地回归（与 §15 独立）
-
-开发机可反复跑：
-
-```sh
-./proof/step6.sh
-```
-
-Docker 可用且 compose 已运行时，脚本会顺带执行：
-
-- `proof/test.sh`（需 `docker compose -f proof/compose.yaml up --build -d`）
-- `deploy/test.sh`（需 `docker compose -f deploy/compose.yaml up --build -d`）
+原始输出文件建议放在 [acceptance-records/](acceptance-records/)（已 gitignore，勿提交密钥）。
