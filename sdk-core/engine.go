@@ -484,7 +484,7 @@ func probePortForRules(rules []bootstrapRule) (int, bool) {
 	}
 	sorted := append([]bootstrapRule(nil), rules...)
 	sort.Slice(sorted, func(i, j int) bool {
-		return strings.Compare(sorted[i].ID, sorted[j].ID) > 0
+		return strings.Compare(sorted[i].ID, sorted[j].ID) < 0
 	})
 	return sorted[0].NodePort, true
 }
