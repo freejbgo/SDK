@@ -363,8 +363,12 @@ func serverCaPEMValid(pemStr string) bool {
 	return block.Type == "CERTIFICATE"
 }
 
+func nodeDialAddress(dialAddr string, nodePort int) string {
+	return net.JoinHostPort(dialAddr, strconv.Itoa(nodePort))
+}
+
 func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn, error) {
-	addr := net.JoinHostPort(snap.accessPoint.DialAddr, strconv.Itoa(nodePort))
+	addr := nodeDialAddress(snap.accessPoint.DialAddr, nodePort)
 	if tunnelDialContext != nil {
 		return tunnelDialContext(ctx, "tcp", addr)
 	}
