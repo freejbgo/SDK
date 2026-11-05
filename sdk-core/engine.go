@@ -59,6 +59,9 @@ var tunnelDialContext func(ctx context.Context, network, addr string) (net.Conn,
 // nodeVerifyRootsObserver is nil in production; tests may observe Roots during node cert verify.
 var nodeVerifyRootsObserver func(roots *x509.CertPool)
 
+// probeCandidateOrderObserver is nil in production; tests may observe successful probe ordering.
+var probeCandidateOrderObserver func([]bootstrapAccessPoint)
+
 var tunnelSnap *tunnelSnapshot
 
 // engineLogWriter defaults to stderr; tests may redirect.
@@ -482,17 +485,47 @@ func probeAccessPoint(ap bootstrapAccessPoint, nodePort int, clientCert tls.Cert
 	return strings.ToLower(certSPKIHex(peer[0])) == want
 }
 
+type probeCandidate struct {
+	ap      bootstrapAccessPoint
+	elapsed time.Duration
+	ordinal int
+}
+
 func probeAccessPoints(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, roots *x509.CertPool) (bootstrapAccessPoint, bool) {
 	nodePort, ok := probePortForRules(rules)
 	if !ok || len(accessPoints) == 0 {
 		return bootstrapAccessPoint{}, false
 	}
-	for _, ap := range accessPoints {
-		if probeAccessPoint(ap, nodePort, clientCert, roots) {
-			return ap, true
+	candidates := make([]probeCandidate, 0, len(accessPoints))
+	for i, ap := range accessPoints {
+		start := time.Now()
+		if !probeAccessPoint(ap, nodePort, clientCert, roots) {
+			continue
 		}
+		candidates = append(candidates, probeCandidate{
+			ap:      ap,
+			elapsed: time.Since(start),
+			ordinal: i,
+		})
 	}
-	return bootstrapAccessPoint{}, false
+	if len(candidates) == 0 {
+		return bootstrapAccessPoint{}, false
+	}
+	sort.SliceStable(candidates, func(i, j int) bool {
+		ei, ej := candidates[i].elapsed.Milliseconds(), candidates[j].elapsed.Milliseconds()
+		if ei != ej {
+			return ei < ej
+		}
+		return candidates[i].ordinal < candidates[j].ordinal
+	})
+	if probeCandidateOrderObserver != nil {
+		ordered := make([]bootstrapAccessPoint, len(candidates))
+		for i, c := range candidates {
+			ordered[i] = c.ap
+		}
+		probeCandidateOrderObserver(ordered)
+	}
+	return candidates[0].ap, true
 }
 
 func relayLocalConnection(local net.Conn, localPort int) {
