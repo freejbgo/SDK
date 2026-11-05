@@ -222,6 +222,12 @@ const initPhaseBudget = 8 * time.Second
 const probePerAccessBudget = 2 * time.Second
 const probeMaxConcurrent = 4
 const relayConnectionBudget = 6 * time.Second
+const dialAddrCooldownDuration = 30 * time.Second
+
+var (
+	dialAddrCooldownMu      sync.Mutex
+	dialAddrCooldownUntil   = map[string]time.Time{}
+)
 
 func loopbackServerCert() (tls.Certificate, error) {
 	localCertOnce.Do(func() {
@@ -372,6 +378,40 @@ func nodeDialAddress(dialAddr string, nodePort int) string {
 	return net.JoinHostPort(dialAddr, strconv.Itoa(nodePort))
 }
 
+func markDialAddrCooldown(dialAddr string) {
+	key := strings.TrimSpace(dialAddr)
+	if key == "" {
+		return
+	}
+	dialAddrCooldownMu.Lock()
+	dialAddrCooldownUntil[key] = time.Now().Add(dialAddrCooldownDuration)
+	dialAddrCooldownMu.Unlock()
+}
+
+func dialAddrInCooldown(dialAddr string) bool {
+	key := strings.TrimSpace(dialAddr)
+	if key == "" {
+		return false
+	}
+	dialAddrCooldownMu.Lock()
+	defer dialAddrCooldownMu.Unlock()
+	until, ok := dialAddrCooldownUntil[key]
+	if !ok {
+		return false
+	}
+	if time.Now().After(until) {
+		delete(dialAddrCooldownUntil, key)
+		return false
+	}
+	return true
+}
+
+func clearDialAddrCooldowns() {
+	dialAddrCooldownMu.Lock()
+	dialAddrCooldownUntil = map[string]time.Time{}
+	dialAddrCooldownMu.Unlock()
+}
+
 func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn, error) {
 	return dialNodeAccessPoint(ctx, snap, snap.accessPoint, nodePort)
 }
@@ -411,6 +451,10 @@ func dialNodeRelay(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net
 	}
 	var lastErr error
 	for _, ap := range candidates {
+		if dialAddrInCooldown(ap.DialAddr) {
+			lastErr = errors.New("dial address in cooldown")
+			continue
+		}
 		remain := time.Until(deadline)
 		if remain <= 0 {
 			break
@@ -425,6 +469,7 @@ func dialNodeRelay(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net
 		if err == nil {
 			return conn, ap, nil
 		}
+		markDialAddrCooldown(ap.DialAddr)
 		lastErr = err
 	}
 	if lastErr == nil {
