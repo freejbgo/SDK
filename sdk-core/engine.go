@@ -221,7 +221,7 @@ func bootstrapHTTPClient() *http.Client {
 const initPhaseBudget = 8 * time.Second
 const probePerAccessBudget = 2 * time.Second
 const probeMaxConcurrent = 4
-const relayCandidateBudget = 5 * time.Second
+const relayConnectionBudget = 6 * time.Second
 
 func loopbackServerCert() (tls.Certificate, error) {
 	localCertOnce.Do(func() {
@@ -405,7 +405,10 @@ func dialNodeRelay(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net
 	if len(candidates) == 0 {
 		candidates = []bootstrapAccessPoint{snap.accessPoint}
 	}
-	deadline := time.Now().Add(relayCandidateBudget)
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		deadline = time.Now().Add(relayConnectionBudget)
+	}
 	var lastErr error
 	for _, ap := range candidates {
 		remain := time.Until(deadline)
@@ -650,7 +653,16 @@ func relayLocalConnection(local net.Conn, localPort int) {
 	if !ok {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), relayCandidateBudget)
+	pending := make([]byte, 0, 4096)
+	buf := make([]byte, 4096)
+	n, err := local.Read(buf)
+	if err != nil || n == 0 {
+		_ = local.Close()
+		return
+	}
+	pending = append(pending, buf[:n]...)
+	budgetStart := time.Now()
+	ctx, cancel := context.WithDeadline(context.Background(), budgetStart.Add(relayConnectionBudget-25*time.Millisecond))
 	defer cancel()
 	remote, relayAP, err := dialNodeRelay(ctx, snap, rule.NodePort)
 	if err != nil {
@@ -668,6 +680,13 @@ func relayLocalConnection(local net.Conn, localPort int) {
 			NodePort:   rule.NodePort,
 		})
 	}}
+	if len(pending) > 0 {
+		if _, err := remote.Write(pending); err != nil {
+			_ = remote.Close()
+			_ = local.Close()
+			return
+		}
+	}
 	var wg sync.WaitGroup
 	wg.Add(2)
 	go func() {
