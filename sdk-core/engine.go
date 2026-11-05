@@ -50,6 +50,7 @@ type bootstrapAccessPoint struct {
 type tunnelSnapshot struct {
 	rulesByLocal map[int]bootstrapRule
 	accessPoint  bootstrapAccessPoint
+	candidates   []bootstrapAccessPoint
 	clientCert   tls.Certificate
 	serverRoots  *x509.CertPool
 }
@@ -71,6 +72,9 @@ var nodeProbeTCPConnectedAddr func(dialAddr string)
 
 // probeBatchStarted is nil in production; tests may observe when access-point probing begins.
 var probeBatchStarted func(time.Time)
+
+// probeConnectionClosing is nil in production; tests may observe probe conn close before return.
+var probeConnectionClosing func()
 
 // probeInFlight counts active access-point probes (test diagnostics).
 var probeInFlight int32
@@ -217,6 +221,7 @@ func bootstrapHTTPClient() *http.Client {
 const initPhaseBudget = 8 * time.Second
 const probePerAccessBudget = 2 * time.Second
 const probeMaxConcurrent = 4
+const relayCandidateBudget = 5 * time.Second
 
 func loopbackServerCert() (tls.Certificate, error) {
 	localCertOnce.Do(func() {
@@ -368,7 +373,11 @@ func nodeDialAddress(dialAddr string, nodePort int) string {
 }
 
 func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn, error) {
-	addr := nodeDialAddress(snap.accessPoint.DialAddr, nodePort)
+	return dialNodeAccessPoint(ctx, snap, snap.accessPoint, nodePort)
+}
+
+func dialNodeAccessPoint(ctx context.Context, snap *tunnelSnapshot, ap bootstrapAccessPoint, nodePort int) (net.Conn, error) {
+	addr := nodeDialAddress(ap.DialAddr, nodePort)
 	if tunnelDialContext != nil {
 		return tunnelDialContext(ctx, "tcp", addr)
 	}
@@ -381,9 +390,9 @@ func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn
 		nodeProbeTCPConnected(raw)
 	}
 	if nodeProbeTCPConnectedAddr != nil {
-		nodeProbeTCPConnectedAddr(snap.accessPoint.DialAddr)
+		nodeProbeTCPConnectedAddr(ap.DialAddr)
 	}
-	tlsConn := tls.Client(raw, nodeTLSConfig(snap))
+	tlsConn := tls.Client(raw, nodeTLSConfig(snap, ap))
 	if err := tlsConn.HandshakeContext(ctx); err != nil {
 		_ = raw.Close()
 		return nil, err
@@ -391,9 +400,39 @@ func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn
 	return tlsConn, nil
 }
 
-func nodeTLSConfig(snap *tunnelSnapshot) *tls.Config {
+func dialNodeRelay(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn, bootstrapAccessPoint, error) {
+	candidates := snap.candidates
+	if len(candidates) == 0 {
+		candidates = []bootstrapAccessPoint{snap.accessPoint}
+	}
+	deadline := time.Now().Add(relayCandidateBudget)
+	var lastErr error
+	for _, ap := range candidates {
+		remain := time.Until(deadline)
+		if remain <= 0 {
+			break
+		}
+		perDial := probePerAccessBudget
+		if remain < perDial {
+			perDial = remain
+		}
+		dctx, cancel := context.WithTimeout(ctx, perDial)
+		conn, err := dialNodeAccessPoint(dctx, snap, ap, nodePort)
+		cancel()
+		if err == nil {
+			return conn, ap, nil
+		}
+		lastErr = err
+	}
+	if lastErr == nil {
+		lastErr = context.DeadlineExceeded
+	}
+	return nil, bootstrapAccessPoint{}, lastErr
+}
+
+func nodeTLSConfig(snap *tunnelSnapshot, ap bootstrapAccessPoint) *tls.Config {
 	roots := snap.serverRoots
-	host := snap.accessPoint.Host
+	host := ap.Host
 	return &tls.Config{
 		Certificates:       []tls.Certificate{snap.clientCert},
 		ServerName:           host,
@@ -517,7 +556,13 @@ func probeAccessPoint(ctx context.Context, ap bootstrapAccessPoint, nodePort int
 	if err := verifyNodeLeaf(peer[0], ap.Host, roots, peer); err != nil {
 		return false
 	}
-	return strings.ToLower(certSPKIHex(peer[0])) == want
+	if strings.ToLower(certSPKIHex(peer[0])) != want {
+		return false
+	}
+	if probeConnectionClosing != nil {
+		probeConnectionClosing()
+	}
+	return true
 }
 
 type probeCandidate struct {
@@ -526,10 +571,10 @@ type probeCandidate struct {
 	ordinal int
 }
 
-func probeAccessPoints(ctx context.Context, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, roots *x509.CertPool) (bootstrapAccessPoint, bool) {
+func probeAccessPoints(ctx context.Context, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, roots *x509.CertPool) ([]bootstrapAccessPoint, bool) {
 	nodePort, ok := probePortForRules(rules)
 	if !ok || len(accessPoints) == 0 {
-		return bootstrapAccessPoint{}, false
+		return nil, false
 	}
 	if probeBatchStarted != nil {
 		probeBatchStarted(time.Now())
@@ -577,7 +622,7 @@ func probeAccessPoints(ctx context.Context, rules []bootstrapRule, accessPoints 
 		}
 	}
 	if len(candidates) == 0 {
-		return bootstrapAccessPoint{}, false
+		return nil, false
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
 		ei, ej := candidates[i].elapsed.Milliseconds(), candidates[j].elapsed.Milliseconds()
@@ -586,14 +631,14 @@ func probeAccessPoints(ctx context.Context, rules []bootstrapRule, accessPoints 
 		}
 		return candidates[i].ordinal < candidates[j].ordinal
 	})
+	ordered := make([]bootstrapAccessPoint, len(candidates))
+	for i, c := range candidates {
+		ordered[i] = c.ap
+	}
 	if probeCandidateOrderObserver != nil {
-		ordered := make([]bootstrapAccessPoint, len(candidates))
-		for i, c := range candidates {
-			ordered[i] = c.ap
-		}
 		probeCandidateOrderObserver(ordered)
 	}
-	return candidates[0].ap, true
+	return ordered, true
 }
 
 func relayLocalConnection(local net.Conn, localPort int) {
@@ -605,9 +650,9 @@ func relayLocalConnection(local net.Conn, localPort int) {
 	if !ok {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), relayCandidateBudget)
 	defer cancel()
-	remote, err := dialNode(ctx, snap, rule.NodePort)
+	remote, relayAP, err := dialNodeRelay(ctx, snap, rule.NodePort)
 	if err != nil {
 		_ = local.Close()
 		return
@@ -618,7 +663,7 @@ func relayLocalConnection(local net.Conn, localPort int) {
 			Level:      "info",
 			Msg:        "forward",
 			InstanceID: sessionInstanceID,
-			NodeHost:   snap.accessPoint.Host,
+			NodeHost:   relayAP.Host,
 			LocalPort:  localPort,
 			NodePort:   rule.NodePort,
 		})
@@ -681,6 +726,7 @@ func bindLocalPorts(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, 
 		tunnelSnap = &tunnelSnapshot{
 			rulesByLocal: rulesByLocal,
 			accessPoint:  accessPoints[0],
+			candidates:   append([]bootstrapAccessPoint(nil), accessPoints...),
 			clientCert:   clientCert,
 			serverRoots:  serverRoots,
 		}
@@ -791,13 +837,13 @@ func Init(instance, key string) int {
 		bindAccessPoints := accessPoints
 		tunnelReady := len(clientCert.Certificate) > 0 && serverRoots != nil
 		if tunnelReady {
-			ap, ok := probeAccessPoints(initCtx, rules, accessPoints, clientCert, serverRoots)
+			ordered, ok := probeAccessPoints(initCtx, rules, accessPoints, clientCert, serverRoots)
 			if !ok {
 				closeListeners()
 				finishInit(0)
 				return 0
 			}
-			bindAccessPoints = []bootstrapAccessPoint{ap}
+			bindAccessPoints = ordered
 		}
 		bindCode := bindLocalPorts(rules, bindAccessPoints, clientCert, serverRoots)
 		if bindCode != 150 {

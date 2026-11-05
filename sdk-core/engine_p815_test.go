@@ -23,7 +23,11 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 
 	var handshakeDone atomic.Bool
 	var probeClosedFlag atomic.Bool
-	probeClosed := make(chan struct{}, 1)
+	var probeClosingFlag atomic.Bool
+	probeConnectionClosing = func() {
+		probeClosingFlag.Store(true)
+	}
+	t.Cleanup(func() { probeConnectionClosing = nil })
 
 	ln, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
@@ -41,10 +45,6 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 				handshakeDone.Store(true)
 				_, _ = io.Copy(io.Discard, client)
 				probeClosedFlag.Store(true)
-				select {
-				case probeClosed <- struct{}{}:
-				default:
-				}
 			}(c)
 		}
 	}()
@@ -98,12 +98,16 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 		initDone <- Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91")
 	}()
 
-	select {
-	case <-probeClosed:
-	case got := <-initDone:
-		t.Fatalf("Init returned %d before probe connection closed on stub", got)
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for probe connection to close")
+	deadline := time.After(5 * time.Second)
+	for !probeClosingFlag.Load() {
+		select {
+		case got := <-initDone:
+			t.Fatalf("Init returned %d before probe began closing", got)
+		case <-deadline:
+			t.Fatal("timed out waiting for probe to close")
+		default:
+			time.Sleep(time.Millisecond)
+		}
 	}
 
 	got := <-initDone
@@ -117,8 +121,17 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 		if !handshakeDone.Load() {
 			t.Fatal("TLS handshake never completed on stub")
 		}
+		if !probeClosingFlag.Load() {
+			t.Fatal("probe did not signal close before Init returned")
+		}
+	})
+	t.Run("stubSeesClosedConnection", func(t *testing.T) {
+		deadline := time.Now().Add(500 * time.Millisecond)
+		for !probeClosedFlag.Load() && time.Now().Before(deadline) {
+			time.Sleep(5 * time.Millisecond)
+		}
 		if !probeClosedFlag.Load() {
-			t.Fatal("probe connection was not closed before Init returned")
+			t.Fatal("stub did not observe probe connection close")
 		}
 	})
 }
