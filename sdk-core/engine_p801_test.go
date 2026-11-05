@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestProbeCandidateOrderMatchesAccessPointsP801(t *testing.T) {
@@ -17,23 +19,37 @@ func TestProbeCandidateOrderMatchesAccessPointsP801(t *testing.T) {
 	nodeCert := mustTunnelServerCertDNS(t, caCert, caKey, "node-a.example", []string{"node-a.example", "node-b.example"})
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	nodeLn, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{
-		Certificates: []tls.Certificate{nodeCert},
-	})
+	var probeReady sync.WaitGroup
+	probeReady.Add(2)
+	release := make(chan struct{})
+	go func() {
+		probeReady.Wait()
+		time.Sleep(20 * time.Millisecond)
+		close(release)
+	}()
+
+	plainLn, err := net.Listen("tcp", "127.0.0.1:20001")
 	if err != nil {
 		t.Fatalf("node listen: %v", err)
 	}
-	t.Cleanup(func() { _ = nodeLn.Close() })
+	t.Cleanup(func() { _ = plainLn.Close() })
 	go func() {
 		for {
-			c, err := nodeLn.Accept()
+			raw, err := plainLn.Accept()
 			if err != nil {
 				return
 			}
-			go func(client net.Conn) {
-				_, _ = io.Copy(io.Discard, client)
-				_ = client.Close()
-			}(c)
+			probeReady.Done()
+			go func(c net.Conn) {
+				<-release
+				srv := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+				if err := srv.Handshake(); err != nil {
+					_ = c.Close()
+					return
+				}
+				_, _ = io.Copy(io.Discard, srv)
+				_ = srv.Close()
+			}(raw)
 		}
 	}()
 
