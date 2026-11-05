@@ -1,0 +1,24 @@
+<Window x:Class="ShieldDemo.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Shield Demo" Height="420" Width="520">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="Instance ID" Margin="0,0,0,4"/>
+        <TextBox x:Name="InstanceBox" Grid.Row="1" Margin="0,0,0,8"/>
+        <TextBlock Grid.Row="2" Text="Key" Margin="0,0,0,4"/>
+        <TextBox x:Name="KeyBox" Grid.Row="3" Margin="0,0,0,8"/>
+        <StackPanel Grid.Row="4">
+            <Button x:Name="StartButton" Content="Init" Click="StartButton_Click" Padding="8,4" HorizontalAlignment="Left"/>
+            <TextBlock x:Name="CodeBlock" Margin="0,12,0,4" FontSize="16" Text="Code: —"/>
+            <TextBlock Text="Tunnel log" Margin="0,8,0,4"/>
+            <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AcceptsReturn="True"/>
+        </StackPanel>
+    </Grid>
+</Window>
