@@ -56,6 +56,9 @@ type tunnelSnapshot struct {
 // tunnelDialContext is production nil; tests may redirect node dials.
 var tunnelDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
 
+// nodeVerifyRootsObserver is nil in production; tests may observe Roots during node cert verify.
+var nodeVerifyRootsObserver func(roots *x509.CertPool)
+
 var tunnelSnap *tunnelSnapshot
 
 // engineLogWriter defaults to stderr; tests may redirect.
@@ -294,11 +297,22 @@ func parseBootstrapSession(clientCertPEM, clientKeyPEM, serverCaPEM string) (tls
 	if err != nil {
 		return tls.Certificate{}, nil, false
 	}
-	pool := x509.NewCertPool()
-	if !pool.AppendCertsFromPEM([]byte(serverCaPEM)) {
+	pool, ok := serverTrustRootsFromPEM(serverCaPEM)
+	if !ok {
 		return tls.Certificate{}, nil, false
 	}
 	return cert, pool, true
+}
+
+func serverTrustRootsFromPEM(serverCaPEM string) (*x509.CertPool, bool) {
+	if !serverCaPEMValid(serverCaPEM) {
+		return nil, false
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM([]byte(serverCaPEM)) {
+		return nil, false
+	}
+	return pool, true
 }
 
 func clientKeyPEMValid(pemStr string) bool {
@@ -356,6 +370,9 @@ func nodeTLSConfig(snap *tunnelSnapshot) *tls.Config {
 }
 
 func verifyNodeCertChain(peer []*x509.Certificate, roots *x509.CertPool) error {
+	if nodeVerifyRootsObserver != nil {
+		nodeVerifyRootsObserver(roots)
+	}
 	if len(peer) == 0 {
 		return errors.New("no peer certificate")
 	}

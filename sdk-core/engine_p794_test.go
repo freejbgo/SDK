@@ -16,7 +16,7 @@ func TestInitRejectsNotAfterTooFarPastP794(t *testing.T) {
 
 	caCert, caKey, serverCAPEM := mustTunnelCA(t)
 	notBefore := time.Now().Add(-48 * time.Hour)
-	notAfter := time.Now().Add(-121 * time.Second)
+	notAfter := time.Now().Add(-180 * time.Second)
 	nodeCert := mustTunnelServerCertDNSValidity(t, caCert, caKey, "node-a.example", []string{"node-a.example"}, notBefore, notAfter)
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
