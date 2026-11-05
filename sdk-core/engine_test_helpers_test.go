@@ -24,6 +24,7 @@ func resetEngineGlobals(t *testing.T) {
 	bootstrapRoundTripper = nil
 	bootstrapDialContext = nil
 	tunnelDialContext = nil
+	clearDialAddrCooldowns()
 	tunnelSnap = nil
 	engineLogWriter = os.Stderr
 	sessionInstanceID = ""
@@ -47,6 +48,7 @@ func resetEngineGlobals(t *testing.T) {
 		bootstrapRoundTripper = nil
 		bootstrapDialContext = nil
 		tunnelDialContext = nil
+		clearDialAddrCooldowns()
 		tunnelSnap = nil
 		engineLogWriter = os.Stderr
 		sessionInstanceID = ""
