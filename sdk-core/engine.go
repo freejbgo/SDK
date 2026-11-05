@@ -62,6 +62,9 @@ var nodeVerifyRootsObserver func(roots *x509.CertPool)
 // probeCandidateOrderObserver is nil in production; tests may observe successful probe ordering.
 var probeCandidateOrderObserver func([]bootstrapAccessPoint)
 
+// nodeProbeTCPConnected is nil in production; tests may observe probe TCP dials before TLS.
+var nodeProbeTCPConnected func(net.Conn)
+
 var tunnelSnap *tunnelSnapshot
 
 // engineLogWriter defaults to stderr; tests may redirect.
@@ -194,13 +197,15 @@ func bootstrapTransport() http.RoundTripper {
 
 func bootstrapHTTPClient() *http.Client {
 	return &http.Client{
-		Timeout:   8 * time.Second,
 		Transport: bootstrapTransport(),
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
 	}
 }
+
+const initPhaseBudget = 8 * time.Second
+const probePerAccessBudget = 2 * time.Second
 
 func loopbackServerCert() (tls.Certificate, error) {
 	localCertOnce.Do(func() {
@@ -352,8 +357,20 @@ func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn
 	if tunnelDialContext != nil {
 		return tunnelDialContext(ctx, "tcp", addr)
 	}
-	d := &net.Dialer{Timeout: 2 * time.Second}
-	return tls.DialWithDialer(d, "tcp", addr, nodeTLSConfig(snap))
+	d := &net.Dialer{}
+	raw, err := d.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return nil, err
+	}
+	if nodeProbeTCPConnected != nil {
+		nodeProbeTCPConnected(raw)
+	}
+	tlsConn := tls.Client(raw, nodeTLSConfig(snap))
+	if err := tlsConn.HandshakeContext(ctx); err != nil {
+		_ = raw.Close()
+		return nil, err
+	}
+	return tlsConn, nil
 }
 
 func nodeTLSConfig(snap *tunnelSnapshot) *tls.Config {
@@ -454,7 +471,7 @@ func probePortForRules(rules []bootstrapRule) (int, bool) {
 	return sorted[0].NodePort, true
 }
 
-func probeAccessPoint(ap bootstrapAccessPoint, nodePort int, clientCert tls.Certificate, roots *x509.CertPool) bool {
+func probeAccessPoint(ctx context.Context, ap bootstrapAccessPoint, nodePort int, clientCert tls.Certificate, roots *x509.CertPool) bool {
 	want := strings.ToLower(strings.TrimSpace(ap.SpkiSha256))
 	if len(want) != 64 {
 		return false
@@ -464,9 +481,9 @@ func probeAccessPoint(ap bootstrapAccessPoint, nodePort int, clientCert tls.Cert
 		clientCert:  clientCert,
 		serverRoots: roots,
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	probeCtx, cancel := context.WithTimeout(ctx, probePerAccessBudget)
 	defer cancel()
-	conn, err := dialNode(ctx, snap, nodePort)
+	conn, err := dialNode(probeCtx, snap, nodePort)
 	if err != nil {
 		return false
 	}
@@ -491,7 +508,7 @@ type probeCandidate struct {
 	ordinal int
 }
 
-func probeAccessPoints(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, roots *x509.CertPool) (bootstrapAccessPoint, bool) {
+func probeAccessPoints(ctx context.Context, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, roots *x509.CertPool) (bootstrapAccessPoint, bool) {
 	nodePort, ok := probePortForRules(rules)
 	if !ok || len(accessPoints) == 0 {
 		return bootstrapAccessPoint{}, false
@@ -499,7 +516,7 @@ func probeAccessPoints(rules []bootstrapRule, accessPoints []bootstrapAccessPoin
 	candidates := make([]probeCandidate, 0, len(accessPoints))
 	for i, ap := range accessPoints {
 		start := time.Now()
-		if !probeAccessPoint(ap, nodePort, clientCert, roots) {
+		if !probeAccessPoint(ctx, ap, nodePort, clientCert, roots) {
 			continue
 		}
 		candidates = append(candidates, probeCandidate{
@@ -620,7 +637,7 @@ func bindLocalPorts(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, 
 	return 150
 }
 
-func requestBootstrap(instance, key string) (code int, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, serverRoots *x509.CertPool) {
+func requestBootstrap(ctx context.Context, instance, key string) (code int, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, serverRoots *x509.CertPool) {
 	ver := sdkVersionSent()
 	body, err := json.Marshal(struct {
 		InstanceID string `json:"instanceId"`
@@ -636,9 +653,6 @@ func requestBootstrap(instance, key string) (code int, rules []bootstrapRule, ac
 	if err != nil {
 		return 0, nil, nil, tls.Certificate{}, nil
 	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, SessionURL, bytes.NewReader(body))
 	if err != nil {
@@ -718,12 +732,15 @@ func Init(instance, key string) int {
 		closeListeners()
 	}
 
-	code, rules, accessPoints, clientCert, serverRoots := requestBootstrap(instance, key)
+	initCtx, initCancel := context.WithTimeout(context.Background(), initPhaseBudget)
+	defer initCancel()
+
+	code, rules, accessPoints, clientCert, serverRoots := requestBootstrap(initCtx, instance, key)
 	if code == 150 {
 		bindAccessPoints := accessPoints
 		tunnelReady := len(clientCert.Certificate) > 0 && serverRoots != nil
 		if tunnelReady {
-			ap, ok := probeAccessPoints(rules, accessPoints, clientCert, serverRoots)
+			ap, ok := probeAccessPoints(initCtx, rules, accessPoints, clientCert, serverRoots)
 			if !ok {
 				closeListeners()
 				finishInit(0)
