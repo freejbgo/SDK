@@ -1,0 +1,138 @@
+//go:build linux
+
+package sdkcore
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/json"
+	"io"
+	"net"
+	"net/http"
+	"testing"
+	"time"
+)
+
+func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
+	resetEngineGlobals(t)
+
+	caCert, caKey, serverCAPEM := mustTunnelCA(t)
+	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
+	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
+
+	const localA, localB = 10000, 10001
+
+	tls20001, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	if err != nil {
+		t.Fatalf("listen 20001: %v", err)
+	}
+	go func() {
+		for {
+			c, err := tls20001.Accept()
+			if err != nil {
+				return
+			}
+			go func(client net.Conn) {
+				_, _ = io.Copy(io.Discard, client)
+				_ = client.Close()
+			}(c)
+		}
+	}()
+
+	plain20002, err := net.Listen("tcp", "127.0.0.1:20002")
+	if err != nil {
+		t.Fatalf("listen 20002 plain: %v", err)
+	}
+	t.Cleanup(func() { _ = plain20002.Close() })
+	go func() {
+		for {
+			c, err := plain20002.Accept()
+			if err != nil {
+				return
+			}
+			go func(client net.Conn) {
+				_, _ = io.Copy(io.Discard, client)
+			}(c)
+		}
+	}()
+
+	bootstrapBody, err := json.Marshal(map[string]any{
+		"code": 150,
+		"rules": []map[string]any{
+			{"id": "a", "localPort": localA, "nodePort": 20001},
+			{"id": "b", "localPort": localB, "nodePort": 20002},
+		},
+		"accessPoints": []map[string]string{
+			tunnelAccessPointRow(t, nodeCert),
+		},
+		"clientCertPem": string(clientCertPEM),
+		"clientKeyPem":  string(clientKeyPEM),
+		"serverCaPem":   string(serverCAPEM),
+	})
+	if err != nil {
+		t.Fatalf("marshal bootstrap: %v", err)
+	}
+
+	cert, caPEM, err := shieldExampleCert()
+	if err != nil {
+		t.Fatalf("cert: %v", err)
+	}
+	stubLn, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{Certificates: []tls.Certificate{cert}})
+	if err != nil {
+		t.Fatalf("stub listen: %v", err)
+	}
+	t.Cleanup(func() { _ = stubLn.Close() })
+	stubAddr := stubLn.Addr().String()
+	stub := &http.Server{
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write(bootstrapBody)
+		}),
+	}
+	go func() { _ = stub.Serve(stubLn) }()
+
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(caPEM) {
+		t.Fatal("append CA")
+	}
+	bootstrapRoundTripper = &http.Transport{
+		TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: "shield.example"},
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
+		},
+	}
+	SessionURL = "https://shield.example/v1/session"
+
+	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
+		t.Fatalf("Init = %d, want 150", got)
+	}
+
+	connReady := make(chan struct{})
+	var localConn net.Conn
+	go func() {
+		localConn = dialLoopbackTLS(t, localB)
+		close(connReady)
+	}()
+	<-connReady
+	time.Sleep(50 * time.Millisecond)
+
+	mu.Lock()
+	if len(listeners) < 2 {
+		mu.Unlock()
+		t.Fatal("want two listeners")
+	}
+	_ = listeners[0].Close()
+	mu.Unlock()
+
+	_ = localConn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	buf := make([]byte, 64)
+	_, readErr := localConn.Read(buf)
+	_ = localConn.Close()
+
+	t.Run("readEndsAfterPeerListenerClosed", func(t *testing.T) {
+		if readErr == nil {
+			t.Fatal("expected read to end after listener shutdown")
+		}
+	})
+}
