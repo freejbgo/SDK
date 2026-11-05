@@ -8,6 +8,31 @@
 - 测试实例与规则已创建；源站使用专用主机名 **`origin-9f3c.example`**（及对应 IP），便于 A3 检索。
 - SDK：`SessionURL` 指向控制面 HTTPS；Windows 用 [demo/windows/README.md](../demo/windows/README.md) 编 `shield.dll`。
 
+### Compose（§15 与 step6 可选）
+
+控制面栈（§15 多数项依赖此环境）：
+
+```sh
+export POSTGRES_PASSWORD='your-db-password'
+export OPERATOR_EMAIL='op@example.com'
+export OPERATOR_PASSWORD='your-op-password'
+docker compose -f deploy/compose.yaml up --build -d
+./deploy/test.sh
+```
+
+第 1 步证明网（step6 可选）：
+
+```sh
+docker compose -f proof/compose.yaml up --build -d
+./proof/test.sh
+```
+
+一键回归（compose 已跑时才会执行上述两个 test 脚本）：
+
+```sh
+./proof/step6.sh
+```
+
 ## 记录表
 
 每项下方粘贴 **未删节的** 终端或日志原文，并注明 **Asia/Shanghai** 时间。
