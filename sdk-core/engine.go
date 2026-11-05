@@ -24,6 +24,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -64,6 +65,15 @@ var probeCandidateOrderObserver func([]bootstrapAccessPoint)
 
 // nodeProbeTCPConnected is nil in production; tests may observe probe TCP dials before TLS.
 var nodeProbeTCPConnected func(net.Conn)
+
+// nodeProbeTCPConnectedAddr is nil in production; tests may observe probe dial targets.
+var nodeProbeTCPConnectedAddr func(dialAddr string)
+
+// probeBatchStarted is nil in production; tests may observe when access-point probing begins.
+var probeBatchStarted func(time.Time)
+
+// probeInFlight counts active access-point probes (test diagnostics).
+var probeInFlight int32
 
 var tunnelSnap *tunnelSnapshot
 
@@ -206,6 +216,7 @@ func bootstrapHTTPClient() *http.Client {
 
 const initPhaseBudget = 8 * time.Second
 const probePerAccessBudget = 2 * time.Second
+const probeMaxConcurrent = 4
 
 func loopbackServerCert() (tls.Certificate, error) {
 	localCertOnce.Do(func() {
@@ -365,6 +376,9 @@ func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn
 	if nodeProbeTCPConnected != nil {
 		nodeProbeTCPConnected(raw)
 	}
+	if nodeProbeTCPConnectedAddr != nil {
+		nodeProbeTCPConnectedAddr(snap.accessPoint.DialAddr)
+	}
 	tlsConn := tls.Client(raw, nodeTLSConfig(snap))
 	if err := tlsConn.HandshakeContext(ctx); err != nil {
 		_ = raw.Close()
@@ -513,17 +527,50 @@ func probeAccessPoints(ctx context.Context, rules []bootstrapRule, accessPoints 
 	if !ok || len(accessPoints) == 0 {
 		return bootstrapAccessPoint{}, false
 	}
+	if probeBatchStarted != nil {
+		probeBatchStarted(time.Now())
+	}
 	candidates := make([]probeCandidate, 0, len(accessPoints))
-	for i, ap := range accessPoints {
-		start := time.Now()
-		if !probeAccessPoint(ctx, ap, nodePort, clientCert, roots) {
-			continue
+	for offset := 0; offset < len(accessPoints); offset += probeMaxConcurrent {
+		end := offset + probeMaxConcurrent
+		if end > len(accessPoints) {
+			end = len(accessPoints)
 		}
-		candidates = append(candidates, probeCandidate{
-			ap:      ap,
-			elapsed: time.Since(start),
-			ordinal: i,
-		})
+		type probeResult struct {
+			candidate probeCandidate
+			ok        bool
+		}
+		batch := accessPoints[offset:end]
+		results := make([]probeResult, len(batch))
+		sem := make(chan struct{}, probeMaxConcurrent)
+		var wg sync.WaitGroup
+		for j, ap := range batch {
+			wg.Add(1)
+			ordinal := offset + j
+			go func(j int, ordinal int, ap bootstrapAccessPoint) {
+				defer wg.Done()
+				sem <- struct{}{}
+				defer func() { <-sem }()
+				atomic.AddInt32(&probeInFlight, 1)
+				start := time.Now()
+				ok := probeAccessPoint(ctx, ap, nodePort, clientCert, roots)
+				atomic.AddInt32(&probeInFlight, -1)
+				results[j] = probeResult{
+					ok: ok,
+					candidate: probeCandidate{
+						ap:      ap,
+						elapsed: time.Since(start),
+						ordinal: ordinal,
+					},
+				}
+			}(j, ordinal, ap)
+		}
+		wg.Wait()
+		for _, r := range results {
+			if r.ok {
+				candidates = append(candidates, r.candidate)
+			}
+		}
 	}
 	if len(candidates) == 0 {
 		return bootstrapAccessPoint{}, false
