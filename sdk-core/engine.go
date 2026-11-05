@@ -135,6 +135,8 @@ var (
 	ruleLocalPorts []int
 	activeConns    []net.Conn
 
+	suppressListenerExit int32
+
 	localCertOnce sync.Once
 	localCert     tls.Certificate
 	localCertErr  error
@@ -265,6 +267,8 @@ func closeActiveConns() {
 }
 
 func closeListeners() {
+	atomic.AddInt32(&suppressListenerExit, 1)
+	defer atomic.AddInt32(&suppressListenerExit, -1)
 	closeActiveConns()
 	for _, ln := range listeners {
 		_ = ln.Close()
@@ -272,6 +276,25 @@ func closeListeners() {
 	listeners = nil
 	ruleLocalPorts = nil
 	tunnelSnap = nil
+}
+
+func onListenerAcceptFailed() {
+	if atomic.LoadInt32(&suppressListenerExit) > 0 {
+		return
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if state != 150 {
+		return
+	}
+	closeActiveConns()
+	for _, ln := range listeners {
+		_ = ln.Close()
+	}
+	listeners = nil
+	ruleLocalPorts = nil
+	tunnelSnap = nil
+	state = 2
 }
 
 func trackConn(c net.Conn) {
@@ -296,6 +319,7 @@ func acceptLoopRelay(tcpLn net.Listener, tlsCfg *tls.Config, localPort int) {
 	for {
 		raw, err := tcpLn.Accept()
 		if err != nil {
+			onListenerAcceptFailed()
 			return
 		}
 		go func(raw net.Conn) {
