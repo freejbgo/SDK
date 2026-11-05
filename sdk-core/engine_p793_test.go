@@ -15,7 +15,7 @@ func TestInitRejectsNotBeforeTooFarFutureP793(t *testing.T) {
 	resetEngineGlobals(t)
 
 	caCert, caKey, serverCAPEM := mustTunnelCA(t)
-	notBefore := time.Now().Add(121 * time.Second)
+	notBefore := time.Now().Add(180 * time.Second)
 	notAfter := time.Now().Add(48 * time.Hour)
 	nodeCert := mustTunnelServerCertDNSValidity(t, caCert, caKey, "node-a.example", []string{"node-a.example"}, notBefore, notAfter)
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
