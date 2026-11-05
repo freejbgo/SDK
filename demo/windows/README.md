@@ -9,7 +9,7 @@ On a Windows dev machine with Go 1.26 and a C toolchain:
 ```powershell
 cd sdk-core
 $env:CGO_ENABLED = "1"
-go build -buildmode=c-shared -o ..\demo\windows\ShieldDemo\shield.dll .
+go build -buildmode=c-shared -tags shielddll -o ..\demo\windows\ShieldDemo\shield.dll ./cmd/shielddll
 ```
 
 Copy `shield.h` if needed; the demo only imports the four `Shield_*` exports.
