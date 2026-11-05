@@ -85,6 +85,11 @@ var tunnelSnap *tunnelSnapshot
 var engineLogWriter io.Writer = os.Stderr
 
 var sessionInstanceID string
+var sessionKey string
+var bootstrapListAt time.Time
+
+// bootstrapHTTPRequestObserver is nil in production; tests may count bootstrap HTTP calls.
+var bootstrapHTTPRequestObserver func()
 
 type engineLogLine struct {
 	Time       string `json:"time,omitempty"`
@@ -225,6 +230,8 @@ const probePerAccessBudget = 2 * time.Second
 const probeMaxConcurrent = 4
 const relayConnectionBudget = 6 * time.Second
 const dialAddrCooldownDuration = 30 * time.Second
+const bootstrapListMaxAge = 30 * time.Second
+const acceptRefreshBudget = 5 * time.Second
 
 var (
 	dialAddrCooldownMu      sync.Mutex
@@ -434,6 +441,78 @@ func clearDialAddrCooldowns() {
 	dialAddrCooldownMu.Lock()
 	dialAddrCooldownUntil = map[string]time.Time{}
 	dialAddrCooldownMu.Unlock()
+}
+
+func allCandidatesInCooldown(snap *tunnelSnapshot) bool {
+	if snap == nil {
+		return false
+	}
+	candidates := snap.candidates
+	if len(candidates) == 0 {
+		candidates = []bootstrapAccessPoint{snap.accessPoint}
+	}
+	for _, ap := range candidates {
+		if !dialAddrInCooldown(ap.DialAddr) {
+			return false
+		}
+	}
+	return len(candidates) > 0
+}
+
+func mergeAccessPointsAfterRefresh(prev, fresh []bootstrapAccessPoint) []bootstrapAccessPoint {
+	byDial := make(map[string]bootstrapAccessPoint, len(fresh))
+	orderFresh := make([]bootstrapAccessPoint, 0, len(fresh))
+	for _, ap := range fresh {
+		if _, ok := byDial[ap.DialAddr]; !ok {
+			orderFresh = append(orderFresh, ap)
+		}
+		byDial[ap.DialAddr] = ap
+	}
+	out := make([]bootstrapAccessPoint, 0, len(orderFresh))
+	seen := make(map[string]bool, len(orderFresh))
+	for _, ap := range prev {
+		if updated, ok := byDial[ap.DialAddr]; ok {
+			out = append(out, updated)
+			seen[ap.DialAddr] = true
+		}
+	}
+	for _, ap := range orderFresh {
+		if !seen[ap.DialAddr] {
+			out = append(out, ap)
+		}
+	}
+	return out
+}
+
+func refreshBootstrapForAccept(ctx context.Context) {
+	mu.Lock()
+	instance := sessionInstanceID
+	key := sessionKey
+	mu.Unlock()
+	if instance == "" || key == "" {
+		return
+	}
+	reqCtx, cancel := context.WithTimeout(ctx, acceptRefreshBudget)
+	defer cancel()
+	code, rules, accessPoints, clientCert, serverRoots := requestBootstrap(reqCtx, instance, key)
+	if code != 150 {
+		return
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if tunnelSnap == nil {
+		return
+	}
+	for _, rule := range rules {
+		tunnelSnap.rulesByLocal[rule.LocalPort] = rule
+	}
+	tunnelSnap.candidates = mergeAccessPointsAfterRefresh(tunnelSnap.candidates, accessPoints)
+	if len(tunnelSnap.candidates) > 0 {
+		tunnelSnap.accessPoint = tunnelSnap.candidates[0]
+	}
+	tunnelSnap.clientCert = clientCert
+	tunnelSnap.serverRoots = serverRoots
+	bootstrapListAt = time.Now()
 }
 
 func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn, error) {
@@ -714,16 +793,33 @@ func probeAccessPoints(ctx context.Context, rules []bootstrapRule, accessPoints 
 }
 
 func relayLocalConnection(local net.Conn, localPort int) {
+	mu.Lock()
 	snap := tunnelSnap
 	if snap == nil {
+		mu.Unlock()
 		return
 	}
 	rule, ok := snap.rulesByLocal[localPort]
+	acceptRefreshed := false
+	age := time.Since(bootstrapListAt)
+	cooled := allCandidatesInCooldown(snap)
+	mu.Unlock()
 	if !ok {
 		return
 	}
 	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(relayConnectionBudget-25*time.Millisecond))
 	defer cancel()
+	if age > bootstrapListMaxAge && cooled && !acceptRefreshed {
+		acceptRefreshed = true
+		refreshBootstrapForAccept(ctx)
+	}
+	mu.Lock()
+	snap = tunnelSnap
+	mu.Unlock()
+	if snap == nil {
+		_ = local.Close()
+		return
+	}
 	remote, relayAP, err := dialNodeRelay(ctx, snap, rule.NodePort)
 	if err != nil {
 		_ = local.Close()
@@ -833,6 +929,9 @@ func requestBootstrap(ctx context.Context, instance, key string) (code int, rule
 	if err != nil {
 		return 0, nil, nil, tls.Certificate{}, nil
 	}
+	if bootstrapHTTPRequestObserver != nil {
+		bootstrapHTTPRequestObserver()
+	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
@@ -923,6 +1022,8 @@ func Init(instance, key string) int {
 			return 2
 		}
 		sessionInstanceID = instance
+		sessionKey = key
+		bootstrapListAt = time.Now()
 		emitEngineLog(engineLogLine{
 			Level:      "info",
 			Msg:        "listen",
@@ -944,6 +1045,7 @@ func Stop() int {
 	defer mu.Unlock()
 	closeListeners()
 	sessionInstanceID = ""
+	sessionKey = ""
 	state = 1
 	return 1
 }
