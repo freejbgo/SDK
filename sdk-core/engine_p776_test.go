@@ -17,7 +17,6 @@ import (
 func TestReinitClosesActiveTLSConnP776(t *testing.T) {
 	resetEngineGlobals(t)
 
-	const localPort = 19883
 	body := `{"code":150,"rules":[{"id":"a","localPort":19883,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
 
 	hang := make(chan struct{})

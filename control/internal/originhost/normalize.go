@@ -65,9 +65,7 @@ func normalizeIP(ctx context.Context, pool *pgxpool.Pool, addr netip.Addr) (stri
 }
 
 func normalizeHostname(ctx context.Context, pool *pgxpool.Pool, s string) (string, error) {
-	if strings.HasSuffix(s, ".") {
-		s = s[:len(s)-1]
-	}
+	s = strings.TrimSuffix(s, ".")
 	s = strings.ToLower(s)
 	if s == "" {
 		return "", ErrInvalid

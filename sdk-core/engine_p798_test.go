@@ -75,9 +75,6 @@ func TestNodeVerifyRootsOnlyServerCaP798(t *testing.T) {
 	if captured == nil {
 		t.Fatal("node verify never observed Roots")
 	}
-	if n := len(captured.Subjects()); n != 1 {
-		t.Fatalf("Roots Subjects = %d, want 1", n)
-	}
 	if !captured.Equal(wantRoots) {
 		t.Fatal("Roots pool is not exactly serverCaPem trust anchor")
 	}
