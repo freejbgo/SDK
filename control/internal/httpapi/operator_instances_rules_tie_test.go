@@ -43,8 +43,8 @@ func TestGetOperatorInstancesRulesTieBreakOnID(t *testing.T) {
 	same := time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC)
 	largerID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
 	smallerID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
-	insertTestInstanceRule(t, pool, ctx, instanceID, largerID, 15003, 20003, same)
-	insertTestInstanceRule(t, pool, ctx, instanceID, smallerID, 15004, 20004, same)
+	insertTestInstanceRule(t, pool, ctx, instanceID, largerID, testLocalRulePort3, testNodePortC, same)
+	insertTestInstanceRule(t, pool, ctx, instanceID, smallerID, testLocalRulePort4, testNodePortD, same)
 
 	list := getOperatorInstances(t, srvURL, opToken)
 	defer list.Body.Close()

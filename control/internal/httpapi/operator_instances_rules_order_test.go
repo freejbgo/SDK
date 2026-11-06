@@ -44,8 +44,8 @@ func TestGetOperatorInstancesRulesOrderByCreatedAt(t *testing.T) {
 	secondID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
 	t1 := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	t2 := t1.Add(time.Second)
-	insertTestInstanceRule(t, pool, ctx, instanceID, firstID, 15001, 20001, t1)
-	insertTestInstanceRule(t, pool, ctx, instanceID, secondID, 15002, 20002, t2)
+	insertTestInstanceRule(t, pool, ctx, instanceID, firstID, testLocalRulePort1, testNodePortA, t1)
+	insertTestInstanceRule(t, pool, ctx, instanceID, secondID, testLocalRulePort2, testNodePortB, t2)
 
 	list := getOperatorInstances(t, srvURL, opToken)
 	defer list.Body.Close()

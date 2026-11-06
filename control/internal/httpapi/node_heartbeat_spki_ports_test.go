@@ -15,7 +15,7 @@ func TestNodeHeartbeatListenPortRangeFilterP478(t *testing.T) {
 	ctx := context.Background()
 
 	body := validHeartbeatExcept(t, func(m map[string]any) {
-		m["listeningPorts"] = []int{19999, 20001, 30000, 21000}
+		m["listeningPorts"] = []int{testListenPortBelowForwardRange, testNodePortA, testListenPortAboveForwardRange, testListenPortAltInForwardRange}
 	})
 	resp := postNodeHeartbeat(t, srvURL, secret, "application/json", body, true)
 	raw, _ := io.ReadAll(resp.Body)
@@ -24,7 +24,7 @@ func TestNodeHeartbeatListenPortRangeFilterP478(t *testing.T) {
 		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
 	}
 
-	want := []int{20001}
+	want := []int{testNodePortA}
 	var ports []int
 	if err := pool.QueryRow(ctx, `SELECT listen_ports FROM access_nodes WHERE id = $1`, nodeID).Scan(&ports); err != nil {
 		t.Fatalf("row: %v", err)

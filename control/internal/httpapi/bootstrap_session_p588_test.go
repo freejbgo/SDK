@@ -25,9 +25,9 @@ func TestSessionUsesNodeWithMostPortsP588(t *testing.T) {
 		name      string
 		localPort int
 	}{
-		{"r1", 15000},
-		{"r2", 15001},
-		{"r3", 15002},
+		{"r1", testLocalRulePort0},
+		{"r2", testLocalRulePort1},
+		{"r3", testLocalRulePort2},
 	} {
 		body, _ := json.Marshal(map[string]any{
 			"name":       spec.name,

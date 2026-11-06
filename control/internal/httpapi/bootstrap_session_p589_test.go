@@ -79,7 +79,7 @@ func TestSessionLargerIntersectionBeatsHeartbeatP589(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p589@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
 
-	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{15000, 15001, 15002, 15003})
+	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{testLocalRulePort0, testLocalRulePort1, testLocalRulePort2, testLocalRulePort3})
 
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p589-a",
@@ -148,7 +148,7 @@ func TestSessionSameHeartbeatPicksLowerNodeIDP590(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p590@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
 
-	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{15000, 15001, 15002})
+	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{testLocalRulePort0, testLocalRulePort1, testLocalRulePort2})
 
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p590-a",
@@ -236,7 +236,7 @@ func TestUntrustedHidden(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p591@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
 
-	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{15000})
+	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{testLocalRulePort0})
 
 	respTrusted := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p591-trusted",
@@ -296,7 +296,7 @@ func TestGostNotOKHiddenP592(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p592@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
 
-	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{15000})
+	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{testLocalRulePort0})
 
 	respOK := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p592-ok",
@@ -358,7 +358,7 @@ func TestSessionAccessPointsNewerHeartbeatFirstP593(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p593@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
 
-	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{15000, 15001})
+	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{testLocalRulePort0, testLocalRulePort1})
 	allPorts := []int{rules[0].nodePort, rules[1].nodePort}
 
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
@@ -417,7 +417,7 @@ func TestSessionAccessPointsLowerIDFirstP594(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p594@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
 
-	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{15000, 15001})
+	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{testLocalRulePort0, testLocalRulePort1})
 	allPorts := []int{rules[0].nodePort, rules[1].nodePort}
 
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
@@ -492,8 +492,8 @@ func TestSessionRulesOrderedByCreatedAtP595(t *testing.T) {
 	secondID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
 	t1 := time.Date(2026, 5, 1, 0, 0, 0, 0, time.UTC)
 	t2 := t1.Add(time.Second)
-	insertTestInstanceRule(t, pool, ctx, instUUID, firstID, 15001, 20001, t1)
-	insertTestInstanceRule(t, pool, ctx, instUUID, secondID, 15002, 20002, t2)
+	insertTestInstanceRule(t, pool, ctx, instUUID, firstID, testLocalRulePort1, testNodePortA, t1)
+	insertTestInstanceRule(t, pool, ctx, instUUID, secondID, testLocalRulePort2, testNodePortB, t2)
 
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p595",
@@ -509,7 +509,7 @@ func TestSessionRulesOrderedByCreatedAtP595(t *testing.T) {
 	}
 	json.NewDecoder(respNode.Body).Decode(&nodeOut)
 	respNode.Body.Close()
-	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeOut.ID, nodeOut.Secret, []int{20001, 20002}, strings.Repeat("e", 64))
+	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeOut.ID, nodeOut.Secret, []int{testNodePortA, testNodePortB}, strings.Repeat("e", 64))
 
 	raw := postSession150Response(t, srvURL, instanceID, keyPlain, nil)
 	var out struct {
@@ -540,8 +540,8 @@ func TestSessionRulesTieBreakIDP596(t *testing.T) {
 	same := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
 	largerID := uuid.MustParse("22222222-2222-4222-8222-222222222222")
 	smallerID := uuid.MustParse("11111111-1111-4111-8111-111111111111")
-	insertTestInstanceRule(t, pool, ctx, instUUID, largerID, 15003, 20003, same)
-	insertTestInstanceRule(t, pool, ctx, instUUID, smallerID, 15004, 20004, same)
+	insertTestInstanceRule(t, pool, ctx, instUUID, largerID, testLocalRulePort3, testNodePortC, same)
+	insertTestInstanceRule(t, pool, ctx, instUUID, smallerID, testLocalRulePort4, testNodePortD, same)
 
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p596",
@@ -557,7 +557,7 @@ func TestSessionRulesTieBreakIDP596(t *testing.T) {
 	}
 	json.NewDecoder(respNode.Body).Decode(&nodeOut)
 	respNode.Body.Close()
-	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeOut.ID, nodeOut.Secret, []int{20003, 20004}, strings.Repeat("f", 64))
+	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeOut.ID, nodeOut.Secret, []int{testNodePortC, testNodePortD}, strings.Repeat("f", 64))
 
 	raw := postSession150Response(t, srvURL, instanceID, keyPlain, nil)
 	var out struct {
@@ -584,7 +584,7 @@ func TestNodeDropsAfter90s(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p597@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
 
-	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{15000})
+	rules := createSessionForwardRules(t, srvURL, custToken, instanceID, []int{testLocalRulePort0})
 
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p597",
@@ -634,7 +634,7 @@ func TestSessionEmptyListenPortsReturnsCode0P598(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p598@example.com")
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
 
-	createSessionForwardRules(t, srvURL, custToken, instanceID, []int{15000})
+	createSessionForwardRules(t, srvURL, custToken, instanceID, []int{testLocalRulePort0})
 
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p598",
