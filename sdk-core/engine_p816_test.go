@@ -22,6 +22,7 @@ func TestSameHostTwoDialAddrsProbeP816(t *testing.T) {
 	pool := mustTunnelPool(t, serverCAPEM)
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
 
+	localPort := tunnelTestLocalPort(t)
 	sharedPort := mustSharedListenPort(t, "127.0.0.1", "::1")
 	portStr := strconv.Itoa(sharedPort)
 	var v4TCPAccepted atomic.Bool
@@ -96,7 +97,7 @@ func TestSameHostTwoDialAddrsProbeP816(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": 10000, "nodePort": sharedPort},
+			{"id": "a", "localPort": localPort, "nodePort": sharedPort},
 		},
 		"accessPoints": []map[string]string{
 			{

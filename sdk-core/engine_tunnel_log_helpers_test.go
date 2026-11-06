@@ -82,7 +82,7 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 		}
 	}()
 
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

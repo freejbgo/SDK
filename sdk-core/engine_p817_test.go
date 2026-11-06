@@ -86,7 +86,7 @@ func TestRelayFailsOverToNextCandidateP817(t *testing.T) {
 
 	spkiPrimary := spkiSHA256HexFromTLSCert(t, primaryCert)
 	spkiBackup := spkiSHA256HexFromTLSCert(t, backupCert)
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

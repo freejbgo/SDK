@@ -136,6 +136,32 @@ outer:
 	return 0
 }
 
+// tunnelTestLocalPort returns an ephemeral loopback TCP port for use as rule localPort in
+// tunnel/bootstrap tests (avoids colliding with fixed 10000 when multiple tests run in parallel).
+func tunnelTestLocalPort(t *testing.T) int {
+	t.Helper()
+	return mustFreeTCPPortOn(t, "127.0.0.1")
+}
+
+// distinctTunnelTestLocalPorts returns n distinct ephemeral loopback ports for multi-rule tests.
+func distinctTunnelTestLocalPorts(t *testing.T, n int) []int {
+	t.Helper()
+	if n <= 0 {
+		return nil
+	}
+	out := make([]int, 0, n)
+	seen := make(map[int]struct{}, n)
+	for len(out) < n {
+		p := mustFreeTCPPortOn(t, "127.0.0.1")
+		if _, ok := seen[p]; ok {
+			continue
+		}
+		seen[p] = struct{}{}
+		out = append(out, p)
+	}
+	return out
+}
+
 // bootstrapStubNodePort is a fixed high port used only in bootstrap JSON for tests that
 // never listen on the node side (Init fails before probe). Avoids colliding with common
 // local services on 20001/20002.

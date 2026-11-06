@@ -16,7 +16,8 @@ import (
 func TestBootstrapHTTP400Body150P761(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body150 := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":10000,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	lp := tunnelTestLocalPort(t)
+	body150 := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, lp, bootstrapStubNodePort)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {

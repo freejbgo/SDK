@@ -86,7 +86,7 @@ func TestRelayConnectionBudgetClosesLocalP819(t *testing.T) {
 		}
 	})
 
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	accessPoints := []map[string]string{
 		{"host": "ap1.example", "dialAddr": "127.0.0.1", "region": "r", "spkiSha256": spkiSHA256HexFromTLSCert(t, cert1)},
 		{"host": "ap2.example", "dialAddr": "127.0.0.2", "region": "r", "spkiSha256": spkiSHA256HexFromTLSCert(t, cert2)},

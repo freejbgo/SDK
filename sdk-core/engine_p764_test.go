@@ -16,6 +16,7 @@ import (
 func TestBootstrapEmptyAccessPointsP764(t *testing.T) {
 	resetEngineGlobals(t)
 
+	localPort := tunnelTestLocalPort(t)
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
 		t.Fatalf("cert: %v", err)
@@ -30,7 +31,7 @@ func TestBootstrapEmptyAccessPointsP764(t *testing.T) {
 		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":10000,"nodePort":%d}],"accessPoints":[]}`, bootstrapStubNodePort)))
+			_, _ = w.Write([]byte(fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[]}`, localPort, bootstrapStubNodePort)))
 		}),
 	}
 	go func() { _ = stub.Serve(stubLn) }()

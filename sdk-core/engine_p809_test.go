@@ -57,7 +57,8 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 	t.Cleanup(func() { tunnelDialContext = nil })
 
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
-	const localA, localB = 10000, 10001
+	locals := distinctTunnelTestLocalPorts(t, 2)
+	localA, localB := locals[0], locals[1]
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

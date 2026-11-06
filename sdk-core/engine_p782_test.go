@@ -104,7 +104,7 @@ func TestEngineT2SingleRuleRelayP782(t *testing.T) {
 	_, _ = sanity.Write([]byte("ping\n"))
 	_ = sanity.Close()
 
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

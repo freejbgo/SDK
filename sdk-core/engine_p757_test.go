@@ -18,6 +18,7 @@ import (
 func TestBootstrapJSONContentTypeReturns150P757(t *testing.T) {
 	resetEngineGlobals(t)
 
+	localPort := tunnelTestLocalPort(t)
 	var posts int32
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
@@ -45,7 +46,7 @@ func TestBootstrapJSONContentTypeReturns150P757(t *testing.T) {
 			}
 			atomic.StoreInt32(&posts, 1)
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":10000,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)))
+			_, _ = w.Write([]byte(fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)))
 		}),
 	}
 	go func() { _ = stub.Serve(stubLn) }()
@@ -73,8 +74,8 @@ func TestBootstrapJSONContentTypeReturns150P757(t *testing.T) {
 	if State() != 150 {
 		t.Fatalf("State = %d, want 150", State())
 	}
-	if LocalPort(0) != 10000 {
-		t.Fatalf("LocalPort(0) = %d, want 10000", LocalPort(0))
+	if LocalPort(0) != localPort {
+		t.Fatalf("LocalPort(0) = %d, want %d", LocalPort(0), localPort)
 	}
 	if atomic.LoadInt32(&posts) != 1 {
 		t.Fatal("expected bootstrap POST with application/json")

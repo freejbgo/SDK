@@ -118,7 +118,7 @@ func TestInitPrefersFasterAccessPointP802(t *testing.T) {
 
 	spkiSlow := spkiSHA256HexFromTLSCert(t, slowCert)
 	spkiFast := spkiSHA256HexFromTLSCert(t, fastCert)
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

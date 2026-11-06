@@ -25,7 +25,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 	pool := mustTunnelPool(t, serverCAPEM)
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
 
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	const host = "node.example"
 
 	var pingV6 atomic.Bool
