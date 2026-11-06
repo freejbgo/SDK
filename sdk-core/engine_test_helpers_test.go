@@ -137,7 +137,7 @@ outer:
 }
 
 // tunnelTestLocalPort returns an ephemeral loopback TCP port for use as rule localPort in
-// tunnel/bootstrap tests (avoids colliding with fixed 10000 when multiple tests run in parallel).
+// tunnel/bootstrap tests so parallel packages never fight over a shared fixed local port.
 func tunnelTestLocalPort(t *testing.T) int {
 	t.Helper()
 	return mustFreeTCPPortOn(t, "127.0.0.1")
@@ -163,8 +163,8 @@ func distinctTunnelTestLocalPorts(t *testing.T, n int) []int {
 }
 
 // bootstrapStubNodePort is a fixed high port used only in bootstrap JSON for tests that
-// never listen on the node side (Init fails before probe). Avoids colliding with common
-// local services on 20001/20002.
+// never listen on the node side (Init fails before probe). Avoids colliding with commonly
+// used local service ports during development.
 const bootstrapStubNodePort = 49152
 
 // bootstrapStubNodePort2 is a second distinct port for multi-rule JSON stubs in the same class of tests.

@@ -22,8 +22,8 @@ func TestIPv6ProbeDialsFirstRuleNodePortP812(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	var probe20001 atomic.Bool
-	var local10000 atomic.Bool
+	var probeNodePort atomic.Bool
+	var dialLocalProbePortSucceeds atomic.Bool
 
 	localProbePort := mustFreeTCPPortOn(t, "127.0.0.1")
 	localProbePortStr := strconv.Itoa(localProbePort)
@@ -40,7 +40,7 @@ func TestIPv6ProbeDialsFirstRuleNodePortP812(t *testing.T) {
 			if err != nil {
 				return
 			}
-			probe20001.Store(true)
+			probeNodePort.Store(true)
 			go func(client net.Conn) {
 				_, _ = io.Copy(io.Discard, client)
 				_ = client.Close()
@@ -51,7 +51,7 @@ func TestIPv6ProbeDialsFirstRuleNodePortP812(t *testing.T) {
 	probeBatchStarted = func(time.Time) {
 		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", localProbePortStr))
 		if err == nil {
-			local10000.Store(true)
+			dialLocalProbePortSucceeds.Store(true)
 			_ = conn.Close()
 		}
 	}
@@ -106,13 +106,13 @@ func TestIPv6ProbeDialsFirstRuleNodePortP812(t *testing.T) {
 		t.Fatalf("Init = %d, want 150", got)
 	}
 
-	t.Run("probeTLSOn20001", func(t *testing.T) {
-		if !probe20001.Load() {
-			t.Fatal("20001 stub did not complete TLS during probe")
+	t.Run("probeTLSOnNodePort", func(t *testing.T) {
+		if !probeNodePort.Load() {
+			t.Fatal("node stub did not complete TLS during probe")
 		}
 	})
 	t.Run("noLocalProbePortDialDuringProbe", func(t *testing.T) {
-		if local10000.Load() {
+		if dialLocalProbePortSucceeds.Load() {
 			t.Fatalf("local port %d accepted connection during probe", localProbePort)
 		}
 	})

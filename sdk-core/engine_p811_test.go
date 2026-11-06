@@ -22,8 +22,8 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	var probe20001, probe20002 atomic.Bool
-	var local10000 atomic.Bool
+	var probeNodePort1, probeNodePort2 atomic.Bool
+	var dialLocalProbePortSucceeds atomic.Bool
 
 	localProbePort := mustFreeTCPPortOn(t, "127.0.0.1")
 	secondLocalPort := mustFreeTCPPortOn(t, "127.0.0.1")
@@ -33,18 +33,18 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
-	ln20001, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	lnNodePort1, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
-		t.Fatalf("listen 20001: %v", err)
+		t.Fatalf("listen first node stub: %v", err)
 	}
-	t.Cleanup(func() { _ = ln20001.Close() })
+	t.Cleanup(func() { _ = lnNodePort1.Close() })
 	go func() {
 		for {
-			c, err := ln20001.Accept()
+			c, err := lnNodePort1.Accept()
 			if err != nil {
 				return
 			}
-			probe20001.Store(true)
+			probeNodePort1.Store(true)
 			go func(client net.Conn) {
 				_, _ = io.Copy(io.Discard, client)
 				_ = client.Close()
@@ -52,18 +52,18 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 		}
 	}()
 
-	ln20002, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	lnNodePort2, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
-		t.Fatalf("listen 20002: %v", err)
+		t.Fatalf("listen second node stub: %v", err)
 	}
-	t.Cleanup(func() { _ = ln20002.Close() })
+	t.Cleanup(func() { _ = lnNodePort2.Close() })
 	go func() {
 		for {
-			c, err := ln20002.Accept()
+			c, err := lnNodePort2.Accept()
 			if err != nil {
 				return
 			}
-			probe20002.Store(true)
+			probeNodePort2.Store(true)
 			go func(client net.Conn) {
 				_, _ = io.Copy(io.Discard, client)
 				_ = client.Close()
@@ -74,7 +74,7 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	probeBatchStarted = func(time.Time) {
 		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", localProbePortStr))
 		if err == nil {
-			local10000.Store(true)
+			dialLocalProbePortSucceeds.Store(true)
 			_ = conn.Close()
 		}
 	}
@@ -135,18 +135,18 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 		t.Fatalf("Init = %d, want 150", got)
 	}
 
-	t.Run("probeUsed20001", func(t *testing.T) {
-		if !probe20001.Load() {
-			t.Fatal("20001 stub did not complete TLS during probe")
+	t.Run("probeUsesFirstRuleNodePort", func(t *testing.T) {
+		if !probeNodePort1.Load() {
+			t.Fatal("first node stub did not complete TLS during probe")
 		}
 	})
-	t.Run("not20002DuringProbe", func(t *testing.T) {
-		if probe20002.Load() {
-			t.Fatal("20002 stub should not be used for probe")
+	t.Run("secondRuleNodePortUnusedDuringProbe", func(t *testing.T) {
+		if probeNodePort2.Load() {
+			t.Fatal("second node stub should not be used for probe")
 		}
 	})
 	t.Run("noLocalProbePortDialDuringProbe", func(t *testing.T) {
-		if local10000.Load() {
+		if dialLocalProbePortSucceeds.Load() {
 			t.Fatalf("local port %d accepted connection during probe", localProbePort)
 		}
 	})
