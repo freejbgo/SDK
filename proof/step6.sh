@@ -19,6 +19,7 @@ done
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.0}"
 
+(cd proof && go test ./...)
 (cd control && go test ./...)
 (cd node-agent && go test ./...)
 (cd sdk-core && CGO_ENABLED=1 ./test.sh)
