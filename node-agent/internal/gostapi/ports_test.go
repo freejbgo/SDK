@@ -3,6 +3,7 @@ package gostapi_test
 import (
 	"fmt"
 	"net"
+	"sort"
 	"strconv"
 	"testing"
 
@@ -21,6 +22,7 @@ func TestRuleListenPortsDataListP649(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []int{p1, p2}
+	sort.Ints(want)
 	if len(ports) != len(want) {
 		t.Fatalf("ports: %v want %v", ports, want)
 	}

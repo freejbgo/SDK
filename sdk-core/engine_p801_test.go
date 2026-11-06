@@ -7,9 +7,8 @@ import (
 	"encoding/json"
 	"io"
 	"net"
-	"sync"
+	"sync/atomic"
 	"testing"
-	"time"
 )
 
 func TestProbeCandidateOrderMatchesAccessPointsP801(t *testing.T) {
@@ -19,14 +18,11 @@ func TestProbeCandidateOrderMatchesAccessPointsP801(t *testing.T) {
 	nodeCert := mustTunnelServerCertDNS(t, caCert, caKey, "node-a.example", []string{"node-a.example", "node-b.example"})
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	var probeReady sync.WaitGroup
-	probeReady.Add(2)
-	release := make(chan struct{})
-	go func() {
-		probeReady.Wait()
-		time.Sleep(20 * time.Millisecond)
-		close(release)
-	}()
+	// Both probes dial concurrently and sort by elapsed time when equal can follow either
+	// completion order. Block both TCP accepts at the same barrier so TLS+verify timing matches
+	// and ordering stays tied to accessPoints order (ordinal tie-break).
+	gate := make(chan struct{})
+	var nConn int32
 
 	plainLn, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -40,9 +36,11 @@ func TestProbeCandidateOrderMatchesAccessPointsP801(t *testing.T) {
 			if err != nil {
 				return
 			}
-			probeReady.Done()
 			go func(c net.Conn) {
-				<-release
+				if atomic.AddInt32(&nConn, 1) == 2 {
+					close(gate)
+				}
+				<-gate
 				srv := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 				if err := srv.Handshake(); err != nil {
 					_ = c.Close()
