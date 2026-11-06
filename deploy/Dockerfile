@@ -1,4 +1,4 @@
-FROM golang:1.23-alpine AS build
+FROM golang:1.23.11-alpine AS build
 
 WORKDIR /src
 COPY control/go.mod control/go.sum ./
