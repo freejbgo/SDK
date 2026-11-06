@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -20,7 +21,8 @@ func TestRelayDialTimeoutClosesLocalP818(t *testing.T) {
 
 	const localPort = 10000
 
-	tlsLn, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	tlsLn, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("tls listen: %v", err)
 	}
@@ -40,7 +42,7 @@ func TestRelayDialTimeoutClosesLocalP818(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),
@@ -61,7 +63,7 @@ func TestRelayDialTimeoutClosesLocalP818(t *testing.T) {
 	_ = tlsLn.Close()
 	time.Sleep(50 * time.Millisecond)
 
-	plainLn, err := net.Listen("tcp", "127.0.0.1:20001")
+	plainLn, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)))
 	if err != nil {
 		t.Fatalf("plain listen: %v", err)
 	}

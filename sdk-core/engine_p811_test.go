@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -24,7 +25,11 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	var probe20001, probe20002 atomic.Bool
 	var local10000 atomic.Bool
 
-	ln20001, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
+	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
+	p1 := strconv.Itoa(port1)
+	p2 := strconv.Itoa(port2)
+	ln20001, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen 20001: %v", err)
 	}
@@ -43,7 +48,7 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 		}
 	}()
 
-	ln20002, err := tls.Listen("tcp", "127.0.0.1:20002", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	ln20002, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen 20002: %v", err)
 	}
@@ -72,12 +77,14 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	t.Cleanup(func() { probeBatchStarted = nil })
 
 	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-		if addr != "203.0.113.10:20001" && addr != "203.0.113.10:20002" {
+		want1 := net.JoinHostPort("203.0.113.10", p1)
+		want2 := net.JoinHostPort("203.0.113.10", p2)
+		if addr != want1 && addr != want2 {
 			return nil, context.Canceled
 		}
-		loopback := "127.0.0.1:20001"
-		if addr == "203.0.113.10:20002" {
-			loopback = "127.0.0.1:20002"
+		loopback := net.JoinHostPort("127.0.0.1", p1)
+		if addr == want2 {
+			loopback = net.JoinHostPort("127.0.0.1", p2)
 		}
 		raw, err := (&net.Dialer{}).DialContext(ctx, network, loopback)
 		if err != nil {
@@ -100,8 +107,8 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": 10000, "nodePort": 20001},
-			{"id": "b", "localPort": 10001, "nodePort": 20002},
+			{"id": "a", "localPort": 10000, "nodePort": port1},
+			{"id": "b", "localPort": 10001, "nodePort": port2},
 		},
 		"accessPoints": []map[string]string{
 			{

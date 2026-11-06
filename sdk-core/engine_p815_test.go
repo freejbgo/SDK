@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -29,7 +30,8 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 	}
 	t.Cleanup(func() { probeConnectionClosing = nil })
 
-	ln, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	ln, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
@@ -50,10 +52,10 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 	}()
 
 	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-		if addr != "203.0.113.10:20001" {
+		if addr != net.JoinHostPort("203.0.113.10", strconv.Itoa(nodePort)) {
 			return nil, context.Canceled
 		}
-		raw, err := (&net.Dialer{}).DialContext(ctx, network, "127.0.0.1:20001")
+		raw, err := (&net.Dialer{}).DialContext(ctx, network, net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)))
 		if err != nil {
 			return nil, err
 		}
@@ -74,7 +76,7 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": 10000, "nodePort": 20001},
+			{"id": "a", "localPort": 10000, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			{

@@ -28,11 +28,12 @@ func TestProbeCandidateOrderMatchesAccessPointsP801(t *testing.T) {
 		close(release)
 	}()
 
-	plainLn, err := net.Listen("tcp", "127.0.0.1:20001")
+	plainLn, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("node listen: %v", err)
 	}
 	t.Cleanup(func() { _ = plainLn.Close() })
+	nodePort := tcpListenerPort(t, plainLn)
 	go func() {
 		for {
 			raw, err := plainLn.Accept()
@@ -71,9 +72,9 @@ func TestProbeCandidateOrderMatchesAccessPointsP801(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
-		"accessPoints": []map[string]string{apFirst, apSecond},
+		"accessPoints":  []map[string]string{apFirst, apSecond},
 		"clientCertPem": string(clientCertPEM),
 		"clientKeyPem":  string(clientKeyPEM),
 		"serverCaPem":   string(serverCAPEM),

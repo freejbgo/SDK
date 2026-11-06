@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"net"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -23,7 +24,8 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 	pool := mustTunnelPool(t, serverCAPEM)
 
 	var stubPing atomic.Bool
-	ln, err := tls.Listen("tcp", "[::1]:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	nodePort := mustFreeTCPPortOn(t, "::1")
+	ln, err := tls.Listen("tcp", net.JoinHostPort("::1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen ::1: %v", err)
 	}
@@ -49,8 +51,8 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 		}
 	}()
 
-	wantDial := nodeDialAddress("2001:db8::1", 20001)
-	loopbackDial := net.JoinHostPort("::1", "20001")
+	wantDial := nodeDialAddress("2001:db8::1", nodePort)
+	loopbackDial := net.JoinHostPort("::1", strconv.Itoa(nodePort))
 	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if addr != wantDial {
 			return nil, context.Canceled
@@ -76,7 +78,7 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": 10000, "nodePort": 20001},
+			{"id": "a", "localPort": 10000, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			{

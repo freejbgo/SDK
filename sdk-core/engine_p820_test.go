@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -71,7 +72,8 @@ func TestRelayTimeoutDoesNotRetainBytesP820(t *testing.T) {
 
 	const localPort = 10000
 
-	tlsLn, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	tlsLn, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("tls listen: %v", err)
 	}
@@ -91,7 +93,7 @@ func TestRelayTimeoutDoesNotRetainBytesP820(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),
@@ -114,7 +116,7 @@ func TestRelayTimeoutDoesNotRetainBytesP820(t *testing.T) {
 
 	var originPing, nodeTCP atomic.Bool
 	originAddr := startPingOrigin(t, &originPing)
-	delayLn := startDelayedTLSRelayNode(t, "127.0.0.1:20001", nodeCert, originAddr, &nodeTCP)
+	delayLn := startDelayedTLSRelayNode(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), nodeCert, originAddr, &nodeTCP)
 	t.Cleanup(func() { _ = delayLn.Close() })
 
 	local := dialLoopbackTLS(t, localPort)

@@ -108,6 +108,47 @@ func mustSharedListenPort(t *testing.T, host1, host2 string) int {
 	return 0
 }
 
+// mustSharedListenPortHosts returns P such that Listen(host:P) succeeds for every host
+// (used when bootstrap uses one nodePort across multiple loopback dial addresses).
+func mustSharedListenPortHosts(t *testing.T, hosts ...string) int {
+	t.Helper()
+	if len(hosts) == 0 {
+		t.Fatal("mustSharedListenPortHosts: no hosts")
+	}
+outer:
+	for attempt := 0; attempt < 200; attempt++ {
+		ln0, err := net.Listen("tcp", net.JoinHostPort(hosts[0], "0"))
+		if err != nil {
+			t.Fatalf("listen %s:0: %v", hosts[0], err)
+		}
+		p := tcpListenerPort(t, ln0)
+		_ = ln0.Close()
+		for _, h := range hosts[1:] {
+			ln, err := net.Listen("tcp", net.JoinHostPort(h, strconv.Itoa(p)))
+			if err != nil {
+				continue outer
+			}
+			_ = ln.Close()
+		}
+		return p
+	}
+	t.Fatalf("no shared TCP port for hosts %v after retries", hosts)
+	return 0
+}
+
+// mustFreeTCPPortOn returns an ephemeral port briefly bound on host (then closed),
+// for tests that need a second distinct port on the same host.
+func mustFreeTCPPortOn(t *testing.T, host string) int {
+	t.Helper()
+	ln, err := net.Listen("tcp", net.JoinHostPort(host, "0"))
+	if err != nil {
+		t.Fatalf("listen %s:0: %v", host, err)
+	}
+	p := tcpListenerPort(t, ln)
+	_ = ln.Close()
+	return p
+}
+
 func dialLoopbackTLS(t *testing.T, port int) net.Conn {
 	t.Helper()
 	time.Sleep(25 * time.Millisecond)

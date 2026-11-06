@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"sync/atomic"
 	"testing"
 )
@@ -20,14 +21,15 @@ func TestIPv6NodeDialUsesJoinHostPortP807(t *testing.T) {
 		}
 	})
 
-		t.Run("stubReceivesConnection", func(t *testing.T) {
+	t.Run("stubReceivesConnection", func(t *testing.T) {
 		resetEngineGlobals(t)
 
 		caCert, caKey, serverCAPEM := mustTunnelCA(t)
 		nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-v6.example")
 		_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-		ln, err := tls.Listen("tcp", "[::1]:20001", &tls.Config{
+		nodePort := mustFreeTCPPortOn(t, "::1")
+		ln, err := tls.Listen("tcp", net.JoinHostPort("::1", strconv.Itoa(nodePort)), &tls.Config{
 			Certificates: []tls.Certificate{nodeCert},
 		})
 		if err != nil {
@@ -54,7 +56,7 @@ func TestIPv6NodeDialUsesJoinHostPortP807(t *testing.T) {
 		body, err := json.Marshal(map[string]any{
 			"code": 150,
 			"rules": []map[string]any{
-				{"id": "a", "localPort": 10000, "nodePort": 20001},
+				{"id": "a", "localPort": 10000, "nodePort": nodePort},
 			},
 			"accessPoints": []map[string]string{
 				{

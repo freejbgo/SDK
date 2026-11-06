@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -29,8 +30,10 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	slowCert := mustTunnelServerCertDNS(t, caCert, caKey, "ap1.example", slowDNS)
 	fastCert := mustTunnelServerCert(t, caCert, caKey, "ap5.example")
 
+	sharedPort := mustSharedListenPort(t, "127.0.0.1", "127.0.0.2")
+	portStr := strconv.Itoa(sharedPort)
 	var slowAcceptCount atomic.Int32
-	slowLn, err := net.Listen("tcp", "127.0.0.1:20001")
+	slowLn, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", portStr))
 	if err != nil {
 		t.Fatalf("slow listen: %v", err)
 	}
@@ -60,7 +63,7 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	t.Cleanup(func() { nodeProbeTCPConnectedAddr = nil })
 
 	var fastAccepted atomic.Bool
-	fastLn, err := tls.Listen("tcp", "127.0.0.2:20001", &tls.Config{Certificates: []tls.Certificate{fastCert}})
+	fastLn, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.2", portStr), &tls.Config{Certificates: []tls.Certificate{fastCert}})
 	if err != nil {
 		t.Fatalf("fast listen: %v", err)
 	}
@@ -101,7 +104,7 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": sharedPort},
 		},
 		"accessPoints":  accessPoints,
 		"clientCertPem": string(clientCertPEM),

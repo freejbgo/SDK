@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"net"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -22,17 +23,19 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
+	portA := mustFreeTCPPortOn(t, "::1")
+	portB := mustFreeTCPPortOn(t, "::1")
 	var ping20001, ping20002 atomic.Bool
-	startNodePingLogger(t, "[::1]:20001", nodeCert, &ping20001)
-	startNodePingLogger(t, "[::1]:20002", nodeCert, &ping20002)
+	startNodePingLogger(t, net.JoinHostPort("::1", strconv.Itoa(portA)), nodeCert, &ping20001)
+	startNodePingLogger(t, net.JoinHostPort("::1", strconv.Itoa(portB)), nodeCert, &ping20002)
 
 	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		var loopback string
 		switch addr {
-		case nodeDialAddress("2001:db8::1", 20001):
-			loopback = net.JoinHostPort("::1", "20001")
-		case nodeDialAddress("2001:db8::1", 20002):
-			loopback = net.JoinHostPort("::1", "20002")
+		case nodeDialAddress("2001:db8::1", portA):
+			loopback = net.JoinHostPort("::1", strconv.Itoa(portA))
+		case nodeDialAddress("2001:db8::1", portB):
+			loopback = net.JoinHostPort("::1", strconv.Itoa(portB))
 		default:
 			return nil, context.Canceled
 		}
@@ -58,8 +61,8 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localA, "nodePort": 20001},
-			{"id": "b", "localPort": localB, "nodePort": 20002},
+			{"id": "a", "localPort": localA, "nodePort": portA},
+			{"id": "b", "localPort": localB, "nodePort": portB},
 		},
 		"accessPoints": []map[string]string{
 			{
