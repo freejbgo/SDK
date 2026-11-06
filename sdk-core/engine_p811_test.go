@@ -25,6 +25,10 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	var probe20001, probe20002 atomic.Bool
 	var local10000 atomic.Bool
 
+	localProbePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	secondLocalPort := mustFreeTCPPortOn(t, "127.0.0.1")
+	localProbePortStr := strconv.Itoa(localProbePort)
+
 	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
 	p1 := strconv.Itoa(port1)
@@ -68,7 +72,7 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	}()
 
 	probeBatchStarted = func(time.Time) {
-		conn, err := net.Dial("tcp", "127.0.0.1:10000")
+		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", localProbePortStr))
 		if err == nil {
 			local10000.Store(true)
 			_ = conn.Close()
@@ -107,8 +111,8 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": 10000, "nodePort": port1},
-			{"id": "b", "localPort": 10001, "nodePort": port2},
+			{"id": "a", "localPort": localProbePort, "nodePort": port1},
+			{"id": "b", "localPort": secondLocalPort, "nodePort": port2},
 		},
 		"accessPoints": []map[string]string{
 			{
@@ -141,9 +145,9 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 			t.Fatal("20002 stub should not be used for probe")
 		}
 	})
-	t.Run("noLocal10000DuringProbe", func(t *testing.T) {
+	t.Run("noLocalProbePortDialDuringProbe", func(t *testing.T) {
 		if local10000.Load() {
-			t.Fatal("local port 10000 accepted connection during probe")
+			t.Fatalf("local port %d accepted connection during probe", localProbePort)
 		}
 	})
 }
