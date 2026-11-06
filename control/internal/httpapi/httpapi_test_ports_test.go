@@ -23,4 +23,10 @@ const (
 	testListenPortAltInForwardRange = 21000
 
 	testWellKnownHTTPPort = 80
+
+	testForwardNodePortMin       = 20000
+	testForwardNodePortMax       = 20999
+	testGlobalLimitLocalPortBase = 14000
+	testGlobalLimitNodePortBase  = 20000
+	testListOriginSeedLocalPort  = 15010
 )

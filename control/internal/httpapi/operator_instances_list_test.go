@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -38,7 +39,7 @@ func TestGetOperatorInstancesListsRulesAndDisabled(t *testing.T) {
 	if err := json.NewDecoder(active.Body).Decode(&activeInst); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	resp := postInstanceRule(t, srvURL, regOut.Token, activeInst.ID, []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, regOut.Token, activeInst.ID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	resp.Body.Close()
 
 	disabled := postInstance(t, srvURL, regOut.Token, []byte(`{"name":"disabled-one"}`))
@@ -49,7 +50,7 @@ func TestGetOperatorInstancesListsRulesAndDisabled(t *testing.T) {
 	if err := json.NewDecoder(disabled.Body).Decode(&disabledInst); err != nil {
 		t.Fatalf("decode disabled: %v", err)
 	}
-	resp2 := postInstanceRule(t, srvURL, regOut.Token, disabledInst.ID, []byte(`{"name":"off","localPort":15001,"originHost":"203.0.113.11","originPort":7000}`))
+	resp2 := postInstanceRule(t, srvURL, regOut.Token, disabledInst.ID, []byte(fmt.Sprintf(`{"name":"off","localPort":%d,"originHost":"203.0.113.11","originPort":7000}`, testLocalRulePort1)))
 	resp2.Body.Close()
 	future := "2099-01-01T00:00:00Z"
 	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'disabled', expire_at = $2::timestamptz WHERE id = $1", disabledInst.ID, future); err != nil {

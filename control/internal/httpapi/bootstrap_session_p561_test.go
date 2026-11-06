@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -21,7 +22,7 @@ func setupSessionBootstrap150Fixtures(t *testing.T) (pool *pgxpool.Pool, srvURL,
 	nodeID, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p561", "node-p561.example")
 	instanceID, keyPlain = createInstanceWithKey(t, srvURL, custToken)
 
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"origin-9f3c.example","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"origin-9f3c.example","originPort":7000}`, testLocalRulePort0)))
 	defer respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(respRule.Body)
@@ -82,7 +83,7 @@ func setupSessionBootstrap150WithNodeBody(t *testing.T, nodeBody []byte) (pool *
 	}
 
 	instanceID, keyPlain = createInstanceWithKey(t, srvURL, custToken)
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"origin-9f3c.example","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"origin-9f3c.example","originPort":7000}`, testLocalRulePort0)))
 	defer respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(respRule.Body)
@@ -168,11 +169,11 @@ func TestSessionOmitsOriginP561(t *testing.T) {
 	}
 
 	var out struct {
-		Code           int                      `json:"code"`
-		Rules          []map[string]any         `json:"rules"`
-		AccessPoints   []map[string]any         `json:"accessPoints"`
-		ClientCertPem  string                   `json:"clientCertPem"`
-		ClientKeyPem   string                   `json:"clientKeyPem"`
+		Code          int              `json:"code"`
+		Rules         []map[string]any `json:"rules"`
+		AccessPoints  []map[string]any `json:"accessPoints"`
+		ClientCertPem string           `json:"clientCertPem"`
+		ClientKeyPem  string           `json:"clientKeyPem"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("decode: %v body=%s", err, raw)

@@ -27,10 +27,10 @@ func TestPostInstanceRuleRejects65CodePointName(t *testing.T) {
 
 	longName := strings.Repeat("测", 65)
 	body, err := json.Marshal(map[string]interface{}{
-		"name":        longName,
-		"localPort":   15000,
-		"originHost":  "203.0.113.10",
-		"originPort":  7000,
+		"name":       longName,
+		"localPort":  testLocalRulePort0,
+		"originHost": "203.0.113.10",
+		"originPort": 7000,
 	})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)

@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -33,7 +34,7 @@ func TestPutInstanceRuleRejectsLocalPort(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer resp.Body.Close()
 	var rule struct {
 		ID string `json:"id"`
@@ -44,7 +45,7 @@ func TestPutInstanceRuleRejectsLocalPort(t *testing.T) {
 
 	body, err := json.Marshal(map[string]interface{}{
 		"name":       "game",
-		"localPort":  15000,
+		"localPort":  testLocalRulePort0,
 		"originHost": "203.0.113.10",
 		"originPort": 7000,
 	})
@@ -67,7 +68,7 @@ func TestPutInstanceRuleRejectsNodePort(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer resp.Body.Close()
 	var rule struct {
 		ID string `json:"id"`
@@ -78,7 +79,7 @@ func TestPutInstanceRuleRejectsNodePort(t *testing.T) {
 
 	body, err := json.Marshal(map[string]interface{}{
 		"name":       "game",
-		"nodePort":   20000,
+		"nodePort":   testGlobalLimitNodePortBase,
 		"originHost": "203.0.113.10",
 		"originPort": 7000,
 	})

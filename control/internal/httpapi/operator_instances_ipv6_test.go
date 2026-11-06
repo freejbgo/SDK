@@ -41,7 +41,7 @@ func TestGetOperatorInstancesOriginHostIPv6Text(t *testing.T) {
 
 	_, err = pool.Exec(ctx, `
 		INSERT INTO forward_rules (instance_id, name, local_port, node_port, origin_host, origin_port)
-		VALUES ($1, 'rule', 15000, 20000, '2001:db8::1', 7000)
+		VALUES ($1, 'rule', testLocalRulePort0, testGlobalLimitNodePortBase, '2001:db8::1', 7000)
 	`, instanceID)
 	if err != nil {
 		t.Fatalf("insert rule: %v", err)

@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -31,7 +32,7 @@ func TestDeleteRuleReusesLowestFreedNodePort(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	resp1 := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"first","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	resp1 := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"first","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer resp1.Body.Close()
 	var rule1 struct {
 		ID       string `json:"id"`
@@ -41,7 +42,7 @@ func TestDeleteRuleReusesLowestFreedNodePort(t *testing.T) {
 		t.Fatalf("decode rule1: %v", err)
 	}
 
-	resp2 := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"second","localPort":15001,"originHost":"203.0.113.11","originPort":7000}`))
+	resp2 := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"second","localPort":%d,"originHost":"203.0.113.11","originPort":7000}`, testLocalRulePort1)))
 	defer resp2.Body.Close()
 	var rule2 struct {
 		NodePort int `json:"nodePort"`
@@ -59,7 +60,7 @@ func TestDeleteRuleReusesLowestFreedNodePort(t *testing.T) {
 		t.Fatalf("delete status: %d", del.StatusCode)
 	}
 
-	resp3 := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"third","localPort":15002,"originHost":"203.0.113.12","originPort":7000}`))
+	resp3 := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"third","localPort":%d,"originHost":"203.0.113.12","originPort":7000}`, testLocalRulePort2)))
 	defer resp3.Body.Close()
 	if resp3.StatusCode != http.StatusOK {
 		t.Fatalf("create third: %d", resp3.StatusCode)

@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -20,7 +21,7 @@ func TestPostInstanceRuleLocalPortTaken(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	first := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"a","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	first := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"a","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer first.Body.Close()
 	if first.StatusCode != http.StatusOK {
 		t.Fatalf("first rule status: %d", first.StatusCode)
@@ -37,7 +38,7 @@ func TestPostInstanceRuleLocalPortTaken(t *testing.T) {
 		t.Fatalf("epoch: %v", err)
 	}
 
-	second := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"b","localPort":15000,"originHost":"203.0.113.11","originPort":7001}`))
+	second := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"b","localPort":%d,"originHost":"203.0.113.11","originPort":7001}`, testLocalRulePort0)))
 	assertAPIError(t, second, http.StatusConflict, "local_port_taken")
 
 	var ruleCount int

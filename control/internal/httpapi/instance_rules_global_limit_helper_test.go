@@ -31,7 +31,7 @@ func insert64ForwardRules(t *testing.T, pool *pgxpool.Pool, ctx context.Context,
 		_, err := pool.Exec(ctx, `
 			INSERT INTO forward_rules (instance_id, name, local_port, node_port, origin_host, origin_port)
 			VALUES ($1, $2, $3, $4, $5, $6)
-		`, instanceID, name, 14000+i, 20000+i, "203.0.113.10", 7000)
+		`, instanceID, name, testGlobalLimitLocalPortBase+i, testGlobalLimitNodePortBase+i, "203.0.113.10", 7000)
 		if err != nil {
 			t.Fatalf("insert rule %d: %v", i, err)
 		}

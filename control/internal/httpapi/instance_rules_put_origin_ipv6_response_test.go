@@ -30,7 +30,7 @@ func TestPutInstanceRuleOriginIPv6ResponseText(t *testing.T) {
 	ruleID := uuid.New()
 	_, err = pool.Exec(ctx, `
 		INSERT INTO forward_rules (id, instance_id, name, local_port, node_port, origin_host, origin_port)
-		VALUES ($1, $2, 'svc', 15000, 20000, '2001:db8::1', 7000)
+		VALUES ($1, $2, 'svc', testLocalRulePort0, testGlobalLimitNodePortBase, '2001:db8::1', 7000)
 	`, ruleID, instanceID)
 	if err != nil {
 		t.Fatalf("insert: %v", err)
