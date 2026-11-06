@@ -22,11 +22,10 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	locals := distinctTunnelTestLocalPorts(t, 2)
-	localA, localB := locals[0], locals[1]
-
 	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
+	locals := distinctTunnelTestLocalPorts(t, 2, port1, port2)
+	localA, localB := locals[0], locals[1]
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
 	tlsListenerPort1, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})

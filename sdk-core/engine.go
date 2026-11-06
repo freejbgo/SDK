@@ -9,8 +9,8 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
-	"encoding/json"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"io"
@@ -227,6 +227,11 @@ func bootstrapHTTPClient() *http.Client {
 
 const initPhaseBudget = 8 * time.Second
 const probePerAccessBudget = 2 * time.Second
+
+// probeOrderTimeBucket groups probe durations so scheduler jitter does not reorder
+// concurrent probes (P801: same effective latency keeps accessPoints order). Separate
+// buckets still rank by speed (P802: ~500ms handshake delay stays behind fast node).
+const probeOrderTimeBucket = 64 * time.Millisecond
 const probeMaxConcurrent = 4
 const relayConnectionBudget = 6 * time.Second
 const dialAddrCooldownDuration = 30 * time.Second
@@ -234,8 +239,8 @@ const bootstrapListMaxAge = 30 * time.Second
 const acceptRefreshBudget = 5 * time.Second
 
 var (
-	dialAddrCooldownMu      sync.Mutex
-	dialAddrCooldownUntil   = map[string]time.Time{}
+	dialAddrCooldownMu    sync.Mutex
+	dialAddrCooldownUntil = map[string]time.Time{}
 )
 
 func loopbackServerCert() (tls.Certificate, error) {
@@ -587,7 +592,7 @@ func nodeTLSConfig(snap *tunnelSnapshot, ap bootstrapAccessPoint) *tls.Config {
 	host := ap.Host
 	return &tls.Config{
 		Certificates:       []tls.Certificate{snap.clientCert},
-		ServerName:           host,
+		ServerName:         host,
 		InsecureSkipVerify: true,
 		VerifyConnection: func(cs tls.ConnectionState) error {
 			if len(cs.PeerCertificates) == 0 {
@@ -777,9 +782,10 @@ func probeAccessPoints(ctx context.Context, rules []bootstrapRule, accessPoints 
 		return nil, false
 	}
 	sort.SliceStable(candidates, func(i, j int) bool {
-		ei, ej := candidates[i].elapsed.Milliseconds(), candidates[j].elapsed.Milliseconds()
-		if ei != ej {
-			return ei < ej
+		bi := candidates[i].elapsed / probeOrderTimeBucket
+		bj := candidates[j].elapsed / probeOrderTimeBucket
+		if bi != bj {
+			return bi < bj
 		}
 		return candidates[i].ordinal < candidates[j].ordinal
 	})
@@ -944,8 +950,8 @@ func requestBootstrap(ctx context.Context, instance, key string) (code int, rule
 	}
 	var parsed struct {
 		Code          int                    `json:"code"`
-		Rules         []bootstrapRule          `json:"rules"`
-		AccessPoints  []bootstrapAccessPoint   `json:"accessPoints"`
+		Rules         []bootstrapRule        `json:"rules"`
+		AccessPoints  []bootstrapAccessPoint `json:"accessPoints"`
 		ClientCertPem string                 `json:"clientCertPem"`
 		ClientKeyPem  string                 `json:"clientKeyPem"`
 		ServerCaPem   string                 `json:"serverCaPem"`
