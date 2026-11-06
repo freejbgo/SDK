@@ -84,17 +84,17 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	for i := 0; i < 4; i++ {
 		host := fmt.Sprintf("ap%d.example", i+1)
 		accessPoints[i] = map[string]string{
-			"host":         host,
-			"dialAddr":     "127.0.0.1",
-			"region":       "r",
-			"spkiSha256":   slowSPKI,
+			"host":       host,
+			"dialAddr":   "127.0.0.1",
+			"region":     "r",
+			"spkiSha256": slowSPKI,
 		}
 	}
 	accessPoints[4] = map[string]string{
-		"host":         "ap5.example",
-		"dialAddr":     "127.0.0.2",
-		"region":       "r",
-		"spkiSha256":   spkiSHA256HexFromTLSCert(t, fastCert),
+		"host":       "ap5.example",
+		"dialAddr":   "127.0.0.2",
+		"region":     "r",
+		"spkiSha256": spkiSHA256HexFromTLSCert(t, fastCert),
 	}
 
 	const localPort = 10000
@@ -123,6 +123,7 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stubAddr := stubLn.Addr().String()
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write(bootstrapBody)

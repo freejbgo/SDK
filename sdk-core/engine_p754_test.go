@@ -28,6 +28,7 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method == http.MethodPost && r.URL.Path == "/v1/session" {
 				atomic.StoreInt32(&posts, 1)
@@ -81,6 +82,7 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 func serveCONNECTProxy(t *testing.T, ln net.Listener, backendAddr string) func() {
 	t.Helper()
 	srv := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodConnect {
 				http.Error(w, "CONNECT only", http.StatusMethodNotAllowed)

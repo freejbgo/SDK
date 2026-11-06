@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"testing"
+	"time"
 )
 
 func TestBootstrapHTTP500P760(t *testing.T) {
@@ -25,6 +26,7 @@ func TestBootstrapHTTP500P760(t *testing.T) {
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stubAddr := stubLn.Addr().String()
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "fail", http.StatusInternalServerError)
 		}),

@@ -118,6 +118,7 @@ func TestRelayUsesIPv6AfterRefreshDropsV4P834(t *testing.T) {
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stubAddr := stubLn.Addr().String()
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method == http.MethodPost {
 				bootstrapPOSTs.Add(1)

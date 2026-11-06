@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestBootstrapUntrustedTLSP755(t *testing.T) {
@@ -26,6 +27,7 @@ func TestBootstrapUntrustedTLSP755(t *testing.T) {
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stubAddr := stubLn.Addr().String()
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			atomic.StoreInt32(&posts, 1)
 			http.NotFound(w, r)

@@ -110,6 +110,7 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	stubAddr := stubLn.Addr().String()
 	go func() {
 		stub := &http.Server{
+			ReadHeaderTimeout: 10 * time.Second,
 			Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = w.Write(bootstrapBody)

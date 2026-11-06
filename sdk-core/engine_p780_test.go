@@ -32,6 +32,7 @@ func TestStopAfterPendingInitClosesPortsP780(t *testing.T) {
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stubAddr := stubLn.Addr().String()
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			atomic.StoreInt32(&handlerEntered, 1)
 			<-release
