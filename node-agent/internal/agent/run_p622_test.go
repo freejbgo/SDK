@@ -178,6 +178,25 @@ func freePort(t *testing.T) int {
 	return ln.Addr().(*net.TCPAddr).Port
 }
 
+// distinctFreePorts returns n distinct loopback TCP ports (best-effort uniqueness for parallel-safe tests).
+func distinctFreePorts(t *testing.T, n int) []int {
+	t.Helper()
+	if n <= 0 {
+		return nil
+	}
+	out := make([]int, 0, n)
+	seen := make(map[int]struct{}, n)
+	for len(out) < n {
+		p := freePort(t)
+		if _, ok := seen[p]; ok {
+			continue
+		}
+		seen[p] = struct{}{}
+		out = append(out, p)
+	}
+	return out
+}
+
 // loopbackListenPort listens on 127.0.0.1:0 and returns the listener plus the chosen port.
 // The caller must close the listener when finished.
 func loopbackListenPort(t *testing.T) (net.Listener, int) {
@@ -201,6 +220,11 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(b[i:])
+}
+
+// gostListenAddr returns the addr form fake gost uses for a TCP listener ("<port>").
+func gostListenAddr(port int) string {
+	return ":" + itoa(port)
 }
 
 func quote(s string) string {

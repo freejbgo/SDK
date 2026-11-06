@@ -19,9 +19,9 @@ import (
 
 func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 	const (
-		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 27001
+		ruleID = "00000000-0000-4000-8000-000000000001"
 	)
+	listenPt := freePort(t)
 	ruleName := "rule-" + ruleID
 
 	originLn, originPort := loopbackListenPort(t)
@@ -124,7 +124,7 @@ func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 			}
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("timeout waiting for forward on :27001")
+			t.Fatalf("timeout waiting for forward on %s", gostListenAddr(listenPt))
 		}
 		time.Sleep(50 * time.Millisecond)
 	}

@@ -21,9 +21,9 @@ import (
 func TestRunAlignIPv6OriginAddrInForwarderP657(t *testing.T) {
 	const (
 		ruleID     = "00000000-0000-4000-8000-000000000001"
-		listenPt   = 27001
 		originHost = "2001:db8::1"
 	)
+	listenPt := freePort(t)
 	originPort := freePort(t)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"

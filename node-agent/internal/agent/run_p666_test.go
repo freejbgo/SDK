@@ -28,6 +28,8 @@ func TestRunAlignFailureKeepsExistingClientCAP666(t *testing.T) {
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 	caMarker := []byte("pre-existing-ca-content")
 	originPort := freePort(t)
+	lp := distinctFreePorts(t, 3)
+	p1, p2, p3 := lp[0], lp[1], lp[2]
 	originAddr := net.JoinHostPort("127.0.0.1", itoa(originPort))
 
 	dir := t.TempDir()
@@ -63,11 +65,11 @@ func TestRunAlignFailureKeepsExistingClientCAP666(t *testing.T) {
 
 	seed, _ := json.Marshal([]map[string]any{
 		{
-			"name": ruleOld, "addr": ":27001",
+			"name": ruleOld, "addr": gostListenAddr(p1),
 			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": originAddr}}},
 		},
 		{
-			"name": ruleEdit, "addr": ":27002",
+			"name": ruleEdit, "addr": gostListenAddr(p2),
 			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": originAddr}}},
 		},
 	})
@@ -80,11 +82,11 @@ func TestRunAlignFailureKeepsExistingClientCAP666(t *testing.T) {
 		"configEpoch": 2,
 		"services": []map[string]any{
 			{
-				"name": ruleNew, "listenPort": 27003, "originHost": "127.0.0.1", "originPort": originPort,
+				"name": ruleNew, "listenPort": p3, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": newID, "clientCaPem": caPem,
 			},
 			{
-				"name": ruleEdit, "listenPort": 27002, "originHost": "127.0.0.1", "originPort": originPort,
+				"name": ruleEdit, "listenPort": p2, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": editID, "clientCaPem": caPem,
 			},
 		},

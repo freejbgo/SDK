@@ -21,9 +21,9 @@ import (
 
 func TestRunReportsGostNotOkWhenGetServicesFailsP650(t *testing.T) {
 	const (
-		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 27001
+		ruleID = "00000000-0000-4000-8000-000000000001"
 	)
+	listenPt := freePort(t)
 	ruleName := "rule-" + ruleID
 	originPort := freePort(t)
 	originAddr := net.JoinHostPort("127.0.0.1", itoa(originPort))
@@ -74,7 +74,7 @@ func TestRunReportsGostNotOkWhenGetServicesFailsP650(t *testing.T) {
 	t.Setenv("SHIELD_GOST_HANG_GET", "1")
 	seed, _ := json.Marshal([]map[string]any{
 		{
-			"name": ruleName, "addr": ":27001",
+			"name": ruleName, "addr": gostListenAddr(listenPt),
 			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": originAddr}}},
 		},
 	})
