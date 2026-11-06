@@ -1,3 +1,7 @@
+# Snapshot-style fixture for gost config checks (not consumed by Go tests).
+# Ports match proof/compose.yaml: client local listener 10000 (service-0),
+# forward hop to node-a TLS on 20001. If those change, update proof/test.sh vars
+# (CLIENT_LOCAL_FIRST, NODE_TLS_PORT, etc.) and this file for consistency.
 services:
   - name: service-0
     addr: 127.0.0.1:10000
