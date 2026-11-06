@@ -23,15 +23,12 @@ func TestRunAlignForwardIPv4AndIPv6ClientsP648(t *testing.T) {
 		ruleID     = "00000000-0000-4000-8000-000000000001"
 		listenPt   = 27001
 		originHost = "203.0.113.10"
-		originPort = 37000
 	)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 
-	originLn, err := net.Listen("tcp", "127.0.0.1:37000")
-	if err != nil {
-		t.Fatalf("origin listen: %v", err)
-	}
+	originLn, loopbackPort := loopbackListenPort(t)
+	originPort := loopbackPort
 	defer originLn.Close()
 	var originMu sync.Mutex
 	pingCount := 0
@@ -72,7 +69,7 @@ func TestRunAlignForwardIPv4AndIPv6ClientsP648(t *testing.T) {
 	fakeGost := buildFakeGost(t)
 	t.Setenv("SHIELD_FAKE_GOST_PORT", itoa(freePort(t)))
 	t.Setenv("SHIELD_FAKE_GOST_API", "1")
-	t.Setenv("SHIELD_FAKE_GOST_DIAL_REMAP", net.JoinHostPort(originHost, itoa(originPort))+"=127.0.0.1:37000")
+	t.Setenv("SHIELD_FAKE_GOST_DIAL_REMAP", net.JoinHostPort(originHost, itoa(originPort))+"="+net.JoinHostPort("127.0.0.1", itoa(loopbackPort)))
 	configureFakeGostAPI(t)
 
 	apipassword.SetGenerateForTest(func() (string, error) { return "0123456789abcdef0123456789abcdef", nil })

@@ -24,10 +24,7 @@ func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 	)
 	ruleName := "rule-" + ruleID
 
-	originLn, err := net.Listen("tcp", "127.0.0.1:37000")
-	if err != nil {
-		t.Fatalf("origin listen: %v", err)
-	}
+	originLn, originPort := loopbackListenPort(t)
 	defer originLn.Close()
 	var originMu sync.Mutex
 	gotPing := false
@@ -59,12 +56,12 @@ func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name":         ruleName,
-				"listenPort":   listenPt,
-				"originHost":   "127.0.0.1",
-				"originPort":   37000,
-				"instanceId":   ruleID,
-				"clientCaPem":  "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n",
+				"name":        ruleName,
+				"listenPort":  listenPt,
+				"originHost":  "127.0.0.1",
+				"originPort":  originPort,
+				"instanceId":  ruleID,
+				"clientCaPem": "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n",
 			},
 		},
 	})

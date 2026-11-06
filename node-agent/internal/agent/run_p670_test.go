@@ -37,10 +37,7 @@ func TestOtherInstanceCertRejected(t *testing.T) {
 	caPEM, clientCertA := generateInstanceClientCert(t, instanceA)
 	_, clientCertB := generateInstanceClientCert(t, instanceB)
 
-	originLn, err := net.Listen("tcp", "127.0.0.1:37000")
-	if err != nil {
-		t.Fatalf("origin: %v", err)
-	}
+	originLn, originPort := loopbackListenPort(t)
 	defer originLn.Close()
 	var originMu sync.Mutex
 	originHits := 0
@@ -65,7 +62,7 @@ func TestOtherInstanceCertRejected(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": instanceA, "clientCaPem": caPEM,
 			},
 		},

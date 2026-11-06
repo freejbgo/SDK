@@ -24,13 +24,15 @@ func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 		epoch    = 5
 	)
 	ruleName := "rule-" + ruleID
+	originPort1 := freePort(t)
+	originPort2 := freePort(t)
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 
 	respEpoch1, _ := json.Marshal(map[string]any{
 		"configEpoch": epoch,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": originPort1,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},
@@ -39,7 +41,7 @@ func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 		"configEpoch": epoch,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37002,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": originPort2,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

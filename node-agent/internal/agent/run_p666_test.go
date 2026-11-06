@@ -2,6 +2,7 @@ package agent_test
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -26,6 +27,8 @@ func TestRunAlignFailureKeepsExistingClientCAP666(t *testing.T) {
 	ruleNew := "rule-" + newID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 	caMarker := []byte("pre-existing-ca-content")
+	originPort := freePort(t)
+	originAddr := net.JoinHostPort("127.0.0.1", itoa(originPort))
 
 	dir := t.TempDir()
 	secretPath := filepath.Join(dir, "secret")
@@ -61,11 +64,11 @@ func TestRunAlignFailureKeepsExistingClientCAP666(t *testing.T) {
 	seed, _ := json.Marshal([]map[string]any{
 		{
 			"name": ruleOld, "addr": ":27001",
-			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}}},
+			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": originAddr}}},
 		},
 		{
 			"name": ruleEdit, "addr": ":27002",
-			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}}},
+			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": originAddr}}},
 		},
 	})
 	t.Setenv("SHIELD_FAKE_GOST_SEED", string(seed))
@@ -77,11 +80,11 @@ func TestRunAlignFailureKeepsExistingClientCAP666(t *testing.T) {
 		"configEpoch": 2,
 		"services": []map[string]any{
 			{
-				"name": ruleNew, "listenPort": 27003, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleNew, "listenPort": 27003, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": newID, "clientCaPem": caPem,
 			},
 			{
-				"name": ruleEdit, "listenPort": 27002, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleEdit, "listenPort": 27002, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": editID, "clientCaPem": caPem,
 			},
 		},

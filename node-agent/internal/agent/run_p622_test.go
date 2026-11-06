@@ -178,6 +178,17 @@ func freePort(t *testing.T) int {
 	return ln.Addr().(*net.TCPAddr).Port
 }
 
+// loopbackListenPort listens on 127.0.0.1:0 and returns the listener plus the chosen port.
+// The caller must close the listener when finished.
+func loopbackListenPort(t *testing.T) (net.Listener, int) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen loopback:0: %v", err)
+	}
+	return ln, ln.Addr().(*net.TCPAddr).Port
+}
+
 func itoa(n int) string {
 	if n == 0 {
 		return "0"

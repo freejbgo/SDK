@@ -3,6 +3,7 @@ package agent_test
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -23,6 +24,7 @@ func TestRunAlignRemovesOrphanClientCAFilesP667(t *testing.T) {
 		listenPt = 27001
 	)
 	ruleName := "rule-" + keepID
+	originPort := freePort(t)
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 
 	dir := t.TempDir()
@@ -48,12 +50,12 @@ func TestRunAlignRemovesOrphanClientCAFilesP667(t *testing.T) {
 	t.Setenv("SHIELD_SERVER_CERT", serverCert)
 	t.Setenv("SHIELD_SERVER_KEY", serverKey)
 
-	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, keepCA, "127.0.0.1:37000")
+	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, keepCA, net.JoinHostPort("127.0.0.1", itoa(originPort)))
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": keepID, "clientCaPem": caPem,
 			},
 		},

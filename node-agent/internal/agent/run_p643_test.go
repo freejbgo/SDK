@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -20,6 +21,8 @@ import (
 func TestRunAlignKeepsNonRuleServiceDeletesRuleOldP643(t *testing.T) {
 	const oldID = "00000000-0000-4000-8000-000000000101"
 	ruleOld := "rule-" + oldID
+	originPort := freePort(t)
+	originAddr := net.JoinHostPort("127.0.0.1", itoa(originPort))
 
 	dir := t.TempDir()
 	secretPath := filepath.Join(dir, "secret")
@@ -50,7 +53,7 @@ func TestRunAlignKeepsNonRuleServiceDeletesRuleOldP643(t *testing.T) {
 		},
 		{
 			"name": ruleOld, "addr": ":27001",
-			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}}},
+			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": originAddr}}},
 		},
 	})
 	t.Setenv("SHIELD_FAKE_GOST_SEED", string(seed))

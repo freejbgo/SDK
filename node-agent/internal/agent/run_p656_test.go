@@ -26,15 +26,9 @@ func TestRunAlignPutWhenOriginPortChangesP656(t *testing.T) {
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 
-	origin7000, err := net.Listen("tcp", "127.0.0.1:37000")
-	if err != nil {
-		t.Fatalf("origin 7000: %v", err)
-	}
+	origin7000, port7000 := loopbackListenPort(t)
 	defer origin7000.Close()
-	origin7002, err := net.Listen("tcp", "127.0.0.1:37002")
-	if err != nil {
-		t.Fatalf("origin 7002: %v", err)
-	}
+	origin7002, port7002 := loopbackListenPort(t)
 	defer origin7002.Close()
 
 	var mu sync.Mutex
@@ -46,7 +40,7 @@ func TestRunAlignPutWhenOriginPortChangesP656(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": port7000,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},
@@ -55,7 +49,7 @@ func TestRunAlignPutWhenOriginPortChangesP656(t *testing.T) {
 		"configEpoch": 2,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37002,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": port7002,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},
