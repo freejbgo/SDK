@@ -22,6 +22,7 @@ func TestRunAlignKeepsNonRuleServiceDeletesRuleOldP643(t *testing.T) {
 	const oldID = "00000000-0000-4000-8000-000000000101"
 	ruleOld := "rule-" + oldID
 	originPort := freePort(t)
+	seedPort := freePort(t)
 	originAddr := net.JoinHostPort("127.0.0.1", itoa(originPort))
 
 	dir := t.TempDir()
@@ -52,7 +53,7 @@ func TestRunAlignKeepsNonRuleServiceDeletesRuleOldP643(t *testing.T) {
 			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:9"}}},
 		},
 		{
-			"name": ruleOld, "addr": ":27001",
+			"name": ruleOld, "addr": gostListenAddr(seedPort),
 			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": originAddr}}},
 		},
 	})

@@ -57,7 +57,7 @@ func TestRunAlignSkipsGostMutationsWhenDesiredExceeds64P668(t *testing.T) {
 	originPort := freePort(t)
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
-		"services":    desiredServiceEntries(65, originPort),
+		"services":    desiredServiceEntries(t, 65, originPort),
 	})
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.ReadAll(r.Body)
@@ -100,14 +100,16 @@ func TestRunAlignSkipsGostMutationsWhenDesiredExceeds64P668(t *testing.T) {
 	}
 }
 
-func desiredServiceEntries(n int, originPort int) []map[string]any {
+func desiredServiceEntries(t *testing.T, n int, originPort int) []map[string]any {
+	t.Helper()
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
+	ports := distinctFreePorts(t, n)
 	out := make([]map[string]any, n)
 	for i := 1; i <= n; i++ {
 		id := fmt.Sprintf("00000000-0000-4000-8000-%012d", i)
 		out[i-1] = map[string]any{
 			"name":        "rule-" + id,
-			"listenPort":  27000 + i,
+			"listenPort":  ports[i-1],
 			"originHost":  "127.0.0.1",
 			"originPort":  originPort,
 			"instanceId":  id,

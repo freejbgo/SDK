@@ -29,9 +29,9 @@ func TestRunAlignPutWhenServerKeyPathDiffersP661(t *testing.T) {
 func runAlignPutOnceWhenServerTLSPathDiffers(t *testing.T, which, seedCertFile, seedKeyFile string) {
 	t.Helper()
 	const (
-		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 27001
+		ruleID = "00000000-0000-4000-8000-000000000001"
 	)
+	listenPt := freePort(t)
 	ruleName := "rule-" + ruleID
 	originPort := freePort(t)
 	originAddr := net.JoinHostPort("127.0.0.1", itoa(originPort))
@@ -68,7 +68,7 @@ func runAlignPutOnceWhenServerTLSPathDiffers(t *testing.T, which, seedCertFile, 
 	seed, _ := json.Marshal([]map[string]any{
 		{
 			"name": ruleName,
-			"addr": ":27001",
+			"addr": gostListenAddr(listenPt),
 			"listener": map[string]any{
 				"type": "tls",
 				"tls": map[string]any{

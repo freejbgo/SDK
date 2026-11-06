@@ -32,13 +32,14 @@ func TestRunAlignLogsDoNotLeakSecretsP641(t *testing.T) {
 	}
 
 	originPort := freePort(t)
+	listenPort := freePort(t)
 
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
 				"name":        "rule-" + ruleID,
-				"listenPort":  27001,
+				"listenPort":  listenPort,
 				"originHost":  "127.0.0.1",
 				"originPort":  originPort,
 				"instanceId":  ruleID,
@@ -126,13 +127,14 @@ func TestRunAlignLogsDoNotLeakSecretsViaMainP641(t *testing.T) {
 	clientCaPem := "-----BEGIN CERTIFICATE-----\n" + caMarker + "\n-----END CERTIFICATE-----\n"
 
 	originPort := freePort(t)
+	listenPort := freePort(t)
 
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
 				"name":        "rule-" + ruleID,
-				"listenPort":  27002,
+				"listenPort":  listenPort,
 				"originHost":  "127.0.0.1",
 				"originPort":  originPort,
 				"instanceId":  ruleID,

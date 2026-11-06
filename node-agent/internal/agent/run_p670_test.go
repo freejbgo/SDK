@@ -30,8 +30,8 @@ func TestOtherInstanceCertRejected(t *testing.T) {
 	const (
 		instanceA = "00000000-0000-4000-8000-000000000001"
 		instanceB = "00000000-0000-4000-8000-000000000002"
-		listenPt  = 27001
 	)
+	listenPt := freePort(t)
 	ruleName := "rule-" + instanceA
 
 	caPEM, clientCertA := generateInstanceClientCert(t, instanceA)

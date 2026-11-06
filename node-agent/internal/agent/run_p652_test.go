@@ -29,9 +29,9 @@ func TestRunAlignSkipsPutForUnchangedRuleListShapesP652(t *testing.T) {
 func assertNoPutAfterStableRule(t *testing.T, topLevelList bool) {
 	t.Helper()
 	const (
-		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 27001
+		ruleID = "00000000-0000-4000-8000-000000000001"
 	)
+	listenPt := freePort(t)
 	ruleName := "rule-" + ruleID
 	originPort := freePort(t)
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"

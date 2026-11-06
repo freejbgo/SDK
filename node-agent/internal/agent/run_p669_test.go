@@ -51,7 +51,7 @@ func TestRunReportsGostNotOkWhenDesiredExceeds64P669(t *testing.T) {
 	originPort := freePort(t)
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
-		"services":    desiredServiceEntries(65, originPort),
+		"services":    desiredServiceEntries(t, 65, originPort),
 	})
 
 	var mu sync.Mutex

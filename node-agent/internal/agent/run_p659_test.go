@@ -19,10 +19,10 @@ import (
 
 func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 	const (
-		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 27001
-		epoch    = 5
+		ruleID = "00000000-0000-4000-8000-000000000001"
+		epoch  = 5
 	)
+	listenPt := freePort(t)
 	ruleName := "rule-" + ruleID
 	originPort1 := freePort(t)
 	originPort2 := freePort(t)

@@ -19,9 +19,9 @@ import (
 
 func TestRunAlignServiceListenAddrColonPortP646(t *testing.T) {
 	const (
-		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 27001
+		ruleID = "00000000-0000-4000-8000-000000000001"
 	)
+	listenPt := freePort(t)
 	ruleName := "rule-" + ruleID
 	originPort := freePort(t)
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
@@ -90,7 +90,7 @@ func TestRunAlignServiceListenAddrColonPortP646(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get services: %v", err)
 	}
-	wantAddr := ":27001"
+	wantAddr := gostListenAddr(listenPt)
 	if got := serviceAddrFromList(t, raw, ruleName); got != wantAddr {
 		t.Fatalf("service %s addr %q want %q", ruleName, got, wantAddr)
 	}
