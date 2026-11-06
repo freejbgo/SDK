@@ -31,6 +31,7 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 	t.Cleanup(func() { probeConnectionClosing = nil })
 
 	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	localPort := tunnelTestLocalPort(t)
 	ln, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen: %v", err)
@@ -76,7 +77,7 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": 10000, "nodePort": nodePort},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			{

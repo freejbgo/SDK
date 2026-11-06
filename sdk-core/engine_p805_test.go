@@ -100,7 +100,7 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 		"spkiSha256": spkiSHA256HexFromTLSCert(t, fastCert),
 	}
 
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

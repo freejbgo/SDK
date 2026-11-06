@@ -70,7 +70,7 @@ func TestRelayTimeoutDoesNotRetainBytesP820(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 
 	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
 	tlsLn, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})

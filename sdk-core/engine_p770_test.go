@@ -17,10 +17,12 @@ func TestLocalPortZeroOldestRuleP770(t *testing.T) {
 	resetEngineGlobals(t)
 
 	// Later-created rule has smaller id; LocalPort(0) is the older rule's port.
+	lpOld := tunnelTestLocalPort(t)
+	lpNew := tunnelTestLocalPort(t)
 	body := fmt.Sprintf(`{"code":150,"rules":[`+
-		`{"id":"550e8400-e29b-41d4-a716-446655440001","localPort":10001,"nodePort":%d},`+
-		`{"id":"550e8400-e29b-41d4-a716-446655440002","localPort":10000,"nodePort":%d}`+
-		`],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort2, bootstrapStubNodePort)
+		`{"id":"550e8400-e29b-41d4-a716-446655440001","localPort":%d,"nodePort":%d},`+
+		`{"id":"550e8400-e29b-41d4-a716-446655440002","localPort":%d,"nodePort":%d}`+
+		`],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, lpNew, bootstrapStubNodePort2, lpOld, bootstrapStubNodePort)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
@@ -60,10 +62,10 @@ func TestLocalPortZeroOldestRuleP770(t *testing.T) {
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
 		t.Fatalf("Init = %d, want 150", got)
 	}
-	if LocalPort(0) != 10000 {
-		t.Fatalf("LocalPort(0) = %d, want 10000 (older rule)", LocalPort(0))
+	if LocalPort(0) != lpOld {
+		t.Fatalf("LocalPort(0) = %d, want %d (older rule)", LocalPort(0), lpOld)
 	}
-	if LocalPort(1) != 10001 {
-		t.Fatalf("LocalPort(1) = %d, want 10001", LocalPort(1))
+	if LocalPort(1) != lpNew {
+		t.Fatalf("LocalPort(1) = %d, want %d", LocalPort(1), lpNew)
 	}
 }

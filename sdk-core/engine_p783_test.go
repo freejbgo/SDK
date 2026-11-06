@@ -54,7 +54,7 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 		}
 	}()
 
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

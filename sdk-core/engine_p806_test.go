@@ -59,7 +59,8 @@ func TestRelayDialsRuleNodePortP806(t *testing.T) {
 	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portA)), nodeCert, &ping20001)
 	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portB)), nodeCert, &ping20002)
 
-	const localA, localB = 10000, 10001
+	locals := distinctTunnelTestLocalPorts(t, 2)
+	localA, localB := locals[0], locals[1]
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

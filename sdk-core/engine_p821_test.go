@@ -24,10 +24,8 @@ func TestDialAddrCooldownSkipsOtherRulePortP821(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	const (
-		localA = 10000
-		localB = 10001
-	)
+	locals := distinctTunnelTestLocalPorts(t, 2)
+	localA, localB := locals[0], locals[1]
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
 
 	var ping20002, accepted20002 atomic.Bool

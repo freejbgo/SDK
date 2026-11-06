@@ -77,7 +77,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 
 	spkiFast := spkiSHA256HexFromTLSCert(t, fastCert)
 	spkiSlow := spkiSHA256HexFromTLSCert(t, slowCert)
-	const localPort = 10000
+	localPort := tunnelTestLocalPort(t)
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
@@ -162,7 +162,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 		if got := State(); got != 150 {
 			t.Fatalf("State = %d, want 150 at 9s after Init", got)
 		}
-		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", "10000"))
+		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)))
 		if err != nil {
 			t.Fatalf("local dial: %v", err)
 		}

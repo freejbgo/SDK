@@ -22,7 +22,8 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	const localA, localB = 10000, 10001
+	locals := distinctTunnelTestLocalPorts(t, 2)
+	localA, localB := locals[0], locals[1]
 
 	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")

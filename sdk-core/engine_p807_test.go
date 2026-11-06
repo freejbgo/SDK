@@ -29,6 +29,7 @@ func TestIPv6NodeDialUsesJoinHostPortP807(t *testing.T) {
 		_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
 		nodePort := mustFreeTCPPortOn(t, "::1")
+		localPort := tunnelTestLocalPort(t)
 		ln, err := tls.Listen("tcp", net.JoinHostPort("::1", strconv.Itoa(nodePort)), &tls.Config{
 			Certificates: []tls.Certificate{nodeCert},
 		})
@@ -56,7 +57,7 @@ func TestIPv6NodeDialUsesJoinHostPortP807(t *testing.T) {
 		body, err := json.Marshal(map[string]any{
 			"code": 150,
 			"rules": []map[string]any{
-				{"id": "a", "localPort": 10000, "nodePort": nodePort},
+				{"id": "a", "localPort": localPort, "nodePort": nodePort},
 			},
 			"accessPoints": []map[string]string{
 				{

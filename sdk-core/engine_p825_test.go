@@ -22,7 +22,8 @@ func TestListenerExitSetsState2AndStopsOthersP825(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	const localA, localB = 10000, 10001
+	locals := distinctTunnelTestLocalPorts(t, 2)
+	localA, localB := locals[0], locals[1]
 
 	portA := mustFreeTCPPortOn(t, "127.0.0.1")
 	portB := mustFreeTCPPortOn(t, "127.0.0.1")

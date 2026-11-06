@@ -25,6 +25,7 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 
 	var stubPing atomic.Bool
 	nodePort := mustFreeTCPPortOn(t, "::1")
+	localPort := tunnelTestLocalPort(t)
 	ln, err := tls.Listen("tcp", net.JoinHostPort("::1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen ::1: %v", err)
@@ -78,7 +79,7 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": 10000, "nodePort": nodePort},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			{
@@ -105,7 +106,7 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 
 	t.Run("stubLogsPing", func(t *testing.T) {
 		stubPing.Store(false)
-		local := dialLoopbackTLS(t, 10000)
+		local := dialLoopbackTLS(t, localPort)
 		if _, err := local.Write([]byte("ping\n")); err != nil {
 			t.Fatalf("write ping: %v", err)
 		}
@@ -125,7 +126,7 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 	})
 
 	t.Run("localReceivesPong", func(t *testing.T) {
-		local := dialLoopbackTLS(t, 10000)
+		local := dialLoopbackTLS(t, localPort)
 		if _, err := local.Write([]byte("ping\n")); err != nil {
 			t.Fatalf("write ping: %v", err)
 		}
