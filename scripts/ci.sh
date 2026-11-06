@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Run the full Go quality gate from the repository root (uses go.work).
-# Port budget (localhost tests): sdk-core uses 19xxx/20xxx/10000 band;
-# node-agent uses 27xxx (rule listen) and 37xxx (loopback origin) so parallel
-# go test across modules does not bind the same TCP ports.
+# Port budget (localhost tests): sdk-core tunnel/bootstrap tests pick ephemeral
+# loopback ports; node-agent tests use helpers like freePort() (:0) so packages
+# do not fight over fixed listens. Control httpapi tests use named fixture ports
+# in httpapi_test_ports_test.go (documented ranges still match product constraints).
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
