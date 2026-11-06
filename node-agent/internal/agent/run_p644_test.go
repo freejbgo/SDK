@@ -20,6 +20,7 @@ func TestRunAlignClientCAFilePermissionsP644(t *testing.T) {
 		ruleID = "00000000-0000-4000-8000-000000000001"
 	)
 	ruleName := "rule-" + ruleID
+	originPort := freePort(t)
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 
 	dir := t.TempDir()
@@ -52,7 +53,7 @@ func TestRunAlignClientCAFilePermissionsP644(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": 27001, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleName, "listenPort": 27001, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

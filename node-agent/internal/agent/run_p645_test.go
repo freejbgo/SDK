@@ -18,6 +18,7 @@ import (
 func TestRunAlignSkipsPostWhenClientCAPathIsFileP645(t *testing.T) {
 	const newID = "00000000-0000-4000-8000-000000000103"
 	ruleNew := "rule-" + newID
+	originPort := freePort(t)
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 
 	dir := t.TempDir()
@@ -56,7 +57,7 @@ func TestRunAlignSkipsPostWhenClientCAPathIsFileP645(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleNew, "listenPort": 27003, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleNew, "listenPort": 27003, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": newID, "clientCaPem": caPem,
 			},
 		},

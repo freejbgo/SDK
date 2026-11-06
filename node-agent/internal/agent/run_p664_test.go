@@ -2,6 +2,7 @@ package agent_test
 
 import (
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,6 +19,7 @@ func TestRunAlignRewritesClientCAWhenSameLengthDifferentBytesP664(t *testing.T) 
 		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
+	originPort := freePort(t)
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 	stalePem := strings.Replace(caPem, "MIIB", "MIIC", 1)
 	if len(stalePem) != len(caPem) {
@@ -49,8 +51,8 @@ func TestRunAlignRewritesClientCAWhenSameLengthDifferentBytesP664(t *testing.T) 
 	t.Setenv("SHIELD_SERVER_CERT", serverCert)
 	t.Setenv("SHIELD_SERVER_KEY", serverKey)
 
-	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, caPath, "127.0.0.1:37000")
-	respBody := heartbeatServicesJSON(t, ruleName, listenPt, ruleID, caPem)
+	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, caPath, net.JoinHostPort("127.0.0.1", itoa(originPort)))
+	respBody := heartbeatServicesJSON(t, ruleName, listenPt, ruleID, caPem, originPort)
 
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.ReadAll(r.Body)

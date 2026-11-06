@@ -48,9 +48,10 @@ func TestRunReportsGostNotOkWhenDesiredExceeds64P669(t *testing.T) {
 	apipassword.SetGenerateForTest(func() (string, error) { return "0123456789abcdef0123456789abcdef", nil })
 	t.Cleanup(func() { apipassword.SetGenerateForTest(nil) })
 
+	originPort := freePort(t)
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
-		"services":    desiredServiceEntries(65),
+		"services":    desiredServiceEntries(65, originPort),
 	})
 
 	var mu sync.Mutex

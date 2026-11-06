@@ -3,6 +3,7 @@ package agent_test
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -22,6 +23,8 @@ func TestRunAlignPreservesClientCAMtimeWhenBytesMatchP663(t *testing.T) {
 		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
+	originPort := freePort(t)
+	originAddr := net.JoinHostPort("127.0.0.1", itoa(originPort))
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
 	wantMtime := time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC)
 
@@ -66,7 +69,7 @@ func TestRunAlignPreservesClientCAMtimeWhenBytesMatchP663(t *testing.T) {
 				},
 			},
 			"forwarder": map[string]any{
-				"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}},
+				"nodes": []any{map[string]any{"addr": originAddr}},
 			},
 		},
 	})
@@ -75,7 +78,7 @@ func TestRunAlignPreservesClientCAMtimeWhenBytesMatchP663(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": originPort,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

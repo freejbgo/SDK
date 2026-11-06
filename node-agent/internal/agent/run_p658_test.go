@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -22,11 +23,11 @@ func TestRunAlignIPv4OriginAddrInForwarderP658(t *testing.T) {
 		ruleID     = "00000000-0000-4000-8000-000000000001"
 		listenPt   = 27001
 		originHost = "203.0.113.10"
-		originPort = 37000
 	)
+	originPort := freePort(t)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
-	wantOrigin := "203.0.113.10:37000"
+	wantOrigin := fmt.Sprintf("%s:%d", originHost, originPort)
 
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,

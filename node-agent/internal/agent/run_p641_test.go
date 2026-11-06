@@ -31,6 +31,8 @@ func TestRunAlignLogsDoNotLeakSecretsP641(t *testing.T) {
 		t.Fatal("test fixture must include BEGIN CERTIFICATE")
 	}
 
+	originPort := freePort(t)
+
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
 		"services": []map[string]any{
@@ -38,7 +40,7 @@ func TestRunAlignLogsDoNotLeakSecretsP641(t *testing.T) {
 				"name":        "rule-" + ruleID,
 				"listenPort":  27001,
 				"originHost":  "127.0.0.1",
-				"originPort":  37000,
+				"originPort":  originPort,
 				"instanceId":  ruleID,
 				"clientCaPem": clientCaPem,
 			},
@@ -123,6 +125,8 @@ func TestRunAlignLogsDoNotLeakSecretsViaMainP641(t *testing.T) {
 	secret := nodesecret.ValidTestSecret()
 	clientCaPem := "-----BEGIN CERTIFICATE-----\n" + caMarker + "\n-----END CERTIFICATE-----\n"
 
+	originPort := freePort(t)
+
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
 		"services": []map[string]any{
@@ -130,7 +134,7 @@ func TestRunAlignLogsDoNotLeakSecretsViaMainP641(t *testing.T) {
 				"name":        "rule-" + ruleID,
 				"listenPort":  27002,
 				"originHost":  "127.0.0.1",
-				"originPort":  37000,
+				"originPort":  originPort,
 				"instanceId":  ruleID,
 				"clientCaPem": clientCaPem,
 			},
