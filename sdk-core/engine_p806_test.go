@@ -55,9 +55,9 @@ func TestRelayDialsRuleNodePortP806(t *testing.T) {
 
 	portA := mustFreeTCPPortOn(t, "127.0.0.1")
 	portB := mustFreeTCPPortOn(t, "127.0.0.1")
-	var ping20001, ping20002 atomic.Bool
-	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portA)), nodeCert, &ping20001)
-	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portB)), nodeCert, &ping20002)
+	var pingPortA, pingPortB atomic.Bool
+	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portA)), nodeCert, &pingPortA)
+	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portB)), nodeCert, &pingPortB)
 
 	locals := distinctTunnelTestLocalPorts(t, 2)
 	localA, localB := locals[0], locals[1]
@@ -115,9 +115,9 @@ func TestRelayDialsRuleNodePortP806(t *testing.T) {
 
 	time.Sleep(30 * time.Millisecond)
 
-	t.Run("local10000Hits20001Only", func(t *testing.T) {
-		ping20001.Store(false)
-		ping20002.Store(false)
+	t.Run("localRuleAHitsNodePortAOnly", func(t *testing.T) {
+		pingPortA.Store(false)
+		pingPortB.Store(false)
 		local := dialLoopbackTLS(t, localA)
 		if _, err := local.Write([]byte("ping\n")); err != nil {
 			t.Fatalf("write: %v", err)
@@ -128,17 +128,17 @@ func TestRelayDialsRuleNodePortP806(t *testing.T) {
 		}
 		_ = local.Close()
 		time.Sleep(20 * time.Millisecond)
-		if !ping20001.Load() {
-			t.Fatal("20001 stub did not receive ping")
+		if !pingPortA.Load() {
+			t.Fatal("rule A node stub did not receive ping")
 		}
-		if ping20002.Load() {
-			t.Fatal("20002 stub received ping from local 10000")
+		if pingPortB.Load() {
+			t.Fatal("rule B node stub received ping when dialing local rule A")
 		}
 	})
 
-	t.Run("local10001Hits20002Only", func(t *testing.T) {
-		ping20001.Store(false)
-		ping20002.Store(false)
+	t.Run("localRuleBHitsNodePortBOnly", func(t *testing.T) {
+		pingPortA.Store(false)
+		pingPortB.Store(false)
 		local := dialLoopbackTLS(t, localB)
 		if _, err := local.Write([]byte("ping\n")); err != nil {
 			t.Fatalf("write: %v", err)
@@ -149,11 +149,11 @@ func TestRelayDialsRuleNodePortP806(t *testing.T) {
 		}
 		_ = local.Close()
 		time.Sleep(20 * time.Millisecond)
-		if !ping20002.Load() {
-			t.Fatal("20002 stub did not receive ping")
+		if !pingPortB.Load() {
+			t.Fatal("rule B node stub did not receive ping")
 		}
-		if ping20001.Load() {
-			t.Fatal("20001 stub received ping from local 10001")
+		if pingPortA.Load() {
+			t.Fatal("rule A node stub received ping when dialing local rule B")
 		}
 	})
 }

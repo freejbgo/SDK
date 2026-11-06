@@ -29,13 +29,13 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
-	tls20001, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	tlsListenerPort1, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
-		t.Fatalf("listen 20001: %v", err)
+		t.Fatalf("listen TLS on first node port: %v", err)
 	}
 	go func() {
 		for {
-			c, err := tls20001.Accept()
+			c, err := tlsListenerPort1.Accept()
 			if err != nil {
 				return
 			}
@@ -46,14 +46,14 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 		}
 	}()
 
-	plain20002, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", p2))
+	plainListenerPort2, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", p2))
 	if err != nil {
-		t.Fatalf("listen 20002 plain: %v", err)
+		t.Fatalf("plain listen on second node port: %v", err)
 	}
-	t.Cleanup(func() { _ = plain20002.Close() })
+	t.Cleanup(func() { _ = plainListenerPort2.Close() })
 	go func() {
 		for {
-			c, err := plain20002.Accept()
+			c, err := plainListenerPort2.Accept()
 			if err != nil {
 				return
 			}

@@ -29,14 +29,14 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 	localPort2 := mustFreeTCPPortOn(t, "127.0.0.1")
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
-	ln20001, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	lnNodePort1, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen first node stub: %v", err)
 	}
-	t.Cleanup(func() { _ = ln20001.Close() })
+	t.Cleanup(func() { _ = lnNodePort1.Close() })
 	go func() {
 		for {
-			c, err := ln20001.Accept()
+			c, err := lnNodePort1.Accept()
 			if err != nil {
 				return
 			}
@@ -48,14 +48,14 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 		}
 	}()
 
-	ln20002, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	lnNodePort2, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen second node stub: %v", err)
 	}
-	t.Cleanup(func() { _ = ln20002.Close() })
+	t.Cleanup(func() { _ = lnNodePort2.Close() })
 	go func() {
 		for {
-			c, err := ln20002.Accept()
+			c, err := lnNodePort2.Accept()
 			if err != nil {
 				return
 			}

@@ -29,19 +29,19 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
 	const dialAddr = "2001:db8::1"
 
-	var ping20002, accepted20002 atomic.Bool
+	var pingPort2, acceptedPort2 atomic.Bool
 
 	port1 := mustFreeTCPPortOn(t, "::1")
 	port2 := mustFreeTCPPortOn(t, "::1")
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
-	tls20001, err := tls.Listen("tcp", net.JoinHostPort("::1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	tlsListenerPort1, err := tls.Listen("tcp", net.JoinHostPort("::1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
-		t.Fatalf("listen 20001: %v", err)
+		t.Fatalf("listen TLS on first node port: %v", err)
 	}
 	go func() {
 		for {
-			c, err := tls20001.Accept()
+			c, err := tlsListenerPort1.Accept()
 			if err != nil {
 				return
 			}
@@ -52,18 +52,18 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 		}
 	}()
 
-	ln20002, err := tls.Listen("tcp", net.JoinHostPort("::1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	tlsListenerPort2, err := tls.Listen("tcp", net.JoinHostPort("::1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
-		t.Fatalf("listen 20002: %v", err)
+		t.Fatalf("listen TLS on second node port: %v", err)
 	}
-	t.Cleanup(func() { _ = ln20002.Close() })
+	t.Cleanup(func() { _ = tlsListenerPort2.Close() })
 	go func() {
 		for {
-			c, err := ln20002.Accept()
+			c, err := tlsListenerPort2.Accept()
 			if err != nil {
 				return
 			}
-			accepted20002.Store(true)
+			acceptedPort2.Store(true)
 			go func(client net.Conn) {
 				defer client.Close()
 				rd := bufio.NewReader(client)
@@ -72,17 +72,17 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 					return
 				}
 				if strings.TrimSpace(line) == "ping" {
-					ping20002.Store(true)
+					pingPort2.Store(true)
 				}
 				_, _ = client.Write([]byte("pong\n"))
 			}(c)
 		}
 	}()
 
-	wantDial20001 := nodeDialAddress(dialAddr, port1)
-	wantDial20002 := nodeDialAddress(dialAddr, port2)
+	wantDialPort1 := nodeDialAddress(dialAddr, port1)
+	wantDialPort2 := nodeDialAddress(dialAddr, port2)
 	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
-		if addr != wantDial20001 && addr != wantDial20002 {
+		if addr != wantDialPort1 && addr != wantDialPort2 {
 			return nil, context.Canceled
 		}
 		_, port, err := net.SplitHostPort(addr)
@@ -134,17 +134,17 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 		t.Fatalf("Init = %d, want 150", got)
 	}
 
-	_ = tls20001.Close()
+	_ = tlsListenerPort1.Close()
 	time.Sleep(50 * time.Millisecond)
 
-	plain20001, err := net.Listen("tcp", net.JoinHostPort("::1", p1))
+	plainListenerPort1, err := net.Listen("tcp", net.JoinHostPort("::1", p1))
 	if err != nil {
-		t.Fatalf("plain listen 20001: %v", err)
+		t.Fatalf("plain listen on first node port: %v", err)
 	}
-	t.Cleanup(func() { _ = plain20001.Close() })
+	t.Cleanup(func() { _ = plainListenerPort1.Close() })
 	go func() {
 		for {
-			c, err := plain20001.Accept()
+			c, err := plainListenerPort1.Accept()
 			if err != nil {
 				return
 			}
@@ -163,8 +163,8 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 	_ = connA.Close()
 	time.Sleep(50 * time.Millisecond)
 
-	ping20002.Store(false)
-	accepted20002.Store(false)
+	pingPort2.Store(false)
+	acceptedPort2.Store(false)
 
 	connB := dialLoopbackTLS(t, localB)
 	if _, err := connB.Write([]byte("ping\n")); err != nil {
@@ -181,11 +181,11 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 		}
 	})
 	t.Run("noPingOnSecondNodePort", func(t *testing.T) {
-		if ping20002.Load() {
-			t.Fatal("20002 stub received ping during IPv6 dialAddr cooldown")
+		if pingPort2.Load() {
+			t.Fatal("second node stub received ping during IPv6 dialAddr cooldown")
 		}
-		if accepted20002.Load() {
-			t.Fatal("20002 stub accepted TCP during IPv6 dialAddr cooldown")
+		if acceptedPort2.Load() {
+			t.Fatal("second node stub accepted TCP during IPv6 dialAddr cooldown")
 		}
 	})
 }
