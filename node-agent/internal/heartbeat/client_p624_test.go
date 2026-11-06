@@ -30,7 +30,11 @@ func TestPostRejectsUntrustedShieldExampleP624(t *testing.T) {
 		t.Fatalf("listen: %v", err)
 	}
 	defer ln.Close()
-	go func() { _ = http.Serve(ln, handler) }()
+	stubSrv := &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+	go func() { _ = stubSrv.Serve(ln) }()
 
 	stubAddr := ln.Addr().String()
 	heartbeat.SetDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
