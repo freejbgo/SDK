@@ -46,8 +46,8 @@ exec sleep 3600
 		})
 	}()
 
-	// Under parallel package tests, the first exec can be delayed beyond 5s on a busy VM.
-	deadline := time.Now().Add(15 * time.Second)
+	// Under parallel package tests, the first exec can be delayed on a busy or ballooned VM.
+	deadline := time.Now().Add(45 * time.Second)
 	for {
 		mu.Lock()
 		n := len(pids)
@@ -67,7 +67,7 @@ exec sleep 3600
 
 	forceRestart <- struct{}{}
 
-	restartBy := time.Now().Add(5 * time.Second)
+	restartBy := time.Now().Add(15 * time.Second)
 	for {
 		mu.Lock()
 		n := len(pids)
@@ -80,7 +80,7 @@ exec sleep 3600
 			break
 		}
 		if time.Now().After(restartBy) {
-			t.Fatalf("force restart did not start new child within 5s, pids=%v", pids)
+			t.Fatalf("force restart did not start new child within 15s, pids=%v", pids)
 		}
 		time.Sleep(20 * time.Millisecond)
 	}

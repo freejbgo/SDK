@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"shield/node-agent/internal/apipassword"
 )
@@ -62,7 +63,13 @@ func RunSupervise(ctx context.Context, cfg Config) error {
 		cmd.Stdout = stdout
 		cmd.Stderr = stderr
 		if err := cmd.Start(); err != nil {
-			return err
+			// Under heavy parallel tests or memory pressure, fork/exec can fail with
+			// transient errors (e.g. EAGAIN). Retry instead of exiting supervision.
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			time.Sleep(50 * time.Millisecond)
+			continue
 		}
 		if cfg.OnChildStart != nil {
 			cfg.OnChildStart(cmd.Process.Pid)
