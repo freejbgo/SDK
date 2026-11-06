@@ -312,6 +312,7 @@ func trackConn(c net.Conn) {
 
 func acceptLoopHTTP(ln net.Listener) {
 	srv := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		ConnState: func(c net.Conn, s http.ConnState) {
 			if s == http.StateNew {
 				trackConn(c)
