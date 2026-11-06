@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
@@ -62,6 +63,8 @@ func ListenAndServe(ctx context.Context, addr string, pool *pgxpool.Pool, rdb *r
 	srv := &http.Server{
 		Addr:    addr,
 		Handler: New(pool, rdb),
+		// Avoid unbounded header reads if something reaches this listener without the proxy in front.
+		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {
 		<-ctx.Done()
