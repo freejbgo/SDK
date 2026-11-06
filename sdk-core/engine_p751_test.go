@@ -3,8 +3,10 @@
 package sdkcore
 
 import (
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 )
 
@@ -14,7 +16,12 @@ func TestInitPlainHTTPRejectedWithoutDevhttp(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	SessionURL = "http://127.0.0.1:8080/v1/session"
+	plainHost, _, err := net.SplitHostPort(srv.Listener.Addr().String())
+	if err != nil {
+		t.Fatalf("split httptest addr: %v", err)
+	}
+	// Use a port where nothing is listening (not the httptest server's port).
+	SessionURL = "http://" + net.JoinHostPort(plainHost, strconv.Itoa(mustFreeTCPPortOn(t, plainHost))) + "/v1/session"
 
 	before := State()
 	if got := Init("inst-9f3c", "sk-test-91"); got != 2 {

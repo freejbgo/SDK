@@ -15,11 +15,12 @@ import (
 )
 
 func TestIPv4LiteralDialTargetP810(t *testing.T) {
-	const wantPort = 20001
+	wantPort := mustFreeTCPPortOn(t, "127.0.0.1")
+	wantAddr := net.JoinHostPort("203.0.113.10", strconv.Itoa(wantPort))
 	t.Run("nodeDialAddressUnbracketed", func(t *testing.T) {
 		got := nodeDialAddress("203.0.113.10", wantPort)
-		if got != "203.0.113.10:20001" {
-			t.Fatalf("nodeDialAddress = %q, want 203.0.113.10:20001", got)
+		if got != wantAddr {
+			t.Fatalf("nodeDialAddress = %q, want %q", got, wantAddr)
 		}
 		if strings.Contains(got, "[") || strings.Contains(got, "]") {
 			t.Fatalf("IPv4 dial target must not be bracketed, got %q", got)
@@ -35,6 +36,7 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 		pool := mustTunnelPool(t, serverCAPEM)
 
 		nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+		localPort := mustFreeTCPPortOn(t, "127.0.0.1")
 		ln, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 		if err != nil {
 			t.Fatalf("listen: %v", err)
@@ -87,7 +89,7 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 		body, err := json.Marshal(map[string]any{
 			"code": 150,
 			"rules": []map[string]any{
-				{"id": "a", "localPort": 10000, "nodePort": nodePort},
+				{"id": "a", "localPort": localPort, "nodePort": nodePort},
 			},
 			"accessPoints": []map[string]string{
 				{
