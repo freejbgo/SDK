@@ -8,7 +8,6 @@ import (
 )
 
 func main() {
-	if err := server.ListenAndServe(":7000", os.Stdout); err != nil {
-		log.Fatal(err)
-	}
+	// ListenAndServe only returns on error (successful run blocks forever).
+	log.Fatal(server.ListenAndServe(":7000", os.Stdout))
 }

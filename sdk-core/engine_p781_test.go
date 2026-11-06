@@ -15,7 +15,6 @@ import (
 func TestStopClosesActiveTLSConnP781(t *testing.T) {
 	resetEngineGlobals(t)
 
-	const localPort = 19888
 	body := `{"code":150,"rules":[{"id":"a","localPort":19888,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
 
 	cert, caPEM, err := shieldExampleCert()

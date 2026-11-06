@@ -53,9 +53,7 @@ func rejectForbiddenChars(s string) error {
 }
 
 func normalizeHostname(s string) (string, error) {
-	if strings.HasSuffix(s, ".") {
-		s = s[:len(s)-1]
-	}
+	s = strings.TrimSuffix(s, ".")
 	s = strings.ToLower(s)
 	if s == "" {
 		return "", ErrInvalid
