@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the full Go quality gate from the repository root (uses go.work).
-# node-agent tests use ports 27xxx / 17xxx so they do not collide with
-# sdk-core tunnel tests on 20xxx when packages run in parallel.
+# Port budget (localhost tests): sdk-core uses 19xxx/20xxx/10000 band;
+# node-agent uses 27xxx (rule listen) and 37xxx (loopback origin) so parallel
+# go test across modules does not bind the same TCP ports.
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
