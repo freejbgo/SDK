@@ -38,7 +38,10 @@ func TestGetServicesTimesOutWithin6SecondsWhenStubHangsP634(t *testing.T) {
 		defer conn.Close()
 		<-release
 	})
-	srv := &http.Server{Handler: mux}
+	srv := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
 	go func() { _ = srv.Serve(ln) }()
 	defer srv.Close()
 
