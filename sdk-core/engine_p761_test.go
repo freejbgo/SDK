@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"net"
 	"net/http"
 	"testing"
@@ -15,7 +16,7 @@ import (
 func TestBootstrapHTTP400Body150P761(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body150 := `{"code":150,"rules":[{"id":"a","localPort":10000,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
+	body150 := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":10000,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {

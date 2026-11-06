@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"net"
 	"net/http"
 	"testing"
@@ -16,10 +17,10 @@ func TestBindFailureClosesPortsP773(t *testing.T) {
 	resetEngineGlobals(t)
 
 	const conflictPort = 19880
-	body := `{"code":150,"rules":[` +
-		`{"id":"rule-b","localPort":19880,"nodePort":20001},` +
-		`{"id":"rule-a","localPort":19880,"nodePort":20002}` +
-		`],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
+	body := fmt.Sprintf(`{"code":150,"rules":[`+
+		`{"id":"rule-b","localPort":19880,"nodePort":%d},`+
+		`{"id":"rule-a","localPort":19880,"nodePort":%d}`+
+		`],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort, bootstrapStubNodePort2)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {

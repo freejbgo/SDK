@@ -136,6 +136,14 @@ outer:
 	return 0
 }
 
+// bootstrapStubNodePort is a fixed high port used only in bootstrap JSON for tests that
+// never listen on the node side (Init fails before probe). Avoids colliding with common
+// local services on 20001/20002.
+const bootstrapStubNodePort = 49152
+
+// bootstrapStubNodePort2 is a second distinct port for multi-rule JSON stubs in the same class of tests.
+const bootstrapStubNodePort2 = 49153
+
 // mustFreeTCPPortOn returns an ephemeral port briefly bound on host (then closed),
 // for tests that need a second distinct port on the same host.
 func mustFreeTCPPortOn(t *testing.T, host string) int {
