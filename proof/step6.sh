@@ -1,5 +1,7 @@
 #!/usr/bin/env sh
-# P842: step 6 verification — no new product behavior.
+# P842 / step 6: no new product behavior.
+# Runs: legacy path check; proof/control/node-agent/sdk-core tests; shielddll c-shared smoke;
+#       console locale keys; optional proof/test.sh + deploy/test.sh when compose is up.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
