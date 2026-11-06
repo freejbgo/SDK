@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"testing"
+	"time"
 )
 
 func TestBootstrapCodesSetStateZeroP759(t *testing.T) {
@@ -38,6 +39,7 @@ func TestBootstrapCodesSetStateZeroP759(t *testing.T) {
 			stubAddr := stubLn.Addr().String()
 			responseBody := tc.body
 			stub := &http.Server{
+				ReadHeaderTimeout: 10 * time.Second,
 				Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					if r.Method != http.MethodPost || r.URL.Path != "/v1/session" {
 						http.NotFound(w, r)

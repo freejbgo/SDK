@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"testing"
+	"time"
 )
 
 func TestBindListenLoopbackP769(t *testing.T) {
@@ -28,6 +29,7 @@ func TestBindListenLoopbackP769(t *testing.T) {
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stubAddr := stubLn.Addr().String()
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(body))

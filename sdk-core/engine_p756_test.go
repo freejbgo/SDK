@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestBootstrapSdkVersionDefaultP756(t *testing.T) {
@@ -30,6 +31,7 @@ func TestBootstrapSdkVersionDefaultP756(t *testing.T) {
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stubAddr := stubLn.Addr().String()
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodPost || r.URL.Path != "/v1/session" {
 				http.NotFound(w, r)

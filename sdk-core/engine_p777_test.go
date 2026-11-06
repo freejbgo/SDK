@@ -29,6 +29,7 @@ func TestReinitBootstrap170P777(t *testing.T) {
 	t.Cleanup(func() { _ = stubLn.Close() })
 	stubAddr := stubLn.Addr().String()
 	stub := &http.Server{
+		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			posts++
 			w.Header().Set("Content-Type", "application/json")
