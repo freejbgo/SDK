@@ -3,6 +3,14 @@ set -eu
 
 cd "$(dirname "$0")"
 
+# Listener ports for the proof Docker stack (must match proof/compose.yaml and docs).
+CLIENT_LOCAL_FIRST=10000
+CLIENT_LOCAL_SECOND=10001
+T3_RELAY_PORT=15003
+NODE_TLS_PORT=20001
+ORIGIN_PORT=7000
+HONEYPOT_PORT=7001
+
 compose() {
   docker compose -f compose.yaml "$@"
 }
@@ -26,27 +34,27 @@ for svc in origin honeypot node-a node-b client; do
   fi
 done
 
-if in_net client 'nc -z -w2 origin 7000' 2>/dev/null; then
-  echo "client reached origin:7000"
+if in_net client "nc -z -w2 origin $ORIGIN_PORT" 2>/dev/null; then
+  echo "client reached origin:${ORIGIN_PORT}"
   exit 1
 fi
 
-if in_net client 'nc -z -w2 honeypot 7001' 2>/dev/null; then
-  echo "client reached honeypot:7001"
+if in_net client "nc -z -w2 honeypot $HONEYPOT_PORT" 2>/dev/null; then
+  echo "client reached honeypot:${HONEYPOT_PORT}"
   exit 1
 fi
 
-in_net node-a 'nc -z -w2 origin 7000'
-in_net node-a 'nc -z -w2 honeypot 7001'
+in_net node-a "nc -z -w2 origin $ORIGIN_PORT"
+in_net node-a "nc -z -w2 honeypot $HONEYPOT_PORT"
 
-in_net node-b 'nc -z -w2 origin 7000'
+in_net node-b "nc -z -w2 origin $ORIGIN_PORT"
 
-if in_net node-b 'nc -z -w2 honeypot 7001' 2>/dev/null; then
-  echo "node-b reached honeypot:7001"
+if in_net node-b "nc -z -w2 honeypot $HONEYPOT_PORT" 2>/dev/null; then
+  echo "node-b reached honeypot:${HONEYPOT_PORT}"
   exit 1
 fi
 
-resp="$(in_net node-a "printf 'ping\n' | nc -w2 origin 7000" | tr -d '\r\n')"
+resp="$(in_net node-a "printf 'ping\n' | nc -w2 origin $ORIGIN_PORT" | tr -d '\r\n')"
 if [ "$resp" != "pong" ]; then
   echo "node-a ping expected pong, got: $resp"
   exit 1
@@ -57,7 +65,7 @@ echo "connectivity ok"
 peer_before="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
 client_cid="$(compose ps -q client)"
 if docker run --rm --network "container:${client_cid}" -v "$(pwd)/certs:/certs:ro" alpine:3.20 \
-  sh -c 'openssl s_client -connect node-a:20001 -CAfile /certs/server-ca.crt -verify_return_error -brief </dev/null' >/dev/null 2>&1; then
+  sh -c "openssl s_client -connect node-a:${NODE_TLS_PORT} -CAfile /certs/server-ca.crt -verify_return_error -brief </dev/null" >/dev/null 2>&1; then
   echo "T1 expected TLS handshake without client certificate to fail"
   exit 1
 fi
@@ -72,25 +80,25 @@ echo "T1 ok"
 
 i=0
 while [ "$i" -lt 30 ]; do
-  if in_net client 'nc -z -w1 127.0.0.1 10000' 2>/dev/null; then
+  if in_net client "nc -z -w1 127.0.0.1 $CLIENT_LOCAL_FIRST" 2>/dev/null; then
     break
   fi
   i=$((i + 1))
   sleep 1
 done
-if ! in_net client 'nc -z -w1 127.0.0.1 10000' 2>/dev/null; then
-  echo "client gost did not open 127.0.0.1:10000"
+if ! in_net client "nc -z -w1 127.0.0.1 $CLIENT_LOCAL_FIRST" 2>/dev/null; then
+  echo "client gost did not open 127.0.0.1:${CLIENT_LOCAL_FIRST}"
   exit 1
 fi
 
 client_cmd="$(compose exec -T client sh -c 'tr "\0" " " < /proc/1/cmdline')"
 case "$client_cmd" in
   *origin*) echo "client forward mentions origin"; exit 1 ;;
-  *7000*) echo "client forward mentions port 7000"; exit 1 ;;
+  *"${ORIGIN_PORT}"*) echo "client forward mentions origin service port ${ORIGIN_PORT}"; exit 1 ;;
 esac
 
 before="$(compose logs --no-color origin 2>/dev/null | wc -l | tr -d ' ')"
-resp="$(in_net client "printf 'ping\n' | nc -w5 127.0.0.1 10000" | tr -d '\r\n')"
+resp="$(in_net client "printf 'ping\n' | nc -w5 127.0.0.1 $CLIENT_LOCAL_FIRST" | tr -d '\r\n')"
 if [ "$resp" != "pong" ]; then
   echo "T2 expected pong, got: $resp"
   exit 1
@@ -116,24 +124,24 @@ docker run -d --name "$t3_name" --network "container:${t3_cid}" \
   -w /var/empty \
   gogost/gost:3.3.0 \
   /bin/sh -c \
-  'exec gost -L "tcp://127.0.0.1:15003/honeypot:7001" \
-    -F "relay+tls://node-a:20001?certFile=/certs/client.crt&keyFile=/certs/client.key&caFile=/certs/server-ca.crt&secure=true&serverName=node-a&nodelay=true"'
+  "exec gost -L \"tcp://127.0.0.1:${T3_RELAY_PORT}/honeypot:${HONEYPOT_PORT}\" \
+    -F \"relay+tls://node-a:${NODE_TLS_PORT}?certFile=/certs/client.crt&keyFile=/certs/client.key&caFile=/certs/server-ca.crt&secure=true&serverName=node-a&nodelay=true\""
 
 i=0
 while [ "$i" -lt 30 ]; do
-  if in_net client 'nc -z -w1 127.0.0.1 15003' 2>/dev/null; then
+  if in_net client "nc -z -w1 127.0.0.1 $T3_RELAY_PORT" 2>/dev/null; then
     break
   fi
   i=$((i + 1))
   sleep 1
 done
-if ! in_net client 'nc -z -w1 127.0.0.1 15003' 2>/dev/null; then
+if ! in_net client "nc -z -w1 127.0.0.1 $T3_RELAY_PORT" 2>/dev/null; then
   docker rm -f "$t3_name" 2>/dev/null || true
-  echo "T3 relay gost did not open 127.0.0.1:15003"
+  echo "T3 relay gost did not open 127.0.0.1:${T3_RELAY_PORT}"
   exit 1
 fi
 
-in_net client "printf 'probe\n' | nc -w3 127.0.0.1 15003" >/dev/null 2>&1 || true
+in_net client "printf 'probe\n' | nc -w3 127.0.0.1 $T3_RELAY_PORT" >/dev/null 2>&1 || true
 sleep 5
 docker rm -f "$t3_name" 2>/dev/null || true
 
@@ -147,27 +155,27 @@ echo "T3 ok"
 
 i=0
 while [ "$i" -lt 30 ]; do
-  if in_net client 'nc -z -w1 127.0.0.1 10001' 2>/dev/null; then
+  if in_net client "nc -z -w1 127.0.0.1 $CLIENT_LOCAL_SECOND" 2>/dev/null; then
     break
   fi
   i=$((i + 1))
   sleep 1
 done
-if ! in_net client 'nc -z -w1 127.0.0.1 10001' 2>/dev/null; then
-  echo "client gost did not open 127.0.0.1:10001"
+if ! in_net client "nc -z -w1 127.0.0.1 $CLIENT_LOCAL_SECOND" 2>/dev/null; then
+  echo "client gost did not open 127.0.0.1:${CLIENT_LOCAL_SECOND}"
   exit 1
 fi
 
 peer_count_before="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
 
-resp="$(in_net client "printf 'ping\n' | nc -w5 127.0.0.1 10000" | tr -d '\r\n')"
+resp="$(in_net client "printf 'ping\n' | nc -w5 127.0.0.1 $CLIENT_LOCAL_FIRST" | tr -d '\r\n')"
 if [ "$resp" != "pong" ]; then
-  echo "dual-node ping on 10000 expected pong, got: $resp"
+  echo "dual-node ping on ${CLIENT_LOCAL_FIRST} expected pong, got: $resp"
   exit 1
 fi
-resp="$(in_net client "printf 'ping\n' | nc -w5 127.0.0.1 10001" | tr -d '\r\n')"
+resp="$(in_net client "printf 'ping\n' | nc -w5 127.0.0.1 $CLIENT_LOCAL_SECOND" | tr -d '\r\n')"
 if [ "$resp" != "pong" ]; then
-  echo "dual-node ping on 10001 expected pong, got: $resp"
+  echo "dual-node ping on ${CLIENT_LOCAL_SECOND} expected pong, got: $resp"
   exit 1
 fi
 
