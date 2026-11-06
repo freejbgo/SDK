@@ -23,6 +23,7 @@ export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.0}"
 (cd node-agent && go test ./...)
 (cd sdk-core && CGO_ENABLED=1 ./test.sh)
 (cd sdk-core && CGO_ENABLED=1 go build -tags shielddll -buildmode=c-shared -o /dev/null ./cmd/shielddll)
+(cd console && node check-locales.mjs)
 
 if command -v docker >/dev/null 2>&1; then
   if docker compose -f proof/compose.yaml ps --status running --format '{{.Service}}' 2>/dev/null \
