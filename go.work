@@ -1,0 +1,8 @@
+go 1.26.10
+
+use (
+	./control
+	./node-agent
+	./proof
+	./sdk-core
+)
