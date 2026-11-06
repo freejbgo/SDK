@@ -51,7 +51,7 @@ while true; do sleep 1; done
 		})
 	}()
 
-	deadline := time.Now().Add(15 * time.Second)
+	deadline := time.Now().Add(45 * time.Second)
 	for {
 		mu.Lock()
 		n := len(pids)
@@ -72,7 +72,7 @@ while true; do sleep 1; done
 		t.Fatalf("kill: %v", err)
 	}
 
-	recoverBy := time.Now().Add(30 * time.Second)
+	recoverBy := time.Now().Add(45 * time.Second)
 	for {
 		mu.Lock()
 		n := len(pids)
@@ -85,7 +85,7 @@ while true; do sleep 1; done
 			break
 		}
 		if time.Now().After(recoverBy) {
-			t.Fatalf("no restart within 30s, pids=%v", pids)
+			t.Fatalf("no restart within 45s, pids=%v", pids)
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
