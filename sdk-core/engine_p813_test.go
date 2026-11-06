@@ -25,8 +25,8 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 
 	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
-	localPort1 := mustFreeTCPPortOn(t, "127.0.0.1")
-	localPort2 := mustFreeTCPPortOn(t, "127.0.0.1")
+	locals := distinctTunnelTestLocalPorts(t, 2, port1, port2)
+	localPort1, localPort2 := locals[0], locals[1]
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
 	lnNodePort1, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})

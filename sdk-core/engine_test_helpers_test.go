@@ -144,19 +144,25 @@ func tunnelTestLocalPort(t *testing.T) int {
 }
 
 // distinctTunnelTestLocalPorts returns n distinct ephemeral loopback ports for multi-rule tests.
-func distinctTunnelTestLocalPorts(t *testing.T, n int) []int {
+// exclude lists ports on 127.0.0.1 already in use elsewhere in the same test (e.g. node stubs)
+// so a brief ephemeral bind does not hand back a number that Init must listen on while the
+// stub still holds the same port.
+func distinctTunnelTestLocalPorts(t *testing.T, n int, exclude ...int) []int {
 	t.Helper()
 	if n <= 0 {
 		return nil
 	}
+	bad := make(map[int]struct{}, len(exclude)+n)
+	for _, p := range exclude {
+		bad[p] = struct{}{}
+	}
 	out := make([]int, 0, n)
-	seen := make(map[int]struct{}, n)
 	for len(out) < n {
-		p := mustFreeTCPPortOn(t, "127.0.0.1")
-		if _, ok := seen[p]; ok {
+		p := mustFreeTCPPortOnExcluding(t, "127.0.0.1", bad)
+		if _, ok := bad[p]; ok {
 			continue
 		}
-		seen[p] = struct{}{}
+		bad[p] = struct{}{}
 		out = append(out, p)
 	}
 	return out
@@ -174,13 +180,28 @@ const bootstrapStubNodePort2 = 49153
 // for tests that need a second distinct port on the same host.
 func mustFreeTCPPortOn(t *testing.T, host string) int {
 	t.Helper()
-	ln, err := net.Listen("tcp", net.JoinHostPort(host, "0"))
-	if err != nil {
-		t.Fatalf("listen %s:0: %v", host, err)
+	return mustFreeTCPPortOnExcluding(t, host, nil)
+}
+
+// mustFreeTCPPortOnExcluding is like mustFreeTCPPortOn but skips ports present in exclude.
+func mustFreeTCPPortOnExcluding(t *testing.T, host string, exclude map[int]struct{}) int {
+	t.Helper()
+	for attempt := 0; attempt < 256; attempt++ {
+		ln, err := net.Listen("tcp", net.JoinHostPort(host, "0"))
+		if err != nil {
+			t.Fatalf("listen %s:0: %v", host, err)
+		}
+		p := tcpListenerPort(t, ln)
+		_ = ln.Close()
+		if exclude != nil {
+			if _, bad := exclude[p]; bad {
+				continue
+			}
+		}
+		return p
 	}
-	p := tcpListenerPort(t, ln)
-	_ = ln.Close()
-	return p
+	t.Fatalf("no free TCP port on %s after retries (exclusions may be too large)", host)
+	return 0
 }
 
 func dialLoopbackTLS(t *testing.T, port int) net.Conn {

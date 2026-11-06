@@ -22,11 +22,10 @@ func TestListenerExitSetsState2AndStopsOthersP825(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	locals := distinctTunnelTestLocalPorts(t, 2)
-	localA, localB := locals[0], locals[1]
-
 	portA := mustFreeTCPPortOn(t, "127.0.0.1")
 	portB := mustFreeTCPPortOn(t, "127.0.0.1")
+	locals := distinctTunnelTestLocalPorts(t, 2, portA, portB)
+	localA, localB := locals[0], locals[1]
 	var pingA, pingB atomic.Bool
 	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portA)), nodeCert, &pingA)
 	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portB)), nodeCert, &pingB)

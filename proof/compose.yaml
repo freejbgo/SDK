@@ -1,3 +1,7 @@
+# Fixed ports for this Docker-only proof stack. Keep in sync with:
+#   proof/test.sh (CLIENT_LOCAL_FIRST/SECOND, NODE_TLS_PORT, ORIGIN_PORT, HONEYPOT_PORT, T3_RELAY_PORT)
+#   proof/client.template.yaml (snapshot of first client listener + hop)
+#   docs/施工报告.md (narrative references to the same values)
 services:
   origin:
     build: .

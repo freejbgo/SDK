@@ -24,14 +24,13 @@ func TestDialAddrCooldownSkipsOtherRulePortP821(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	locals := distinctTunnelTestLocalPorts(t, 2)
-	localA, localB := locals[0], locals[1]
-	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
-
 	var pingPort2, acceptedPort2 atomic.Bool
 
 	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
+	locals := distinctTunnelTestLocalPorts(t, 2, port1, port2)
+	localA, localB := locals[0], locals[1]
+	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
 	tlsListenerPort1, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
