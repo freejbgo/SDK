@@ -1,3 +1,3 @@
 module shield/node-agent
 
-go 1.23.11
+go 1.23.12
