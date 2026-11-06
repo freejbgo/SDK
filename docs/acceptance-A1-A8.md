@@ -118,7 +118,11 @@ printf 'ping\n' | nc -w 3 127.0.0.1 PORT
 
 ### A6 — 三端演示
 
-Windows / Android / iOS（**iOS 真机**）各保留 A1、A2 同等证据：
+Windows / Android / iOS（**iOS 真机**）各保留 A1、A2 同等证据。构建与运行见：
+
+- [demo/windows/README.md](../demo/windows/README.md)（`shield.dll` + WPF）
+- [demo/android/README.md](../demo/android/README.md)（AAR + 示例 App）
+- [demo/ios/README.md](../demo/ios/README.md)（xcframework + 真机）
 
 | 平台 | A1 输出 | A2 输出 |
 | --- | --- | --- |

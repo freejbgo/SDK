@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # P842 / step 6: no new product behavior.
 # Runs: legacy path check; proof/control/node-agent/sdk-core tests; shielddll c-shared smoke;
-#       console locale keys; optional proof/test.sh + deploy/test.sh when compose is up.
+#       console locale keys + vite build; optional proof/test.sh + deploy/test.sh when compose is up.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -27,6 +27,12 @@ export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.0}"
 (cd sdk-core && CGO_ENABLED=1 ./test.sh)
 (cd sdk-core && CGO_ENABLED=1 go build -tags shielddll -buildmode=c-shared -o /dev/null ./cmd/shielddll)
 (cd console && node check-locales.mjs)
+if [ -f console/package.json ]; then
+  if [ ! -d console/node_modules ]; then
+    (cd console && npm ci)
+  fi
+  (cd console && npm run build)
+fi
 
 if command -v docker >/dev/null 2>&1; then
   if docker compose -f proof/compose.yaml ps --status running --format '{{.Service}}' 2>/dev/null \
