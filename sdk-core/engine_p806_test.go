@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -52,16 +53,18 @@ func TestRelayDialsRuleNodePortP806(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
+	portA := mustFreeTCPPortOn(t, "127.0.0.1")
+	portB := mustFreeTCPPortOn(t, "127.0.0.1")
 	var ping20001, ping20002 atomic.Bool
-	startNodePingLogger(t, "127.0.0.1:20001", nodeCert, &ping20001)
-	startNodePingLogger(t, "127.0.0.1:20002", nodeCert, &ping20002)
+	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portA)), nodeCert, &ping20001)
+	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portB)), nodeCert, &ping20002)
 
 	const localA, localB = 10000, 10001
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localA, "nodePort": 20001},
-			{"id": "b", "localPort": localB, "nodePort": 20002},
+			{"id": "a", "localPort": localA, "nodePort": portA},
+			{"id": "b", "localPort": localB, "nodePort": portB},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),

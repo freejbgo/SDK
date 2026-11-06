@@ -22,13 +22,14 @@ func TestInitRejectsWrongSPKIP790(t *testing.T) {
 		t.Fatal("test setup: wrong SPKI must differ from node cert")
 	}
 
-	nodeLn, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{
+	nodeLn, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
 		Certificates: []tls.Certificate{nodeCert},
 	})
 	if err != nil {
 		t.Fatalf("node listen: %v", err)
 	}
 	t.Cleanup(func() { _ = nodeLn.Close() })
+	nodePort := tcpListenerPort(t, nodeLn)
 	go func() {
 		for {
 			c, err := nodeLn.Accept()
@@ -43,14 +44,14 @@ func TestInitRejectsWrongSPKIP790(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			{
-				"host":         "node-a.example",
-				"dialAddr":     "127.0.0.1",
-				"region":       "r",
-				"spkiSha256":   wrongSPKI,
+				"host":       "node-a.example",
+				"dialAddr":   "127.0.0.1",
+				"region":     "r",
+				"spkiSha256": wrongSPKI,
 			},
 		},
 		"clientCertPem": string(clientCertPEM),

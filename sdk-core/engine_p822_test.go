@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -32,7 +33,11 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 
 	var ping20002, accepted20002 atomic.Bool
 
-	tls20001, err := tls.Listen("tcp", "[::1]:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	port1 := mustFreeTCPPortOn(t, "::1")
+	port2 := mustFreeTCPPortOn(t, "::1")
+	p1 := strconv.Itoa(port1)
+	p2 := strconv.Itoa(port2)
+	tls20001, err := tls.Listen("tcp", net.JoinHostPort("::1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen 20001: %v", err)
 	}
@@ -49,7 +54,7 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 		}
 	}()
 
-	ln20002, err := tls.Listen("tcp", "[::1]:20002", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	ln20002, err := tls.Listen("tcp", net.JoinHostPort("::1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen 20002: %v", err)
 	}
@@ -76,8 +81,8 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 		}
 	}()
 
-	wantDial20001 := nodeDialAddress(dialAddr, 20001)
-	wantDial20002 := nodeDialAddress(dialAddr, 20002)
+	wantDial20001 := nodeDialAddress(dialAddr, port1)
+	wantDial20002 := nodeDialAddress(dialAddr, port2)
 	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if addr != wantDial20001 && addr != wantDial20002 {
 			return nil, context.Canceled
@@ -107,8 +112,8 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localA, "nodePort": 20001},
-			{"id": "b", "localPort": localB, "nodePort": 20002},
+			{"id": "a", "localPort": localA, "nodePort": port1},
+			{"id": "b", "localPort": localB, "nodePort": port2},
 		},
 		"accessPoints": []map[string]string{
 			{
@@ -134,7 +139,7 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 	_ = tls20001.Close()
 	time.Sleep(50 * time.Millisecond)
 
-	plain20001, err := net.Listen("tcp", "[::1]:20001")
+	plain20001, err := net.Listen("tcp", net.JoinHostPort("::1", p1))
 	if err != nil {
 		t.Fatalf("plain listen 20001: %v", err)
 	}

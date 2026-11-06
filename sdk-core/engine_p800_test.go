@@ -17,11 +17,12 @@ func TestInitRejectsSlowTLSProbeWithinFourSecondsP800(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	plainLn, err := net.Listen("tcp", "127.0.0.1:20001")
+	plainLn, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
 	t.Cleanup(func() { _ = plainLn.Close() })
+	nodePort := tcpListenerPort(t, plainLn)
 	go func() {
 		for {
 			raw, err := plainLn.Accept()
@@ -41,7 +42,7 @@ func TestInitRejectsSlowTLSProbeWithinFourSecondsP800(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),

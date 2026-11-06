@@ -8,14 +8,16 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 )
 
 func TestIPv4LiteralDialTargetP810(t *testing.T) {
+	const wantPort = 20001
 	t.Run("nodeDialAddressUnbracketed", func(t *testing.T) {
-		got := nodeDialAddress("203.0.113.10", 20001)
+		got := nodeDialAddress("203.0.113.10", wantPort)
 		if got != "203.0.113.10:20001" {
 			t.Fatalf("nodeDialAddress = %q, want 203.0.113.10:20001", got)
 		}
@@ -32,7 +34,8 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 		clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 		pool := mustTunnelPool(t, serverCAPEM)
 
-		ln, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+		nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+		ln, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 		if err != nil {
 			t.Fatalf("listen: %v", err)
 		}
@@ -53,7 +56,7 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 			}
 		}()
 
-		wantDial := "203.0.113.10:20001"
+		wantDial := net.JoinHostPort("203.0.113.10", strconv.Itoa(nodePort))
 		tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 			if addr != wantDial {
 				t.Errorf("dial addr = %q, want %q", addr, wantDial)
@@ -63,7 +66,7 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 				t.Error("IPv4 dial must not use bracket host form")
 				return nil, context.Canceled
 			}
-			raw, err := (&net.Dialer{}).DialContext(ctx, network, "127.0.0.1:20001")
+			raw, err := (&net.Dialer{}).DialContext(ctx, network, net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)))
 			if err != nil {
 				return nil, err
 			}
@@ -84,7 +87,7 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 		body, err := json.Marshal(map[string]any{
 			"code": 150,
 			"rules": []map[string]any{
-				{"id": "a", "localPort": 10000, "nodePort": 20001},
+				{"id": "a", "localPort": 10000, "nodePort": nodePort},
 			},
 			"accessPoints": []map[string]string{
 				{

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -29,7 +30,9 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 
 	var pingV6 atomic.Bool
 
-	tlsV4, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	sharedPort := mustSharedListenPort(t, "127.0.0.1", "::1")
+	portStr := strconv.Itoa(sharedPort)
+	tlsV4, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", portStr), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen v4: %v", err)
 	}
@@ -46,7 +49,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 		}
 	}()
 
-	tlsV6, err := tls.Listen("tcp", "[::1]:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	tlsV6, err := tls.Listen("tcp", net.JoinHostPort("::1", portStr), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen v6: %v", err)
 	}
@@ -63,15 +66,15 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 		}
 	}()
 
-	v4Dial := nodeDialAddress("203.0.113.10", 20001)
-	v6Dial := nodeDialAddress("2001:db8::1", 20001)
+	v4Dial := nodeDialAddress("203.0.113.10", sharedPort)
+	v6Dial := nodeDialAddress("2001:db8::1", sharedPort)
 	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		var loopback string
 		switch addr {
 		case v4Dial:
-			loopback = "127.0.0.1:20001"
+			loopback = net.JoinHostPort("127.0.0.1", portStr)
 		case v6Dial:
-			loopback = net.JoinHostPort("::1", "20001")
+			loopback = net.JoinHostPort("::1", portStr)
 		default:
 			return nil, context.Canceled
 		}
@@ -95,7 +98,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": sharedPort},
 		},
 		"accessPoints": []map[string]string{
 			{"host": host, "dialAddr": "203.0.113.10", "region": "r", "spkiSha256": spki},
@@ -118,7 +121,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 	_ = tlsV6.Close()
 	time.Sleep(50 * time.Millisecond)
 
-	plainV4, err := net.Listen("tcp", "127.0.0.1:20001")
+	plainV4, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", portStr))
 	if err != nil {
 		t.Fatalf("plain v4: %v", err)
 	}
@@ -135,7 +138,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 		}
 	}()
 
-	relayV6, err := tls.Listen("tcp", "[::1]:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	relayV6, err := tls.Listen("tcp", net.JoinHostPort("::1", portStr), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("relay v6: %v", err)
 	}

@@ -18,13 +18,14 @@ func TestInitRejectsLeafFromOtherCAP797(t *testing.T) {
 	nodeCert := mustTunnelServerCertDNS(t, otherCA, otherKey, "node-a.example", []string{"node-a.example"})
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, trustCA, trustKey)
 
-	nodeLn, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{
+	nodeLn, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
 		Certificates: []tls.Certificate{nodeCert},
 	})
 	if err != nil {
 		t.Fatalf("node listen: %v", err)
 	}
 	t.Cleanup(func() { _ = nodeLn.Close() })
+	nodePort := tcpListenerPort(t, nodeLn)
 	go func() {
 		for {
 			c, err := nodeLn.Accept()
@@ -42,7 +43,7 @@ func TestInitRejectsLeafFromOtherCAP797(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),

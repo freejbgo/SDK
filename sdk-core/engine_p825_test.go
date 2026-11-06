@@ -24,15 +24,17 @@ func TestListenerExitSetsState2AndStopsOthersP825(t *testing.T) {
 
 	const localA, localB = 10000, 10001
 
+	portA := mustFreeTCPPortOn(t, "127.0.0.1")
+	portB := mustFreeTCPPortOn(t, "127.0.0.1")
 	var pingA, pingB atomic.Bool
-	startNodePingLogger(t, "127.0.0.1:20001", nodeCert, &pingA)
-	startNodePingLogger(t, "127.0.0.1:20002", nodeCert, &pingB)
+	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portA)), nodeCert, &pingA)
+	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(portB)), nodeCert, &pingB)
 
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localA, "nodePort": 20001},
-			{"id": "b", "localPort": localB, "nodePort": 20002},
+			{"id": "a", "localPort": localA, "nodePort": portA},
+			{"id": "b", "localPort": localB, "nodePort": portB},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),

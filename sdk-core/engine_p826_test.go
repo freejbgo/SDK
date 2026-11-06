@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -23,7 +24,11 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 
 	const localA, localB = 10000, 10001
 
-	tls20001, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{nodeCert}})
+	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
+	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
+	p1 := strconv.Itoa(port1)
+	p2 := strconv.Itoa(port2)
+	tls20001, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
 		t.Fatalf("listen 20001: %v", err)
 	}
@@ -40,7 +45,7 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 		}
 	}()
 
-	plain20002, err := net.Listen("tcp", "127.0.0.1:20002")
+	plain20002, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", p2))
 	if err != nil {
 		t.Fatalf("listen 20002 plain: %v", err)
 	}
@@ -60,8 +65,8 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localA, "nodePort": 20001},
-			{"id": "b", "localPort": localB, "nodePort": 20002},
+			{"id": "a", "localPort": localA, "nodePort": port1},
+			{"id": "b", "localPort": localB, "nodePort": port2},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),

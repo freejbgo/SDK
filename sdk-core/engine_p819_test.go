@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -53,10 +54,11 @@ func startPlainNodeStub(t *testing.T, addr string) net.Listener {
 }
 
 func TestRelayConnectionBudgetClosesLocalP819(t *testing.T) {
-	for _, addr := range []string{"127.0.0.2:20001", "127.0.0.3:20001", "127.0.0.4:20001"} {
-		ln, err := net.Listen("tcp", addr)
+	hosts := []string{"127.0.0.1", "127.0.0.2", "127.0.0.3", "127.0.0.4"}
+	for _, h := range hosts[1:] {
+		ln, err := net.Listen("tcp", net.JoinHostPort(h, "0"))
 		if err != nil {
-			t.Skipf("%s not available: %v", addr, err)
+			t.Skipf("%s not available: %v", h, err)
 		}
 		_ = ln.Close()
 	}
@@ -70,11 +72,13 @@ func TestRelayConnectionBudgetClosesLocalP819(t *testing.T) {
 	cert4 := mustTunnelServerCert(t, caCert, caKey, "ap4.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
+	sharedPort := mustSharedListenPortHosts(t, hosts...)
+	portStr := strconv.Itoa(sharedPort)
 	tlsListeners := []net.Listener{
-		startTLSNodeStub(t, "127.0.0.1:20001", cert1),
-		startTLSNodeStub(t, "127.0.0.2:20001", cert2),
-		startTLSNodeStub(t, "127.0.0.3:20001", cert3),
-		startTLSNodeStub(t, "127.0.0.4:20001", cert4),
+		startTLSNodeStub(t, net.JoinHostPort(hosts[0], portStr), cert1),
+		startTLSNodeStub(t, net.JoinHostPort(hosts[1], portStr), cert2),
+		startTLSNodeStub(t, net.JoinHostPort(hosts[2], portStr), cert3),
+		startTLSNodeStub(t, net.JoinHostPort(hosts[3], portStr), cert4),
 	}
 	t.Cleanup(func() {
 		for _, ln := range tlsListeners {
@@ -91,7 +95,7 @@ func TestRelayConnectionBudgetClosesLocalP819(t *testing.T) {
 	}
 	body, err := json.Marshal(map[string]any{
 		"code":          150,
-		"rules":         []map[string]any{{"id": "a", "localPort": localPort, "nodePort": 20001}},
+		"rules":         []map[string]any{{"id": "a", "localPort": localPort, "nodePort": sharedPort}},
 		"accessPoints":  accessPoints,
 		"clientCertPem": string(clientCertPEM),
 		"clientKeyPem":  string(clientKeyPEM),
@@ -115,10 +119,10 @@ func TestRelayConnectionBudgetClosesLocalP819(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 
 	plainListeners := []net.Listener{
-		startPlainNodeStub(t, "127.0.0.1:20001"),
-		startPlainNodeStub(t, "127.0.0.2:20001"),
-		startPlainNodeStub(t, "127.0.0.3:20001"),
-		startPlainNodeStub(t, "127.0.0.4:20001"),
+		startPlainNodeStub(t, net.JoinHostPort(hosts[0], portStr)),
+		startPlainNodeStub(t, net.JoinHostPort(hosts[1], portStr)),
+		startPlainNodeStub(t, net.JoinHostPort(hosts[2], portStr)),
+		startPlainNodeStub(t, net.JoinHostPort(hosts[3], portStr)),
 	}
 	t.Cleanup(func() {
 		for _, ln := range plainListeners {

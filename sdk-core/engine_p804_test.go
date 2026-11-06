@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -29,7 +30,9 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 	slowCert := mustTunnelServerCert(t, caCert, caKey, "slow.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	fastLn, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{Certificates: []tls.Certificate{fastCert}})
+	sharedPort := mustSharedListenPort(t, "127.0.0.1", "127.0.0.2")
+	portStr := strconv.Itoa(sharedPort)
+	fastLn, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", portStr), &tls.Config{Certificates: []tls.Certificate{fastCert}})
 	if err != nil {
 		t.Fatalf("fast listen: %v", err)
 	}
@@ -49,7 +52,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 
 	var slowTCPAccepted atomic.Bool
 	var slowTLSCompleted atomic.Bool
-	slowLn, err := net.Listen("tcp", "127.0.0.2:20001")
+	slowLn, err := net.Listen("tcp", net.JoinHostPort("127.0.0.2", portStr))
 	if err != nil {
 		t.Fatalf("slow listen: %v", err)
 	}
@@ -78,7 +81,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": sharedPort},
 		},
 		"accessPoints": []map[string]string{
 			{"host": "fast.example", "dialAddr": "127.0.0.1", "region": "f", "spkiSha256": spkiFast},
