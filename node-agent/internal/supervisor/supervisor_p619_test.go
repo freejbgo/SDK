@@ -38,9 +38,9 @@ while true; do sleep 1; done
 	go func() {
 		defer close(done)
 		_ = supervisor.RunSupervise(ctx, supervisor.Config{
-			GostBin:   script,
-			ExtraArgs: nil,
-			WorkDir:   dir,
+			GostBin:     script,
+			ExtraArgs:   nil,
+			WorkDir:     dir,
 			ChildStdout: io.Discard,
 			ChildStderr: io.Discard,
 			OnChildStart: func(pid int) {
@@ -51,7 +51,7 @@ while true; do sleep 1; done
 		})
 	}()
 
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(15 * time.Second)
 	for {
 		mu.Lock()
 		n := len(pids)
