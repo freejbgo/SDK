@@ -29,4 +29,10 @@ const (
 	testGlobalLimitLocalPortBase = 14000
 	testGlobalLimitNodePortBase  = 20000
 	testListOriginSeedLocalPort  = 15010
+
+	testOriginTrimLocalPortA = 15020
+	testOriginTrimLocalPortB = 15021
+
+	testListOtherCustomerLocalPort = 15099
+	testListOtherCustomerNodePort  = 20099
 )
