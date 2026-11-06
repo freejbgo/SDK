@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"net"
 	"net/http"
 	"testing"
@@ -16,10 +17,10 @@ func TestLocalPortZeroOldestRuleP770(t *testing.T) {
 	resetEngineGlobals(t)
 
 	// Later-created rule has smaller id; LocalPort(0) is the older rule's port.
-	body := `{"code":150,"rules":[` +
-		`{"id":"550e8400-e29b-41d4-a716-446655440001","localPort":10001,"nodePort":20002},` +
-		`{"id":"550e8400-e29b-41d4-a716-446655440002","localPort":10000,"nodePort":20001}` +
-		`],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
+	body := fmt.Sprintf(`{"code":150,"rules":[`+
+		`{"id":"550e8400-e29b-41d4-a716-446655440001","localPort":10001,"nodePort":%d},`+
+		`{"id":"550e8400-e29b-41d4-a716-446655440002","localPort":10000,"nodePort":%d}`+
+		`],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort2, bootstrapStubNodePort)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {

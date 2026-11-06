@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"net"
 	"net/http"
 	"sync/atomic"
@@ -17,7 +18,7 @@ func TestEmptyKeyWhileRunningP774(t *testing.T) {
 	resetEngineGlobals(t)
 
 	const localPort = 19881
-	body := `{"code":150,"rules":[{"id":"a","localPort":19881,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19881,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
 
 	var bootstrapPosts int32
 	cert, caPEM, err := shieldExampleCert()

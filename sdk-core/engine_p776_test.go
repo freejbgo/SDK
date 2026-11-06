@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -17,7 +18,7 @@ import (
 func TestReinitClosesActiveTLSConnP776(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body := `{"code":150,"rules":[{"id":"a","localPort":19883,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19883,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
 
 	hang := make(chan struct{})
 	var posts int32

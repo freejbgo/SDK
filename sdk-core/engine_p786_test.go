@@ -23,7 +23,7 @@ func TestInitRejectsCertAsClientKeyP786(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": bootstrapStubNodePort},
 		},
 		"accessPoints": []map[string]string{
 			{"host": "node-a.example", "dialAddr": "127.0.0.1", "region": "r", "spkiSha256": "ab"},

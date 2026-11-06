@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"net"
 	"net/http"
 	"testing"
@@ -15,7 +16,7 @@ import (
 func TestLocalPortInvalidIndexP771(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body := `{"code":150,"rules":[{"id":"a","localPort":19878,"nodePort":20001}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19878,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {

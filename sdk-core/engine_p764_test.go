@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"net"
 	"net/http"
 	"testing"
@@ -29,7 +30,7 @@ func TestBootstrapEmptyAccessPointsP764(t *testing.T) {
 		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"code":150,"rules":[{"id":"a","localPort":10000,"nodePort":20001}],"accessPoints":[]}`))
+			_, _ = w.Write([]byte(fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":10000,"nodePort":%d}],"accessPoints":[]}`, bootstrapStubNodePort)))
 		}),
 	}
 	go func() { _ = stub.Serve(stubLn) }()
