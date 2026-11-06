@@ -77,7 +77,17 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 
 ### A4 — 90 秒下线
 
-停 **node-agent**（外层勿自动拉起）。记录 89s / 90s / 91s 引导里的 host 列表：
+停 **node-agent**（外层勿自动拉起）。在 89s、90s、91s 各保存一次引导响应（记录 **Asia/Shanghai** 时间戳）：
+
+```sh
+# 正确密钥；将 INSTANCE_ID / KEY 换成测试值
+curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" \
+  -H 'Content-Type: application/json' \
+  -d '{"instanceId":"INSTANCE_ID","key":"KEY","platform":"windows","sdkVersion":"0.0.0"}' \
+  | tee "docs/acceptance-records/A4-$(date +%Y%m%d-%H%M%S)-CST.json"
+```
+
+对照 JSON 里 `accessPoints`（或 `code`）判断被停节点 `host` 是否在 **>90s** 后消失；**≤90s** 仍可出现。
 
 | 时刻 | 原始输出 |
 | --- | --- |
