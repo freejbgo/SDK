@@ -27,8 +27,6 @@ func TestListenerExitSetsState2AndStopsOthersP825(t *testing.T) {
 	var pingA, pingB atomic.Bool
 	startNodePingLogger(t, "127.0.0.1:20001", nodeCert, &pingA)
 	startNodePingLogger(t, "127.0.0.1:20002", nodeCert, &pingB)
-	_ = pingA
-	_ = pingB
 
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
