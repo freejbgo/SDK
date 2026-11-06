@@ -21,15 +21,17 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	var probe20001, probe20002 atomic.Bool
+	var probeFirst, probeSecond atomic.Bool
 
 	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
+	localPort1 := mustFreeTCPPortOn(t, "127.0.0.1")
+	localPort2 := mustFreeTCPPortOn(t, "127.0.0.1")
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
 	ln20001, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
-		t.Fatalf("listen 20001: %v", err)
+		t.Fatalf("listen first node stub: %v", err)
 	}
 	t.Cleanup(func() { _ = ln20001.Close() })
 	go func() {
@@ -38,7 +40,7 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 			if err != nil {
 				return
 			}
-			probe20001.Store(true)
+			probeFirst.Store(true)
 			go func(client net.Conn) {
 				_, _ = io.Copy(io.Discard, client)
 				_ = client.Close()
@@ -48,7 +50,7 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 
 	ln20002, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p2), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 	if err != nil {
-		t.Fatalf("listen 20002: %v", err)
+		t.Fatalf("listen second node stub: %v", err)
 	}
 	t.Cleanup(func() { _ = ln20002.Close() })
 	go func() {
@@ -57,7 +59,7 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 			if err != nil {
 				return
 			}
-			probe20002.Store(true)
+			probeSecond.Store(true)
 			go func(client net.Conn) {
 				_, _ = io.Copy(io.Discard, client)
 				_ = client.Close()
@@ -96,8 +98,8 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": 10000, "nodePort": port1},
-			{"id": "b", "localPort": 10001, "nodePort": port2},
+			{"id": "a", "localPort": localPort1, "nodePort": port1},
+			{"id": "b", "localPort": localPort2, "nodePort": port2},
 		},
 		"accessPoints": []map[string]string{
 			{
@@ -123,14 +125,14 @@ func TestProbeHitsFirstRulePortOnlyP813(t *testing.T) {
 			t.Fatalf("Init = %d, want 150", got)
 		}
 	})
-	t.Run("probeTLSOn20001", func(t *testing.T) {
-		if !probe20001.Load() {
-			t.Fatal("20001 stub did not complete TLS during probe")
+	t.Run("probeTLSOnFirstRuleNodePort", func(t *testing.T) {
+		if !probeFirst.Load() {
+			t.Fatal("first node stub did not complete TLS during probe")
 		}
 	})
-	t.Run("noProbeOn20002", func(t *testing.T) {
-		if probe20002.Load() {
-			t.Fatal("20002 stub should not be used for probe")
+	t.Run("noProbeOnSecondRuleNodePort", func(t *testing.T) {
+		if probeSecond.Load() {
+			t.Fatal("second node stub should not be used for probe")
 		}
 	})
 }
