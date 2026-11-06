@@ -36,7 +36,7 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 	go func() {
 		body := validHeartbeatExcept(t, func(m map[string]any) {
 			m["gostOk"] = true
-			m["listeningPorts"] = []int{20001}
+			m["listeningPorts"] = []int{testNodePortA}
 		})
 		resp := postNodeHeartbeat(t, srvURL, secret, "application/json", body, true)
 		resp.Body.Close()
@@ -55,7 +55,7 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 	go func() {
 		body := validHeartbeatExcept(t, func(m map[string]any) {
 			m["gostOk"] = false
-			m["listeningPorts"] = []int{20002}
+			m["listeningPorts"] = []int{testNodePortB}
 		})
 		resp := postNodeHeartbeat(t, srvURL, secret, "application/json", body, true)
 		resp.Body.Close()
@@ -80,7 +80,7 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 		Scan(&gost, &ports); err != nil {
 		t.Fatalf("final row: %v", err)
 	}
-	if gost || len(ports) != 1 || ports[0] != 20002 {
+	if gost || len(ports) != 1 || ports[0] != testNodePortB {
 		t.Fatalf("final state: gost=%v ports=%v", gost, ports)
 	}
 }

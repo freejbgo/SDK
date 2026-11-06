@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"testing"
@@ -41,7 +42,7 @@ func TestPostInstanceRuleSuccess(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	body := []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`)
+	body := []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0))
 	resp := postInstanceRule(t, srvURL, token, created.ID, body)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -60,10 +61,10 @@ func TestPostInstanceRuleSuccess(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out.ID == "" || out.Name != "game" || out.LocalPort != 15000 || out.OriginHost != "203.0.113.10" || out.OriginPort != 7000 {
+	if out.ID == "" || out.Name != "game" || out.LocalPort != testLocalRulePort0 || out.OriginHost != "203.0.113.10" || out.OriginPort != 7000 {
 		t.Fatalf("response: %+v", out)
 	}
-	if out.NodePort < 20000 || out.NodePort > 20999 {
+	if out.NodePort < testForwardNodePortMin || out.NodePort > testForwardNodePortMax {
 		t.Fatalf("nodePort: %d", out.NodePort)
 	}
 	if out.CreatedAt == "" {

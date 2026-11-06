@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -10,22 +11,22 @@ import (
 )
 
 func decodeHeartbeatServices(t *testing.T, raw []byte) []struct {
-	Name         string `json:"name"`
-	ListenPort   int    `json:"listenPort"`
-	OriginHost   string `json:"originHost"`
-	OriginPort   int    `json:"originPort"`
-	InstanceID   string `json:"instanceId"`
-	ClientCaPem  string `json:"clientCaPem"`
+	Name        string `json:"name"`
+	ListenPort  int    `json:"listenPort"`
+	OriginHost  string `json:"originHost"`
+	OriginPort  int    `json:"originPort"`
+	InstanceID  string `json:"instanceId"`
+	ClientCaPem string `json:"clientCaPem"`
 } {
 	t.Helper()
 	var out struct {
 		Services []struct {
-			Name         string `json:"name"`
-			ListenPort   int    `json:"listenPort"`
-			OriginHost   string `json:"originHost"`
-			OriginPort   int    `json:"originPort"`
-			InstanceID   string `json:"instanceId"`
-			ClientCaPem  string `json:"clientCaPem"`
+			Name        string `json:"name"`
+			ListenPort  int    `json:"listenPort"`
+			OriginHost  string `json:"originHost"`
+			OriginPort  int    `json:"originPort"`
+			InstanceID  string `json:"instanceId"`
+			ClientCaPem string `json:"clientCaPem"`
 		} `json:"services"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
@@ -38,12 +39,12 @@ func decodeHeartbeatServices(t *testing.T, raw []byte) []struct {
 }
 
 func heartbeatOriginHosts(services []struct {
-	Name         string `json:"name"`
-	ListenPort   int    `json:"listenPort"`
-	OriginHost   string `json:"originHost"`
-	OriginPort   int    `json:"originPort"`
-	InstanceID   string `json:"instanceId"`
-	ClientCaPem  string `json:"clientCaPem"`
+	Name        string `json:"name"`
+	ListenPort  int    `json:"listenPort"`
+	OriginHost  string `json:"originHost"`
+	OriginPort  int    `json:"originPort"`
+	InstanceID  string `json:"instanceId"`
+	ClientCaPem string `json:"clientCaPem"`
 }) []string {
 	hosts := make([]string, 0, len(services))
 	for _, s := range services {
@@ -61,7 +62,7 @@ func TestNodeHeartbeatServicesActiveRuleP458(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p458", "node-p458.example")
 	instanceID := createCustomerInstanceID(t, srvURL, custToken, "hb-inst-p458")
 
-	ruleBody := []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.50","originPort":7000}`)
+	ruleBody := []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.50","originPort":7000}`, testLocalRulePort0))
 	respRule := postInstanceRule(t, srvURL, custToken, instanceID, ruleBody)
 	defer respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
@@ -77,10 +78,10 @@ func TestNodeHeartbeatServicesActiveRuleP458(t *testing.T) {
 	}
 
 	bodyBytes, err := json.Marshal(map[string]any{
-		"configEpoch":     1,
-		"gostOk":          true,
-		"listeningPorts":  []int{ruleOut.NodePort},
-		"spkiSha256":      "",
+		"configEpoch":    1,
+		"gostOk":         true,
+		"listeningPorts": []int{ruleOut.NodePort},
+		"spkiSha256":     "",
 	})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -146,7 +147,7 @@ func TestNodeHeartbeatServicesSkipsDisabledInstanceP459(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p459", "node-p459.example")
 
 	disabledInst := createCustomerInstanceID(t, srvURL, custToken, "disabled-p459")
-	resp := postInstanceRule(t, srvURL, custToken, disabledInst, []byte(`{"name":"off","localPort":15001,"originHost":"origin-disabled.example","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, custToken, disabledInst, []byte(fmt.Sprintf(`{"name":"off","localPort":%d,"originHost":"origin-disabled.example","originPort":7000}`, testLocalRulePort1)))
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("disabled rule status: %d", resp.StatusCode)
@@ -156,7 +157,7 @@ func TestNodeHeartbeatServicesSkipsDisabledInstanceP459(t *testing.T) {
 	}
 
 	activeInst := createCustomerInstanceID(t, srvURL, custToken, "active-p459")
-	resp = postInstanceRule(t, srvURL, custToken, activeInst, []byte(`{"name":"on","localPort":15002,"originHost":"origin-9f3c.example","originPort":7000}`))
+	resp = postInstanceRule(t, srvURL, custToken, activeInst, []byte(fmt.Sprintf(`{"name":"on","localPort":%d,"originHost":"origin-9f3c.example","originPort":7000}`, testLocalRulePort2)))
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("active rule status: %d", resp.StatusCode)
@@ -193,7 +194,7 @@ func TestNodeHeartbeatServicesSkipsExpiredStatusP460(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p460", "node-p460.example")
 
 	expiredInst := createCustomerInstanceID(t, srvURL, custToken, "expired-p460")
-	resp := postInstanceRule(t, srvURL, custToken, expiredInst, []byte(`{"name":"exp","localPort":15003,"originHost":"origin-expired.example","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, custToken, expiredInst, []byte(fmt.Sprintf(`{"name":"exp","localPort":%d,"originHost":"origin-expired.example","originPort":7000}`, testLocalRulePort3)))
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("expired rule status: %d", resp.StatusCode)
@@ -203,7 +204,7 @@ func TestNodeHeartbeatServicesSkipsExpiredStatusP460(t *testing.T) {
 	}
 
 	activeInst := createCustomerInstanceID(t, srvURL, custToken, "active-p460")
-	resp = postInstanceRule(t, srvURL, custToken, activeInst, []byte(`{"name":"on","localPort":15004,"originHost":"origin-9f3c.example","originPort":7000}`))
+	resp = postInstanceRule(t, srvURL, custToken, activeInst, []byte(fmt.Sprintf(`{"name":"on","localPort":%d,"originHost":"origin-9f3c.example","originPort":7000}`, testLocalRulePort4)))
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("active rule status: %d", resp.StatusCode)
@@ -231,7 +232,7 @@ func TestNodeHeartbeatServicesSkipsPastExpireAtP461(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p461", "node-p461.example")
 
 	dueInst := createCustomerInstanceID(t, srvURL, custToken, "due-p461")
-	resp := postInstanceRule(t, srvURL, custToken, dueInst, []byte(`{"name":"due","localPort":15005,"originHost":"origin-due.example","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, custToken, dueInst, []byte(fmt.Sprintf(`{"name":"due","localPort":%d,"originHost":"origin-due.example","originPort":7000}`, testLocalRulePort5)))
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("due rule status: %d", resp.StatusCode)
@@ -241,7 +242,7 @@ func TestNodeHeartbeatServicesSkipsPastExpireAtP461(t *testing.T) {
 	}
 
 	activeInst := createCustomerInstanceID(t, srvURL, custToken, "active-p461")
-	resp = postInstanceRule(t, srvURL, custToken, activeInst, []byte(`{"name":"on","localPort":15006,"originHost":"origin-9f3c.example","originPort":7000}`))
+	resp = postInstanceRule(t, srvURL, custToken, activeInst, []byte(fmt.Sprintf(`{"name":"on","localPort":%d,"originHost":"origin-9f3c.example","originPort":7000}`, testLocalRulePort6)))
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("active rule status: %d", resp.StatusCode)

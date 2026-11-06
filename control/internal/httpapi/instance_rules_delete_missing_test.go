@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/google/uuid"
@@ -21,7 +22,7 @@ func TestDeleteInstanceRuleMissingNotFound(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"keep","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"keep","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer resp.Body.Close()
 	var kept struct {
 		ID       string `json:"id"`
@@ -31,7 +32,7 @@ func TestDeleteInstanceRuleMissingNotFound(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	resp2 := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"other","localPort":15001,"originHost":"203.0.113.11","originPort":7000}`))
+	resp2 := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"other","localPort":%d,"originHost":"203.0.113.11","originPort":7000}`, testLocalRulePort1)))
 	resp2.Body.Close()
 
 	missing := uuid.New().String()

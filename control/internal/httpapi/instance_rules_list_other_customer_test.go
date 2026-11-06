@@ -28,8 +28,8 @@ func TestListInstanceRulesOtherCustomerNotFound(t *testing.T) {
 
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO forward_rules (instance_id, name, local_port, node_port, origin_host, origin_port)
-		VALUES ($1, 'secret', 15099, 20099, 'origin-9f3c.example', 7000)
-	`, instanceID); err != nil {
+		VALUES ($1, 'secret', $2, $3, 'origin-9f3c.example', 7000)
+	`, instanceID, testListOtherCustomerLocalPort, testListOtherCustomerNodePort); err != nil {
 		t.Fatalf("insert: %v", err)
 	}
 

@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -18,7 +19,7 @@ func TestPostInstanceRuleResponseCanonicalIPv6Origin(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"game","localPort":15002,"originHost":"2001:0DB8::1","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"2001:0DB8::1","originPort":7000}`, testLocalRulePort2)))
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status: %d", resp.StatusCode)

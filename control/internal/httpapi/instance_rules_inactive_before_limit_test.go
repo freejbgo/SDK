@@ -23,7 +23,7 @@ func TestInactiveBeforeRuleLimitOnDisabledInstance(t *testing.T) {
 	for i := 0; i < 64; i++ {
 		body, err := json.Marshal(map[string]interface{}{
 			"name":       "r",
-			"localPort":  15000 + i,
+			"localPort":  testLocalRulePort0 + i,
 			"originHost": "203.0.113.10",
 			"originPort": 7000,
 		})
@@ -82,7 +82,7 @@ func TestInactiveBeforeRuleLimitOnExpiredInstance(t *testing.T) {
 	for i := 0; i < 64; i++ {
 		body, err := json.Marshal(map[string]interface{}{
 			"name":       "r",
-			"localPort":  15000 + i,
+			"localPort":  testLocalRulePort0 + i,
 			"originHost": "203.0.113.10",
 			"originPort": 7000,
 		})

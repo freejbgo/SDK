@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -20,7 +21,7 @@ func TestPutInstanceRuleDisabledInstanceInactive(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"svc","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"svc","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer resp.Body.Close()
 	var rule struct {
 		ID string `json:"id"`

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -42,7 +43,7 @@ func TestPostInstanceRuleOtherCustomerNotFound(t *testing.T) {
 		t.Fatalf("decode reg: %v", err)
 	}
 
-	body := []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`)
+	body := []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0))
 	resp := postInstanceRule(t, srvURL, regOut.Token, created.ID, body)
 	assertAPINotFound(t, resp)
 

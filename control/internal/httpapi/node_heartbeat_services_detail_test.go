@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -28,10 +29,10 @@ func TestNodeHeartbeatServiceNameFixedRuleIDP462(t *testing.T) {
 	}
 	ruleID := uuid.MustParse("abcdefab-cdef-4abc-8def-abcdefabcdef")
 	var nodePort int
-	if err := pool.QueryRow(ctx, `SELECT COALESCE(MAX(node_port), 19999) + 1 FROM forward_rules`).Scan(&nodePort); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT COALESCE(MAX(node_port), $1) + 1 FROM forward_rules`, testListenPortBelowForwardRange).Scan(&nodePort); err != nil {
 		t.Fatalf("node_port: %v", err)
 	}
-	insertTestInstanceRule(t, pool, ctx, instUUID, ruleID, 15000, nodePort, mustNowUTC(t))
+	insertTestInstanceRule(t, pool, ctx, instUUID, ruleID, testLocalRulePort0, nodePort, mustNowUTC(t))
 
 	resp := postNodeHeartbeat(t, srvURL, secret, "application/json", validHeartbeatJSON(), true)
 	raw, _ := io.ReadAll(resp.Body)
@@ -57,7 +58,7 @@ func TestNodeHeartbeatClientCaPemStableAcrossHeartbeatsP463(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p463", "node-p463.example")
 
 	instanceID := createCustomerInstanceID(t, srvURL, custToken, "inst-p463")
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		t.Fatalf("rule status: %d", respRule.StatusCode)
@@ -83,7 +84,7 @@ func TestNodeHeartbeatClientCaPemMatchesInstanceFileP464(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p464", "node-p464.example")
 
 	instanceID := createCustomerInstanceID(t, srvURL, custToken, "inst-p464")
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		t.Fatalf("rule status: %d", respRule.StatusCode)
@@ -134,7 +135,7 @@ func TestNodeHeartbeatDualStackNodeOneServiceNoAddrP465(t *testing.T) {
 	}
 
 	instanceID := createCustomerInstanceID(t, srvURL, custToken, "inst-p465")
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		t.Fatalf("rule status: %d", respRule.StatusCode)
@@ -180,7 +181,7 @@ func TestNodeHeartbeatServiceOriginHostIPv6TextP466(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p466", "node-p466.example")
 
 	instanceID := createCustomerInstanceID(t, srvURL, custToken, "inst-p466")
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"2001:db8::1","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"2001:db8::1","originPort":7000}`, testLocalRulePort0)))
 	respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		t.Fatalf("rule status: %d", respRule.StatusCode)
@@ -207,7 +208,7 @@ func TestNodeHeartbeatFullServicesWhenRequestEpochMatchesP467(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-p467", "node-p467.example")
 
 	instanceID := createCustomerInstanceID(t, srvURL, custToken, "inst-p467")
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		t.Fatalf("rule status: %d", respRule.StatusCode)
@@ -220,7 +221,7 @@ func TestNodeHeartbeatFullServicesWhenRequestEpochMatchesP467(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"configEpoch":    configEpoch,
 		"gostOk":         true,
-		"listeningPorts": []int{20001},
+		"listeningPorts": []int{testNodePortA},
 		"spkiSha256":     "",
 	})
 	if err != nil {

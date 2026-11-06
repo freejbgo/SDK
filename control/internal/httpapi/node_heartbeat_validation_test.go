@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -24,7 +25,7 @@ func validHeartbeatExcept(t *testing.T, mutate func(m map[string]any)) []byte {
 	m := map[string]any{
 		"configEpoch":    1,
 		"gostOk":         true,
-		"listeningPorts": []int{20001},
+		"listeningPorts": []int{testNodePortA},
 		"spkiSha256":     "",
 	}
 	if mutate != nil {
@@ -87,14 +88,14 @@ func TestNodeHeartbeatInvalidGostOkTypesP468(t *testing.T) {
 func TestNodeHeartbeatConfigEpochFloatP469(t *testing.T) {
 	pool, srvURL, opToken, secret, nodeID := setupHeartbeatNode(t, "node-p469")
 	ctx := context.Background()
-	body := []byte(`{"configEpoch":1.5,"gostOk":true,"listeningPorts":[20001],"spkiSha256":""}`)
+	body := []byte(fmt.Sprintf(`{"configEpoch":1.5,"gostOk":true,"listeningPorts":[%d],"spkiSha256":""}`, testNodePortA))
 	assertHeartbeatBadRequestNodeUnchanged(t, pool, ctx, srvURL, opToken, secret, nodeID, body)
 }
 
 func TestNodeHeartbeatListeningPortFloatElementP470(t *testing.T) {
 	pool, srvURL, opToken, secret, nodeID := setupHeartbeatNode(t, "node-p470")
 	ctx := context.Background()
-	body := []byte(`{"configEpoch":1,"gostOk":true,"listeningPorts":[20001.5],"spkiSha256":""}`)
+	body := []byte(fmt.Sprintf(`{"configEpoch":1,"gostOk":true,"listeningPorts":[%.1f],"spkiSha256":""}`, float64(testNodePortA)+0.5))
 	assertHeartbeatBadRequestNodeUnchanged(t, pool, ctx, srvURL, opToken, secret, nodeID, body)
 }
 
@@ -162,7 +163,7 @@ func TestNodeHeartbeatMissingRequiredFieldP473(t *testing.T) {
 	full := map[string]any{
 		"configEpoch":    1,
 		"gostOk":         true,
-		"listeningPorts": []int{20001},
+		"listeningPorts": []int{testNodePortA},
 		"spkiSha256":     "",
 	}
 	for _, omit := range []string{"configEpoch", "gostOk", "listeningPorts", "spkiSha256"} {
@@ -234,9 +235,9 @@ func TestNodeHeartbeatSPKIWhitespaceOnlyTrustedP476(t *testing.T) {
 	listRaw, _ := getOperatorNodes(t, srvURL, opToken)
 	var list struct {
 		Items []struct {
-			ID           string `json:"id"`
-			SpkiSha256   string `json:"spkiSha256"`
-			Trusted      bool   `json:"trusted"`
+			ID              string          `json:"id"`
+			SpkiSha256      string          `json:"spkiSha256"`
+			Trusted         bool            `json:"trusted"`
 			LastHeartbeatAt json.RawMessage `json:"lastHeartbeatAt"`
 		} `json:"items"`
 	}
@@ -260,7 +261,7 @@ func TestNodeHeartbeatListenPortsStoredSortedP477(t *testing.T) {
 	ctx := context.Background()
 
 	body := validHeartbeatExcept(t, func(m map[string]any) {
-		m["listeningPorts"] = []int{20002, 20001, 20001}
+		m["listeningPorts"] = []int{testNodePortB, testNodePortA, testNodePortA}
 	})
 	resp := postNodeHeartbeat(t, srvURL, secret, "application/json", body, true)
 	raw, _ := io.ReadAll(resp.Body)
@@ -269,7 +270,7 @@ func TestNodeHeartbeatListenPortsStoredSortedP477(t *testing.T) {
 		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
 	}
 
-	want := []int{20001, 20002}
+	want := []int{testNodePortA, testNodePortB}
 	var ports []int
 	if err := pool.QueryRow(ctx, `SELECT listen_ports FROM access_nodes WHERE id = $1`, nodeID).Scan(&ports); err != nil {
 		t.Fatalf("row: %v", err)

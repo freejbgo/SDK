@@ -35,7 +35,7 @@ func TestGetInstanceRulesListsCanonicalIPv6Origin(t *testing.T) {
 
 	if _, err := pool.Exec(ctx, `
 		INSERT INTO forward_rules (instance_id, name, local_port, node_port, origin_host, origin_port)
-		VALUES ($1, 'seed', 15010, 20000, '2001:db8::1', 7000)
+		VALUES ($1, 'seed', testListOriginSeedLocalPort, testGlobalLimitNodePortBase, '2001:db8::1', 7000)
 	`, created.ID); err != nil {
 		t.Fatalf("insert: %v", err)
 	}

@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 	"time"
@@ -26,7 +27,7 @@ func TestPostInstanceRuleActivePastExpireAtSucceeds(t *testing.T) {
 		t.Fatalf("update: %v", err)
 	}
 
-	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status: %d", resp.StatusCode)
@@ -37,7 +38,7 @@ func TestPostInstanceRuleActivePastExpireAtSucceeds(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out.NodePort < 20000 || out.NodePort > 20999 {
+	if out.NodePort < testForwardNodePortMin || out.NodePort > testForwardNodePortMax {
 		t.Fatalf("nodePort: %d", out.NodePort)
 	}
 

@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -20,7 +21,7 @@ func TestPostInstanceRuleStoresMappedPublicIPv4Origin(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"game","localPort":15000,"originHost":"::ffff:203.0.113.10","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"::ffff:203.0.113.10","originPort":7000}`, testLocalRulePort0)))
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status: %d", resp.StatusCode)

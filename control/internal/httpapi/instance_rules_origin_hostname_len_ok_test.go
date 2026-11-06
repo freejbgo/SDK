@@ -33,7 +33,7 @@ func TestPostInstanceRuleAcceptsOriginHostname253Chars(t *testing.T) {
 	}
 	body, err := json.Marshal(map[string]interface{}{
 		"name":       "game",
-		"localPort":  15000,
+		"localPort":  testLocalRulePort0,
 		"originHost": host,
 		"originPort": 7000,
 	})

@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"testing"
@@ -57,7 +58,7 @@ func postNodeHeartbeat(t *testing.T, srvURL, secret, contentType string, body []
 }
 
 func validHeartbeatJSON() []byte {
-	return []byte(`{"configEpoch":1,"gostOk":true,"listeningPorts":[20001],"spkiSha256":""}`)
+	return []byte(fmt.Sprintf(`{"configEpoch":1,"gostOk":true,"listeningPorts":[%d],"spkiSha256":""}`, testNodePortA))
 }
 
 func assertLastHeartbeatNullTwoPlaces(t *testing.T, pool *pgxpool.Pool, ctx context.Context, srvURL, opToken, nodeID string) {
@@ -168,7 +169,7 @@ func TestNodeHeartbeatWrongSecretInvalidBodyStill401P450(t *testing.T) {
 
 	assertLastHeartbeatNullTwoPlaces(t, pool, ctx, srvURL, token, nodeID)
 
-	body := []byte(`{"configEpoch":1,"gostOk":"true","listeningPorts":[20001],"spkiSha256":""}`)
+	body := []byte(fmt.Sprintf(`{"configEpoch":1,"gostOk":"true","listeningPorts":[%d],"spkiSha256":""}`, testNodePortA))
 	resp := postNodeHeartbeat(t, srvURL, secret+"x", "application/json", body, true)
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
@@ -189,7 +190,7 @@ func TestNodeHeartbeatMissingSecretHeaderP451(t *testing.T) {
 
 	assertLastHeartbeatNullTwoPlaces(t, pool, ctx, srvURL, token, nodeID)
 
-	body := []byte(`{"configEpoch":1,"gostOk":"true","listeningPorts":[20001],"spkiSha256":""}`)
+	body := []byte(fmt.Sprintf(`{"configEpoch":1,"gostOk":"true","listeningPorts":[%d],"spkiSha256":""}`, testNodePortA))
 	resp := postNodeHeartbeat(t, srvURL, "", "application/json", body, false)
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
@@ -207,7 +208,7 @@ func TestNodeHeartbeatEmptySecretHeaderP452(t *testing.T) {
 
 	assertLastHeartbeatNullTwoPlaces(t, pool, ctx, srvURL, token, nodeID)
 
-	body := []byte(`{"configEpoch":1,"gostOk":"true","listeningPorts":[20001],"spkiSha256":""}`)
+	body := []byte(fmt.Sprintf(`{"configEpoch":1,"gostOk":"true","listeningPorts":[%d],"spkiSha256":""}`, testNodePortA))
 	resp := postNodeHeartbeat(t, srvURL, "", "application/json", body, true)
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
@@ -300,7 +301,7 @@ func TestNodeHeartbeatValidBodyUpdatesFieldsP457(t *testing.T) {
 	_, secret := createOperatorNodeWithSecret(t, srvURL, token, "node-p457", "node-p457.example")
 	nodeID := mustNodeIDByName(t, pool, ctx, "node-p457")
 
-	body := []byte(`{"configEpoch":3,"gostOk":false,"listeningPorts":[20002,20001],"spkiSha256":""}`)
+	body := []byte(fmt.Sprintf(`{"configEpoch":3,"gostOk":false,"listeningPorts":[%d,%d],"spkiSha256":""}`, testNodePortB, testNodePortA))
 	resp := postNodeHeartbeat(t, srvURL, secret, "application/json", body, true)
 	raw, err := io.ReadAll(resp.Body)
 	resp.Body.Close()
@@ -337,7 +338,7 @@ func TestNodeHeartbeatValidBodyUpdatesFieldsP457(t *testing.T) {
 	if gostOK {
 		t.Fatal("gost_ok not updated")
 	}
-	if len(ports) != 2 || ports[0] != 20001 || ports[1] != 20002 {
+	if len(ports) != 2 || ports[0] != testNodePortA || ports[1] != testNodePortB {
 		t.Fatalf("listen_ports: %v", ports)
 	}
 }

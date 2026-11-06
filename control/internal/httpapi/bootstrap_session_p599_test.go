@@ -32,7 +32,7 @@ func TestSessionListenPortFilterP599(t *testing.T) {
 	instUUID := uuid.MustParse(instanceID)
 
 	ruleID := uuid.MustParse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-	insertTestInstanceRule(t, pool, ctx, instUUID, ruleID, 15001, 20001, time.Now())
+	insertTestInstanceRule(t, pool, ctx, instUUID, ruleID, testLocalRulePort1, testNodePortA, time.Now())
 
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p599",
@@ -48,8 +48,8 @@ func TestSessionListenPortFilterP599(t *testing.T) {
 	}
 	json.NewDecoder(respNode.Body).Decode(&nodeOut)
 	respNode.Body.Close()
-	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeOut.ID, nodeOut.Secret, []int{20001}, strings.Repeat("n", 64))
-	if _, err := pool.Exec(ctx, `UPDATE access_nodes SET listen_ports = $1 WHERE id = $2`, []int{80, 20001}, uuid.MustParse(nodeOut.ID)); err != nil {
+	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeOut.ID, nodeOut.Secret, []int{testNodePortA}, strings.Repeat("n", 64))
+	if _, err := pool.Exec(ctx, `UPDATE access_nodes SET listen_ports = $1 WHERE id = $2`, []int{testWellKnownHTTPPort, testNodePortA}, uuid.MustParse(nodeOut.ID)); err != nil {
 		t.Fatalf("listen_ports: %v", err)
 	}
 
@@ -82,8 +82,8 @@ func TestSessionIntersectionCountsValidPortsP600(t *testing.T) {
 	rule1 := uuid.MustParse("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
 	rule2 := uuid.MustParse("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
 	t0 := time.Now()
-	insertTestInstanceRule(t, pool, ctx, instUUID, rule1, 15001, 20001, t0)
-	insertTestInstanceRule(t, pool, ctx, instUUID, rule2, 15002, 20002, t0.Add(time.Second))
+	insertTestInstanceRule(t, pool, ctx, instUUID, rule1, testLocalRulePort1, testNodePortA, t0)
+	insertTestInstanceRule(t, pool, ctx, instUUID, rule2, testLocalRulePort2, testNodePortB, t0.Add(time.Second))
 
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p600-a",
@@ -99,8 +99,8 @@ func TestSessionIntersectionCountsValidPortsP600(t *testing.T) {
 	}
 	json.NewDecoder(respA.Body).Decode(&nodeA)
 	respA.Body.Close()
-	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeA.ID, nodeA.Secret, []int{20001}, strings.Repeat("a", 64))
-	if _, err := pool.Exec(ctx, `UPDATE access_nodes SET listen_ports = $1 WHERE id = $2`, []int{20001, 80}, uuid.MustParse(nodeA.ID)); err != nil {
+	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeA.ID, nodeA.Secret, []int{testNodePortA}, strings.Repeat("a", 64))
+	if _, err := pool.Exec(ctx, `UPDATE access_nodes SET listen_ports = $1 WHERE id = $2`, []int{testNodePortA, testWellKnownHTTPPort}, uuid.MustParse(nodeA.ID)); err != nil {
 		t.Fatalf("listen_ports A: %v", err)
 	}
 
@@ -118,8 +118,8 @@ func TestSessionIntersectionCountsValidPortsP600(t *testing.T) {
 	}
 	json.NewDecoder(respB.Body).Decode(&nodeB)
 	respB.Body.Close()
-	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeB.ID, nodeB.Secret, []int{20001, 20002}, strings.Repeat("b", 64))
-	if _, err := pool.Exec(ctx, `UPDATE access_nodes SET listen_ports = $1 WHERE id = $2`, []int{20001, 20002}, uuid.MustParse(nodeB.ID)); err != nil {
+	sessionHeartbeatAndTrustPorts(t, srvURL, opToken, nodeB.ID, nodeB.Secret, []int{testNodePortA, testNodePortB}, strings.Repeat("b", 64))
+	if _, err := pool.Exec(ctx, `UPDATE access_nodes SET listen_ports = $1 WHERE id = $2`, []int{testNodePortA, testNodePortB}, uuid.MustParse(nodeB.ID)); err != nil {
 		t.Fatalf("listen_ports B: %v", err)
 	}
 

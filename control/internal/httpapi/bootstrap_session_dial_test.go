@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -131,7 +132,7 @@ func TestSessionAccessPointOrderP573(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "session-p573@example.com")
 
 	instanceID, keyPlain := createInstanceWithKey(t, srvURL, custToken)
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"origin-9f3c.example","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"origin-9f3c.example","originPort":7000}`, testLocalRulePort0)))
 	defer respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		t.Fatalf("rule status: %d", respRule.StatusCode)

@@ -26,7 +26,7 @@ func rejectOriginHost(t *testing.T, originHost string) {
 
 	body, err := json.Marshal(map[string]interface{}{
 		"name":       "game",
-		"localPort":  15000,
+		"localPort":  testLocalRulePort0,
 		"originHost": originHost,
 		"originPort": 7000,
 	})

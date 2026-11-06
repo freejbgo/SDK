@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"testing"
@@ -48,7 +49,7 @@ func TestPortAllocationUnique(t *testing.T) {
 	})
 	t.Cleanup(func() { httpapi.SetBeforeForwardRuleInsert(nil) })
 
-	body := []byte(`{"name":"game","localPort":15000,"originHost":"203.0.113.10","originPort":7000}`)
+	body := []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testLocalRulePort0))
 	resp := postInstanceRule(t, srvURL, token, created.ID, body)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -65,7 +66,7 @@ func TestPortAllocationUnique(t *testing.T) {
 	if hookCalls != 5 {
 		t.Fatalf("hook calls: %d want 5", hookCalls)
 	}
-	if out.NodePort < 20000 || out.NodePort > 20999 {
+	if out.NodePort < testForwardNodePortMin || out.NodePort > testForwardNodePortMax {
 		t.Fatalf("nodePort: %d", out.NodePort)
 	}
 

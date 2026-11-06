@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 )
 
@@ -24,7 +25,7 @@ func TestPostInstanceRuleRejectsOrigin127TrailingDot(t *testing.T) {
 		t.Fatalf("epoch: %v", err)
 	}
 
-	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(`{"name":"game","localPort":15000,"originHost":"127.0.0.1.","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"127.0.0.1.","originPort":7000}`, testLocalRulePort0)))
 	assertInvalidBody(t, resp)
 
 	var ruleCount int

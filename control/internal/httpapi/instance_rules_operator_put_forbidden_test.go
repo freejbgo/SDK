@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -14,7 +15,7 @@ func TestPutInstanceRulesOperatorForbidden(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "rules-put-op@example.com")
 	instanceID := createCustomerInstanceID(t, srvURL, custToken, "rules-put")
 
-	resp := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"svc","localPort":15000,"originHost":"origin-9f3c.example","originPort":7000}`))
+	resp := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"svc","localPort":%d,"originHost":"origin-9f3c.example","originPort":7000}`, testLocalRulePort0)))
 	defer resp.Body.Close()
 	var rule struct {
 		ID string `json:"id"`

@@ -8,8 +8,8 @@ import (
 )
 
 func TestPostInstanceRuleTrimsOriginHostnameWhitespace(t *testing.T) {
-	assertOriginHostStored(t, " origin.example.com", "origin.example.com", 15020)
-	assertOriginHostStored(t, "origin.example.com ", "origin.example.com", 15021)
+	assertOriginHostStored(t, " origin.example.com", "origin.example.com", testOriginTrimLocalPortA)
+	assertOriginHostStored(t, "origin.example.com ", "origin.example.com", testOriginTrimLocalPortB)
 }
 
 func assertOriginHostStored(t *testing.T, requestHost, want string, localPort int) {

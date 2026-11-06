@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -70,7 +71,7 @@ func TestSessionEarlierKeyP566(t *testing.T) {
 		t.Fatalf("later key status: %d", laterResp.StatusCode)
 	}
 
-	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(`{"name":"game","localPort":15000,"originHost":"origin-9f3c.example","originPort":7000}`))
+	respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"origin-9f3c.example","originPort":7000}`, testLocalRulePort0)))
 	defer respRule.Body.Close()
 	if respRule.StatusCode != http.StatusOK {
 		raw, _ := io.ReadAll(respRule.Body)
