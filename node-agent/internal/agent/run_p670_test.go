@@ -30,14 +30,14 @@ func TestOtherInstanceCertRejected(t *testing.T) {
 	const (
 		instanceA = "00000000-0000-4000-8000-000000000001"
 		instanceB = "00000000-0000-4000-8000-000000000002"
-		listenPt  = 20001
+		listenPt  = 27001
 	)
 	ruleName := "rule-" + instanceA
 
 	caPEM, clientCertA := generateInstanceClientCert(t, instanceA)
 	_, clientCertB := generateInstanceClientCert(t, instanceB)
 
-	originLn, err := net.Listen("tcp", "127.0.0.1:7000")
+	originLn, err := net.Listen("tcp", "127.0.0.1:37000")
 	if err != nil {
 		t.Fatalf("origin: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestOtherInstanceCertRejected(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": instanceA, "clientCaPem": caPEM,
 			},
 		},

@@ -59,12 +59,12 @@ func TestRunAlignStopsAfterDelete500P642(t *testing.T) {
 
 	seed, _ := json.Marshal([]map[string]any{
 		{
-			"name": ruleOld, "addr": ":20001",
-			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:7000"}}},
+			"name": ruleOld, "addr": ":27001",
+			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}}},
 		},
 		{
-			"name": ruleEdit, "addr": ":20002",
-			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:7000"}}},
+			"name": ruleEdit, "addr": ":27002",
+			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}}},
 		},
 	})
 	t.Setenv("SHIELD_FAKE_GOST_SEED", string(seed))
@@ -76,11 +76,11 @@ func TestRunAlignStopsAfterDelete500P642(t *testing.T) {
 		"configEpoch": 2,
 		"services": []map[string]any{
 			{
-				"name": ruleNew, "listenPort": 20003, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleNew, "listenPort": 27003, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": newID, "clientCaPem": caPem,
 			},
 			{
-				"name": ruleEdit, "listenPort": 20002, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleEdit, "listenPort": 27002, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": editID, "clientCaPem": caPem,
 			},
 		},

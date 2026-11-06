@@ -106,9 +106,9 @@ func desiredServiceEntries(n int) []map[string]any {
 		id := fmt.Sprintf("00000000-0000-4000-8000-%012d", i)
 		out[i-1] = map[string]any{
 			"name":        "rule-" + id,
-			"listenPort":  20000 + i,
+			"listenPort":  27000 + i,
 			"originHost":  "127.0.0.1",
-			"originPort":  7000,
+			"originPort":  37000,
 			"instanceId":  id,
 			"clientCaPem": caPem,
 		}

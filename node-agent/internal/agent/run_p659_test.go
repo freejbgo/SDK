@@ -20,7 +20,7 @@ import (
 func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 	const (
 		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 20001
+		listenPt = 27001
 		epoch    = 5
 	)
 	ruleName := "rule-" + ruleID
@@ -30,7 +30,7 @@ func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 		"configEpoch": epoch,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},
@@ -39,7 +39,7 @@ func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 		"configEpoch": epoch,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7002,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37002,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

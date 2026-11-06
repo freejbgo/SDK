@@ -20,11 +20,11 @@ import (
 func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 	const (
 		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 20001
+		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
 
-	originLn, err := net.Listen("tcp", "127.0.0.1:7000")
+	originLn, err := net.Listen("tcp", "127.0.0.1:37000")
 	if err != nil {
 		t.Fatalf("origin listen: %v", err)
 	}
@@ -62,7 +62,7 @@ func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 				"name":         ruleName,
 				"listenPort":   listenPt,
 				"originHost":   "127.0.0.1",
-				"originPort":   7000,
+				"originPort":   37000,
 				"instanceId":   ruleID,
 				"clientCaPem":  "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n",
 			},
@@ -127,7 +127,7 @@ func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 			}
 		}
 		if time.Now().After(deadline) {
-			t.Fatal("timeout waiting for forward on :20001")
+			t.Fatal("timeout waiting for forward on :27001")
 		}
 		time.Sleep(50 * time.Millisecond)
 	}

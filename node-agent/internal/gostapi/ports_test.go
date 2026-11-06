@@ -7,12 +7,12 @@ import (
 )
 
 func TestRuleListenPortsDataListP649(t *testing.T) {
-	raw := []byte(`{"data":{"list":[{"name":"api","addr":":18081"},{"name":"rule-a","addr":":20001"},{"name":"rule-b","addr":":20003"}]}}`)
+	raw := []byte(`{"data":{"list":[{"name":"api","addr":":18081"},{"name":"rule-a","addr":":27001"},{"name":"rule-b","addr":":27003"}]}}`)
 	ports, err := gostapi.RuleListenPorts(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []int{20001, 20003}
+	want := []int{27001, 27003}
 	if len(ports) != len(want) {
 		t.Fatalf("ports: %v want %v", ports, want)
 	}

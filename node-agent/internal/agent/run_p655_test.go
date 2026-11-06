@@ -26,7 +26,7 @@ func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": 20001, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": 27001, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

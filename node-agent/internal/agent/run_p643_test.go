@@ -49,8 +49,8 @@ func TestRunAlignKeepsNonRuleServiceDeletesRuleOldP643(t *testing.T) {
 			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:9"}}},
 		},
 		{
-			"name": ruleOld, "addr": ":20001",
-			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:7000"}}},
+			"name": ruleOld, "addr": ":27001",
+			"forwarder": map[string]any{"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}}},
 		},
 	})
 	t.Setenv("SHIELD_FAKE_GOST_SEED", string(seed))

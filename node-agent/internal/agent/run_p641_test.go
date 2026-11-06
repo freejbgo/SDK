@@ -36,9 +36,9 @@ func TestRunAlignLogsDoNotLeakSecretsP641(t *testing.T) {
 		"services": []map[string]any{
 			{
 				"name":        "rule-" + ruleID,
-				"listenPort":  20001,
+				"listenPort":  27001,
 				"originHost":  "127.0.0.1",
-				"originPort":  7000,
+				"originPort":  37000,
 				"instanceId":  ruleID,
 				"clientCaPem": clientCaPem,
 			},
@@ -128,9 +128,9 @@ func TestRunAlignLogsDoNotLeakSecretsViaMainP641(t *testing.T) {
 		"services": []map[string]any{
 			{
 				"name":        "rule-" + ruleID,
-				"listenPort":  20002,
+				"listenPort":  27002,
 				"originHost":  "127.0.0.1",
-				"originPort":  7000,
+				"originPort":  37000,
 				"instanceId":  ruleID,
 				"clientCaPem": clientCaPem,
 			},

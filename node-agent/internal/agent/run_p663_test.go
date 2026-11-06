@@ -19,7 +19,7 @@ import (
 func TestRunAlignPreservesClientCAMtimeWhenBytesMatchP663(t *testing.T) {
 	const (
 		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 20001
+		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
@@ -56,7 +56,7 @@ func TestRunAlignPreservesClientCAMtimeWhenBytesMatchP663(t *testing.T) {
 	seed, _ := json.Marshal([]map[string]any{
 		{
 			"name": ruleName,
-			"addr": ":20001",
+			"addr": ":27001",
 			"listener": map[string]any{
 				"type": "tls",
 				"tls": map[string]any{
@@ -66,7 +66,7 @@ func TestRunAlignPreservesClientCAMtimeWhenBytesMatchP663(t *testing.T) {
 				},
 			},
 			"forwarder": map[string]any{
-				"nodes": []any{map[string]any{"addr": "127.0.0.1:7000"}},
+				"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}},
 			},
 		},
 	})
@@ -75,7 +75,7 @@ func TestRunAlignPreservesClientCAMtimeWhenBytesMatchP663(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

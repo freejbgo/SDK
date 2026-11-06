@@ -20,13 +20,13 @@ import (
 func TestRunAlignIPv4OriginAddrInForwarderP658(t *testing.T) {
 	const (
 		ruleID     = "00000000-0000-4000-8000-000000000001"
-		listenPt   = 20001
+		listenPt   = 27001
 		originHost = "203.0.113.10"
-		originPort = 7000
+		originPort = 37000
 	)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
-	wantOrigin := "203.0.113.10:7000"
+	wantOrigin := "203.0.113.10:37000"
 
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,

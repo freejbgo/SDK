@@ -20,7 +20,7 @@ func TestRunAlignRemovesOrphanClientCAFilesP667(t *testing.T) {
 	const (
 		keepID   = "00000000-0000-4000-8000-000000000001"
 		orphanID = "00000000-0000-4000-8000-000000000099"
-		listenPt = 20001
+		listenPt = 27001
 	)
 	ruleName := "rule-" + keepID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
@@ -48,12 +48,12 @@ func TestRunAlignRemovesOrphanClientCAFilesP667(t *testing.T) {
 	t.Setenv("SHIELD_SERVER_CERT", serverCert)
 	t.Setenv("SHIELD_SERVER_KEY", serverKey)
 
-	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, keepCA, "127.0.0.1:7000")
+	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, keepCA, "127.0.0.1:37000")
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": keepID, "clientCaPem": caPem,
 			},
 		},

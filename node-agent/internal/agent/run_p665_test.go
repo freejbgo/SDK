@@ -20,7 +20,7 @@ import (
 func TestRunAlignPutWhenClientCABytesDifferSameLengthP665(t *testing.T) {
 	const (
 		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 20001
+		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
@@ -57,7 +57,7 @@ func TestRunAlignPutWhenClientCABytesDifferSameLengthP665(t *testing.T) {
 	putCountPath := filepath.Join(dir, "put.count")
 	t.Setenv("SHIELD_GOST_PUT_COUNT_FILE", putCountPath)
 
-	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, caPath, "127.0.0.1:7000")
+	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, caPath, "127.0.0.1:37000")
 	respBody := heartbeatServicesJSON(t, ruleName, listenPt, ruleID, caPem)
 
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -82,7 +82,7 @@ func seedRuleServiceJSON(t *testing.T, ruleName, certFile, keyFile, caFile, orig
 	seed, err := json.Marshal([]map[string]any{
 		{
 			"name": ruleName,
-			"addr": ":20001",
+			"addr": ":27001",
 			"listener": map[string]any{
 				"type": "tls",
 				"tls": map[string]any{
@@ -108,7 +108,7 @@ func heartbeatServicesJSON(t *testing.T, ruleName string, listenPt int, ruleID, 
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

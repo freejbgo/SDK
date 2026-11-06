@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the full Go quality gate from the repository root (uses go.work).
-# Package tests are serialized (-p 1) so parallel runs across modules do not
-# contend on localhost ports in sdk-core / integration-style tests.
+# node-agent tests use ports 27xxx / 17xxx so they do not collide with
+# sdk-core tunnel tests on 20xxx when packages run in parallel.
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
@@ -12,7 +12,7 @@ cd "$ROOT"
 go work sync
 
 go test ./control/... ./node-agent/... ./proof/... ./sdk-core/... \
-  -count=1 -short -p 1
+  -count=1 -short
 
 go vet ./control/... ./node-agent/... ./proof/... ./sdk-core/...
 

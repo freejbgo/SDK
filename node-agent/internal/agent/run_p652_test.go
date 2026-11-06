@@ -30,7 +30,7 @@ func assertNoPutAfterStableRule(t *testing.T, topLevelList bool) {
 	t.Helper()
 	const (
 		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 20001
+		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
@@ -39,7 +39,7 @@ func assertNoPutAfterStableRule(t *testing.T, topLevelList bool) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

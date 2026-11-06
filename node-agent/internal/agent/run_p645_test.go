@@ -56,7 +56,7 @@ func TestRunAlignSkipsPostWhenClientCAPathIsFileP645(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleNew, "listenPort": 20003, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleNew, "listenPort": 27003, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": newID, "clientCaPem": caPem,
 			},
 		},

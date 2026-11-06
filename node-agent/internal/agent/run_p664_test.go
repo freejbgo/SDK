@@ -15,7 +15,7 @@ import (
 func TestRunAlignRewritesClientCAWhenSameLengthDifferentBytesP664(t *testing.T) {
 	const (
 		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 20001
+		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
@@ -49,7 +49,7 @@ func TestRunAlignRewritesClientCAWhenSameLengthDifferentBytesP664(t *testing.T) 
 	t.Setenv("SHIELD_SERVER_CERT", serverCert)
 	t.Setenv("SHIELD_SERVER_KEY", serverKey)
 
-	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, caPath, "127.0.0.1:7000")
+	seed := seedRuleServiceJSON(t, ruleName, serverCert, serverKey, caPath, "127.0.0.1:37000")
 	respBody := heartbeatServicesJSON(t, ruleName, listenPt, ruleID, caPem)
 
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

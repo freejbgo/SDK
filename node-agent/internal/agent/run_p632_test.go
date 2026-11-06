@@ -13,8 +13,8 @@ import (
 )
 
 func TestRun302ResponseBodyDoesNotTriggerGostAPIP632(t *testing.T) {
-	serviceA := `{"configEpoch":1,"services":[{"name":"svc-a","addr":":20001","handler":{"type":"tcp","chain":"chain-0","auther":"instance-ca-1"},"listener":{"type":"tcp","chain":"chain-0","auther":"instance-ca-1"},"forwarder":{"nodes":[{"name":"origin","addr":"203.0.113.10:7000"}]},"status":{"createTime":"2020-01-01T00:00:00Z","state":"ready","events":[{"time":"2020-01-01T00:00:00Z","msg":"started"}]}}]}`
-	serviceB := `{"configEpoch":2,"services":[{"name":"svc-b","addr":":20002","handler":{"type":"tcp","chain":"chain-0","auther":"instance-ca-1"},"listener":{"type":"tcp","chain":"chain-0","auther":"instance-ca-1"},"forwarder":{"nodes":[{"name":"origin","addr":"203.0.113.10:7001"}]},"status":{"createTime":"2020-01-01T00:00:00Z","state":"ready","events":[{"time":"2020-01-01T00:00:00Z","msg":"started"}]}}]}`
+	serviceA := `{"configEpoch":1,"services":[{"name":"svc-a","addr":":27001","handler":{"type":"tcp","chain":"chain-0","auther":"instance-ca-1"},"listener":{"type":"tcp","chain":"chain-0","auther":"instance-ca-1"},"forwarder":{"nodes":[{"name":"origin","addr":"203.0.113.10:7000"}]},"status":{"createTime":"2020-01-01T00:00:00Z","state":"ready","events":[{"time":"2020-01-01T00:00:00Z","msg":"started"}]}}]}`
+	serviceB := `{"configEpoch":2,"services":[{"name":"svc-b","addr":":27002","handler":{"type":"tcp","chain":"chain-0","auther":"instance-ca-1"},"listener":{"type":"tcp","chain":"chain-0","auther":"instance-ca-1"},"forwarder":{"nodes":[{"name":"origin","addr":"203.0.113.10:7001"}]},"status":{"createTime":"2020-01-01T00:00:00Z","state":"ready","events":[{"time":"2020-01-01T00:00:00Z","msg":"started"}]}}]}`
 
 	redirectTarget := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

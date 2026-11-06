@@ -29,7 +29,7 @@ func runAlignPutOnceWhenServerTLSPathDiffers(t *testing.T, which, seedCertFile, 
 	t.Helper()
 	const (
 		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 20001
+		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
@@ -65,7 +65,7 @@ func runAlignPutOnceWhenServerTLSPathDiffers(t *testing.T, which, seedCertFile, 
 	seed, _ := json.Marshal([]map[string]any{
 		{
 			"name": ruleName,
-			"addr": ":20001",
+			"addr": ":27001",
 			"listener": map[string]any{
 				"type": "tls",
 				"tls": map[string]any{
@@ -75,7 +75,7 @@ func runAlignPutOnceWhenServerTLSPathDiffers(t *testing.T, which, seedCertFile, 
 				},
 			},
 			"forwarder": map[string]any{
-				"nodes": []any{map[string]any{"addr": "127.0.0.1:7000"}},
+				"nodes": []any{map[string]any{"addr": "127.0.0.1:37000"}},
 			},
 		},
 	})
@@ -84,7 +84,7 @@ func runAlignPutOnceWhenServerTLSPathDiffers(t *testing.T, which, seedCertFile, 
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},

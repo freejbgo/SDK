@@ -20,7 +20,7 @@ import (
 func TestRunAlignServiceListenAddrColonPortP646(t *testing.T) {
 	const (
 		ruleID   = "00000000-0000-4000-8000-000000000001"
-		listenPt = 20001
+		listenPt = 27001
 	)
 	ruleName := "rule-" + ruleID
 	caPem := "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n"
@@ -55,7 +55,7 @@ func TestRunAlignServiceListenAddrColonPortP646(t *testing.T) {
 		"configEpoch": 1,
 		"services": []map[string]any{
 			{
-				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 7000,
+				"name": ruleName, "listenPort": listenPt, "originHost": "127.0.0.1", "originPort": 37000,
 				"instanceId": ruleID, "clientCaPem": caPem,
 			},
 		},
@@ -89,7 +89,7 @@ func TestRunAlignServiceListenAddrColonPortP646(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get services: %v", err)
 	}
-	wantAddr := ":20001"
+	wantAddr := ":27001"
 	if got := serviceAddrFromList(t, raw, ruleName); got != wantAddr {
 		t.Fatalf("service %s addr %q want %q", ruleName, got, wantAddr)
 	}
