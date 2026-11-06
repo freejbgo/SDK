@@ -1,3 +1,3 @@
 module shield/proof
 
-go 1.23.12
+go 1.26.10

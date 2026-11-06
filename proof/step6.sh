@@ -19,7 +19,7 @@ for path in gateway sdk docker-compose.yml; do
   fi
 done
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.0}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
 
 (cd proof && go test ./...)
 (cd control && go test ./...)
