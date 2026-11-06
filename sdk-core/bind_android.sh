@@ -9,5 +9,5 @@ if ! command -v javac >/dev/null 2>&1; then
   echo "javac is required for gomobile bind" >&2
   exit 1
 fi
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.0}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
 gomobile bind -target=android -androidapi 21 -o shield-mobile.aar ./mobile
