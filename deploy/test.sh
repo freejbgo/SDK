@@ -27,6 +27,7 @@ for locale in zh-Hans.json zh-Hant.json en.json; do
     exit 1
   fi
 done
+(cd ../console && node check-locales.mjs)
 
 if ! grep -q '/usr/share/shield/console' nginx.conf; then
   echo "nginx.conf: expected console static root mount path"
