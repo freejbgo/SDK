@@ -21,13 +21,14 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	nodeLn, err := tls.Listen("tcp", "127.0.0.1:20003", &tls.Config{
+	nodeLn, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
 		Certificates: []tls.Certificate{nodeCert},
 	})
 	if err != nil {
 		t.Fatalf("node listen: %v", err)
 	}
 	t.Cleanup(func() { _ = nodeLn.Close() })
+	nodePort := tcpListenerPort(t, nodeLn)
 
 	nodeConnected := make(chan struct{}, 4)
 	go func() {
@@ -57,7 +58,7 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20003},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),

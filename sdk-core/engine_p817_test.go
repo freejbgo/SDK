@@ -11,17 +11,18 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 )
 
-func startRelayNodeCloseable(t *testing.T, listenAddr string, cert tls.Certificate, originAddr string) net.Listener {
+func startRelayNodeCloseable(t *testing.T, listenHost string, port int, cert tls.Certificate, originAddr string) net.Listener {
 	t.Helper()
-	ln, err := net.Listen("tcp", listenAddr)
+	ln, err := net.Listen("tcp", net.JoinHostPort(listenHost, strconv.Itoa(port)))
 	if err != nil {
-		t.Fatalf("listen %s: %v", listenAddr, err)
+		t.Fatalf("listen %s:%d: %v", listenHost, port, err)
 	}
 	t.Cleanup(func() { _ = ln.Close() })
 	go func() {
@@ -78,8 +79,10 @@ func TestRelayFailsOverToNextCandidateP817(t *testing.T) {
 	primaryOrigin := startPingOrigin(t, &primaryPing)
 	backupOrigin := startPingOrigin(t, &backupPing)
 
-	primaryLn := startRelayNodeCloseable(t, "127.0.0.1:20001", primaryCert, primaryOrigin)
-	startRelayNodeCloseable(t, "127.0.0.2:20001", backupCert, backupOrigin)
+	relayPort := mustSharedListenPort(t, "127.0.0.1", "127.0.0.2")
+
+	primaryLn := startRelayNodeCloseable(t, "127.0.0.1", relayPort, primaryCert, primaryOrigin)
+	startRelayNodeCloseable(t, "127.0.0.2", relayPort, backupCert, backupOrigin)
 
 	spkiPrimary := spkiSHA256HexFromTLSCert(t, primaryCert)
 	spkiBackup := spkiSHA256HexFromTLSCert(t, backupCert)
@@ -87,7 +90,7 @@ func TestRelayFailsOverToNextCandidateP817(t *testing.T) {
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": relayPort},
 		},
 		"accessPoints": []map[string]string{
 			{"host": "primary.example", "dialAddr": "127.0.0.1", "region": "p", "spkiSha256": spkiPrimary},

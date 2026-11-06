@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -47,11 +48,11 @@ func startPingOrigin(t *testing.T, seen *atomic.Bool) string {
 	return ln.Addr().String()
 }
 
-func startRelayNode(t *testing.T, listenAddr string, cert tls.Certificate, originAddr string, handshakeDelay time.Duration) {
+func startRelayNode(t *testing.T, listenHost string, port int, cert tls.Certificate, originAddr string, handshakeDelay time.Duration) {
 	t.Helper()
-	ln, err := net.Listen("tcp", listenAddr)
+	ln, err := net.Listen("tcp", net.JoinHostPort(listenHost, strconv.Itoa(port)))
 	if err != nil {
-		t.Fatalf("listen %s: %v", listenAddr, err)
+		t.Fatalf("listen %s:%d: %v", listenHost, port, err)
 	}
 	t.Cleanup(func() { _ = ln.Close() })
 	go func() {
@@ -110,8 +111,10 @@ func TestInitPrefersFasterAccessPointP802(t *testing.T) {
 	slowOrigin := startPingOrigin(t, &slowPing)
 	fastOrigin := startPingOrigin(t, &fastPing)
 
-	startRelayNode(t, "127.0.0.1:20001", slowCert, slowOrigin, 500*time.Millisecond)
-	startRelayNode(t, "127.0.0.2:20001", fastCert, fastOrigin, 0)
+	relayPort := mustSharedListenPort(t, "127.0.0.1", "127.0.0.2")
+
+	startRelayNode(t, "127.0.0.1", relayPort, slowCert, slowOrigin, 500*time.Millisecond)
+	startRelayNode(t, "127.0.0.2", relayPort, fastCert, fastOrigin, 0)
 
 	spkiSlow := spkiSHA256HexFromTLSCert(t, slowCert)
 	spkiFast := spkiSHA256HexFromTLSCert(t, fastCert)
@@ -119,7 +122,7 @@ func TestInitPrefersFasterAccessPointP802(t *testing.T) {
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": relayPort},
 		},
 		"accessPoints": []map[string]string{
 			{"host": "slow.example", "dialAddr": "127.0.0.1", "region": "s", "spkiSha256": spkiSlow},

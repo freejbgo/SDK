@@ -70,6 +70,44 @@ func resetEngineGlobals(t *testing.T) {
 	})
 }
 
+// tcpListenerPort returns the bound TCP port for a listener on 127.0.0.1:0 or [::1]:0.
+func tcpListenerPort(t *testing.T, ln net.Listener) int {
+	t.Helper()
+	_, portStr, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		t.Fatalf("listener addr %q: %v", ln.Addr().String(), err)
+	}
+	p, err := strconv.Atoi(portStr)
+	if err != nil {
+		t.Fatalf("parse listener port: %v", err)
+	}
+	return p
+}
+
+// mustSharedListenPort returns a TCP port P for which both host1:P and host2:P
+// can be listened on. Separate loopback addresses (e.g. 127.0.0.1 vs 127.0.0.2)
+// do not share one ephemeral bind — pick P from host1:0, then verify host2:P.
+func mustSharedListenPort(t *testing.T, host1, host2 string) int {
+	t.Helper()
+	for attempt := 0; attempt < 150; attempt++ {
+		ln1, err := net.Listen("tcp", net.JoinHostPort(host1, "0"))
+		if err != nil {
+			t.Fatalf("listen %s:0: %v", host1, err)
+		}
+		p := tcpListenerPort(t, ln1)
+		_ = ln1.Close()
+
+		ln2, err := net.Listen("tcp", net.JoinHostPort(host2, strconv.Itoa(p)))
+		if err != nil {
+			continue
+		}
+		_ = ln2.Close()
+		return p
+	}
+	t.Fatalf("no shared TCP port found for %s and %s after retries", host1, host2)
+	return 0
+}
+
 func dialLoopbackTLS(t *testing.T, port int) net.Conn {
 	t.Helper()
 	time.Sleep(25 * time.Millisecond)

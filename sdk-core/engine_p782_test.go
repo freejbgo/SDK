@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -53,13 +54,14 @@ func TestEngineT2SingleRuleRelayP782(t *testing.T) {
 		}
 	}()
 
-	nodeLn, err := tls.Listen("tcp", "127.0.0.1:20001", &tls.Config{
+	nodeLn, err := tls.Listen("tcp", "127.0.0.1:0", &tls.Config{
 		Certificates: []tls.Certificate{nodeCert},
 	})
 	if err != nil {
 		t.Fatalf("node listen: %v", err)
 	}
 	t.Cleanup(func() { _ = nodeLn.Close() })
+	nodePort := tcpListenerPort(t, nodeLn)
 
 	go func() {
 		for {
@@ -91,7 +93,7 @@ func TestEngineT2SingleRuleRelayP782(t *testing.T) {
 	}()
 
 	d := net.Dialer{Timeout: 2 * time.Second}
-	sanity, err := tls.DialWithDialer(&d, "tcp", "127.0.0.1:20001", &tls.Config{
+	sanity, err := tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{
 		Certificates: []tls.Certificate{parsedCert},
 		RootCAs:      parsedPool,
 		ServerName:   "node-a.example",
@@ -106,7 +108,7 @@ func TestEngineT2SingleRuleRelayP782(t *testing.T) {
 	bootstrapBody, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
-			{"id": "a", "localPort": localPort, "nodePort": 20001},
+			{"id": "a", "localPort": localPort, "nodePort": nodePort},
 		},
 		"accessPoints": []map[string]string{
 			tunnelAccessPointRow(t, nodeCert),
