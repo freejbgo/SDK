@@ -1,18 +1,26 @@
 package gostapi_test
 
 import (
+	"fmt"
+	"net"
+	"strconv"
 	"testing"
 
 	"shield/node-agent/internal/gostapi"
 )
 
 func TestRuleListenPortsDataListP649(t *testing.T) {
-	raw := []byte(`{"data":{"list":[{"name":"api","addr":":18081"},{"name":"rule-a","addr":":27001"},{"name":"rule-b","addr":":27003"}]}}`)
+	p1 := mustEphemeralTCPPort(t)
+	p2 := mustEphemeralTCPPort(t)
+	raw := []byte(fmt.Sprintf(
+		`{"data":{"list":[{"name":"api","addr":":18081"},{"name":"rule-a","addr":%q},{"name":"rule-b","addr":%q}]}}`,
+		colonPort(p1), colonPort(p2),
+	))
 	ports, err := gostapi.RuleListenPorts(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []int{27001, 27003}
+	want := []int{p1, p2}
 	if len(ports) != len(want) {
 		t.Fatalf("ports: %v want %v", ports, want)
 	}
@@ -21,4 +29,18 @@ func TestRuleListenPortsDataListP649(t *testing.T) {
 			t.Fatalf("ports[%d]: %d want %d", i, ports[i], want[i])
 		}
 	}
+}
+
+func mustEphemeralTCPPort(t *testing.T) int {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer ln.Close()
+	return ln.Addr().(*net.TCPAddr).Port
+}
+
+func colonPort(port int) string {
+	return ":" + strconv.Itoa(port)
 }
