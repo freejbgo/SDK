@@ -16,6 +16,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 )
 
 func main() {
@@ -83,7 +84,10 @@ func serveGostAPI(ready chan struct{}) {
 			}
 		}
 	}
-	_ = (&http.Server{Handler: mux}).Serve(ln)
+	_ = (&http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+	}).Serve(ln)
 }
 
 func handleGostConfig(w http.ResponseWriter, r *http.Request) {
@@ -190,8 +194,8 @@ func writeServiceList(w http.ResponseWriter) {
 
 func addService(raw []byte) error {
 	var meta struct {
-		Name string `json:"name"`
-		Addr string `json:"addr"`
+		Name     string `json:"name"`
+		Addr     string `json:"addr"`
 		Listener struct {
 			TLS struct {
 				CertFile string `json:"certFile"`
