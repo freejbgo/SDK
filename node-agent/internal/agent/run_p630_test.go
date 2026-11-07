@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -57,10 +58,10 @@ func TestRunKeepsRunningOnHeartbeat500NoGostAPIP630(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
+	testwait.PollUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
 		return heartbeats.Load() >= 1
 	})
-	waitUntil(t, 10*time.Second, "gost mutating API disabled after HTTP 500", func() bool {
+	testwait.PollUntil(t, 10*time.Second, "gost mutating API disabled after HTTP 500", func() bool {
 		return !gostapi.MutatingAllowed()
 	})
 

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -111,7 +112,7 @@ func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 10*time.Second, "forward pong on "+gostListenAddr(listenPt), func() bool {
+	testwait.PollUntil(t, 10*time.Second, "forward pong on "+gostListenAddr(listenPt), func() bool {
 		conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", itoa(listenPt)), 100*time.Millisecond)
 		if err != nil {
 			return false

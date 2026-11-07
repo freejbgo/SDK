@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"strings"
 	"testing"
 	"time"
@@ -70,7 +71,7 @@ func TestRunAlignPutWhenClientCABytesDifferSameLengthP665(t *testing.T) {
 
 	runAgentUntilCAContent(t, dir, secretPath, ruleID, stub.URL, seed, caPath, caPem)
 
-	waitUntil(t, 5*time.Second, "one PUT", func() bool {
+	testwait.PollUntil(t, 5*time.Second, "one PUT", func() bool {
 		return readCountFile(t, putCountPath) == 1
 	})
 }
@@ -144,7 +145,7 @@ func runAgentUntilCAContent(t *testing.T, dir, secretPath, ruleID, stubURL, seed
 		})
 	}()
 
-	waitUntil(t, 12*time.Second, "client CA file content", func() bool {
+	testwait.PollUntil(t, 12*time.Second, "client CA file content", func() bool {
 		raw, err := os.ReadFile(caPath)
 		return err == nil && string(raw) == wantPem
 	})

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"shield/testwait"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -62,7 +63,7 @@ func TestRunDoesNotFollow302ToRedirectTargetP631(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
+	testwait.PollUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
 		return heartbeats.Load() >= 1
 	})
 	if redirectHits.Load() != 0 {

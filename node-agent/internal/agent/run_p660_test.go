@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -98,7 +99,7 @@ func TestRunAlignSkipsPutWhenOnlyConfigEpochChangesP660(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 12*time.Second, "posts>=3 with no PUT", func() bool {
+	testwait.PollUntil(t, 12*time.Second, "posts>=3 with no PUT", func() bool {
 		mu.Lock()
 		n := len(postTimes)
 		mu.Unlock()

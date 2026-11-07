@@ -11,10 +11,10 @@ import (
 
 const (
 	agentShutdownTimeout        = 5 * time.Second
-	agentShutdownHangGetTimeout   = 15 * time.Second
-	agentExitTimeout              = 10 * time.Second
-	agentAlignSlowTimeout         = 30 * time.Second
-	agentAlignAttemptTimeout      = 7 * time.Second
+	agentShutdownHangGetTimeout = 15 * time.Second
+	agentExitTimeout            = 10 * time.Second
+	agentAlignSlowTimeout       = 30 * time.Second
+	agentAlignAttemptTimeout    = 7 * time.Second
 )
 
 func waitElapsedSince(t *testing.T, anchor time.Time, d time.Duration, desc string) {
@@ -48,7 +48,7 @@ func waitAgentExitWant(t *testing.T, done <-chan int, want int, timeout time.Dur
 func waitTCPReady(t *testing.T, port int, timeout time.Duration) {
 	t.Helper()
 	addr := net.JoinHostPort("127.0.0.1", itoa(port))
-	waitUntil(t, timeout, fmt.Sprintf("TCP listen on %s", addr), func() bool {
+	testwait.PollUntil(t, timeout, fmt.Sprintf("TCP listen on %s", addr), func() bool {
 		conn, err := net.DialTimeout("tcp", addr, 100*time.Millisecond)
 		if err != nil {
 			return false
@@ -61,7 +61,7 @@ func waitTCPReady(t *testing.T, port int, timeout time.Duration) {
 func waitPortClosed(t *testing.T, port int, timeout time.Duration) {
 	t.Helper()
 	addr := net.JoinHostPort("127.0.0.1", itoa(port))
-	waitUntil(t, timeout, fmt.Sprintf("TCP port %d closed", port), func() bool {
+	testwait.PollUntil(t, timeout, fmt.Sprintf("TCP port %d closed", port), func() bool {
 		conn, err := net.DialTimeout("tcp", addr, 100*time.Millisecond)
 		if err != nil {
 			return true

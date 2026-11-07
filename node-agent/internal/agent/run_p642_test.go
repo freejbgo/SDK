@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"testing"
 	"time"
 
@@ -112,7 +113,7 @@ func TestRunAlignStopsAfterDelete500P642(t *testing.T) {
 	}()
 
 	waitForGostAPIReady(t, 10*time.Second)
-	waitUntil(t, 10*time.Second, "gost DELETE after failed sync", func() bool {
+	testwait.PollUntil(t, 10*time.Second, "gost DELETE after failed sync", func() bool {
 		n, err := tryReadCountFile(deleteCountPath)
 		return err == nil && n >= 1
 	})

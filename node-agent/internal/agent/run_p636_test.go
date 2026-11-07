@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"shield/testwait"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -68,7 +69,7 @@ func TestRunFailureCountResetsAfterSuccessfulAlignP636(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 8*time.Second, "heartbeat sequence", func() bool {
+	testwait.PollUntil(t, 8*time.Second, "heartbeat sequence", func() bool {
 		return beats.Load() >= 5
 	})
 

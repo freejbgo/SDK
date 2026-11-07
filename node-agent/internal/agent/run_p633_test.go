@@ -3,6 +3,7 @@ package agent_test
 import (
 	"net"
 	"path/filepath"
+	"shield/testwait"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -70,7 +71,7 @@ func TestRunHangingHeartbeatNoGostAPIWithin9SecondsP633(t *testing.T) {
 
 	// Must match heartbeat post timeout (see heartbeat.TestPostTimeoutConstantP633).
 	postTimeout := 8 * time.Second
-	waitUntil(t, 10*time.Second, "hanging heartbeat connect and post timeout", func() bool {
+	testwait.PollUntil(t, 10*time.Second, "hanging heartbeat connect and post timeout", func() bool {
 		return connects.Load() >= 1 && time.Since(start) >= postTimeout
 	})
 	elapsed := time.Since(start)

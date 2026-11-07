@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -85,7 +86,7 @@ func TestRunAlignClientCAFilePermissionsP644(t *testing.T) {
 
 	crtPath := filepath.Join(caDir, ruleID+".crt")
 	waitForAlignSettled(t, &heartbeats, 2, 10*time.Second)
-	waitUntil(t, 10*time.Second, "client CA file written", func() bool {
+	testwait.PollUntil(t, 10*time.Second, "client CA file written", func() bool {
 		_, err := os.Stat(crtPath)
 		return err == nil
 	})
