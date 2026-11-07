@@ -1,3 +1,4 @@
+// Package alignfail restarts gost after repeated alignment failures.
 package alignfail
 
 // Tracker counts consecutive alignment failures and signals an immediate gost restart

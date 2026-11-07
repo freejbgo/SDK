@@ -1,3 +1,4 @@
+// Package align reconciles gost services with desired rules from the control plane.
 package align
 
 import (
@@ -34,6 +35,7 @@ func Apply(ctx context.Context, desired []heartbeat.DesiredService) error {
 		desiredNames[d.Name] = struct{}{}
 	}
 
+	deletedOrphan := false
 	for _, svc := range existing {
 		if !gostapi.IsRuleService(svc.Name) {
 			continue
@@ -42,6 +44,13 @@ func Apply(ctx context.Context, desired []heartbeat.DesiredService) error {
 			continue
 		}
 		if err := gostapi.DeleteService(ctx, svc.Name); err != nil {
+			return err
+		}
+		deletedOrphan = true
+	}
+	if deletedOrphan {
+		raw, err = gostapi.GetServices(ctx)
+		if err != nil {
 			return err
 		}
 	}

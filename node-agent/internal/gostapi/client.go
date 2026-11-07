@@ -1,3 +1,4 @@
+// Package gostapi talks to the local gost management API (GET/POST/PUT/DELETE).
 package gostapi
 
 import (
@@ -5,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 )
 
@@ -35,13 +35,7 @@ func GetServices(ctx context.Context) ([]byte, error) {
 	}
 	req.SetBasicAuth("agent", password)
 
-	client := &http.Client{
-		Timeout: getServicesTimeout,
-		Transport: &http.Transport{
-			Proxy: func(*http.Request) (*url.URL, error) { return nil, nil },
-		},
-	}
-	resp, err := client.Do(req)
+	resp, err := newLocalGostHTTPClient(getServicesTimeout).Do(req)
 	if err != nil {
 		return nil, err
 	}
