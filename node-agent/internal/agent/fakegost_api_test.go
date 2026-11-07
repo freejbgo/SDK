@@ -10,6 +10,8 @@ import (
 	"shield/node-agent/internal/gostapi"
 )
 
+const testPollInterval = 5 * time.Millisecond
+
 func configureFakeGostAPI(t *testing.T) {
 	t.Helper()
 	apiPort := freePort(t)
@@ -34,15 +36,15 @@ func prepareFakeGostAPITestClient(t *testing.T) {
 func waitForGostAPIReady(t *testing.T, timeout time.Duration) {
 	t.Helper()
 	prepareFakeGostAPITestClient(t)
-	deadline := time.Now().Add(timeout)
 	var lastErr error
+	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
 		_, err := gostapi.GetServices(context.Background())
 		if err == nil {
 			return
 		}
 		lastErr = err
-		time.Sleep(25 * time.Millisecond)
+		time.Sleep(testPollInterval)
 	}
 	t.Fatalf("fake gost API not ready within %v: %v", timeout, lastErr)
 }
@@ -51,24 +53,20 @@ func waitForGostAPIReady(t *testing.T, timeout time.Duration) {
 func waitForGostServices(t *testing.T, timeout time.Duration, pred func(raw []byte, names []gostapi.ServiceSummary) bool) []byte {
 	t.Helper()
 	prepareFakeGostAPITestClient(t)
-	deadline := time.Now().Add(timeout)
 	var lastRaw []byte
+	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
 		raw, err := gostapi.GetServices(context.Background())
-		if err != nil {
-			time.Sleep(25 * time.Millisecond)
-			continue
+		if err == nil {
+			names, err := gostapi.ParseServiceList(raw)
+			if err == nil {
+				lastRaw = raw
+				if pred(raw, names) {
+					return raw
+				}
+			}
 		}
-		names, err := gostapi.ParseServiceList(raw)
-		if err != nil {
-			time.Sleep(25 * time.Millisecond)
-			continue
-		}
-		lastRaw = raw
-		if pred(raw, names) {
-			return raw
-		}
-		time.Sleep(50 * time.Millisecond)
+		time.Sleep(testPollInterval)
 	}
 	t.Fatalf("gost service list condition not met within %v (last list %q)", timeout, string(lastRaw))
 	return nil
@@ -82,7 +80,7 @@ func waitUntil(t *testing.T, timeout time.Duration, desc string, pred func() boo
 		if pred() {
 			return
 		}
-		time.Sleep(25 * time.Millisecond)
+		time.Sleep(testPollInterval)
 	}
 	t.Fatalf("%s not satisfied within %v", desc, timeout)
 }

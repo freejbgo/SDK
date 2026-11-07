@@ -112,7 +112,7 @@ func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
 	end := alignEnd
 	mu.Unlock()
 
-	time.Sleep(time.Until(end.Add(9 * time.Second)))
+	sleepUntil(end.Add(9 * time.Second))
 	mu.Lock()
 	afterNine := countPostsAfter(postTimes, end)
 	mu.Unlock()
@@ -120,7 +120,7 @@ func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
 		t.Fatalf("posts within 9s after align end: %d want 0", afterNine)
 	}
 
-	time.Sleep(time.Until(end.Add(13 * time.Second)))
+	sleepUntil(end.Add(13 * time.Second))
 	mu.Lock()
 	afterThirteen := countPostsAfter(postTimes, end)
 	mu.Unlock()

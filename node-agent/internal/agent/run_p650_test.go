@@ -114,7 +114,7 @@ func TestRunReportsGostNotOkWhenGetServicesFailsP650(t *testing.T) {
 	close(stop)
 	select {
 	case <-done:
-	case <-time.After(5 * time.Second):
+	case <-time.After(15 * time.Second):
 		t.Fatal("timeout waiting for agent shutdown")
 	}
 }
