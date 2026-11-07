@@ -163,6 +163,7 @@ func resetEngineGlobals(t *testing.T) {
 	SessionURL = ""
 	Version = ""
 	bootstrapRoundTripper = nil
+	bootstrapProxyURL = nil
 	bootstrapDialContext = nil
 	tunnelDialContext = nil
 	clearDialAddrCooldowns()

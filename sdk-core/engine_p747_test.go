@@ -3,15 +3,23 @@ package sdkcore
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 )
 
 func TestInitEmptyKeyReturns170StateUnchanged(t *testing.T) {
+	resetEngineGlobals(t)
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Fatal("empty key must not send HTTP")
 	}))
 	t.Cleanup(srv.Close)
 
+	proxyURL, err := url.Parse(srv.URL)
+	if err != nil {
+		t.Fatalf("proxy url: %v", err)
+	}
+	bootstrapProxyURL = proxyURL
 	t.Setenv("HTTP_PROXY", srv.URL)
 	t.Setenv("HTTPS_PROXY", srv.URL)
 	SessionURL = srv.URL + "/v1/session"
