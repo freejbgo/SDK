@@ -27,13 +27,7 @@ func apiClient(ctx context.Context) (*http.Client, string, error) {
 	if password == "" {
 		return nil, "", fmt.Errorf("missing GOST_API_PASSWORD")
 	}
-	client := &http.Client{
-		Timeout: getServicesTimeout,
-		Transport: &http.Transport{
-			Proxy: func(*http.Request) (*url.URL, error) { return nil, nil },
-		},
-	}
-	return client, password, nil
+	return newLocalGostHTTPClient(getServicesTimeout), password, nil
 }
 
 // DeleteService removes one gost service by name.

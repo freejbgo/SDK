@@ -5,7 +5,7 @@ import "sync/atomic"
 var mutatingAllowed atomic.Bool
 
 func init() {
-	mutatingAllowed.Store(true)
+	mutatingAllowed.Store(false)
 }
 
 // DisallowMutatingAPI blocks gost POST, PUT, and DELETE until AllowMutatingAPI.
