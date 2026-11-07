@@ -174,7 +174,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 		t.Fatalf("read pong: %v", err)
 	}
 	_ = local.Close()
-	time.Sleep(50 * time.Millisecond)
+	pollUntil(t, 3*time.Second, "IPv6 stub ping", func() bool { return pingV6.Load() })
 
 	t.Run("pongFromIPv6DialAddr", func(t *testing.T) {
 		if strings.TrimSpace(resp) != "pong" {

@@ -178,7 +178,6 @@ func TestInitPrefersFasterAccessPointP802(t *testing.T) {
 		t.Fatalf("selected host = %q, want fast.example", host)
 	}
 
-	time.Sleep(30 * time.Millisecond)
 	local := dialLoopbackTLS(t, localPort)
 	if _, err := local.Write([]byte("ping\n")); err != nil {
 		t.Fatalf("write ping: %v", err)

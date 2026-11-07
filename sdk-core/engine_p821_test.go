@@ -154,7 +154,6 @@ func TestDialAddrCooldownSkipsOtherRulePortP821(t *testing.T) {
 	_ = connA.SetReadDeadline(time.Now().Add(8 * time.Second))
 	_, _ = connA.Read(make([]byte, 64))
 	_ = connA.Close()
-	time.Sleep(50 * time.Millisecond)
 
 	pingPort2.Store(false)
 	acceptedPort2.Store(false)
@@ -166,7 +165,6 @@ func TestDialAddrCooldownSkipsOtherRulePortP821(t *testing.T) {
 	_ = connB.SetReadDeadline(time.Now().Add(3 * time.Second))
 	_, readErr := connB.Read(make([]byte, 64))
 	_ = connB.Close()
-	time.Sleep(50 * time.Millisecond)
 
 	t.Run("noPongOnSecondRule", func(t *testing.T) {
 		if readErr == nil {

@@ -87,7 +87,6 @@ func TestRelayDialFailureKeepsState150P824(t *testing.T) {
 	_ = conn1.SetReadDeadline(time.Now().Add(8 * time.Second))
 	_, _ = conn1.Read(make([]byte, 64))
 	_ = conn1.Close()
-	time.Sleep(50 * time.Millisecond)
 
 	t.Run("stateStill150", func(t *testing.T) {
 		if got := State(); got != 150 {

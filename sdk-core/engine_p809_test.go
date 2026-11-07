@@ -85,8 +85,6 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
 		t.Fatalf("Init = %d, want 150", got)
 	}
-	time.Sleep(30 * time.Millisecond)
-
 	t.Run("localRuleAHitsNodePortAOnly", func(t *testing.T) {
 		pingPortA.Store(false)
 		pingPortB.Store(false)
@@ -99,13 +97,9 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 			t.Fatalf("read pong: %v line=%q", err, line)
 		}
 		_ = local.Close()
-		time.Sleep(20 * time.Millisecond)
-		if !pingPortA.Load() {
-			t.Fatal("rule A node stub did not receive ping")
-		}
-		if pingPortB.Load() {
-			t.Fatal("rule B node stub received ping when dialing local rule A")
-		}
+		pollUntil(t, 3*time.Second, "ping on rule A only", func() bool {
+			return pingPortA.Load() && !pingPortB.Load()
+		})
 	})
 
 	t.Run("localRuleBHitsNodePortBOnly", func(t *testing.T) {
@@ -120,12 +114,8 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 			t.Fatalf("read pong: %v line=%q", err, line)
 		}
 		_ = local.Close()
-		time.Sleep(20 * time.Millisecond)
-		if !pingPortB.Load() {
-			t.Fatal("rule B node stub did not receive ping")
-		}
-		if pingPortA.Load() {
-			t.Fatal("rule A node stub received ping when dialing local rule B")
-		}
+		pollUntil(t, 3*time.Second, "ping on rule B only", func() bool {
+			return pingPortB.Load() && !pingPortA.Load()
+		})
 	})
 }

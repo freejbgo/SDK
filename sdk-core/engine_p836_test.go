@@ -179,7 +179,6 @@ func TestRelayUsesRefreshedServerCARootsP836(t *testing.T) {
 	_ = conn1.SetReadDeadline(time.Now().Add(8 * time.Second))
 	_, readErr := conn1.Read(make([]byte, 64))
 	_ = conn1.Close()
-	time.Sleep(30 * time.Millisecond)
 
 	t.Run("oldCAStubNoPing", func(t *testing.T) {
 		if oldPing.Load() {
@@ -209,7 +208,7 @@ func TestRelayUsesRefreshedServerCARootsP836(t *testing.T) {
 		t.Fatalf("read pong: %v line=%q", err, line)
 	}
 	_ = conn2.Close()
-	time.Sleep(30 * time.Millisecond)
+	pollUntil(t, 3*time.Second, "new CA stub ping", func() bool { return newPing.Load() })
 
 	t.Run("newCAStubPing", func(t *testing.T) {
 		if !newPing.Load() {

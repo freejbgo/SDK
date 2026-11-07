@@ -245,7 +245,10 @@ func TestRelayPresentsRefreshedClientCertP835(t *testing.T) {
 	_ = conn.SetReadDeadline(time.Now().Add(8 * time.Second))
 	_, _ = conn.Read(make([]byte, 64))
 	_ = conn.Close()
-	time.Sleep(30 * time.Millisecond)
+	pollUntil(t, 3*time.Second, "relay presented client cert", func() bool {
+		gotDER, ok := presentedClientDER.Load().([]byte)
+		return ok && len(gotDER) > 0
+	})
 
 	gotDER, ok := presentedClientDER.Load().([]byte)
 	if !ok || len(gotDER) == 0 {

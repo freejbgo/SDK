@@ -121,7 +121,7 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 		close(connReady)
 	}()
 	<-connReady
-	time.Sleep(50 * time.Millisecond)
+	waitForActiveRelayConns(t, 1, 3*time.Second)
 
 	mu.Lock()
 	if len(listeners) < 2 {

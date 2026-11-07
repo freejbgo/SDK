@@ -109,6 +109,7 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 	}
 
 	local := dialLoopbackTLS(t, localPort)
+	t.Cleanup(func() { _ = local.Close() })
 	go func() {
 		payload := make([]byte, 256*1024)
 		for i := range payload {
