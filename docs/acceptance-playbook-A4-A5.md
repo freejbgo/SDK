@@ -15,6 +15,8 @@
 
 ## A4 — 90 秒下线
 
+停服命令示例（systemd）：[ops/node-agent-stop.example.md](ops/node-agent-stop.example.md)。
+
 **前置**
 
 - 确认要下线的节点 `host`（与引导 JSON `accessPoints[].host` 一致），记下为 `STOPPED_NODE_HOST`。

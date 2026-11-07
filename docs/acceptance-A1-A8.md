@@ -162,6 +162,8 @@ printf 'ping\n' | nc -w 3 127.0.0.1 PORT
 
 ### A6 — 三端演示
 
+检查清单与留档命名：[acceptance-playbook-A6.md](acceptance-playbook-A6.md)。A4/A5 停 node-agent 见 [ops/node-agent-stop.example.md](ops/node-agent-stop.example.md)。
+
 Windows / Android / iOS（**iOS 真机**）各保留 A1、A2 同等证据。构建与运行见：
 
 - [demo/windows/README.md](../demo/windows/README.md)（`shield.dll` + WPF）
