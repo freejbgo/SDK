@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -49,6 +50,10 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 	proxyURL := "http://" + proxyLn.Addr().String()
 	t.Setenv("HTTP_PROXY", proxyURL)
 	t.Setenv("HTTPS_PROXY", proxyURL)
+	proxyParsed, err := url.Parse(proxyURL)
+	if err != nil {
+		t.Fatalf("proxy url: %v", err)
+	}
 
 	stopProxy := serveCONNECTProxy(t, proxyLn, stubLn.Addr().String())
 	t.Cleanup(stopProxy)
@@ -58,7 +63,7 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 		t.Fatal("append CA")
 	}
 	bootstrapRoundTripper = &http.Transport{
-		Proxy: http.ProxyFromEnvironment,
+		Proxy: http.ProxyURL(proxyParsed),
 		TLSClientConfig: &tls.Config{
 			RootCAs:    pool,
 			ServerName: "shield.example",

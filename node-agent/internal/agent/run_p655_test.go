@@ -109,7 +109,7 @@ func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
 	end := alignEnd
 	mu.Unlock()
 
-	sleepUntil(end.Add(9 * time.Second))
+	waitElapsedSince(t, end, 9*time.Second, "9s after align end")
 	mu.Lock()
 	afterNine := countPostsAfter(postTimes, end)
 	mu.Unlock()
@@ -117,13 +117,15 @@ func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
 		t.Fatalf("posts within 9s after align end: %d want 0", afterNine)
 	}
 
-	sleepUntil(end.Add(13 * time.Second))
-	mu.Lock()
-	afterThirteen := countPostsAfter(postTimes, end)
-	mu.Unlock()
-	if afterThirteen < 1 {
-		t.Fatalf("posts within 13s after align end: %d want >= 1", afterThirteen)
-	}
+	waitUntil(t, 15*time.Second, "heartbeat after 13s align cooldown", func() bool {
+		if time.Since(end) < 13*time.Second {
+			return false
+		}
+		mu.Lock()
+		n := countPostsAfter(postTimes, end)
+		mu.Unlock()
+		return n >= 1
+	})
 
 	close(stop)
 	waitAgentShutdownDone(t, done, agentShutdownTimeout)

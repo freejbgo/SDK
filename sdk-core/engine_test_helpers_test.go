@@ -100,8 +100,19 @@ func releaseTCPListenPortOnHosts(t *testing.T, port int, hosts ...string) {
 	}
 }
 
-func sleepUntil(when time.Time) {
-	testwait.SleepUntil(when)
+func waitElapsedSince(t *testing.T, anchor time.Time, d time.Duration, desc string) {
+	t.Helper()
+	testwait.WaitElapsedSince(t, anchor, d, desc)
+}
+
+func waitProbeConnUnreadable(t *testing.T, conn net.Conn, timeout time.Duration) {
+	t.Helper()
+	buf := make([]byte, 1)
+	pollUntil(t, timeout, "probe TCP closed", func() bool {
+		_ = conn.SetReadDeadline(time.Now().Add(30 * time.Millisecond))
+		_, err := conn.Read(buf)
+		return err != nil
+	})
 }
 
 func waitProbeClosingBeforeInit(t *testing.T, timeout time.Duration, initDone <-chan int, closing *atomic.Bool) {

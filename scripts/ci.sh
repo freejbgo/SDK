@@ -5,8 +5,9 @@
 # node-agent tests use helpers like freePort() (:0) so packages do not fight over
 # fixed listens. Control httpapi tests use named fixture ports in
 # httpapi_test_ports_test.go (documented ranges still match product constraints).
-# Test timing: use shield/testwait (PollUntil, WaitChan, SleepUntil); multi-second
-# holds stay only in probe/TLS stubs and product budgets (initPhaseBudget, etc.).
+# Test timing: use shield/testwait (PollUntil, WaitElapsedSince, SleepUntil, etc.);
+# multi-second holds stay only in probe/TLS stubs and product budgets (initPhaseBudget).
+# Optional flake hunt: ./scripts/test-stress.sh [count] (default 5).
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"

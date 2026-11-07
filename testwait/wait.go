@@ -49,6 +49,17 @@ func SleepUntil(when time.Time) {
 	}
 }
 
+// WaitElapsedSince polls until at least d has passed since anchor (or timeout).
+func WaitElapsedSince(t *testing.T, anchor time.Time, d time.Duration, desc string) {
+	t.Helper()
+	if anchor.IsZero() {
+		t.Fatalf("%s: anchor time is zero", desc)
+	}
+	PollUntil(t, d+3*time.Second, desc, func() bool {
+		return time.Since(anchor) >= d
+	})
+}
+
 // WaitForStarted blocks until started is closed or timeout elapses.
 func WaitForStarted(t *testing.T, started <-chan struct{}, timeout time.Duration, desc string) {
 	t.Helper()

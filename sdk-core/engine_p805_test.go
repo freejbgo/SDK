@@ -154,7 +154,7 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	pollUntil(t, 2*time.Second, "probe batch started", func() bool {
 		return !probeStart.IsZero()
 	})
-	sleepUntil(probeStart.Add(500 * time.Millisecond))
+	waitElapsedSince(t, probeStart, 500*time.Millisecond, "0.5s after probe batch start")
 
 	t.Run("fourSlowTCPOnlyAtHalfSecond", func(t *testing.T) {
 		if got := slowAcceptCount.Load(); got != 4 {

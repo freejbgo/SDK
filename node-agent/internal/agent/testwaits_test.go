@@ -17,8 +17,9 @@ const (
 	agentAlignAttemptTimeout      = 7 * time.Second
 )
 
-func sleepUntil(when time.Time) {
-	testwait.SleepUntil(when)
+func waitElapsedSince(t *testing.T, anchor time.Time, d time.Duration, desc string) {
+	t.Helper()
+	testwait.WaitElapsedSince(t, anchor, d, desc)
 }
 
 func waitAgentExitZero(t *testing.T, done <-chan int, timeout time.Duration) {

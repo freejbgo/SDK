@@ -30,6 +30,15 @@ func TestWaitChanReceives(t *testing.T) {
 	})
 }
 
+func TestWaitElapsedSince(t *testing.T) {
+	anchor := time.Now()
+	start := time.Now()
+	WaitElapsedSince(t, anchor, 25*time.Millisecond, "elapsed")
+	if time.Since(start) < 20*time.Millisecond {
+		t.Fatalf("returned too early: %v", time.Since(start))
+	}
+}
+
 func TestWaitSignalOrAfterTimeoutPath(t *testing.T) {
 	ch := make(chan struct{})
 	called := false
