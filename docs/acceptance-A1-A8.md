@@ -57,6 +57,19 @@ docker compose -f proof/compose.yaml up --build -d
 ./scripts/compose-smoke.sh
 ```
 
+**§15 HTTP 留档（控制面 443 已通后）**：自动 `curl` 并写入 `docs/acceptance-records/`（Asia/Shanghai 时间戳文件名）：
+
+```sh
+export SHIELD_INSTANCE_ID='your-instance-uuid'
+export SHIELD_INSTANCE_KEY='plain-bootstrap-key'
+./scripts/acceptance-http.sh
+# 运营关闭注册后验收 A7：
+export ACCEPTANCE_EXPECT_REGISTER_403=1
+./scripts/acceptance-http.sh
+# A3 检索：
+./scripts/acceptance-http.sh a3 path/to/bootstrap.json path/to/stderr.log
+```
+
 ## 记录表
 
 每项下方粘贴 **未删节的** 终端或日志原文，并注明 **Asia/Shanghai** 时间。
