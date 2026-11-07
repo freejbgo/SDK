@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -17,7 +18,9 @@ import (
 )
 
 func TestRunKeepsRunningOnHeartbeat500NoGostAPIP630(t *testing.T) {
+	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		heartbeats.Add(1)
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer stub.Close()
@@ -54,7 +57,12 @@ func TestRunKeepsRunningOnHeartbeat500NoGostAPIP630(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(800 * time.Millisecond)
+	waitUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
+		return heartbeats.Load() >= 1
+	})
+	waitUntil(t, 10*time.Second, "gost mutating API disabled after HTTP 500", func() bool {
+		return !gostapi.MutatingAllowed()
+	})
 
 	select {
 	case code := <-done:
