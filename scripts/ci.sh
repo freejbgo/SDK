@@ -5,9 +5,9 @@
 # node-agent tests use helpers like freePort() (:0) so packages do not fight over
 # fixed listens. Control httpapi tests use named fixture ports in
 # httpapi_test_ports_test.go (documented ranges still match product constraints).
-# Test timing: use shield/testwait (PollUntil, WaitElapsedSince, SleepUntil, etc.);
-# multi-second holds stay only in probe/TLS stubs and product budgets (initPhaseBudget).
-# Full workspace test packages run twice in CI (-count=2); heavier sweep: ./scripts/test-stress.sh [count].
+# Test timing: use shield/testwait (see package godoc); multi-second wall waits only in
+# probe/TLS fixtures and product budgets (initPhaseBudget, probePerAccessBudget, etc.).
+# CI runs all workspace tests with -count=2. Heavier: ./scripts/test-stress.sh [count].
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
@@ -16,9 +16,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 go work sync
-
-go test ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/... \
-  -count=1 -short
 
 go test ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/... \
   -count=2 -short
