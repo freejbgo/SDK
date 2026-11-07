@@ -94,6 +94,13 @@ def transform(content: str) -> str:
                     i += 1
                 out.extend(block)
                 continue
+        if "t.Cleanup(func() { tunnelDialContext = nil })" in line:
+            out.append(line.replace(
+                "t.Cleanup(func() { tunnelDialContext = nil })",
+                "t.Cleanup(clearTunnelDialContextForTest)",
+            ))
+            i += 1
+            continue
         out.append(line)
         i += 1
     return "".join(out)

@@ -156,9 +156,7 @@ func waitForActiveRelayConns(t *testing.T, want int, timeout time.Duration) {
 }
 
 func setSessionURLForTest(url string) {
-	testHookMu.Lock()
-	SessionURL = url
-	testHookMu.Unlock()
+	setSessionURLHook(url)
 }
 
 func setBootstrapRoundTripperForTest(rt http.RoundTripper) {

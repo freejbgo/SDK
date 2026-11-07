@@ -94,7 +94,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 		}
 		return conn, nil
 	})
-	t.Cleanup(func() { tunnelDialContext = nil })
+	t.Cleanup(clearTunnelDialContextForTest)
 
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
