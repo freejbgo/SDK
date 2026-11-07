@@ -9,6 +9,8 @@ import (
 )
 
 func TestInitLocalhostHTTPRejectedWithDevhttp(t *testing.T) {
+	resetEngineGlobals(t)
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Fatal("localhost http must not send HTTP")
 	}))

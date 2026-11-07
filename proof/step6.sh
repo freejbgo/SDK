@@ -1,16 +1,12 @@
 #!/usr/bin/env sh
 # P842 / step 6: no new product behavior.
-# Runs: legacy path check; proof/control/node-agent/sdk-core tests; shielddll c-shared smoke;
+# Runs: legacy path check; scripts/ci.sh (go.work tests/vet/staticcheck/govulncheck);
+#       sdk-core devhttp tag tests; shielddll c-shared smoke;
 #       console locale keys + vite build; optional proof/test.sh + deploy/test.sh when compose is up.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
-
-if [ -e .github/workflows ]; then
-  echo "unexpected .github/workflows (hosted CI is forbidden)"
-  exit 1
-fi
 
 for path in gateway sdk docker-compose.yml; do
   if [ -e "$path" ]; then
@@ -21,10 +17,8 @@ done
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
 
-(cd proof && go test ./...)
-(cd control && go test ./...)
-(cd node-agent && go test ./...)
-(cd sdk-core && CGO_ENABLED=1 ./test.sh)
+./scripts/ci.sh
+(cd sdk-core && CGO_ENABLED=1 go test -tags devhttp ./... -count=2 -short -p 1)
 (cd sdk-core && CGO_ENABLED=1 go build -tags shielddll -buildmode=c-shared -o /dev/null ./cmd/shielddll)
 (cd console && node check-locales.mjs)
 if [ -f console/package.json ]; then

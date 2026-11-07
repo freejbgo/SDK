@@ -11,6 +11,8 @@ import (
 )
 
 func TestInitDevhttpLoopbackPostsBootstrap(t *testing.T) {
+	resetEngineGlobals(t)
+
 	var posts int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/v1/session" {
@@ -32,13 +34,6 @@ func TestInitDevhttpLoopbackPostsBootstrap(t *testing.T) {
 		_, _ = w.Write([]byte(`{"code":0}`))
 	}))
 	t.Cleanup(srv.Close)
-	t.Cleanup(func() {
-		SessionURL = ""
-		mu.Lock()
-		state = 0
-		mu.Unlock()
-	})
-
 	SessionURL = srv.URL + "/v1/session"
 
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 0 {
