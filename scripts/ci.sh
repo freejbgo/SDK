@@ -35,6 +35,10 @@ for shf in \
   deploy/gencerts.sh \
   sdk-core/test.sh
 do
+  if [ ! -x "$shf" ]; then
+    echo "expected executable (git mode 100755): $shf"
+    exit 1
+  fi
   sh -n "$shf"
 done
 
