@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -32,7 +33,9 @@ func TestRunAlignSkipsMutationsOnUnrecognizedServiceListP653(t *testing.T) {
 			},
 		},
 	})
+	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		heartbeats.Add(1)
 		_, _ = io.ReadAll(r.Body)
 		writeHeartbeatOK(w, respBody)
 	}))
@@ -88,7 +91,7 @@ func TestRunAlignSkipsMutationsOnUnrecognizedServiceListP653(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
+	waitForAlignSettled(t, &heartbeats, 2, 10*time.Second)
 	close(stop)
 	select {
 	case <-done:

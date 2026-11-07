@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -59,7 +60,9 @@ func TestRunAlignClientCAFilePermissionsP644(t *testing.T) {
 			},
 		},
 	})
+	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		heartbeats.Add(1)
 		writeHeartbeatOK(w, respBody)
 	}))
 	defer stub.Close()
@@ -80,7 +83,12 @@ func TestRunAlignClientCAFilePermissionsP644(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
+	crtPath := filepath.Join(caDir, ruleID+".crt")
+	waitForAlignSettled(t, &heartbeats, 2, 10*time.Second)
+	waitUntil(t, 10*time.Second, "client CA file written", func() bool {
+		_, err := os.Stat(crtPath)
+		return err == nil
+	})
 	close(stop)
 	select {
 	case <-done:
@@ -88,7 +96,6 @@ func TestRunAlignClientCAFilePermissionsP644(t *testing.T) {
 		t.Fatal("timeout waiting for agent shutdown")
 	}
 
-	crtPath := filepath.Join(caDir, ruleID+".crt")
 	if st, err := os.Stat(caDir); err != nil {
 		t.Fatalf("stat client-ca dir: %v", err)
 	} else if st.Mode().Perm()&0o777 != 0o755 {

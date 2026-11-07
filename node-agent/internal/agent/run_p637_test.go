@@ -51,7 +51,7 @@ func TestRunRestartsGostAfterTwo500Then302P637(t *testing.T) {
 
 	var (
 		childStarts atomic.Int64
-		firstPID      int
+		firstPID    int
 	)
 	stop := make(chan struct{})
 	done := make(chan int, 1)

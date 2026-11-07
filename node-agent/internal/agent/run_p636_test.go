@@ -45,7 +45,7 @@ func TestRunFailureCountResetsAfterSuccessfulAlignP636(t *testing.T) {
 
 	var (
 		childStarts atomic.Int64
-		lastGostPID  int
+		lastGostPID int
 	)
 	stop := make(chan struct{})
 	done := make(chan int, 1)

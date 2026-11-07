@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -71,4 +72,29 @@ func waitForGostServices(t *testing.T, timeout time.Duration, pred func(raw []by
 	}
 	t.Fatalf("gost service list condition not met within %v (last list %q)", timeout, string(lastRaw))
 	return nil
+}
+
+// waitUntil polls pred until it returns true or timeout.
+func waitUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if pred() {
+			return
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	t.Fatalf("%s not satisfied within %v", desc, timeout)
+}
+
+// waitForAlignSettled waits until the fake gost API is up and the control stub received minHeartbeats.
+func waitForAlignSettled(t *testing.T, heartbeats *atomic.Uint32, minHeartbeats uint32, timeout time.Duration) {
+	t.Helper()
+	waitForGostAPIReady(t, timeout)
+	if heartbeats == nil {
+		return
+	}
+	waitUntil(t, timeout, fmt.Sprintf(">= %d control heartbeats", minHeartbeats), func() bool {
+		return heartbeats.Load() >= minHeartbeats
+	})
 }

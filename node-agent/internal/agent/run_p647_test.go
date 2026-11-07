@@ -6,8 +6,11 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"shield/node-agent/internal/gostapi"
 
 	"shield/node-agent/internal/agent"
 	"shield/node-agent/internal/apipassword"
@@ -61,7 +64,9 @@ func TestRunAlignWorkDirHasNoLegacyPemFilesP647(t *testing.T) {
 			},
 		},
 	})
+	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		heartbeats.Add(1)
 		writeHeartbeatOK(w, respBody)
 	}))
 	defer stub.Close()
@@ -82,7 +87,15 @@ func TestRunAlignWorkDirHasNoLegacyPemFilesP647(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
+	waitForAlignSettled(t, &heartbeats, 2, 10*time.Second)
+	waitForGostServices(t, 10*time.Second, func(_ []byte, names []gostapi.ServiceSummary) bool {
+		for _, n := range names {
+			if n.Name == ruleName {
+				return true
+			}
+		}
+		return false
+	})
 	close(stop)
 	select {
 	case <-done:

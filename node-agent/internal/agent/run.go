@@ -20,10 +20,10 @@ import (
 
 // Options configure the node agent run loop.
 type Options struct {
-	Config    nodeconfig.File
-	GostBin   string
-	GostArgs  []string
-	WorkDir   string
+	Config       nodeconfig.File
+	GostBin      string
+	GostArgs     []string
+	WorkDir      string
 	OnChildStart func(pid int)
 	// Shutdown, when closed, stops the run loop with exit code 0 (tests only).
 	Shutdown <-chan struct{}
@@ -74,12 +74,12 @@ func Run(opts Options) int {
 	childStarted := make(chan struct{}, 1)
 	go func() {
 		superviseDone <- supervisor.RunSupervise(ctx, supervisor.Config{
-			GostBin:       opts.GostBin,
-			ExtraArgs:     opts.GostArgs,
-			WorkDir:       opts.WorkDir,
-			ForceRestart:  forceRestart,
-			ChildStdout:   opts.GostChildStdout,
-			ChildStderr:   opts.GostChildStderr,
+			GostBin:      opts.GostBin,
+			ExtraArgs:    opts.GostArgs,
+			WorkDir:      opts.WorkDir,
+			ForceRestart: forceRestart,
+			ChildStdout:  opts.GostChildStdout,
+			ChildStderr:  opts.GostChildStderr,
 			OnChildStart: func(pid int) {
 				if opts.OnChildStart != nil {
 					opts.OnChildStart(pid)
