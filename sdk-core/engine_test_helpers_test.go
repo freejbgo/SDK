@@ -85,6 +85,13 @@ func releaseTCPListenPortOnHosts(t *testing.T, port int, hosts ...string) {
 	}
 }
 
+// sleepUntil blocks until wall time when (no-op if when is in the past).
+func sleepUntil(when time.Time) {
+	if d := time.Until(when); d > 0 {
+		<-time.After(d)
+	}
+}
+
 func waitProbeClosingBeforeInit(t *testing.T, timeout time.Duration, initDone <-chan int, closing *atomic.Bool) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)

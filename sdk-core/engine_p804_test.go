@@ -143,10 +143,9 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 		}
 	})
 	t.Run("slowProbeHungTCPOnly", func(t *testing.T) {
-		deadline := time.Now().Add(3 * time.Second)
-		for !slowTCPAccepted.Load() && time.Now().Before(deadline) {
-			time.Sleep(10 * time.Millisecond)
-		}
+		pollUntil(t, 3*time.Second, "slow access point TCP accept", func() bool {
+			return slowTCPAccepted.Load()
+		})
 		if !slowTCPAccepted.Load() {
 			t.Fatal("slow access point never accepted TCP")
 		}
@@ -155,10 +154,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 		}
 	})
 	t.Run("state150AtNineSeconds", func(t *testing.T) {
-		wait := time.Until(initStart.Add(9 * time.Second))
-		if wait > 0 {
-			time.Sleep(wait)
-		}
+		sleepUntil(initStart.Add(9 * time.Second))
 		if got := State(); got != 150 {
 			t.Fatalf("State = %d, want 150 at 9s after Init", got)
 		}
