@@ -1,7 +1,6 @@
 package agent_test
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -82,18 +81,12 @@ func TestRunAlignServiceListenAddrColonPortP646(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
-
-	gostapi.AllowMutatingAPI()
-	t.Setenv("GOST_API_PASSWORD", "0123456789abcdef0123456789abcdef")
-	raw, err := gostapi.GetServices(context.Background())
-	if err != nil {
-		t.Fatalf("get services: %v", err)
-	}
 	wantAddr := gostListenAddr(listenPt)
-	if got := serviceAddrFromList(t, raw, ruleName); got != wantAddr {
-		t.Fatalf("service %s addr %q want %q", ruleName, got, wantAddr)
-	}
+	waitForGostAPIReady(t, 10*time.Second)
+	waitForGostServices(t, 10*time.Second, func(raw []byte, _ []gostapi.ServiceSummary) bool {
+		got, ok := tryServiceAddrFromList(raw, ruleName)
+		return ok && got == wantAddr
+	})
 
 	close(stop)
 	select {
@@ -103,11 +96,10 @@ func TestRunAlignServiceListenAddrColonPortP646(t *testing.T) {
 	}
 }
 
-func serviceAddrFromList(t *testing.T, raw []byte, name string) string {
-	t.Helper()
+func tryServiceAddrFromList(raw []byte, name string) (string, bool) {
 	items, err := serviceItemsFromList(raw)
 	if err != nil {
-		t.Fatalf("parse services list: %v", err)
+		return "", false
 	}
 	for _, item := range items {
 		var meta struct {
@@ -115,14 +107,13 @@ func serviceAddrFromList(t *testing.T, raw []byte, name string) string {
 			Addr string `json:"addr"`
 		}
 		if err := json.Unmarshal(item, &meta); err != nil {
-			t.Fatalf("parse service: %v", err)
+			continue
 		}
 		if meta.Name == name {
-			return meta.Addr
+			return meta.Addr, true
 		}
 	}
-	t.Fatalf("service %q not found in gost list", name)
-	return ""
+	return "", false
 }
 
 func serviceItemsFromList(raw []byte) ([]json.RawMessage, error) {
