@@ -91,10 +91,9 @@ func TestListenerExitSetsState2AndStopsOthersP825(t *testing.T) {
 	_ = listeners[0].Close()
 	mu.Unlock()
 
-	deadline := time.Now().Add(2 * time.Second)
-	for State() != 2 && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
+	pollUntil(t, 2*time.Second, "State() == 2 after listener close", func() bool {
+		return State() == 2
+	})
 
 	t.Run("stateIs2", func(t *testing.T) {
 		if got := State(); got != 2 {
