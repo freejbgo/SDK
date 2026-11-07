@@ -21,10 +21,16 @@ for shf in \
   scripts/test-stress.sh \
   proof/step6.sh \
   proof/test.sh \
+  proof/gencerts.sh \
   deploy/test.sh \
+  deploy/gencerts.sh \
   sdk-core/test.sh
 do
   sh -n "$shf"
+done
+
+for bashf in sdk-core/bind_android.sh sdk-core/bind_ios.sh; do
+  bash -n "$bashf"
 done
 
 go work sync
