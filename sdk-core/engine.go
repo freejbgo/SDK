@@ -1,3 +1,4 @@
+// Package sdkcore implements the Shield client session engine (bootstrap, local listeners, relay).
 package sdkcore
 
 import (
@@ -321,12 +322,26 @@ func trackConn(c net.Conn) {
 	forwardMu.Unlock()
 }
 
+func untrackConn(c net.Conn) {
+	forwardMu.Lock()
+	for i, x := range activeConns {
+		if x == c {
+			activeConns = append(activeConns[:i], activeConns[i+1:]...)
+			break
+		}
+	}
+	forwardMu.Unlock()
+}
+
 func acceptLoopHTTP(ln net.Listener) {
 	srv := &http.Server{
 		ReadHeaderTimeout: 10 * time.Second,
 		ConnState: func(c net.Conn, s http.ConnState) {
-			if s == http.StateNew {
+			switch s {
+			case http.StateNew:
 				trackConn(c)
+			case http.StateClosed, http.StateHijacked:
+				untrackConn(c)
 			}
 		},
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}),
@@ -348,6 +363,7 @@ func acceptLoopRelay(tcpLn net.Listener, tlsCfg *tls.Config, localPort int) {
 				return
 			}
 			trackConn(tlsConn)
+			defer untrackConn(tlsConn)
 			relayLocalConnection(tlsConn, localPort)
 		}(raw)
 	}
@@ -839,6 +855,7 @@ func relayLocalConnection(local net.Conn, localPort int) {
 		return
 	}
 	trackConn(remote)
+	defer untrackConn(remote)
 	remote = &firstWriteLogger{Conn: remote, notify: func() {
 		emitEngineLog(engineLogLine{
 			Level:      "info",
