@@ -12,7 +12,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 
 **必须**带 `-tags clinkcompat`。`cmd/clinkdll` 源文件受该标签保护；若省掉标签，旧工具链可能仍编出同时含 `Shield_*` 与 `clink*` 的混合库，违反「二选一」集成方式。
 
-`proof/step6.sh` 在 Linux 上对 `clinkdll` 做与 `shielddll` 相同的 `/dev/null` 构建冒烟。
+`proof/step6.sh` 构建 `clinkdll` 并用 `nm` 断言导出表 **不含** `Shield_*`（若本机有 `staticcheck` 则对 `-tags clinkcompat ./cmd/clinkdll` 再扫一遍）。
 
 ## 链接期变量
 

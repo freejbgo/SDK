@@ -1,9 +1,8 @@
 #!/usr/bin/env sh
-# P842 / step 6: no new product behavior.
-# Mirrored by .github/workflows/ci.yml (compose tests skipped when stack not running).
-# Runs: legacy path check; scripts/ci.sh (go.work tests/vet/staticcheck/govulncheck);
-#       sdk-core devhttp tag tests; shielddll c-shared smoke;
-#       console locale keys + vite build; optional proof/test.sh + deploy/test.sh when compose is up.
+# Step 6 gate (P842 baseline + post-P900 clinkdll smoke). Mirrored by .github/workflows/ci.yml.
+# Runs: legacy path check; scripts/ci.sh; sdk-core devhttp tests;
+#       shielddll + clinkdll c-shared smoke (clinkdll must not export Shield_*);
+#       console; optional proof/test.sh + deploy/test.sh when compose is up.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -21,8 +20,21 @@ export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
 ./scripts/ci.sh
 (cd sdk-core && CGO_ENABLED=1 go test -tags devhttp ./... -count=2 -short -p 1)
 (cd sdk-core && CGO_ENABLED=1 go build -tags shielddll -buildmode=c-shared -o /dev/null ./cmd/shielddll)
-(cd sdk-core && CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o /dev/null ./cmd/clinkdll)
-# P900: clinkdll must be built with -tags clinkcompat (see sdk-core-v2-clink.md).
+clink_so="${TMPDIR:-/tmp}/clink-smoke-$$.so"
+cleanup_clink() { rm -f "$clink_so"; }
+trap cleanup_clink EXIT HUP INT TERM
+(cd sdk-core && CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o "$clink_so" ./cmd/clinkdll)
+if command -v nm >/dev/null 2>&1; then
+  if nm -D "$clink_so" 2>/dev/null | grep -qE ' T Shield_'; then
+    echo "clinkdll must not export Shield_* (build with -tags clinkcompat only; see docs/sdk-core-v2-clink.md)"
+    exit 1
+  fi
+else
+  echo "step6: nm not found; skip clinkdll Shield_* export check"
+fi
+if command -v staticcheck >/dev/null 2>&1; then
+  (cd sdk-core && staticcheck -tags clinkcompat ./cmd/clinkdll)
+fi
 (cd console && node check-locales.mjs)
 if [ -f console/package.json ]; then
   if [ ! -d console/node_modules ]; then
