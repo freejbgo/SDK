@@ -12,7 +12,7 @@
 | 阶段 C | `./scripts/phase-c.sh` | 含 `ci.sh` + `staticcheck -checks=all`（须零输出） |
 | 含 race | `./scripts/phase-c-race.sh` | 上者 + `go test -race -p 1`（较慢，约 15–20 分钟；退出码可靠） |
 | CI 手动 race | GitHub Actions **Phase C race**（`workflow_dispatch`） | 与上者相同，不挂在每次 PR |
-| P842 非容器 | `./proof/step6.sh` | 含 `ci.sh`、`devhttp`、`shielddll`、console；compose 已起时再跑集成脚本 |
+| P842 非容器 | `./proof/step6.sh` | 含 `ci.sh`、`devhttp`、`shielddll`、`clinkdll` 冒烟、console；compose 已起时再跑集成脚本 |
 | **无 Docker 一键** | `./scripts/no-docker-gate.sh` | `phase-c.sh` + `step6.sh`（不依赖 compose） |
 
 更重随机：`./scripts/test-stress.sh`（默认 `-count=5`）。

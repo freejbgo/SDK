@@ -16,7 +16,7 @@ func cString(p *C.char) string {
 
 //export clinkStart
 func clinkStart(key *C.char) C.int {
-	return C.int(sdkcore.Init(sdkcore.InstanceID, cString(key)))
+	return C.int(sdkcore.ClinkInit(cString(key)))
 }
 
 //export clinkStop
@@ -26,7 +26,7 @@ func clinkStop() C.int {
 
 //export dunGetRunState
 func dunGetRunState() C.int {
-	return C.int(sdkcore.State())
+	return C.int(sdkcore.ClinkRunState())
 }
 
 //export dunSetAutoChangePort
