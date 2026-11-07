@@ -54,7 +54,7 @@ cat /tmp/reg-body.txt
 
 ### 标题类（运营设置页）
 
-在 **运营设置** 表单 **「品牌与页面标题」** 中编辑产品名、浏览器标题、客户/运营后台标题 → **保存**（与 Logo 一样走 `PUT /v1/operator/settings`）。
+在 **运营设置** 中编辑 **品牌与页面标题**、页脚/版本、**列表与试用默认值**、Logo/favicon → **保存**（`PUT /v1/operator/settings`）。
 
 也可用 API（自动化留档时）：
 
