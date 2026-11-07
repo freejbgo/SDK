@@ -6,6 +6,23 @@
         <RouterLink to="/operator/nodes">{{ t('operatorInstances.backToNodes') }}</RouterLink>
       </p>
       <form v-if="settings" class="form" @submit.prevent="onSave">
+        <h2 class="section">{{ t('settings.brandingTitles') }}</h2>
+        <label>
+          <span>{{ t('settings.productName') }}</span>
+          <input v-model="settings.productName" type="text" required maxlength="64" />
+        </label>
+        <label>
+          <span>{{ t('settings.browserTitle') }}</span>
+          <input v-model="settings.browserTitle" type="text" required maxlength="64" />
+        </label>
+        <label>
+          <span>{{ t('settings.customerConsoleTitle') }}</span>
+          <input v-model="settings.customerConsoleTitle" type="text" required maxlength="64" />
+        </label>
+        <label>
+          <span>{{ t('settings.operatorConsoleTitle') }}</span>
+          <input v-model="settings.operatorConsoleTitle" type="text" required maxlength="64" />
+        </label>
         <label>
           <span>{{ t('settings.timezone') }}</span>
           <input v-model="settings.timezone" type="text" required />
@@ -65,9 +82,15 @@ const logoError = ref(false)
 const faviconError = ref(false)
 let logoVersion = 0
 
+function applyBrandingTitles(branding: Awaited<ReturnType<typeof fetchBranding>>) {
+  title.value = branding.operatorConsoleTitle ?? branding.productName
+  document.title = branding.operatorConsoleTitle ?? branding.productName
+}
+
 async function reloadLogo() {
   try {
     const branding = await fetchBranding()
+    applyBrandingTitles(branding)
     logoVersion += 1
     logoSrc.value = `${branding.logoUrl}?v=${logoVersion}`
   } catch {
@@ -86,8 +109,7 @@ onMounted(async () => {
   }
   try {
     const branding = await fetchBranding()
-    title.value = branding.operatorConsoleTitle ?? branding.productName
-    document.title = branding.operatorConsoleTitle ?? branding.productName
+    applyBrandingTitles(branding)
   } catch {
     title.value = 'Settings'
   }
@@ -107,6 +129,7 @@ async function onSave() {
   try {
     await updateOperatorSettings(settings.value)
     await loadSettings()
+    await reloadLogo()
   } finally {
     saving.value = false
   }
@@ -159,6 +182,11 @@ async function onFaviconSelected(ev: Event) {
   display: grid;
   gap: 0.75rem;
   max-width: 28rem;
+}
+.section {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
 }
 .form label {
   display: flex;

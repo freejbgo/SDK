@@ -52,31 +52,20 @@ cat /tmp/reg-body.txt
 | Logo | 运营设置 → 上传 PNG → 预览更新 |
 | favicon | 运营设置 → 上传 PNG/ICO → 标签页图标更新 |
 
-### 标题类（当前控制台表单未暴露全部字段，用 API 改）
+### 标题类（运营设置页）
 
-运营 token 下 `PUT /v1/operator/settings`（字段与 [operator_settings_test.go](../control/internal/httpapi/operator_settings_test.go) 一致）：
+在 **运营设置** 表单 **「品牌与页面标题」** 中编辑产品名、浏览器标题、客户/运营后台标题 → **保存**（与 Logo 一样走 `PUT /v1/operator/settings`）。
+
+也可用 API（自动化留档时）：
 
 ```sh
 OP_TOKEN='<运营 JWT>'
 curl -sS --cacert "$SHIELD_CA" -X PUT "$SHIELD_BASE_URL/v1/operator/settings" \
   -H "Authorization: Bearer $OP_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{
-    "productName": "验收产品名",
-    "browserTitle": "验收浏览器标题",
-    "customerConsoleTitle": "验收客户后台",
-    "operatorConsoleTitle": "验收运营后台",
-    "footer": "",
-    "showVersion": true,
-    "timezone": "Asia/Shanghai",
-    "pageSize": 20,
-    "registrationEnabled": false,
-    "emailVerificationRequired": false,
-    "trialDays": 7,
-    "trialDeviceLimit": 10,
-    "trialConcurrency": 100,
-    "trialBandwidthMbps": 10
-  }'
+  -d @- <<'EOF'
+{"productName":"验收产品名","browserTitle":"验收浏览器标题","customerConsoleTitle":"验收客户后台","operatorConsoleTitle":"验收运营后台","footer":"","showVersion":true,"timezone":"Asia/Shanghai","pageSize":20,"registrationEnabled":false,"emailVerificationRequired":false,"trialDays":7,"trialDeviceLimit":10,"trialConcurrency":100,"trialBandwidthMbps":10}
+EOF
 ```
 
 ### 刷新验收清单
