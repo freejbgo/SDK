@@ -154,17 +154,10 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	done := make(chan int, 1)
 	go func() { done <- Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91") }()
 
-	deadline := time.Now().Add(2 * time.Second)
-	for probeStart.IsZero() && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
-	if probeStart.IsZero() {
-		t.Fatal("probes never started")
-	}
-	wait := time.Until(probeStart.Add(500 * time.Millisecond))
-	if wait > 0 {
-		time.Sleep(wait)
-	}
+	pollUntil(t, 2*time.Second, "probe batch started", func() bool {
+		return !probeStart.IsZero()
+	})
+	sleepUntil(probeStart.Add(500 * time.Millisecond))
 
 	t.Run("fourSlowTCPOnlyAtHalfSecond", func(t *testing.T) {
 		if got := slowAcceptCount.Load(); got != 4 {

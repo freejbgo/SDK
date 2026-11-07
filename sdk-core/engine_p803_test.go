@@ -124,10 +124,7 @@ func TestInitCancelsProbeWhenBudgetExhaustedP803(t *testing.T) {
 		if probeRaw == nil || probeTCPAt.IsZero() {
 			t.Fatal("probe never opened TCP")
 		}
-		wait := time.Until(probeTCPAt.Add(1200 * time.Millisecond))
-		if wait > 0 {
-			time.Sleep(wait)
-		}
+		sleepUntil(probeTCPAt.Add(1200 * time.Millisecond))
 		probeRaw.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
 		buf := make([]byte, 1)
 		_, err := probeRaw.Read(buf)

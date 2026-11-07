@@ -29,13 +29,9 @@ func TestHoneypotRecordsPeerWithoutReply(t *testing.T) {
 	defer conn.Close()
 
 	wantLog := "peer 127.0.0.1 accepted\n"
-	deadline := time.Now().Add(2 * time.Second)
-	for logBuf.String() != wantLog {
-		if time.Now().After(deadline) {
-			t.Fatalf("log %q want %q", logBuf.String(), wantLog)
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	pollUntil(t, 2*time.Second, "honeypot peer log", func() bool {
+		return logBuf.String() == wantLog
+	})
 
 	if _, err := io.WriteString(conn, "ping\n"); err != nil {
 		t.Fatal(err)
