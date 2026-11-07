@@ -1,11 +1,13 @@
+// Package server implements the proof honeypot TCP acceptor (log peers, no reply).
 package server
 
 import (
 	"fmt"
 	"io"
 	"net"
-	"net/netip"
-	"strings"
+	"time"
+
+	"shield/proof/internal/peerip"
 )
 
 // ListenAndServe accepts TCP on addr and records each peer without sending bytes.
@@ -35,22 +37,12 @@ func Serve(ln net.Listener, log io.Writer) error {
 }
 
 func handleConn(conn net.Conn, log io.Writer) {
-	peer := peerIP(conn.RemoteAddr())
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(peerip.ConnDeadline))
+
+	peer := peerip.FromAddr(conn.RemoteAddr())
 	if peer != "" {
 		fmt.Fprintf(log, "peer %s accepted\n", peer)
 	}
 	_, _ = io.Copy(io.Discard, conn)
-	conn.Close()
-}
-
-func peerIP(addr net.Addr) string {
-	host, _, err := net.SplitHostPort(addr.String())
-	if err != nil {
-		return ""
-	}
-	a, err := netip.ParseAddr(strings.Trim(host, "[]"))
-	if err != nil {
-		return ""
-	}
-	return a.Unmap().String()
 }

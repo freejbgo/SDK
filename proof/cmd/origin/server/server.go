@@ -1,3 +1,4 @@
+// Package server implements the proof origin TCP ping/pong protocol.
 package server
 
 import (
@@ -5,8 +6,9 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"net/netip"
-	"strings"
+	"time"
+
+	"shield/proof/internal/peerip"
 )
 
 // ListenAndServe accepts TCP on addr and handles the proof origin protocol.
@@ -37,6 +39,8 @@ func Serve(ln net.Listener, log io.Writer) error {
 
 func handleConn(conn net.Conn, log io.Writer) {
 	defer conn.Close()
+	deadline := time.Now().Add(peerip.ConnDeadline)
+	_ = conn.SetDeadline(deadline)
 
 	reader := bufio.NewReader(conn)
 	line, err := reader.ReadString('\n')
@@ -47,21 +51,9 @@ func handleConn(conn net.Conn, log io.Writer) {
 		return
 	}
 
-	peer := peerIP(conn.RemoteAddr())
+	peer := peerip.FromAddr(conn.RemoteAddr())
 	if peer != "" {
 		fmt.Fprintf(log, "peer %s ping\n", peer)
 	}
 	_, _ = conn.Write([]byte("pong\n"))
-}
-
-func peerIP(addr net.Addr) string {
-	host, _, err := net.SplitHostPort(addr.String())
-	if err != nil {
-		return ""
-	}
-	a, err := netip.ParseAddr(strings.Trim(host, "[]"))
-	if err != nil {
-		return ""
-	}
-	return a.Unmap().String()
 }

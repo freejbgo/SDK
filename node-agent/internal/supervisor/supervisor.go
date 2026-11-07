@@ -1,3 +1,4 @@
+// Package supervisor runs and restarts the local gost child for the node agent.
 package supervisor
 
 import (
