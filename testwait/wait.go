@@ -1,4 +1,11 @@
-// Package testwait provides small polling helpers for integration tests.
+// Package testwait provides polling and channel-wait helpers for integration tests.
+//
+// Use PollUntil / WaitChan / WaitForStarted / WaitElapsedSince instead of fixed
+// time.Sleep or select+time.After in test bodies. Multi-second blocking belongs
+// only in fixtures that model product timeouts (probe TLS hang, handshake delay).
+//
+// Module-local helpers (e.g. sdk-core waitElapsedSince, node-agent waitAgentShutdownDone)
+// should delegate here. PollInterval is 5ms between predicate checks.
 package testwait
 
 import (
