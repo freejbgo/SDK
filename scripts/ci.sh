@@ -25,6 +25,7 @@ for shf in \
   scripts/phase-c.sh \
   scripts/phase-c-race.sh \
   scripts/compose-smoke.sh \
+  scripts/acceptance-http.sh \
   proof/step6.sh \
   proof/test.sh \
   proof/gencerts.sh \
