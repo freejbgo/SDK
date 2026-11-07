@@ -15,7 +15,7 @@
 
 ## A4 — 90 秒下线
 
-停服命令示例（systemd）：[ops/node-agent-stop.example.md](ops/node-agent-stop.example.md)。
+停服命令示例：systemd [ops/node-agent-stop.example.md](ops/node-agent-stop.example.md)；Kubernetes [ops/node-agent-stop-k8s.example.md](ops/node-agent-stop-k8s.example.md)。
 
 **前置**
 

@@ -178,6 +178,8 @@ Windows / Android / iOS（**iOS 真机**）各保留 A1、A2 同等证据。构�
 
 ### A7 — 关闭注册
 
+运营步骤与 HTTP 断言：[acceptance-playbook-A7-A8.md](acceptance-playbook-A7-A8.md#a7--关闭注册)。迁移默认 `registration_enabled=false`，仍须留档。
+
 | 观察 | 原始输出 |
 | --- | --- |
 | 控制台无注册入口 | |
@@ -195,6 +197,8 @@ cat /tmp/reg-body.txt
 ```
 
 ### A8 — 品牌刷新
+
+操作清单（含标题 `PUT /v1/operator/settings`）：[acceptance-playbook-A7-A8.md](acceptance-playbook-A7-A8.md#a8--品牌刷新仅刷新不重编-console)。
 
 更换 Logo、favicon、浏览器标题、客户/运营后台标题后 **仅刷新页面**（不重新编译）：
 
