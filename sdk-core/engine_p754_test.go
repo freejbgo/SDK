@@ -70,10 +70,9 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 0 {
 		t.Fatalf("Init = %d, want 0", got)
 	}
-	deadline := time.Now().Add(2 * time.Second)
-	for atomic.LoadInt32(&posts) == 0 && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
+	pollUntil(t, 2*time.Second, "bootstrap POST via proxy", func() bool {
+		return atomic.LoadInt32(&posts) >= 1
+	})
 	if atomic.LoadInt32(&posts) != 1 {
 		t.Fatal("stub did not receive bootstrap POST via proxy")
 	}

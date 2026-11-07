@@ -91,16 +91,10 @@ func TestRunAlignRemovesOrphanClientCAFilesP667(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(12 * time.Second)
-	for {
-		if _, err := os.Stat(orphanCA); os.IsNotExist(err) {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("orphan client CA file still present after successful align")
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	waitUntil(t, 12*time.Second, "orphan client CA removed", func() bool {
+		_, err := os.Stat(orphanCA)
+		return os.IsNotExist(err)
+	})
 	if _, err := os.Stat(keepCA); err != nil {
 		t.Fatalf("desired instance ca missing: %v", err)
 	}

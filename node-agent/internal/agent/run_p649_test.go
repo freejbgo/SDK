@@ -90,31 +90,16 @@ func TestRunReportsGostOkAfterAlignedPortsP649(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(10 * time.Second)
-	for {
+	waitUntil(t, 10*time.Second, "second heartbeat gostOk with listening port", func() bool {
 		mu.Lock()
-		n := len(posted)
-		mu.Unlock()
-		if n >= 2 {
-			mu.Lock()
-			payload, err := heartbeat.ParseInitialPayload(posted[1])
-			mu.Unlock()
-			if err == nil && payload.GostOk && payload.ConfigEpoch == 1 &&
-				len(payload.ListeningPorts) == 1 && payload.ListeningPorts[0] == listenPt {
-				break
-			}
+		defer mu.Unlock()
+		if len(posted) < 2 {
+			return false
 		}
-		if time.Now().After(deadline) {
-			mu.Lock()
-			defer mu.Unlock()
-			if len(posted) < 2 {
-				t.Fatalf("heartbeat count: %d want >= 2", len(posted))
-			}
-			p, _ := heartbeat.ParseInitialPayload(posted[1])
-			t.Fatalf("second heartbeat: epoch=%d gostOk=%v ports=%v", p.ConfigEpoch, p.GostOk, p.ListeningPorts)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		payload, err := heartbeat.ParseInitialPayload(posted[1])
+		return err == nil && payload.GostOk && payload.ConfigEpoch == 1 &&
+			len(payload.ListeningPorts) == 1 && payload.ListeningPorts[0] == listenPt
+	})
 
 	close(stop)
 	select {

@@ -49,10 +49,7 @@ func TestRunRestartsGostAfterTwo500Then302P637(t *testing.T) {
 		SecretFile: secretPath,
 	}
 
-	var (
-		childStarts atomic.Int64
-		firstPID    int
-	)
+	var childStarts atomic.Int64
 	stop := make(chan struct{})
 	done := make(chan int, 1)
 	go func() {
@@ -62,25 +59,15 @@ func TestRunRestartsGostAfterTwo500Then302P637(t *testing.T) {
 			WorkDir:           dir,
 			Shutdown:          stop,
 			HeartbeatInterval: 120 * time.Millisecond,
-			OnChildStart: func(pid int) {
-				if childStarts.Add(1) == 1 {
-					firstPID = pid
-				}
+			OnChildStart: func(int) {
+				childStarts.Add(1)
 			},
 		})
 	}()
 
-	restartBy := time.Now().Add(5 * time.Second)
-	for {
-		if beats.Load() >= 3 && childStarts.Load() >= 2 {
-			break
-		}
-		if time.Now().After(restartBy) {
-			t.Fatalf("expected gost restart after 500,500,302; beats=%d starts=%d firstPID=%d",
-				beats.Load(), childStarts.Load(), firstPID)
-		}
-		time.Sleep(30 * time.Millisecond)
-	}
+	waitUntil(t, 5*time.Second, "gost restart after 500,500,302", func() bool {
+		return beats.Load() >= 3 && childStarts.Load() >= 2
+	})
 
 	muLast := childStarts.Load()
 	if muLast < 2 {

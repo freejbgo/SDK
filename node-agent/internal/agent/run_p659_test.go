@@ -107,19 +107,12 @@ func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(12 * time.Second)
-	for {
+	waitUntil(t, 12*time.Second, "posts>=2 with one PUT", func() bool {
 		mu.Lock()
 		posts := len(postTimes)
 		mu.Unlock()
-		if posts >= 2 && readCountFile(t, putCountPath) == 1 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("posts=%d put=%d want posts>=2 put=1", posts, readCountFile(t, putCountPath))
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		return posts >= 2 && readCountFile(t, putCountPath) == 1
+	})
 
 	close(stop)
 	select {

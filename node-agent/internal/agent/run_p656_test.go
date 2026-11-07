@@ -119,34 +119,20 @@ func TestRunAlignPutWhenOriginPortChangesP656(t *testing.T) {
 		t.Fatal("forward to 7000 not ready")
 	}
 
-	deadline := time.Now().Add(12 * time.Second)
-	for {
+	waitUntil(t, 12*time.Second, "posts>=2 with one PUT", func() bool {
 		mu.Lock()
 		posts := len(postTimes)
 		mu.Unlock()
-		if posts >= 2 && readCountFile(t, putCountPath) == 1 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("posts=%d put=%d want posts>=2 put=1", posts, readCountFile(t, putCountPath))
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		return posts >= 2 && readCountFile(t, putCountPath) == 1
+	})
 
-	echoDeadline := time.Now().Add(5 * time.Second)
-	for {
+	waitUntil(t, 5*time.Second, "origin 7002 ping after port change", func() bool {
 		_ = tryPingPong(t, net.JoinHostPort("127.0.0.1", itoa(listenPt)))
 		mu.Lock()
 		ok := got7002
 		mu.Unlock()
-		if ok {
-			break
-		}
-		if time.Now().After(echoDeadline) {
-			t.Fatal("origin 7002 did not receive ping after port change")
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		return ok
+	})
 
 	close(stop)
 	select {

@@ -65,13 +65,9 @@ func TestStopWaitsForPendingBootstrapP779(t *testing.T) {
 		initDone <- Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91")
 	}()
 
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		if atomic.LoadInt32(&handlerEntered) == 1 {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	pollUntil(t, 3*time.Second, "pending bootstrap handler entered", func() bool {
+		return atomic.LoadInt32(&handlerEntered) == 1
+	})
 	if atomic.LoadInt32(&handlerEntered) != 1 {
 		close(release)
 		<-initDone

@@ -81,33 +81,15 @@ func TestRunReportsGostNotOkWhenDesiredExceeds64P669(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(12 * time.Second)
-	for {
+	waitUntil(t, 12*time.Second, "second heartbeat without gostOk", func() bool {
 		mu.Lock()
-		n := len(posted)
-		mu.Unlock()
-		if n >= 2 {
-			mu.Lock()
-			payload, err := heartbeat.ParseInitialPayload(posted[1])
-			mu.Unlock()
-			if err == nil && !payload.GostOk && payload.ConfigEpoch == 1 {
-				break
-			}
+		defer mu.Unlock()
+		if len(posted) < 2 {
+			return false
 		}
-		if time.Now().After(deadline) {
-			mu.Lock()
-			n = len(posted)
-			mu.Unlock()
-			if n < 2 {
-				t.Fatalf("heartbeat count: %d want >= 2", n)
-			}
-			mu.Lock()
-			p, _ := heartbeat.ParseInitialPayload(posted[1])
-			mu.Unlock()
-			t.Fatalf("second heartbeat: epoch=%d gostOk=%v", p.ConfigEpoch, p.GostOk)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		payload, err := heartbeat.ParseInitialPayload(posted[1])
+		return err == nil && !payload.GostOk && payload.ConfigEpoch == 1
+	})
 
 	close(stop)
 	select {

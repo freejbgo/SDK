@@ -94,22 +94,12 @@ func TestRunAlignSkipsPutWhenRuleUnchangedP651(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(12 * time.Second)
-	for {
+	waitUntil(t, 12*time.Second, "posts>=3 with no PUT", func() bool {
 		mu.Lock()
 		n := posts
 		mu.Unlock()
-		if n >= 3 {
-			if got := readCountFile(t, putCountPath); got == 0 {
-				break
-			}
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("posts=%d put=%d post=%d want posts>=3 put=0",
-				n, readCountFile(t, putCountPath), readCountFile(t, postCountPath))
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		return n >= 3 && readCountFile(t, putCountPath) == 0
+	})
 
 	if got := readCountFile(t, postCountPath); got != 1 {
 		t.Fatalf("POST count: %d want 1", got)

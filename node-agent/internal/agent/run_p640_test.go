@@ -111,23 +111,19 @@ func TestRunAlignCreatesForwardToOrigin7000P640(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(10 * time.Second)
-	for {
+	waitUntil(t, 10*time.Second, "forward pong on "+gostListenAddr(listenPt), func() bool {
 		conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", itoa(listenPt)), 100*time.Millisecond)
-		if err == nil {
-			_, _ = conn.Write([]byte("ping\n"))
-			buf := make([]byte, 8)
-			n, readErr := io.ReadFull(conn, buf[:5])
-			conn.Close()
-			if readErr == nil && string(buf[:n]) == "pong\n" {
-				break
-			}
+		if err != nil {
+			return false
 		}
-		if time.Now().After(deadline) {
-			t.Fatalf("timeout waiting for forward on %s", gostListenAddr(listenPt))
+		defer conn.Close()
+		if _, err := conn.Write([]byte("ping\n")); err != nil {
+			return false
 		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		buf := make([]byte, 8)
+		n, readErr := io.ReadFull(conn, buf[:5])
+		return readErr == nil && string(buf[:n]) == "pong\n"
+	})
 
 	originMu.Lock()
 	ping := gotPing
