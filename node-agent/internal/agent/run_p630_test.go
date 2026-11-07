@@ -82,16 +82,24 @@ func TestRunKeepsRunningOnHeartbeat500NoGostAPIP630(t *testing.T) {
 
 func readCountFile(t *testing.T, path string) int {
 	t.Helper()
+	n, err := tryReadCountFile(path)
+	if err != nil {
+		t.Fatalf("read api count: %v", err)
+	}
+	return n
+}
+
+func tryReadCountFile(path string) (int, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return 0
+			return 0, nil
 		}
-		t.Fatalf("read api count: %v", err)
+		return 0, err
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(string(raw)))
 	if err != nil {
-		t.Fatalf("parse api count: %v", err)
+		return 0, err
 	}
-	return n
+	return n, nil
 }

@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -91,7 +92,9 @@ func TestRunAlignFailureKeepsExistingClientCAP666(t *testing.T) {
 			},
 		},
 	})
+	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		heartbeats.Add(1)
 		writeHeartbeatOK(w, respBody)
 	}))
 	defer stub.Close()
@@ -112,7 +115,7 @@ func TestRunAlignFailureKeepsExistingClientCAP666(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
+	waitForAlignSettled(t, &heartbeats, 2, 10*time.Second)
 	close(stop)
 	select {
 	case <-done:

@@ -3,18 +3,21 @@ package agent_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
 
 	"shield/node-agent/internal/agent"
 	"shield/node-agent/internal/apipassword"
+	"shield/node-agent/internal/gostapi"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/nodesecret"
 )
@@ -47,7 +50,9 @@ func TestRunAlignLogsDoNotLeakSecretsP641(t *testing.T) {
 			},
 		},
 	})
+	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		heartbeats.Add(1)
 		writeHeartbeatOK(w, respBody)
 	}))
 	defer stub.Close()
@@ -78,6 +83,8 @@ func TestRunAlignLogsDoNotLeakSecretsP641(t *testing.T) {
 	apipassword.SetGenerateForTest(func() (string, error) { return apiPassword, nil })
 	t.Cleanup(func() { apipassword.SetGenerateForTest(nil) })
 
+	ruleName := "rule-" + ruleID
+
 	var gostOut, gostErr bytes.Buffer
 	stop := make(chan struct{})
 	done := make(chan int, 1)
@@ -97,7 +104,15 @@ func TestRunAlignLogsDoNotLeakSecretsP641(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
+	waitForAlignSettled(t, &heartbeats, 2, 10*time.Second)
+	waitForGostServices(t, 10*time.Second, func(_ []byte, names []gostapi.ServiceSummary) bool {
+		for _, n := range names {
+			if n.Name == ruleName {
+				return true
+			}
+		}
+		return false
+	})
 	close(stop)
 	select {
 	case <-done:
@@ -190,7 +205,23 @@ func TestRunAlignLogsDoNotLeakSecretsViaMainP641(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start: %v", err)
 	}
-	time.Sleep(900 * time.Millisecond)
+	base := fmt.Sprintf("http://127.0.0.1:%d", apiPort)
+	gostapi.SetAPIBaseURLForTest(base)
+	gostapi.SetServicesURLForTest(base + "/config/services")
+	t.Cleanup(func() {
+		gostapi.SetAPIBaseURLForTest("")
+		gostapi.SetServicesURLForTest("")
+	})
+	gostapi.AllowMutatingAPI()
+	waitForGostAPIReady(t, 15*time.Second)
+	waitForGostServices(t, 15*time.Second, func(_ []byte, names []gostapi.ServiceSummary) bool {
+		for _, n := range names {
+			if n.Name == "rule-"+ruleID {
+				return true
+			}
+		}
+		return false
+	})
 	_ = cmd.Process.Signal(syscall.SIGTERM)
 	_ = cmd.Wait()
 

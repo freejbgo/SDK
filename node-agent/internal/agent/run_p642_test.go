@@ -111,7 +111,11 @@ func TestRunAlignStopsAfterDelete500P642(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
+	waitForGostAPIReady(t, 10*time.Second)
+	waitUntil(t, 10*time.Second, "gost DELETE after failed sync", func() bool {
+		n, err := tryReadCountFile(deleteCountPath)
+		return err == nil && n >= 1
+	})
 	close(stop)
 	select {
 	case <-done:
