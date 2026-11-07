@@ -53,16 +53,16 @@ func TestSessionClientIPNativeIPv6XFFP576(t *testing.T) {
 		req.Header.Set("X-Forwarded-For", "2001:0DB8::8")
 	})
 	var out struct {
-		ClientIp string `json:"clientIp"`
+		ClientIP string `json:"clientIp"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out.ClientIp != "2001:db8::8" {
-		t.Fatalf("clientIp: %q", out.ClientIp)
+	if out.ClientIP != "2001:db8::8" {
+		t.Fatalf("clientIp: %q", out.ClientIP)
 	}
-	if strings.ContainsAny(out.ClientIp, "[]") {
-		t.Fatalf("clientIp brackets: %q", out.ClientIp)
+	if strings.ContainsAny(out.ClientIP, "[]") {
+		t.Fatalf("clientIp brackets: %q", out.ClientIP)
 	}
 }
 
