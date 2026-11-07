@@ -2,6 +2,19 @@
 
 施工报告 **P1–P842 已合入** 后，在两台节点和一台控制面上按 [施工报告.md §15](施工报告.md#15-验收) 逐项留 **原始输出**（命令、HTTP 响应、日志片段、截图路径）。本节不是新的功能 PR，只用于运维验收归档。
 
+## 开发机深挖（阶段 C，无 compose 亦可）
+
+在起 `deploy` / `proof` compose 做 A1–A8 之前，可在仓库根跑通（与 P842 一致，不替代 §15）：
+
+| 步骤 | 命令 | 说明 |
+| --- | --- | --- |
+| 常规门禁 | `./scripts/ci.sh` | `go.work`、`-count=2 -short`、`vet`、`staticcheck`、`govulncheck` |
+| 阶段 C | `./scripts/phase-c.sh` | 含 `ci.sh` + `staticcheck -checks=all`（ST1000/ST1003 仅记录） |
+| 含 race | `./scripts/phase-c-race.sh` | 上者 + `go test -race -p 1`（较慢，约 15–20 分钟；退出码可靠） |
+| P842 非容器 | `./proof/step6.sh` | 含 `ci.sh`、`devhttp`、`shielddll`、console；compose 已起时再跑集成脚本 |
+
+更重随机：`./scripts/test-stress.sh`（默认 `-count=5`）。
+
 ## 环境前提
 
 - `deploy/compose.yaml` 已按运营变量起好；两台 node-agent 已登记、信任、心跳正常。
