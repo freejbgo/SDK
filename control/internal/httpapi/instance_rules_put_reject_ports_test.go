@@ -15,7 +15,7 @@ func putInstanceRule(t *testing.T, srvURL, token, instanceID, ruleID string, bod
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("put: %v", err)
 	}

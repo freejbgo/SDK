@@ -30,7 +30,7 @@ func postSessionFlexible(t *testing.T, srvURL string, body []byte, contentType s
 	if edit != nil {
 		edit(req)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}

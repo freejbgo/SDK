@@ -2,7 +2,7 @@ package migrations
 
 import "embed"
 
-// SQL files for control migrate.
+// Files holds embedded SQL migration files for control.
 //
 //go:embed *.sql
 var Files embed.FS

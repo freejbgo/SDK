@@ -64,7 +64,7 @@ func TestLoginWithCharsetUTF8ContentType(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Content-Type", "application/json; charset=utf-8")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("do: %v", err)
 	}
@@ -134,7 +134,7 @@ func TestLoginSessionTTLNotRenewed(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+out.Token)
-	sessResp, err := http.DefaultClient.Do(req)
+	sessResp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("session: %v", err)
 	}
@@ -267,7 +267,7 @@ func TestLoginTextPlainContentType(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Content-Type", "text/plain")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("do: %v", err)
 	}

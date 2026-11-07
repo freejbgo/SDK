@@ -65,7 +65,7 @@ func TestLogoutSuccess(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+loginOut.Token)
-	logoutResp, err := http.DefaultClient.Do(req)
+	logoutResp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("logout: %v", err)
 	}
@@ -140,7 +140,7 @@ func TestLogoutOtherTokenRemainsValid(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+tokenA)
-	logoutResp, err := http.DefaultClient.Do(req)
+	logoutResp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("logout: %v", err)
 	}
@@ -161,7 +161,7 @@ func TestLogoutOtherTokenRemainsValid(t *testing.T) {
 		t.Fatalf("whoami request: %v", err)
 	}
 	whoami.Header.Set("Authorization", "Bearer "+tokenB)
-	sessResp, err := http.DefaultClient.Do(whoami)
+	sessResp, err := controlTestHTTPClient.Do(whoami)
 	if err != nil {
 		t.Fatalf("whoami: %v", err)
 	}
