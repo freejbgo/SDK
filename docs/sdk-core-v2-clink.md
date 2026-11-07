@@ -10,7 +10,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 # Windows：同上，输出 libclink.dll + libclink.h
 ```
 
-**必须**带 `-tags clinkcompat`。`cmd/clinkdll` 源文件受该标签保护；若省掉标签，旧工具链可能仍编出同时含 `Shield_*` 与 `clink*` 的混合库，违反「二选一」集成方式。
+**必须**带 `-tags clinkcompat`。`cmd/clinkdll` 源文件带 `//go:build clinkcompat`；省掉标签时 `go build ./cmd/clinkdll` **直接失败**（不会产出混合库）。发布物须通过 `proof/step6.sh` 的 `nm` 检查。
 
 `proof/step6.sh` 构建 `clinkdll`：用 `nm` 断言 **不含** `Shield_*`，且必须导出 `clinkStart` / `clinkStop` / `dunGetRunState` / `dunGetCurrentTCPPort`（无 `nm` 则 step6 失败）。有 `staticcheck` 时再扫 `-tags clinkcompat ./cmd/clinkdll`。
 
@@ -44,7 +44,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 | 重复 `clinkStart` | 已启动时直接返回首次结果，不重新引导 | 与 `Shield_Init` 相同：运行中会关监听并 **重新引导** |
 | 错误密钥 | 文档称可能崩溃 | 返回 170，进程不退出 |
 | 网络不通后恢复 | 文档称可再次 start 得 150 | 需再次 `clinkStart`；无后台自动重连线程 |
-| `dunSetAutoChangePort(1)` | 冲突时换端口 + `dunGetCurrentTCPPort` 查新端口 | P902 前开启标志 **无引擎效果**；误开会得到「原端口」但可能并未监听 |
+| `dunSetAutoChangePort(1)` | **须在 `clinkStart` 前调用**；冲突时换端口 + 查新端口 | P902 前仅记标志、引擎不换端口；未在 start 前调用时 P902 才可能校验顺序 |
 
 ## 与 v1 `shielddll` 并存
 
