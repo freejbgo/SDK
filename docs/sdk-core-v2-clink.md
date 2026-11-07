@@ -55,6 +55,8 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 
 UDP、连接迁移、PROXY 玩家 IP、Unity/uni-app 发行包、配额切断、独立盾机拓扑——见施工报告第 18 节 P902–P908。
 
+**合并 P900 后建议顺序**：P901 ‖ **P902** → P903；P905 在 P902 后；P904 UDP 独立不挡 P902；P906 在 P901 后。详见施工报告 §18「推荐实施顺序」。
+
 ## PR 拆分说明
 
 - **P900** 一行：施工报告 §18/§12.1 + `clinkdll` + `v2_api` + step6 冒烟（不硬拆 PR；P901/P902 后续分行）。
