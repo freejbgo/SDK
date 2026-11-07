@@ -57,6 +57,27 @@ func WaitForStarted(t *testing.T, started <-chan struct{}, timeout time.Duration
 	})
 }
 
+// PollUntilUnlessRecv polls pred until true, fatals if abortCh delivers first, or times out.
+func PollUntilUnlessRecv[T any](t *testing.T, timeout time.Duration, desc string, pred func() bool, abortCh <-chan T, onAbort func(T)) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if pred() {
+			return
+		}
+		select {
+		case v := <-abortCh:
+			if onAbort != nil {
+				onAbort(v)
+			}
+			return
+		default:
+		}
+		time.Sleep(PollInterval)
+	}
+	t.Fatalf("%s not satisfied within %v", desc, timeout)
+}
+
 // WaitSignalOrAfter invokes onSignal if ch is ready before timeout, else onTimeout.
 // Either callback may be nil.
 func WaitSignalOrAfter(t *testing.T, ch <-chan struct{}, timeout time.Duration, onSignal, onTimeout func()) {
