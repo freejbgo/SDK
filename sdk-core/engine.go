@@ -959,7 +959,10 @@ func requestBootstrap(ctx context.Context, instance, key string) (code int, rule
 		return 0, nil, nil, tls.Certificate{}, nil
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, SessionURL, bytes.NewReader(body))
+	testHookMu.RLock()
+	sessionURL := SessionURL
+	testHookMu.RUnlock()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, sessionURL, bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, nil, tls.Certificate{}, nil
 	}
@@ -1029,7 +1032,10 @@ func Init(instance, key string) int {
 	if instance == "" || key == "" {
 		return 170
 	}
-	if !sessionURLAllowed(SessionURL) {
+	testHookMu.RLock()
+	sessionURL := SessionURL
+	testHookMu.RUnlock()
+	if !sessionURLAllowed(sessionURL) {
 		return 2
 	}
 

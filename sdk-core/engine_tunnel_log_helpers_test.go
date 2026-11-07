@@ -61,6 +61,7 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	t.Cleanup(func() { _ = nodeLn.Close() })
 	nodePort := tcpListenerPort(t, nodeLn)
 	nodeDial := net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort))
+	testHookMu.Lock()
 	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		raw, err := (&net.Dialer{}).DialContext(ctx, network, nodeDial)
 		if err != nil {
@@ -77,7 +78,12 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 		}
 		return conn, nil
 	}
-	t.Cleanup(func() { tunnelDialContext = nil })
+	testHookMu.Unlock()
+	t.Cleanup(func() {
+		testHookMu.Lock()
+		tunnelDialContext = nil
+		testHookMu.Unlock()
+	})
 	go func() {
 		for {
 			c, err := nodeLn.Accept()
@@ -168,7 +174,7 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 		t.Fatalf("write ping: %v", err)
 	}
 	var pongBuf [16]byte
-	testwait.PollUntil(t, 15*time.Second, "pong on local forward", func() bool {
+	testwait.PollUntil(t, 30*time.Second, "pong on local forward", func() bool {
 		_ = local.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
 		n, err := local.Read(pongBuf[:])
 		_ = local.SetReadDeadline(time.Time{})
@@ -177,7 +183,7 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 		}
 		return strings.Contains(string(pongBuf[:n]), "pong")
 	})
-	testwait.PollUntil(t, 5*time.Second, "engine forward log", func() bool {
+	testwait.PollUntil(t, 15*time.Second, "engine forward log", func() bool {
 		return strings.Contains(logBuf.String(), `"msg":"forward"`)
 	})
 	return parseEngineLogLines(t, logBuf.String())

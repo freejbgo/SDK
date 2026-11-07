@@ -170,17 +170,19 @@ func teardownEngineGlobals() {
 
 	waitEngineConnsDrained(3 * time.Second)
 
+	testHookMu.Lock()
 	SessionURL = ""
 	Version = ""
-	testHookMu.Lock()
 	bootstrapRoundTripper = nil
 	bootstrapDialContext = nil
 	tunnelDialContext = nil
 	testHookMu.Unlock()
 	clearDialAddrCooldowns()
 	engineLogWriter = os.Stderr
+	mu.Lock()
 	sessionInstanceID = ""
 	sessionKey = ""
+	mu.Unlock()
 }
 
 func waitEngineConnsDrained(timeout time.Duration) {
