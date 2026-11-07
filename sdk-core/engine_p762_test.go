@@ -28,7 +28,7 @@ func TestBootstrapHangTimesOutP762(t *testing.T) {
 	stub := &http.Server{
 		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			time.Sleep(15 * time.Second)
+			<-r.Context().Done()
 		}),
 	}
 	go func() { _ = stub.Serve(stubLn) }()
