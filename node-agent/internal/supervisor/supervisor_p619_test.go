@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"shield/node-agent/internal/supervisor"
+	"shield/testwait"
 )
 
 func TestSupervisorRestartsFakeGostP619(t *testing.T) {
@@ -51,7 +52,7 @@ while true; do sleep 1; done
 		})
 	}()
 
-	pollUntil(t, 45*time.Second, "supervisor child start", func() bool {
+	testwait.PollUntil(t, 45*time.Second, "supervisor child start", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		return len(pids) >= 1
@@ -64,7 +65,7 @@ while true; do sleep 1; done
 		t.Fatalf("kill: %v", err)
 	}
 
-	pollUntil(t, 45*time.Second, "supervisor restart after SIGKILL", func() bool {
+	testwait.PollUntil(t, 45*time.Second, "supervisor restart after SIGKILL", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		n := len(pids)
