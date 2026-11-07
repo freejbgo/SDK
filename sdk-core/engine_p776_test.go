@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -18,7 +19,9 @@ import (
 func TestReinitClosesActiveTLSConnP776(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19883,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	localPort := tunnelTestLocalPort(t)
+
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)
 
 	hang := make(chan struct{})
 	var posts int32
@@ -65,7 +68,7 @@ func TestReinitClosesActiveTLSConnP776(t *testing.T) {
 		t.Fatalf("first Init = %d, want 150", got)
 	}
 
-	client, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", "19883"), &tls.Config{InsecureSkipVerify: true})
+	client, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{InsecureSkipVerify: true})
 	if err != nil {
 		t.Fatalf("tls dial: %v", err)
 	}

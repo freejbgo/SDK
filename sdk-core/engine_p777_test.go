@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -16,7 +17,8 @@ import (
 func TestReinitBootstrap170P777(t *testing.T) {
 	resetEngineGlobals(t)
 
-	okBody := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19884,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	localPort := tunnelTestLocalPort(t)
+	okBody := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)
 	var posts int
 
 	cert, caPEM, err := shieldExampleCert()
@@ -69,7 +71,7 @@ func TestReinitBootstrap170P777(t *testing.T) {
 		t.Fatalf("State = %d, want 0", State())
 	}
 	d := net.Dialer{Timeout: 200 * time.Millisecond}
-	_, err = tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", "19884"), &tls.Config{InsecureSkipVerify: true})
+	_, err = tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{InsecureSkipVerify: true})
 	if err == nil {
 		t.Fatal("expected port to reject connections after bootstrap 170")
 	}

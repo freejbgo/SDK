@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"net"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -15,7 +16,7 @@ import (
 func TestBootstrapCode0NoListenP772(t *testing.T) {
 	resetEngineGlobals(t)
 
-	const probePort = 19879
+	probePort := mustFreeTCPPortOn(t, "127.0.0.1")
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
@@ -58,7 +59,7 @@ func TestBootstrapCode0NoListenP772(t *testing.T) {
 	if State() != 0 {
 		t.Fatalf("State = %d, want 0", State())
 	}
-	ln, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", "19879"))
+	ln, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(probePort)))
 	if err != nil {
 		t.Fatalf("expected port %d to remain free: %v", probePort, err)
 	}

@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -17,7 +18,9 @@ import (
 func TestStopClosesActiveTLSConnP781(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19888,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	localPort := tunnelTestLocalPort(t)
+
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
@@ -57,7 +60,7 @@ func TestStopClosesActiveTLSConnP781(t *testing.T) {
 		t.Fatalf("Init = %d, want 150", got)
 	}
 
-	client, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", "19888"), &tls.Config{InsecureSkipVerify: true})
+	client, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{InsecureSkipVerify: true})
 	if err != nil {
 		t.Fatalf("tls dial: %v", err)
 	}

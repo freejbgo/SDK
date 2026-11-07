@@ -66,7 +66,7 @@ func TestProbeCandidateOrderMatchesAccessPointsP801(t *testing.T) {
 	}
 	t.Cleanup(func() { probeCandidateOrderObserver = nil })
 
-	const localPort = 19892
+	localPort := tunnelTestLocalPort(t)
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

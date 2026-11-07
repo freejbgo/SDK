@@ -27,8 +27,8 @@ func TestRelayPrefersFirstCandidateAfterRefreshAddsIPv6P833(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	const localPort = 19839
-	const nodePort = 19841
+	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	localPort := tunnelTestLocalPort(t, nodePort)
 	const dialV4 = "203.0.113.10"
 	const dialV6 = "2001:db8::1"
 	spkiV4 := spkiSHA256HexFromTLSCert(t, nodeCert)

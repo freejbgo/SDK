@@ -16,7 +16,9 @@ import (
 func TestInvalidSessionURLWhileRunningP778(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19885,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	localPort := tunnelTestLocalPort(t)
+
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
@@ -64,5 +66,5 @@ func TestInvalidSessionURLWhileRunningP778(t *testing.T) {
 	if State() != 150 {
 		t.Fatalf("State = %d, want 150", State())
 	}
-	dialLoopbackTLS(t, 19885)
+	dialLoopbackTLS(t, localPort)
 }

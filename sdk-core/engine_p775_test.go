@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,7 +18,9 @@ import (
 func TestReinitClosesListenersBeforeBootstrapP775(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19882,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	localPort := tunnelTestLocalPort(t)
+
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)
 
 	hang := make(chan struct{})
 	var posts int32
@@ -75,7 +78,7 @@ func TestReinitClosesListenersBeforeBootstrapP775(t *testing.T) {
 		if atomic.LoadInt32(&posts) >= 2 {
 			conn, err := func() (net.Conn, error) {
 				d := net.Dialer{Timeout: 100 * time.Millisecond}
-				return tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", "19882"), &tls.Config{
+				return tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{
 					InsecureSkipVerify: true,
 				})
 			}()

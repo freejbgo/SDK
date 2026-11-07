@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -19,7 +20,7 @@ func TestInitRejectsCertAsClientKeyP786(t *testing.T) {
 	caCert, caKey, serverCAPEM := mustTunnelCA(t)
 	_, clientCertPEM, _ := mustTunnelClientCert(t, caCert, caKey)
 
-	const localPort = 19890
+	localPort := tunnelTestLocalPort(t)
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
@@ -78,9 +79,9 @@ func TestInitRejectsCertAsClientKeyP786(t *testing.T) {
 	if got := LocalPort(0); got != 0 {
 		t.Fatalf("LocalPort(0) = %d, want 0", got)
 	}
-	conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", "19890"))
+	conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)))
 	if err == nil {
 		_ = conn.Close()
-		t.Fatal("engine bound local port 19890")
+		t.Fatalf("engine bound local port %d", localPort)
 	}
 }

@@ -139,9 +139,9 @@ func spkiSHA256HexFromTLSCert(t *testing.T, c tls.Certificate) string {
 func tunnelAccessPointRow(t *testing.T, nodeCert tls.Certificate) map[string]string {
 	t.Helper()
 	return map[string]string{
-		"host":         "node-a.example",
-		"dialAddr":     "127.0.0.1",
-		"region":       "r",
-		"spkiSha256":   spkiSHA256HexFromTLSCert(t, nodeCert),
+		"host":       "node-a.example",
+		"dialAddr":   "127.0.0.1",
+		"region":     "r",
+		"spkiSha256": spkiSHA256HexFromTLSCert(t, nodeCert),
 	}
 }

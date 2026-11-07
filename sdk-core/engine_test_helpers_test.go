@@ -138,9 +138,16 @@ outer:
 
 // tunnelTestLocalPort returns an ephemeral loopback TCP port for use as rule localPort in
 // tunnel/bootstrap tests so parallel packages never fight over a shared fixed local port.
-func tunnelTestLocalPort(t *testing.T) int {
+func tunnelTestLocalPort(t *testing.T, avoid ...int) int {
 	t.Helper()
-	return mustFreeTCPPortOn(t, "127.0.0.1")
+	if len(avoid) == 0 {
+		return mustFreeTCPPortOn(t, "127.0.0.1")
+	}
+	bad := make(map[int]struct{}, len(avoid))
+	for _, p := range avoid {
+		bad[p] = struct{}{}
+	}
+	return mustFreeTCPPortOnExcluding(t, "127.0.0.1", bad)
 }
 
 // distinctTunnelTestLocalPorts returns n distinct ephemeral loopback ports for multi-rule tests.

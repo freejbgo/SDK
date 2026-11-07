@@ -52,7 +52,7 @@ func TestNodeVerifyRootsOnlyServerCaP798(t *testing.T) {
 	}
 	t.Cleanup(func() { nodeVerifyRootsObserver = nil })
 
-	const localPort = 19895
+	localPort := tunnelTestLocalPort(t)
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

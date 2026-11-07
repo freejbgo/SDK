@@ -31,8 +31,8 @@ func TestRelayUsesRefreshedServerCARootsP836(t *testing.T) {
 		t.Fatal("old ca pool")
 	}
 
-	const localPort = 19848
-	const nodePort = 19849
+	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	localPort := tunnelTestLocalPort(t, nodePort)
 	const dialAddr = "203.0.113.10"
 
 	tlsProbe, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCertOld}})

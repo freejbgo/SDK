@@ -26,8 +26,8 @@ func TestRefreshDoesNotBypassDialAddrCooldownP829(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	const localPort = 19831
-	const nodePort = 19832
+	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	localPort := tunnelTestLocalPort(t, nodePort)
 	const dialAddr = "203.0.113.10"
 
 	var stubPing, stubAccepted atomic.Bool

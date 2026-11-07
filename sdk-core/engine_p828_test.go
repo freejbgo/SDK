@@ -24,8 +24,8 @@ func TestRefreshBootstrapHangClosesLocalWithin6sP828(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	const localPort = 19829
-	const nodePort = 19830
+	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	localPort := tunnelTestLocalPort(t, nodePort)
 	dialAddr := "203.0.113.10"
 
 	tlsNode, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})

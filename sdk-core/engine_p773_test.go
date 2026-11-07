@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -16,11 +17,11 @@ import (
 func TestBindFailureClosesPortsP773(t *testing.T) {
 	resetEngineGlobals(t)
 
-	const conflictPort = 19880
+	conflictPort := mustFreeTCPPortOn(t, "127.0.0.1")
 	body := fmt.Sprintf(`{"code":150,"rules":[`+
-		`{"id":"rule-b","localPort":19880,"nodePort":%d},`+
-		`{"id":"rule-a","localPort":19880,"nodePort":%d}`+
-		`],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort, bootstrapStubNodePort2)
+		`{"id":"rule-b","localPort":%d,"nodePort":%d},`+
+		`{"id":"rule-a","localPort":%d,"nodePort":%d}`+
+		`],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, conflictPort, bootstrapStubNodePort, conflictPort, bootstrapStubNodePort2)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
@@ -63,7 +64,7 @@ func TestBindFailureClosesPortsP773(t *testing.T) {
 	if State() != 2 {
 		t.Fatalf("State = %d, want 2", State())
 	}
-	ln, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", "19880"))
+	ln, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(conflictPort)))
 	if err != nil {
 		t.Fatalf("expected port %d released after bind failure: %v", conflictPort, err)
 	}

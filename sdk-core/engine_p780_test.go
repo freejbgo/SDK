@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,7 +18,9 @@ import (
 func TestStopAfterPendingInitClosesPortsP780(t *testing.T) {
 	resetEngineGlobals(t)
 
-	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19887,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	localPort := tunnelTestLocalPort(t)
+
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)
 
 	release := make(chan struct{})
 	var handlerEntered int32
@@ -93,7 +96,7 @@ func TestStopAfterPendingInitClosesPortsP780(t *testing.T) {
 		t.Fatalf("State = %d, want 1", State())
 	}
 	d := net.Dialer{Timeout: 200 * time.Millisecond}
-	_, err = tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", "19887"), &tls.Config{
+	_, err = tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{
 		InsecureSkipVerify: true,
 	})
 	if err == nil {
