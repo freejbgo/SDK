@@ -77,7 +77,7 @@ func TestIPv6ProbeDialsFirstRuleNodePortP812(t *testing.T) {
 		}
 		return conn, nil
 	})
-	t.Cleanup(func() { tunnelDialContext = nil })
+	t.Cleanup(clearTunnelDialContextForTest)
 
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
 	body, err := json.Marshal(map[string]any{

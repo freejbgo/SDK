@@ -55,7 +55,7 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 		}
 		return conn, nil
 	})
-	t.Cleanup(func() { tunnelDialContext = nil })
+	t.Cleanup(clearTunnelDialContextForTest)
 
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)
 	locals := distinctTunnelTestLocalPorts(t, 2)

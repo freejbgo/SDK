@@ -1,3 +1,6 @@
+# Deploy control-plane stack (§15). Keep in sync with:
+#   deploy/test.sh (image pins, 443:443 publish, nginx P18–P24 checks)
+#   deploy/nginx.conf and docs/acceptance-A1-A8.md
 services:
   postgres:
     image: postgres:16

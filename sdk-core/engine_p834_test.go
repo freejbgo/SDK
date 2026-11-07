@@ -174,7 +174,7 @@ func TestRelayUsesIPv6AfterRefreshDropsV4P834(t *testing.T) {
 		}
 		return conn, nil
 	})
-	t.Cleanup(func() { tunnelDialContext = nil })
+	t.Cleanup(clearTunnelDialContextForTest)
 
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
 		t.Fatalf("Init = %d, want 150", got)

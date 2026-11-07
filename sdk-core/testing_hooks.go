@@ -2,15 +2,15 @@ package sdkcore
 
 import "testing"
 
-// SetSessionURLForTest sets SessionURL for the duration of t (serialized with testHookMu for -race).
-func SetSessionURLForTest(t *testing.T, url string) {
-	t.Helper()
+func setSessionURLHook(url string) {
 	testHookMu.Lock()
 	SessionURL = url
 	testHookMu.Unlock()
-	t.Cleanup(func() {
-		testHookMu.Lock()
-		SessionURL = ""
-		testHookMu.Unlock()
-	})
+}
+
+// SetSessionURLForTest sets SessionURL for the duration of t (serialized with testHookMu for -race).
+func SetSessionURLForTest(t *testing.T, url string) {
+	t.Helper()
+	setSessionURLHook(url)
+	t.Cleanup(func() { setSessionURLHook("") })
 }
