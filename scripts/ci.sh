@@ -24,6 +24,7 @@ for shf in \
   scripts/test-stress.sh \
   scripts/phase-c.sh \
   scripts/phase-c-race.sh \
+  scripts/compose-smoke.sh \
   proof/step6.sh \
   proof/test.sh \
   proof/gencerts.sh \
