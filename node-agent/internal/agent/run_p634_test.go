@@ -11,6 +11,7 @@ import (
 	"shield/node-agent/internal/agent"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/nodesecret"
+	"shield/testwait"
 )
 
 func TestRunNoGostMutationsWhenGetServicesFailsP634(t *testing.T) {
@@ -65,11 +66,7 @@ func TestRunNoGostMutationsWhenGetServicesFailsP634(t *testing.T) {
 		})
 	}()
 
-	select {
-	case <-alignDone:
-	case <-time.After(7 * time.Second):
-		t.Fatal("align attempt did not finish within 7s")
-	}
+	testwait.WaitForStarted(t, alignDone, agentAlignAttemptTimeout, "align attempt did not finish within 7s")
 
 	mu.Lock()
 	elapsed := alignElapsed

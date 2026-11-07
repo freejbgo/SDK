@@ -114,11 +114,7 @@ func TestRunAlignLogsDoNotLeakSecretsP641(t *testing.T) {
 		return false
 	})
 	close(stop)
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout waiting for agent shutdown")
-	}
+	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 
 	combined := gostOut.String() + gostErr.String()
 	forbidden := []string{secret, apiPassword, caMarker, clientCaPem}

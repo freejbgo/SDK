@@ -64,14 +64,7 @@ func TestRunExits2OnHeartbeat401P622(t *testing.T) {
 
 	waitTCPReady(t, listenPort, 5*time.Second)
 
-	select {
-	case code := <-done:
-		if code != 2 {
-			t.Fatalf("exit code: %d want 2", code)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("timeout waiting for agent exit")
-	}
+	waitAgentExitWant(t, done, 2, agentExitTimeout, "timeout waiting for agent exit")
 
 	mu.Lock()
 	nStarts := starts

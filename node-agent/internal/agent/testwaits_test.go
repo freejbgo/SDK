@@ -9,8 +9,39 @@ import (
 	"shield/testwait"
 )
 
+const (
+	agentShutdownTimeout        = 5 * time.Second
+	agentShutdownHangGetTimeout   = 15 * time.Second
+	agentExitTimeout              = 10 * time.Second
+	agentAlignSlowTimeout         = 30 * time.Second
+	agentAlignAttemptTimeout      = 7 * time.Second
+)
+
 func sleepUntil(when time.Time) {
 	testwait.SleepUntil(when)
+}
+
+func waitAgentExitZero(t *testing.T, done <-chan int, timeout time.Duration) {
+	t.Helper()
+	testwait.WaitChan(t, done, timeout, "timeout waiting for agent shutdown", func(code int) {
+		if code != 0 {
+			t.Fatalf("shutdown exit code: %d want 0", code)
+		}
+	})
+}
+
+func waitAgentShutdownDone(t *testing.T, done <-chan int, timeout time.Duration) {
+	t.Helper()
+	testwait.WaitChan(t, done, timeout, "timeout waiting for agent shutdown", nil)
+}
+
+func waitAgentExitWant(t *testing.T, done <-chan int, want int, timeout time.Duration, timeoutMsg string) {
+	t.Helper()
+	testwait.WaitChan(t, done, timeout, timeoutMsg, func(code int) {
+		if code != want {
+			t.Fatalf("exit code: %d want %d", code, want)
+		}
+	})
 }
 
 func waitTCPReady(t *testing.T, port int, timeout time.Duration) {

@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"shield/node-agent/internal/agent"
 	"shield/node-agent/internal/nodeconfig"
@@ -45,12 +44,5 @@ func TestRunExits2WhenSecretFileHasSecondLineP628(t *testing.T) {
 		})
 	}()
 
-	select {
-	case code := <-done:
-		if code != 2 {
-			t.Fatalf("exit code: %d want 2", code)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("timeout waiting for agent exit")
-	}
+	waitAgentExitWant(t, done, 2, agentExitTimeout, "timeout waiting for agent exit")
 }

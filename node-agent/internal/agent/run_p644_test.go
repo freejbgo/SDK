@@ -90,11 +90,7 @@ func TestRunAlignClientCAFilePermissionsP644(t *testing.T) {
 		return err == nil
 	})
 	close(stop)
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout waiting for agent shutdown")
-	}
+	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 
 	if st, err := os.Stat(caDir); err != nil {
 		t.Fatalf("stat client-ca dir: %v", err)

@@ -79,12 +79,5 @@ func TestRun302ResponseBodyDoesNotTriggerGostAPIP632(t *testing.T) {
 	default:
 	}
 	close(stop)
-	select {
-	case code := <-done:
-		if code != 0 {
-			t.Fatalf("shutdown code: %d", code)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout on shutdown")
-	}
+	waitAgentExitZero(t, done, agentShutdownTimeout)
 }
