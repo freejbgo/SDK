@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -90,7 +91,7 @@ func TestRunReportsGostOkAfterAlignedPortsP649(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 10*time.Second, "second heartbeat gostOk with listening port", func() bool {
+	testwait.PollUntil(t, 10*time.Second, "second heartbeat gostOk with listening port", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		if len(posted) < 2 {

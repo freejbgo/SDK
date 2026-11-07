@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"shield/testwait"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -65,7 +66,7 @@ func TestRunRestartsGostAfterTwo500Then302P637(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 5*time.Second, "gost restart after 500,500,302", func() bool {
+	testwait.PollUntil(t, 5*time.Second, "gost restart after 500,500,302", func() bool {
 		return beats.Load() >= 3 && childStarts.Load() >= 2
 	})
 

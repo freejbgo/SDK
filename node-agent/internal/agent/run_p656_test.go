@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -119,14 +120,14 @@ func TestRunAlignPutWhenOriginPortChangesP656(t *testing.T) {
 		t.Fatal("forward to 7000 not ready")
 	}
 
-	waitUntil(t, 12*time.Second, "posts>=2 with one PUT", func() bool {
+	testwait.PollUntil(t, 12*time.Second, "posts>=2 with one PUT", func() bool {
 		mu.Lock()
 		posts := len(postTimes)
 		mu.Unlock()
 		return posts >= 2 && readCountFile(t, putCountPath) == 1
 	})
 
-	waitUntil(t, 5*time.Second, "origin 7002 ping after port change", func() bool {
+	testwait.PollUntil(t, 5*time.Second, "origin 7002 ping after port change", func() bool {
 		_ = tryPingPong(t, net.JoinHostPort("127.0.0.1", itoa(listenPt)))
 		mu.Lock()
 		ok := got7002

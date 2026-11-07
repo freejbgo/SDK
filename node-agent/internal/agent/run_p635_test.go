@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -58,7 +59,7 @@ func TestRunRestartsGostAfterThreeAlignmentFailuresP635(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 5*time.Second, "new gost pid after 3 alignment failures", func() bool {
+	testwait.PollUntil(t, 5*time.Second, "new gost pid after 3 alignment failures", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		n := len(pids)

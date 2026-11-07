@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -100,7 +101,7 @@ func TestRunReportsGostNotOkWhenGetServicesFailsP650(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 15*time.Second, "second heartbeat without gostOk", func() bool {
+	testwait.PollUntil(t, 15*time.Second, "second heartbeat without gostOk", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		if len(posted) < 2 {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"shield/control/internal/httpapi"
+	"shield/testwait"
 )
 
 func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
@@ -45,7 +46,7 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 		}
 	}()
 
-	waitForStarted(t, firstAtWrite, 3*time.Second, "first heartbeat did not reach write")
+	testwait.WaitForStarted(t, firstAtWrite, 3*time.Second, "first heartbeat did not reach write")
 
 	secondStarted := make(chan struct{})
 	secondDone := make(chan struct{})
@@ -63,10 +64,10 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 		close(secondDone)
 	}()
 
-	waitForStarted(t, secondStarted, 3*time.Second, "second heartbeat goroutine")
+	testwait.WaitForStarted(t, secondStarted, 3*time.Second, "second heartbeat goroutine")
 	close(unblockFirst)
 
-	waitForStarted(t, secondDone, 3*time.Second, "second heartbeat did not finish")
+	testwait.WaitForStarted(t, secondDone, 3*time.Second, "second heartbeat did not finish")
 
 	var gost bool
 	var ports []int
@@ -102,7 +103,7 @@ func TestNodeHeartbeatWrongSecretReturns401WhileRowLockedP487(t *testing.T) {
 		close(validDone)
 	}()
 
-	waitForStarted(t, validStarted, 3*time.Second, "valid heartbeat goroutine")
+	testwait.WaitForStarted(t, validStarted, 3*time.Second, "valid heartbeat goroutine")
 
 	start := time.Now()
 	resp := postNodeHeartbeat(t, srvURL, secret+"wrong", "application/json", validHeartbeatJSON(), true)
@@ -120,5 +121,5 @@ func TestNodeHeartbeatWrongSecretReturns401WhileRowLockedP487(t *testing.T) {
 		t.Fatalf("rollback: %v", err)
 	}
 
-	waitForStarted(t, validDone, 3*time.Second, "valid heartbeat stuck")
+	testwait.WaitForStarted(t, validDone, 3*time.Second, "valid heartbeat stuck")
 }

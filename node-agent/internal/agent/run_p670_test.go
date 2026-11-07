@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -97,7 +98,7 @@ func TestOtherInstanceCertRejected(t *testing.T) {
 	}()
 
 	addr := net.JoinHostPort("127.0.0.1", itoa(listenPt))
-	waitUntil(t, 15*time.Second, "aligned TLS ping-pong with instance A cert", func() bool {
+	testwait.PollUntil(t, 15*time.Second, "aligned TLS ping-pong with instance A cert", func() bool {
 		return tryTLSPingPong(t, addr, clientCertA)
 	})
 

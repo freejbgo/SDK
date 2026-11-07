@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"shield/testwait"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -67,7 +68,7 @@ func TestRun302ResponseBodyDoesNotTriggerGostAPIP632(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
+	testwait.PollUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
 		return heartbeats.Load() >= 1
 	})
 	if got := readCountFile(t, apiCountPath); got != 0 {

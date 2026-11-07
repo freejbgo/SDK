@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -107,7 +108,7 @@ func assertNoPutAfterStableRule(t *testing.T, topLevelList bool) {
 		})
 	}()
 
-	waitUntil(t, 12*time.Second, "posts>=3 with no PUT", func() bool {
+	testwait.PollUntil(t, 12*time.Second, "posts>=3 with no PUT", func() bool {
 		mu.Lock()
 		n := posts
 		mu.Unlock()

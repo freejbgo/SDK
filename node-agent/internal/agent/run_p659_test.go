@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"sync"
 	"testing"
 	"time"
@@ -107,7 +108,7 @@ func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 12*time.Second, "posts>=2 with one PUT", func() bool {
+	testwait.PollUntil(t, 12*time.Second, "posts>=2 with one PUT", func() bool {
 		mu.Lock()
 		posts := len(postTimes)
 		mu.Unlock()

@@ -117,7 +117,7 @@ func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
 		t.Fatalf("posts within 9s after align end: %d want 0", afterNine)
 	}
 
-	waitUntil(t, 15*time.Second, "heartbeat after 13s align cooldown", func() bool {
+	testwait.PollUntil(t, 15*time.Second, "heartbeat after 13s align cooldown", func() bool {
 		if time.Since(end) < 13*time.Second {
 			return false
 		}

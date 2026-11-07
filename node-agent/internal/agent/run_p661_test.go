@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"testing"
 	"time"
 
@@ -126,7 +127,7 @@ func runAlignPutOnceWhenServerTLSPathDiffers(t *testing.T, which, seedCertFile, 
 		})
 	}()
 
-	waitUntil(t, 12*time.Second, "one PUT after "+which, func() bool {
+	testwait.PollUntil(t, 12*time.Second, "one PUT after "+which, func() bool {
 		return readCountFile(t, putCountPath) == 1
 	})
 

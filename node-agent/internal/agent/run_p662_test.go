@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"testing"
 	"time"
 
@@ -112,7 +113,7 @@ func TestRunAlignPutWhenClientCAPathDiffersP662(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 12*time.Second, "one PUT", func() bool {
+	testwait.PollUntil(t, 12*time.Second, "one PUT", func() bool {
 		return readCountFile(t, putCountPath) == 1
 	})
 

@@ -61,12 +61,6 @@ func waitForGostServices(t *testing.T, timeout time.Duration, pred func(raw []by
 	return lastRaw
 }
 
-// waitUntil polls pred until it returns true or timeout.
-func waitUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {
-	t.Helper()
-	testwait.PollUntil(t, timeout, desc, pred)
-}
-
 // waitForAlignSettled waits until the fake gost API is up and the control stub received minHeartbeats.
 func waitForAlignSettled(t *testing.T, heartbeats *atomic.Uint32, minHeartbeats uint32, timeout time.Duration) {
 	t.Helper()
@@ -74,7 +68,7 @@ func waitForAlignSettled(t *testing.T, heartbeats *atomic.Uint32, minHeartbeats 
 	if heartbeats == nil {
 		return
 	}
-	waitUntil(t, timeout, fmt.Sprintf(">= %d control heartbeats", minHeartbeats), func() bool {
+	testwait.PollUntil(t, timeout, fmt.Sprintf(">= %d control heartbeats", minHeartbeats), func() bool {
 		return heartbeats.Load() >= minHeartbeats
 	})
 }

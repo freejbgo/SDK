@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"shield/testwait"
 	"testing"
 	"time"
 
@@ -91,7 +92,7 @@ func TestRunAlignRemovesOrphanClientCAFilesP667(t *testing.T) {
 		})
 	}()
 
-	waitUntil(t, 12*time.Second, "orphan client CA removed", func() bool {
+	testwait.PollUntil(t, 12*time.Second, "orphan client CA removed", func() bool {
 		_, err := os.Stat(orphanCA)
 		return os.IsNotExist(err)
 	})
