@@ -47,19 +47,11 @@ exec sleep 3600
 	}()
 
 	// Under parallel package tests, the first exec can be delayed on a busy or ballooned VM.
-	deadline := time.Now().Add(45 * time.Second)
-	for {
+	pollUntil(t, 45*time.Second, "supervisor child start", func() bool {
 		mu.Lock()
-		n := len(pids)
-		mu.Unlock()
-		if n >= 1 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("supervisor did not start child")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+		defer mu.Unlock()
+		return len(pids) >= 1
+	})
 
 	mu.Lock()
 	first := pids[0]
@@ -67,23 +59,15 @@ exec sleep 3600
 
 	forceRestart <- struct{}{}
 
-	restartBy := time.Now().Add(15 * time.Second)
-	for {
+	pollUntil(t, 15*time.Second, "force restart new child", func() bool {
 		mu.Lock()
+		defer mu.Unlock()
 		n := len(pids)
-		last := 0
-		if n > 0 {
-			last = pids[n-1]
+		if n < 2 {
+			return false
 		}
-		mu.Unlock()
-		if n >= 2 && last != first {
-			break
-		}
-		if time.Now().After(restartBy) {
-			t.Fatalf("force restart did not start new child within 15s, pids=%v", pids)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+		return pids[n-1] != first
+	})
 	cancel()
 	<-superviseDone
 }

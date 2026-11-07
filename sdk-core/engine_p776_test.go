@@ -79,31 +79,33 @@ func TestReinitClosesActiveTLSConnP776(t *testing.T) {
 		close(done)
 	}()
 
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		if atomic.LoadInt32(&posts) >= 2 {
-			buf := make([]byte, 1)
-			_ = client.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
-			_, err := client.Read(buf)
-			if err == io.EOF {
-				close(hang)
-				select {
-				case <-done:
-				case <-time.After(10 * time.Second):
-					t.Fatal("second Init did not finish")
-				}
-				return
-			}
-			if err != nil {
-				close(hang)
-				<-done
-				return
-			}
+	pollUntil(t, 3*time.Second, "second bootstrap POST", func() bool {
+		return atomic.LoadInt32(&posts) >= 2
+	})
+	var sawEOF bool
+	pollUntil(t, 5*time.Second, "active TLS EOF during second Init", func() bool {
+		buf := make([]byte, 1)
+		_ = client.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+		_, err := client.Read(buf)
+		if err == io.EOF {
+			sawEOF = true
+			return true
 		}
-		time.Sleep(20 * time.Millisecond)
-	}
+		if err != nil {
+			return true
+		}
+		return false
+	})
 	close(hang)
+	if !sawEOF {
+		<-done
+		_ = client.Close()
+		return
+	}
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("second Init did not finish")
+	}
 	_ = client.Close()
-	<-done
-	t.Fatal("expected EOF on active TLS connection during second Init")
 }
