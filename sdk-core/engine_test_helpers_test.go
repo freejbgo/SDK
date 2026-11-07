@@ -175,12 +175,13 @@ func distinctTunnelTestLocalPorts(t *testing.T, n int, exclude ...int) []int {
 	return out
 }
 
-// bootstrapStubNodePort is a fixed high port used only in bootstrap JSON for tests that
-// never listen on the node side (Init fails before probe). Avoids colliding with commonly
-// used local service ports during development.
+// bootstrapStubNodePort values appear only in bootstrap JSON when no test listens on the
+// node TCP port (Init fails early, or tunnelDialContext bypasses dial). Rule localPort in
+// those cases uses tunnelTestLocalPort; tests that stand up real listeners pick ephemeral
+// ports and exclude addresses already bound on 127.0.0.1 (see distinctTunnelTestLocalPorts).
 const bootstrapStubNodePort = 49152
 
-// bootstrapStubNodePort2 is a second distinct port for multi-rule JSON stubs in the same class of tests.
+// bootstrapStubNodePort2 is a second distinct placeholder nodePort for multi-rule JSON stubs.
 const bootstrapStubNodePort2 = 49153
 
 // mustFreeTCPPortOn returns an ephemeral port briefly bound on host (then closed),
