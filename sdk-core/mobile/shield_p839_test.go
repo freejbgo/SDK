@@ -14,8 +14,7 @@ func TestInitEmptyKeyReturns170P839(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	sdkcore.SessionURL = srv.URL + "/v1/session"
-	t.Cleanup(func() { sdkcore.SessionURL = "" })
+	sdkcore.SetSessionURLForTest(t, srv.URL+"/v1/session")
 
 	before := sdkcore.State()
 	var s Shield
