@@ -1,6 +1,7 @@
 package sdkcore
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/tls"
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"math/big"
 	"net"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
@@ -151,6 +153,24 @@ func waitForActiveRelayConns(t *testing.T, want int, timeout time.Duration) {
 	testwait.PollUntil(t, timeout, fmt.Sprintf("active relay conns = %d", want), func() bool {
 		return activeRelayConnCount() == want
 	})
+}
+
+func setSessionURLForTest(url string) {
+	testHookMu.Lock()
+	SessionURL = url
+	testHookMu.Unlock()
+}
+
+func setBootstrapRoundTripperForTest(rt http.RoundTripper) {
+	testHookMu.Lock()
+	bootstrapRoundTripper = rt
+	testHookMu.Unlock()
+}
+
+func setBootstrapDialContextForTest(fn func(context.Context, string, string) (net.Conn, error)) {
+	testHookMu.Lock()
+	bootstrapDialContext = fn
+	testHookMu.Unlock()
 }
 
 func teardownEngineGlobals() {
