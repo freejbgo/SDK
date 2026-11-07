@@ -51,19 +51,11 @@ while true; do sleep 1; done
 		})
 	}()
 
-	deadline := time.Now().Add(45 * time.Second)
-	for {
+	pollUntil(t, 45*time.Second, "supervisor child start", func() bool {
 		mu.Lock()
-		n := len(pids)
-		mu.Unlock()
-		if n >= 1 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("supervisor did not start child")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+		defer mu.Unlock()
+		return len(pids) >= 1
+	})
 
 	mu.Lock()
 	firstPID := pids[0]
@@ -72,23 +64,15 @@ while true; do sleep 1; done
 		t.Fatalf("kill: %v", err)
 	}
 
-	recoverBy := time.Now().Add(45 * time.Second)
-	for {
+	pollUntil(t, 45*time.Second, "supervisor restart after SIGKILL", func() bool {
 		mu.Lock()
+		defer mu.Unlock()
 		n := len(pids)
-		last := 0
-		if n > 0 {
-			last = pids[n-1]
+		if n < 2 {
+			return false
 		}
-		mu.Unlock()
-		if n >= 2 && last != firstPID {
-			break
-		}
-		if time.Now().After(recoverBy) {
-			t.Fatalf("no restart within 45s, pids=%v", pids)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		return pids[n-1] != firstPID
+	})
 	cancel()
 	<-done
 }
@@ -192,21 +176,6 @@ func pingPong(t *testing.T, port int) error {
 		return fmt.Errorf("got %q", buf[:n])
 	}
 	return nil
-}
-
-func waitTCP(t *testing.T, port int, timeout time.Duration) {
-	t.Helper()
-	deadline := time.Now().Add(timeout)
-	addr := fmt.Sprintf("127.0.0.1:%d", port)
-	for time.Now().Before(deadline) {
-		conn, err := net.DialTimeout("tcp", addr, 200*time.Millisecond)
-		if err == nil {
-			conn.Close()
-			return
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	t.Fatalf("port %d not ready within %v", port, timeout)
 }
 
 func freePort(t *testing.T) int {

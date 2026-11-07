@@ -51,8 +51,10 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 		t.Fatal("first heartbeat did not reach write")
 	}
 
+	secondStarted := make(chan struct{})
 	secondDone := make(chan struct{})
 	go func() {
+		close(secondStarted)
 		body := validHeartbeatExcept(t, func(m map[string]any) {
 			m["gostOk"] = false
 			m["listeningPorts"] = []int{testNodePortB}
@@ -65,7 +67,7 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 		close(secondDone)
 	}()
 
-	time.Sleep(50 * time.Millisecond)
+	waitForStarted(t, secondStarted, 3*time.Second, "second heartbeat goroutine")
 	close(unblockFirst)
 
 	select {
@@ -99,14 +101,16 @@ func TestNodeHeartbeatWrongSecretReturns401WhileRowLockedP487(t *testing.T) {
 		t.Fatalf("lock: %v", err)
 	}
 
+	validStarted := make(chan struct{})
 	validDone := make(chan struct{})
 	go func() {
+		close(validStarted)
 		resp := postNodeHeartbeat(t, srvURL, secret, "application/json", validHeartbeatJSON(), true)
 		resp.Body.Close()
 		close(validDone)
 	}()
 
-	time.Sleep(100 * time.Millisecond)
+	waitForStarted(t, validStarted, 3*time.Second, "valid heartbeat goroutine")
 
 	start := time.Now()
 	resp := postNodeHeartbeat(t, srvURL, secret+"wrong", "application/json", validHeartbeatJSON(), true)

@@ -73,30 +73,24 @@ func TestReinitClosesListenersBeforeBootstrapP775(t *testing.T) {
 		close(done)
 	}()
 
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		if atomic.LoadInt32(&posts) >= 2 {
-			conn, err := func() (net.Conn, error) {
-				d := net.Dialer{Timeout: 100 * time.Millisecond}
-				return tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{
-					InsecureSkipVerify: true,
-				})
-			}()
-			if err != nil {
-				close(hang)
-				select {
-				case <-done:
-				case <-time.After(10 * time.Second):
-					t.Fatal("second Init did not finish after releasing stub")
-				}
-				return
-			}
-			_ = conn.Close()
-			t.Fatal("port accepted a connection while second bootstrap was pending")
+	pollUntil(t, 3*time.Second, "second bootstrap POST", func() bool {
+		return atomic.LoadInt32(&posts) >= 2
+	})
+	conn, err := func() (net.Conn, error) {
+		d := net.Dialer{Timeout: 100 * time.Millisecond}
+		return tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{
+			InsecureSkipVerify: true,
+		})
+	}()
+	if err != nil {
+		close(hang)
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Fatal("second Init did not finish after releasing stub")
 		}
-		time.Sleep(20 * time.Millisecond)
+		return
 	}
-	close(hang)
-	<-done
-	t.Fatal("second bootstrap request did not reach stub in time")
+	_ = conn.Close()
+	t.Fatal("port accepted a connection while second bootstrap was pending")
 }

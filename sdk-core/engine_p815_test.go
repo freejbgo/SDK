@@ -101,17 +101,7 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 		initDone <- Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91")
 	}()
 
-	deadline := time.After(5 * time.Second)
-	for !probeClosingFlag.Load() {
-		select {
-		case got := <-initDone:
-			t.Fatalf("Init returned %d before probe began closing", got)
-		case <-deadline:
-			t.Fatal("timed out waiting for probe to close")
-		default:
-			time.Sleep(time.Millisecond)
-		}
-	}
+	waitProbeClosingBeforeInit(t, 5*time.Second, initDone, &probeClosingFlag)
 
 	got := <-initDone
 
@@ -129,10 +119,9 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 		}
 	})
 	t.Run("stubSeesClosedConnection", func(t *testing.T) {
-		deadline := time.Now().Add(500 * time.Millisecond)
-		for !probeClosedFlag.Load() && time.Now().Before(deadline) {
-			time.Sleep(5 * time.Millisecond)
-		}
+		pollUntil(t, 3*time.Second, "stub observed probe close", func() bool {
+			return probeClosedFlag.Load()
+		})
 		if !probeClosedFlag.Load() {
 			t.Fatal("stub did not observe probe connection close")
 		}
