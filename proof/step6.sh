@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
 # P842 / step 6: no new product behavior.
+# Mirrored by .github/workflows/ci.yml (compose tests skipped when stack not running).
 # Runs: legacy path check; scripts/ci.sh (go.work tests/vet/staticcheck/govulncheck);
 #       sdk-core devhttp tag tests; shielddll c-shared smoke;
 #       console locale keys + vite build; optional proof/test.sh + deploy/test.sh when compose is up.
