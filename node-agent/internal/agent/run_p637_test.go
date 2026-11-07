@@ -75,12 +75,5 @@ func TestRunRestartsGostAfterTwo500Then302P637(t *testing.T) {
 	}
 
 	close(stop)
-	select {
-	case code := <-done:
-		if code != 0 {
-			t.Fatalf("shutdown exit code: %d want 0", code)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout waiting for agent shutdown")
-	}
+	waitAgentExitZero(t, done, agentShutdownTimeout)
 }

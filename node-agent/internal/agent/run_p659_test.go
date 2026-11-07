@@ -115,9 +115,5 @@ func TestRunAlignPutOnceWhenOriginChangesSameConfigEpochP659(t *testing.T) {
 	})
 
 	close(stop)
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout waiting for agent shutdown")
-	}
+	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 }

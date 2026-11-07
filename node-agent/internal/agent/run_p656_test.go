@@ -135,11 +135,7 @@ func TestRunAlignPutWhenOriginPortChangesP656(t *testing.T) {
 	})
 
 	close(stop)
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout waiting for agent shutdown")
-	}
+	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 }
 
 func acceptPingMark(t *testing.T, ln net.Listener, mu *sync.Mutex, flag *bool) {

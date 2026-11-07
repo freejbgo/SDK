@@ -12,14 +12,34 @@ const PollInterval = 5 * time.Millisecond
 // PollUntil calls pred until it returns true or timeout elapses.
 func PollUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {
 	t.Helper()
+	PollUntilInterval(t, timeout, PollInterval, desc, pred)
+}
+
+// PollUntilInterval is PollUntil with a custom sleep between attempts.
+func PollUntilInterval(t *testing.T, timeout, interval time.Duration, desc string, pred func() bool) {
+	t.Helper()
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
 		if pred() {
 			return
 		}
-		time.Sleep(PollInterval)
+		time.Sleep(interval)
 	}
 	t.Fatalf("%s not satisfied within %v", desc, timeout)
+}
+
+// WaitChan receives one value from ch before timeout or fatals with timeoutMsg.
+// fn may validate the value; pass nil to ignore it.
+func WaitChan[T any](t *testing.T, ch <-chan T, timeout time.Duration, timeoutMsg string, fn func(T)) {
+	t.Helper()
+	select {
+	case v := <-ch:
+		if fn != nil {
+			fn(v)
+		}
+	case <-time.After(timeout):
+		t.Fatal(timeoutMsg)
+	}
 }
 
 // SleepUntil blocks until wall time when (no-op if when is in the past).

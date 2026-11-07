@@ -1,6 +1,7 @@
 package agent_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -61,14 +62,8 @@ func TestRunExits2AfterTwo500Then401WithoutGostRestartP639(t *testing.T) {
 
 	waitTCPReady(t, listenPort, 5*time.Second)
 
-	select {
-	case code := <-done:
-		if code != 2 {
-			t.Fatalf("exit code: %d want 2", code)
-		}
-	case <-time.After(15 * time.Second):
-		t.Fatalf("timeout waiting for exit; beats=%d", beats.Load())
-	}
+	waitAgentExitWant(t, done, 2, agentShutdownHangGetTimeout,
+		fmt.Sprintf("timeout waiting for exit; beats=%d", beats.Load()))
 
 	mu.Lock()
 	nStarts := starts

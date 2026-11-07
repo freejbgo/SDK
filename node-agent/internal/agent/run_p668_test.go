@@ -86,11 +86,7 @@ func TestRunAlignSkipsGostMutationsWhenDesiredExceeds64P668(t *testing.T) {
 
 	waitForAlignSettled(t, &heartbeats, 2, 10*time.Second)
 	close(stop)
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout waiting for agent shutdown")
-	}
+	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 
 	if got := readCountFile(t, postCountPath); got != 0 {
 		t.Fatalf("POST count: %d want 0", got)

@@ -11,8 +11,6 @@ import (
 	"shield/testwait"
 )
 
-const testPollInterval = testwait.PollInterval
-
 func configureFakeGostAPI(t *testing.T) {
 	t.Helper()
 	apiPort := freePort(t)
@@ -37,17 +35,10 @@ func prepareFakeGostAPITestClient(t *testing.T) {
 func waitForGostAPIReady(t *testing.T, timeout time.Duration) {
 	t.Helper()
 	prepareFakeGostAPITestClient(t)
-	var lastErr error
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
+	testwait.PollUntil(t, timeout, "fake gost API ready", func() bool {
 		_, err := gostapi.GetServices(context.Background())
-		if err == nil {
-			return
-		}
-		lastErr = err
-		time.Sleep(testPollInterval)
-	}
-	t.Fatalf("fake gost API not ready within %v: %v", timeout, lastErr)
+		return err == nil
+	})
 }
 
 // waitForGostServices polls until pred reports true for the current service list (or timeout).
@@ -55,22 +46,19 @@ func waitForGostServices(t *testing.T, timeout time.Duration, pred func(raw []by
 	t.Helper()
 	prepareFakeGostAPITestClient(t)
 	var lastRaw []byte
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
+	testwait.PollUntil(t, timeout, "gost service list condition", func() bool {
 		raw, err := gostapi.GetServices(context.Background())
-		if err == nil {
-			names, err := gostapi.ParseServiceList(raw)
-			if err == nil {
-				lastRaw = raw
-				if pred(raw, names) {
-					return raw
-				}
-			}
+		if err != nil {
+			return false
 		}
-		time.Sleep(testPollInterval)
-	}
-	t.Fatalf("gost service list condition not met within %v (last list %q)", timeout, string(lastRaw))
-	return nil
+		names, err := gostapi.ParseServiceList(raw)
+		if err != nil {
+			return false
+		}
+		lastRaw = raw
+		return pred(raw, names)
+	})
+	return lastRaw
 }
 
 // waitUntil polls pred until it returns true or timeout.

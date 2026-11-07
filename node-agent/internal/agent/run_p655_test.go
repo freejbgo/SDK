@@ -15,6 +15,7 @@ import (
 	"shield/node-agent/internal/apipassword"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/nodesecret"
+	"shield/testwait"
 )
 
 func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
@@ -102,11 +103,7 @@ func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
 		})
 	}()
 
-	select {
-	case <-alignDone:
-	case <-time.After(30 * time.Second):
-		t.Fatal("timeout waiting for slow alignment")
-	}
+	testwait.WaitForStarted(t, alignDone, agentAlignSlowTimeout, "timeout waiting for slow alignment")
 
 	mu.Lock()
 	end := alignEnd
@@ -129,11 +126,7 @@ func TestRunHeartbeatWaitsTenSecondsAfterSlowAlignEndP655(t *testing.T) {
 	}
 
 	close(stop)
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout waiting for agent shutdown")
-	}
+	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 }
 
 func countPostsAfter(times []time.Time, after time.Time) int {

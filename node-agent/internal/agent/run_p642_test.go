@@ -117,11 +117,7 @@ func TestRunAlignStopsAfterDelete500P642(t *testing.T) {
 		return err == nil && n >= 1
 	})
 	close(stop)
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timeout waiting for agent shutdown")
-	}
+	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 
 	if got := readCountFile(t, deleteCountPath); got < 1 {
 		t.Fatalf("DELETE count: %d want >= 1", got)
