@@ -3,6 +3,7 @@ package agent_test
 import (
 	"net"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,12 +21,14 @@ func TestRunHangingHeartbeatNoGostAPIWithin9SecondsP633(t *testing.T) {
 
 	release := make(chan struct{})
 	defer close(release)
+	var connects atomic.Uint32
 	go func() {
 		for {
 			conn, err := ln.Accept()
 			if err != nil {
 				return
 			}
+			connects.Add(1)
 			go func(c net.Conn) {
 				defer c.Close()
 				<-release
@@ -65,7 +68,11 @@ func TestRunHangingHeartbeatNoGostAPIWithin9SecondsP633(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(8500 * time.Millisecond)
+	// Must match heartbeat post timeout (see heartbeat.TestPostTimeoutConstantP633).
+	postTimeout := 8 * time.Second
+	waitUntil(t, 10*time.Second, "hanging heartbeat connect and post timeout", func() bool {
+		return connects.Load() >= 1 && time.Since(start) >= postTimeout
+	})
 	elapsed := time.Since(start)
 	if elapsed >= 9*time.Second {
 		t.Fatalf("first heartbeat attempt took %v, want under 9s", elapsed)
