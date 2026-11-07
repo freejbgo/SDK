@@ -65,7 +65,7 @@ func testHealthzOK(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/healthz")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/healthz")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestHealthzUnavailable(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/healthz")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/healthz")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}

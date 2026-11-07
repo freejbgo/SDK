@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
@@ -102,7 +104,8 @@ func runServe() error {
 	defer rdb.Close()
 
 	startup.LogReady(addr)
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 	instanceexpire.Start(ctx, pool)
 	return httpapi.ListenAndServe(ctx, addr, pool, rdb)
 }

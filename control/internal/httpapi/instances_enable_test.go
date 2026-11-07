@@ -197,7 +197,7 @@ func TestEnableOtherCustomerInstanceNotFound(t *testing.T) {
 		t.Fatalf("expire_at not in future: %v", expireBefore)
 	}
 
-	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"enable-other@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"enable-other@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

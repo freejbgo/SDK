@@ -1,7 +1,9 @@
+// Package httpapi implements the Shield control plane REST API.
 package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -58,6 +60,8 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	return mux
 }
 
+const controlShutdownGrace = 30 * time.Second
+
 // ListenAndServe starts the control HTTP server on addr.
 func ListenAndServe(ctx context.Context, addr string, pool *pgxpool.Pool, rdb *redis.Client) error {
 	srv := &http.Server{
@@ -65,10 +69,17 @@ func ListenAndServe(ctx context.Context, addr string, pool *pgxpool.Pool, rdb *r
 		Handler: New(pool, rdb),
 		// Avoid unbounded header reads if something reaches this listener without the proxy in front.
 		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
 	}
 	go func() {
 		<-ctx.Done()
-		_ = srv.Shutdown(context.Background())
+		shutCtx, cancel := context.WithTimeout(context.Background(), controlShutdownGrace)
+		defer cancel()
+		_ = srv.Shutdown(shutCtx)
 	}()
-	return srv.ListenAndServe()
+	err := srv.ListenAndServe()
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
 }

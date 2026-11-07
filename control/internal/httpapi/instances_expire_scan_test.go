@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -51,7 +50,7 @@ func setupCustomerPoolBeforeServe(t *testing.T) (*pgxpool.Pool, context.Context,
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	t.Cleanup(srv.Close)
 
-	regResp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

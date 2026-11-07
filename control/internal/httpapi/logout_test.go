@@ -45,7 +45,7 @@ func TestLogoutSuccess(t *testing.T) {
 	defer srv.Close()
 
 	loginBody := []byte(`{"email":"op@example.com","password":"op-secret-91"}`)
-	loginResp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
+	loginResp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestLogoutSuccess(t *testing.T) {
 }
 
 func loginToken(t *testing.T, srvURL string, body []byte) string {
-	resp, err := http.Post(srvURL+"/v1/auth/login", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/login", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}

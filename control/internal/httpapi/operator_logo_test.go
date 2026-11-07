@@ -95,7 +95,7 @@ func TestPutOperatorLogoForbiddenForCustomer(t *testing.T) {
 		t.Fatalf("operator upload status: %d", resp.StatusCode)
 	}
 
-	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -141,7 +141,7 @@ func TestPutOperatorLogoForbiddenForCustomer(t *testing.T) {
 func TestGetBrandingLogoNotFoundWhenMissing(t *testing.T) {
 	_, srvURL, _ := setupOperatorHTTPServer(t)
 
-	resp, err := http.Get(srvURL + "/v1/branding/logo")
+	resp, err := controlTestHTTPClient.Get(srvURL + "/v1/branding/logo")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -171,7 +171,7 @@ func TestGetBrandingLogoContentTypePNG(t *testing.T) {
 		t.Fatalf("upload status: %d", resp.StatusCode)
 	}
 
-	getResp, err := http.Get(srvURL + "/v1/branding/logo")
+	getResp, err := controlTestHTTPClient.Get(srvURL + "/v1/branding/logo")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}

@@ -60,7 +60,7 @@ func setupCustomerHTTPServer(t *testing.T) (*pgxpool.Pool, string, string, strin
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	t.Cleanup(srv.Close)
 
-	regResp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -131,7 +131,7 @@ func TestPostInstanceAllowsSameNameForOtherCustomer(t *testing.T) {
 		t.Fatalf("first status: %d", first.StatusCode)
 	}
 
-	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"other@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"other@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
