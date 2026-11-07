@@ -1,3 +1,4 @@
+// Package nodehost normalizes node hostnames for the control API.
 package nodehost
 
 import (

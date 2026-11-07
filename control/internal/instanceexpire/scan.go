@@ -1,3 +1,4 @@
+// Package instanceexpire marks instances past expire_at as expired.
 package instanceexpire
 
 import (

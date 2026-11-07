@@ -1,3 +1,4 @@
+// Package instancekey formats and validates SDK instance API keys.
 package instancekey
 
 import (

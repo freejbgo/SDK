@@ -1,3 +1,4 @@
+// Package startup logs a single ready line when control begins serving.
 package startup
 
 import "log"

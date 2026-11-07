@@ -1,5 +1,15 @@
 import { readToken } from '../auth/session'
 
+const apiFetchTimeoutMs = 120_000
+
+function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const next: RequestInit = { ...init }
+  if (!next.signal) {
+    next.signal = AbortSignal.timeout(apiFetchTimeoutMs)
+  }
+  return fetch(input, next)
+}
+
 export type ApiErrorBody = {
   error?: { code?: string }
 }
@@ -79,7 +89,7 @@ function authHeaders(): HeadersInit {
 }
 
 export async function fetchBranding(): Promise<Branding> {
-  const resp = await fetch('/v1/branding', { headers: { Accept: 'application/json' } })
+  const resp = await apiFetch('/v1/branding', { headers: { Accept: 'application/json' } })
   if (!resp.ok) {
     throw new Error('branding unavailable')
   }
@@ -87,7 +97,7 @@ export async function fetchBranding(): Promise<Branding> {
 }
 
 export async function login(email: string, password: string): Promise<AuthResult> {
-  const resp = await fetch('/v1/auth/login', {
+  const resp = await apiFetch('/v1/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email, password }),
@@ -102,7 +112,7 @@ export async function login(email: string, password: string): Promise<AuthResult
 }
 
 export async function register(email: string, password: string): Promise<AuthResult> {
-  const resp = await fetch('/v1/auth/register', {
+  const resp = await apiFetch('/v1/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email, password }),
@@ -114,7 +124,7 @@ export async function register(email: string, password: string): Promise<AuthRes
 }
 
 export async function logout(token: string): Promise<void> {
-  const resp = await fetch('/v1/auth/logout', {
+  const resp = await apiFetch('/v1/auth/logout', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
   })
@@ -124,7 +134,7 @@ export async function logout(token: string): Promise<void> {
 }
 
 export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
-  const resp = await fetch('/v1/auth/password', {
+  const resp = await apiFetch('/v1/auth/password', {
     method: 'POST',
     headers: {
       ...authHeaders(),
@@ -153,7 +163,7 @@ export async function changePassword(oldPassword: string, newPassword: string): 
 
 export async function listInstances(cursor?: string): Promise<InstanceList> {
   const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
-  const resp = await fetch(`/v1/instances${qs}`, { headers: authHeaders() })
+  const resp = await apiFetch(`/v1/instances${qs}`, { headers: authHeaders() })
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
@@ -164,7 +174,7 @@ export async function listInstances(cursor?: string): Promise<InstanceList> {
 }
 
 export async function getInstance(id: string): Promise<Instance> {
-  const resp = await fetch(`/v1/instances/${encodeURIComponent(id)}`, { headers: authHeaders() })
+  const resp = await apiFetch(`/v1/instances/${encodeURIComponent(id)}`, { headers: authHeaders() })
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
@@ -175,7 +185,7 @@ export async function getInstance(id: string): Promise<Instance> {
 }
 
 export async function disableInstance(id: string): Promise<void> {
-  const resp = await fetch(`/v1/instances/${encodeURIComponent(id)}/disable`, {
+  const resp = await apiFetch(`/v1/instances/${encodeURIComponent(id)}/disable`, {
     method: 'POST',
     headers: authHeaders(),
   })
@@ -188,7 +198,7 @@ export async function disableInstance(id: string): Promise<void> {
 }
 
 export async function enableInstance(id: string): Promise<void> {
-  const resp = await fetch(`/v1/instances/${encodeURIComponent(id)}/enable`, {
+  const resp = await apiFetch(`/v1/instances/${encodeURIComponent(id)}/enable`, {
     method: 'POST',
     headers: authHeaders(),
   })
@@ -213,7 +223,7 @@ export async function enableInstance(id: string): Promise<void> {
 }
 
 export async function deleteInstance(id: string): Promise<void> {
-  const resp = await fetch(`/v1/instances/${encodeURIComponent(id)}`, {
+  const resp = await apiFetch(`/v1/instances/${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: authHeaders(),
   })
@@ -226,7 +236,7 @@ export async function deleteInstance(id: string): Promise<void> {
 }
 
 export async function listInstanceKeys(instanceID: string): Promise<{ items: InstanceKey[] }> {
-  const resp = await fetch(`/v1/instances/${encodeURIComponent(instanceID)}/keys`, {
+  const resp = await apiFetch(`/v1/instances/${encodeURIComponent(instanceID)}/keys`, {
     headers: authHeaders(),
   })
   if (resp.status === 401) {
@@ -239,7 +249,7 @@ export async function listInstanceKeys(instanceID: string): Promise<{ items: Ins
 }
 
 export async function createInstanceKey(instanceID: string): Promise<InstanceKeyCreate> {
-  const resp = await fetch(`/v1/instances/${encodeURIComponent(instanceID)}/keys`, {
+  const resp = await apiFetch(`/v1/instances/${encodeURIComponent(instanceID)}/keys`, {
     method: 'POST',
     headers: authHeaders(),
   })
@@ -253,7 +263,7 @@ export async function createInstanceKey(instanceID: string): Promise<InstanceKey
 }
 
 export async function revokeInstanceKey(instanceID: string, keyID: string): Promise<void> {
-  const resp = await fetch(
+  const resp = await apiFetch(
     `/v1/instances/${encodeURIComponent(instanceID)}/keys/${encodeURIComponent(keyID)}/revoke`,
     {
       method: 'POST',
@@ -269,7 +279,7 @@ export async function revokeInstanceKey(instanceID: string, keyID: string): Prom
 }
 
 export async function listInstanceRules(instanceID: string): Promise<{ items: InstanceRule[] }> {
-  const resp = await fetch(`/v1/instances/${encodeURIComponent(instanceID)}/rules`, {
+  const resp = await apiFetch(`/v1/instances/${encodeURIComponent(instanceID)}/rules`, {
     headers: authHeaders(),
   })
   if (resp.status === 401) {
@@ -286,7 +296,7 @@ export async function updateInstanceRule(
   ruleID: string,
   body: UpdateInstanceRuleBody,
 ): Promise<InstanceRule> {
-  const resp = await fetch(
+  const resp = await apiFetch(
     `/v1/instances/${encodeURIComponent(instanceID)}/rules/${encodeURIComponent(ruleID)}`,
     {
       method: 'PUT',
@@ -307,7 +317,7 @@ export async function updateInstanceRule(
 }
 
 export async function deleteInstanceRule(instanceID: string, ruleID: string): Promise<void> {
-  const resp = await fetch(
+  const resp = await apiFetch(
     `/v1/instances/${encodeURIComponent(instanceID)}/rules/${encodeURIComponent(ruleID)}`,
     {
       method: 'DELETE',
@@ -323,7 +333,7 @@ export async function deleteInstanceRule(instanceID: string, ruleID: string): Pr
 }
 
 export async function createInstance(name: string): Promise<Instance> {
-  const resp = await fetch('/v1/instances', {
+  const resp = await apiFetch('/v1/instances', {
     method: 'POST',
     headers: {
       ...authHeaders(),
@@ -376,7 +386,7 @@ export type OperatorNodeCreateResult = {
 }
 
 export async function listOperatorNodes(): Promise<{ items: OperatorNode[] }> {
-  const resp = await fetch('/v1/operator/nodes', { headers: authHeaders() })
+  const resp = await apiFetch('/v1/operator/nodes', { headers: authHeaders() })
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
@@ -402,7 +412,7 @@ export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<
     payload.dialAddr6 = body.dialAddr6
     payload.egressIp6 = body.egressIp6
   }
-  const resp = await fetch('/v1/operator/nodes', {
+  const resp = await apiFetch('/v1/operator/nodes', {
     method: 'POST',
     headers: {
       ...authHeaders(),
@@ -423,7 +433,7 @@ export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<
 }
 
 export async function trustOperatorNode(nodeID: string): Promise<void> {
-  const resp = await fetch(`/v1/operator/nodes/${encodeURIComponent(nodeID)}/trust`, {
+  const resp = await apiFetch(`/v1/operator/nodes/${encodeURIComponent(nodeID)}/trust`, {
     method: 'POST',
     headers: authHeaders(),
   })
@@ -473,7 +483,7 @@ export type OperatorInstance = {
 }
 
 export async function listOperatorInstances(): Promise<{ items: OperatorInstance[] }> {
-  const resp = await fetch('/v1/operator/instances', { headers: authHeaders() })
+  const resp = await apiFetch('/v1/operator/instances', { headers: authHeaders() })
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
@@ -504,7 +514,7 @@ export type OperatorSettings = {
 }
 
 export async function getOperatorSettings(): Promise<OperatorSettings> {
-  const resp = await fetch('/v1/operator/settings', { headers: authHeaders() })
+  const resp = await apiFetch('/v1/operator/settings', { headers: authHeaders() })
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
@@ -518,7 +528,7 @@ export async function getOperatorSettings(): Promise<OperatorSettings> {
 }
 
 export async function updateOperatorSettings(body: OperatorSettings): Promise<void> {
-  const resp = await fetch('/v1/operator/settings', {
+  const resp = await apiFetch('/v1/operator/settings', {
     method: 'PUT',
     headers: {
       ...authHeaders(),
@@ -540,7 +550,7 @@ export async function updateOperatorSettings(body: OperatorSettings): Promise<vo
 export async function uploadOperatorLogo(file: File): Promise<void> {
   const form = new FormData()
   form.append('file', file)
-  const resp = await fetch('/v1/operator/settings/logo', {
+  const resp = await apiFetch('/v1/operator/settings/logo', {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${readToken()}`,
@@ -561,7 +571,7 @@ export async function uploadOperatorLogo(file: File): Promise<void> {
 export async function uploadOperatorFavicon(file: File): Promise<void> {
   const form = new FormData()
   form.append('file', file)
-  const resp = await fetch('/v1/operator/settings/favicon', {
+  const resp = await apiFetch('/v1/operator/settings/favicon', {
     method: 'PUT',
     headers: {
       Authorization: `Bearer ${readToken()}`,

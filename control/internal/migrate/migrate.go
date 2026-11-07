@@ -1,3 +1,4 @@
+// Package migrate applies embedded SQL migrations to Postgres.
 package migrate
 
 import (

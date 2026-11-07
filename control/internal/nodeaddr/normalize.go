@@ -1,3 +1,4 @@
+// Package nodeaddr normalizes node dial addresses for storage and comparison.
 package nodeaddr
 
 import (

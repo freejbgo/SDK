@@ -1,3 +1,4 @@
+// Package config loads control process settings from the environment.
 package config
 
 import (
