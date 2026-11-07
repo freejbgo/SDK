@@ -167,7 +167,17 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	if _, err := local.Write([]byte("ping\n")); err != nil {
 		t.Fatalf("write ping: %v", err)
 	}
-	testwait.PollUntil(t, 10*time.Second, "engine forward log", func() bool {
+	var pongBuf [16]byte
+	testwait.PollUntil(t, 15*time.Second, "pong on local forward", func() bool {
+		_ = local.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+		n, err := local.Read(pongBuf[:])
+		_ = local.SetReadDeadline(time.Time{})
+		if err != nil || n == 0 {
+			return false
+		}
+		return strings.Contains(string(pongBuf[:n]), "pong")
+	})
+	testwait.PollUntil(t, 5*time.Second, "engine forward log", func() bool {
 		return strings.Contains(logBuf.String(), `"msg":"forward"`)
 	})
 	return parseEngineLogLines(t, logBuf.String())
