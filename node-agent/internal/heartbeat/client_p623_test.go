@@ -20,6 +20,7 @@ import (
 )
 
 func TestPostIgnoresProxyShieldExampleP623(t *testing.T) {
+	// Transport.Proxy is pinned nil (see transport.go); env must not break shield.example POST.
 	t.Setenv("HTTP_PROXY", "http://127.0.0.1:9")
 	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:9")
 

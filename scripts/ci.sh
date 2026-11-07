@@ -7,7 +7,7 @@
 # httpapi_test_ports_test.go (documented ranges still match product constraints).
 # Test timing: use shield/testwait (PollUntil, WaitElapsedSince, SleepUntil, etc.);
 # multi-second holds stay only in probe/TLS stubs and product budgets (initPhaseBudget).
-# sdk-core runs twice in CI; full sweep: ./scripts/test-stress.sh [count] (default 5).
+# sdk-core and node-agent run twice in CI; full sweep: ./scripts/test-stress.sh [count].
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
@@ -20,12 +20,12 @@ go work sync
 go test ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/... \
   -count=1 -short
 
-go test ./sdk-core/... -count=2 -short
+go test ./sdk-core/... ./node-agent/... -count=2 -short
 
 go vet ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/...
 
 staticcheck ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/...
 
-for mod in control node-agent proof sdk-core; do
+for mod in control node-agent proof sdk-core testwait; do
   (cd "$ROOT/$mod" && govulncheck ./...)
 done
