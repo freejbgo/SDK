@@ -3,13 +3,11 @@ package httpapi_test
 import (
 	"testing"
 	"time"
+
+	"shield/testwait"
 )
 
 func waitForStarted(t *testing.T, started <-chan struct{}, timeout time.Duration, desc string) {
 	t.Helper()
-	select {
-	case <-started:
-	case <-time.After(timeout):
-		t.Fatalf("%s not satisfied within %v", desc, timeout)
-	}
+	testwait.WaitForStarted(t, started, timeout, desc)
 }

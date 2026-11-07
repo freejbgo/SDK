@@ -5,13 +5,12 @@ import (
 	"net"
 	"testing"
 	"time"
+
+	"shield/testwait"
 )
 
-// sleepUntil blocks until wall time when (no-op if when is in the past).
 func sleepUntil(when time.Time) {
-	if d := time.Until(when); d > 0 {
-		<-time.After(d)
-	}
+	testwait.SleepUntil(when)
 }
 
 func waitTCPReady(t *testing.T, port int, timeout time.Duration) {

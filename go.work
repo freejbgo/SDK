@@ -5,4 +5,5 @@ use (
 	./node-agent
 	./proof
 	./sdk-core
+	./testwait
 )

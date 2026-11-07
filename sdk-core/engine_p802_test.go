@@ -63,7 +63,7 @@ func startRelayNode(t *testing.T, listenHost string, port int, cert tls.Certific
 			}
 			go func(c net.Conn) {
 				if handshakeDelay > 0 {
-					time.Sleep(handshakeDelay)
+					<-time.After(handshakeDelay)
 				}
 				srv := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{cert}})
 				if err := srv.Handshake(); err != nil {

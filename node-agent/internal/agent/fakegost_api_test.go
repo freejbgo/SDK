@@ -8,9 +8,10 @@ import (
 	"time"
 
 	"shield/node-agent/internal/gostapi"
+	"shield/testwait"
 )
 
-const testPollInterval = 5 * time.Millisecond
+const testPollInterval = testwait.PollInterval
 
 func configureFakeGostAPI(t *testing.T) {
 	t.Helper()
@@ -75,14 +76,7 @@ func waitForGostServices(t *testing.T, timeout time.Duration, pred func(raw []by
 // waitUntil polls pred until it returns true or timeout.
 func waitUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		if pred() {
-			return
-		}
-		time.Sleep(testPollInterval)
-	}
-	t.Fatalf("%s not satisfied within %v", desc, timeout)
+	testwait.PollUntil(t, timeout, desc, pred)
 }
 
 // waitForAlignSettled waits until the fake gost API is up and the control stub received minHeartbeats.

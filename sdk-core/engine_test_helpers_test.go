@@ -17,6 +17,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"shield/testwait"
 )
 
 // holdProbeTCPUntilPeerClose drains the probe TCP conn until the client hangs up
@@ -50,7 +52,7 @@ func waitForProbeIdle(t *testing.T, timeout time.Duration) {
 		if atomic.LoadInt32(&probeInFlight) == 0 {
 			return
 		}
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(testwait.PollInterval)
 	}
 	t.Fatalf("probe still in flight after %v (count=%d)", timeout, atomic.LoadInt32(&probeInFlight))
 }
@@ -65,7 +67,7 @@ func waitLoopbackTCPReadyOn(t *testing.T, host string, port int, timeout time.Du
 			conn.Close()
 			return
 		}
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(testwait.PollInterval)
 	}
 	t.Fatalf("%s not accepting TCP within %v", addr, timeout)
 }
@@ -80,7 +82,7 @@ func waitLoopbackTCPClosedOn(t *testing.T, host string, port int, timeout time.D
 			return
 		}
 		conn.Close()
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(testwait.PollInterval)
 	}
 	t.Fatalf("%s still accepting TCP after %v", addr, timeout)
 }
@@ -107,11 +109,8 @@ func releaseTCPListenPortOnHosts(t *testing.T, port int, hosts ...string) {
 	}
 }
 
-// sleepUntil blocks until wall time when (no-op if when is in the past).
 func sleepUntil(when time.Time) {
-	if d := time.Until(when); d > 0 {
-		<-time.After(d)
-	}
+	testwait.SleepUntil(when)
 }
 
 func waitProbeClosingBeforeInit(t *testing.T, timeout time.Duration, initDone <-chan int, closing *atomic.Bool) {
@@ -126,20 +125,13 @@ func waitProbeClosingBeforeInit(t *testing.T, timeout time.Duration, initDone <-
 		if time.Now().After(deadline) {
 			t.Fatal("timed out waiting for probe to close")
 		}
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(testwait.PollInterval)
 	}
 }
 
 func pollUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		if pred() {
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Fatalf("%s not satisfied within %v", desc, timeout)
+	testwait.PollUntil(t, timeout, desc, pred)
 }
 
 func activeRelayConnCount() int {
@@ -363,7 +355,7 @@ func dialLoopbackTLS(t *testing.T, port int) net.Conn {
 			t.Cleanup(func() { _ = conn.Close() })
 			return conn
 		}
-		time.Sleep(5 * time.Millisecond)
+		time.Sleep(testwait.PollInterval)
 	}
 	t.Fatalf("tls dial %s: not ready within timeout", addr)
 	return nil
