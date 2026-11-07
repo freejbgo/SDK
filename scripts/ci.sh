@@ -23,6 +23,7 @@ for shf in \
   scripts/ci.sh \
   scripts/test-stress.sh \
   scripts/phase-c.sh \
+  scripts/phase-c-race.sh \
   proof/step6.sh \
   proof/test.sh \
   proof/gencerts.sh \
