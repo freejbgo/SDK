@@ -16,7 +16,7 @@ func TestInitLocalhostHTTPRejectedWithDevhttp(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	SessionURL = "http://localhost:8080/v1/session"
+	setSessionURLForTest("http://localhost:8080/v1/session")
 
 	before := State()
 	if got := Init("inst-9f3c", "sk-test-91"); got != 2 {

@@ -14,7 +14,7 @@ func TestInitEmptyKeyReturns170StateUnchanged(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	SessionURL = srv.URL + "/v1/session"
+	setSessionURLForTest(srv.URL + "/v1/session")
 
 	before := State()
 	if got := Init("inst-9f3c", ""); got != 170 {

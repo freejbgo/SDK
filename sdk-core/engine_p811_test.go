@@ -79,7 +79,7 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	}
 	t.Cleanup(func() { probeBatchStarted = nil })
 
-	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		want1 := net.JoinHostPort("203.0.113.10", p1)
 		want2 := net.JoinHostPort("203.0.113.10", p2)
 		if addr != want1 && addr != want2 {
@@ -103,7 +103,7 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 			return nil, err
 		}
 		return conn, nil
-	}
+	})
 	t.Cleanup(func() { tunnelDialContext = nil })
 
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)

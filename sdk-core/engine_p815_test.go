@@ -53,7 +53,7 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 		}
 	}()
 
-	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if addr != net.JoinHostPort("203.0.113.10", strconv.Itoa(nodePort)) {
 			return nil, context.Canceled
 		}
@@ -71,7 +71,7 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 			return nil, err
 		}
 		return conn, nil
-	}
+	})
 	t.Cleanup(func() { tunnelDialContext = nil })
 
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)

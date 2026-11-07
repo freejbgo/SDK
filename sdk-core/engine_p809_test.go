@@ -30,7 +30,7 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 	startNodePingLogger(t, net.JoinHostPort("::1", strconv.Itoa(portA)), nodeCert, &pingPortA)
 	startNodePingLogger(t, net.JoinHostPort("::1", strconv.Itoa(portB)), nodeCert, &pingPortB)
 
-	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		var loopback string
 		switch addr {
 		case nodeDialAddress("2001:db8::1", portA):
@@ -54,7 +54,7 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 			return nil, err
 		}
 		return conn, nil
-	}
+	})
 	t.Cleanup(func() { tunnelDialContext = nil })
 
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)

@@ -45,22 +45,22 @@ func TestBootstrapPostIgnoresProxyEnvP754(t *testing.T) {
 	go func() { _ = stub.Serve(stubLn) }()
 
 	stubAddr := stubLn.Addr().String()
-	bootstrapDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setBootstrapDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
-	}
+	})
 
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM(caPEM) {
 		t.Fatal("append CA")
 	}
-	bootstrapRoundTripper = &http.Transport{
+	setBootstrapRoundTripperForTest(&http.Transport{
 		TLSClientConfig: &tls.Config{
 			RootCAs:    pool,
 			ServerName: "shield.example",
 		},
-	}
+	})
 
-	SessionURL = "https://shield.example/v1/session"
+	setSessionURLForTest("https://shield.example/v1/session")
 
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 0 {
 		t.Fatalf("Init = %d, want 0", got)

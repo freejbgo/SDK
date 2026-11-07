@@ -61,8 +61,7 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	t.Cleanup(func() { _ = nodeLn.Close() })
 	nodePort := tcpListenerPort(t, nodeLn)
 	nodeDial := net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort))
-	testHookMu.Lock()
-	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		raw, err := (&net.Dialer{}).DialContext(ctx, network, nodeDial)
 		if err != nil {
 			return nil, err
@@ -77,13 +76,8 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 			return nil, err
 		}
 		return conn, nil
-	}
-	testHookMu.Unlock()
-	t.Cleanup(func() {
-		testHookMu.Lock()
-		tunnelDialContext = nil
-		testHookMu.Unlock()
 	})
+	t.Cleanup(clearTunnelDialContextForTest)
 	go func() {
 		for {
 			c, err := nodeLn.Accept()
@@ -155,13 +149,13 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	if !pool.AppendCertsFromPEM(caPEM) {
 		t.Fatal("append CA")
 	}
-	bootstrapRoundTripper = &http.Transport{
+	setBootstrapRoundTripperForTest(&http.Transport{
 		TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: "shield.example"},
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
 		},
-	}
-	SessionURL = "https://shield.example/v1/session"
+	})
+	setSessionURLForTest("https://shield.example/v1/session")
 
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
 		t.Fatalf("Init = %d, want 150", got)

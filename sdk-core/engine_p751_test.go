@@ -21,7 +21,7 @@ func TestInitPlainHTTPRejectedWithoutDevhttp(t *testing.T) {
 		t.Fatalf("split httptest addr: %v", err)
 	}
 	// Use a port where nothing is listening (not the httptest server's port).
-	SessionURL = "http://" + net.JoinHostPort(plainHost, strconv.Itoa(mustFreeTCPPortOn(t, plainHost))) + "/v1/session"
+	setSessionURLForTest("http://" + net.JoinHostPort(plainHost, strconv.Itoa(mustFreeTCPPortOn(t, plainHost))) + "/v1/session")
 
 	before := State()
 	if got := Init("inst-9f3c", "sk-test-91"); got != 2 {

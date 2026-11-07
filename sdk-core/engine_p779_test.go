@@ -51,7 +51,7 @@ func TestStopWaitsForPendingBootstrapP779(t *testing.T) {
 	if !pool.AppendCertsFromPEM(caPEM) {
 		t.Fatal("append CA")
 	}
-	bootstrapRoundTripper = &http.Transport{
+	setBootstrapRoundTripperForTest(&http.Transport{
 		TLSClientConfig: &tls.Config{
 			RootCAs:    pool,
 			ServerName: "shield.example",
@@ -59,8 +59,8 @@ func TestStopWaitsForPendingBootstrapP779(t *testing.T) {
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
 		},
-	}
-	SessionURL = "https://shield.example/v1/session"
+	})
+	setSessionURLForTest("https://shield.example/v1/session")
 
 	initDone := make(chan int, 1)
 	go func() {

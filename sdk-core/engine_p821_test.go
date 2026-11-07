@@ -77,7 +77,7 @@ func TestDialAddrCooldownSkipsOtherRulePortP821(t *testing.T) {
 		}
 	}()
 
-	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(addr)
 		if err != nil || host != "203.0.113.10" {
 			return nil, context.Canceled
@@ -97,7 +97,7 @@ func TestDialAddrCooldownSkipsOtherRulePortP821(t *testing.T) {
 			return nil, err
 		}
 		return conn, nil
-	}
+	})
 	t.Cleanup(func() { tunnelDialContext = nil })
 
 	body, err := json.Marshal(map[string]any{

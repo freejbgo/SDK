@@ -58,7 +58,7 @@ func TestIPv6ProbeDialsFirstRuleNodePortP812(t *testing.T) {
 	t.Cleanup(func() { probeBatchStarted = nil })
 
 	wantDial := nodeDialAddress("2001:db8::1", nodePort)
-	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if addr != wantDial {
 			return nil, context.Canceled
 		}
@@ -76,7 +76,7 @@ func TestIPv6ProbeDialsFirstRuleNodePortP812(t *testing.T) {
 			return nil, err
 		}
 		return conn, nil
-	}
+	})
 	t.Cleanup(func() { tunnelDialContext = nil })
 
 	spki := spkiSHA256HexFromTLSCert(t, nodeCert)

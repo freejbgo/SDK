@@ -59,7 +59,7 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 		}()
 
 		wantDial := net.JoinHostPort("203.0.113.10", strconv.Itoa(nodePort))
-		tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 			if addr != wantDial {
 				t.Errorf("dial addr = %q, want %q", addr, wantDial)
 				return nil, context.Canceled
@@ -82,7 +82,7 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 				return nil, err
 			}
 			return conn, nil
-		}
+		})
 		t.Cleanup(func() { tunnelDialContext = nil })
 
 		spki := spkiSHA256HexFromTLSCert(t, nodeCert)
