@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -27,7 +28,9 @@ func TestRun302ResponseBodyDoesNotTriggerGostAPIP632(t *testing.T) {
 	}))
 	defer redirectTarget.Close()
 
+	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		heartbeats.Add(1)
 		w.Header().Set("Location", redirectTarget.URL+"/v1/node/heartbeat")
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusFound)
@@ -64,7 +67,9 @@ func TestRun302ResponseBodyDoesNotTriggerGostAPIP632(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(800 * time.Millisecond)
+	waitUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
+		return heartbeats.Load() >= 1
+	})
 	if got := readCountFile(t, apiCountPath); got != 0 {
 		t.Fatalf("gost API POST/PUT/DELETE count: %d want 0", got)
 	}

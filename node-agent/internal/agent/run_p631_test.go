@@ -33,7 +33,9 @@ func TestRunDoesNotFollow302ToRedirectTargetP631(t *testing.T) {
 	}))
 	defer redirectTarget.Close()
 
+	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		heartbeats.Add(1)
 		w.Header().Set("Location", redirectTarget.URL+"/v1/node/heartbeat")
 		w.WriteHeader(http.StatusFound)
 	}))
@@ -60,7 +62,9 @@ func TestRunDoesNotFollow302ToRedirectTargetP631(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(800 * time.Millisecond)
+	waitUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
+		return heartbeats.Load() >= 1
+	})
 	if redirectHits.Load() != 0 {
 		t.Fatalf("redirect target requests: %d want 0", redirectHits.Load())
 	}
