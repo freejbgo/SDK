@@ -31,5 +31,5 @@ func maybeDelayGetServices(n uint32) {
 	if err != nil || ms <= 0 {
 		return
 	}
-	time.Sleep(time.Duration(ms) * time.Millisecond)
+	<-time.After(time.Duration(ms) * time.Millisecond)
 }

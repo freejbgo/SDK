@@ -106,18 +106,11 @@ func sleepUntil(when time.Time) {
 
 func waitProbeClosingBeforeInit(t *testing.T, timeout time.Duration, initDone <-chan int, closing *atomic.Bool) {
 	t.Helper()
-	deadline := time.Now().Add(timeout)
-	for !closing.Load() {
-		select {
-		case got := <-initDone:
-			t.Fatalf("Init returned %d before probe began closing", got)
-		default:
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("timed out waiting for probe to close")
-		}
-		time.Sleep(testwait.PollInterval)
-	}
+	testwait.PollUntilUnlessRecv(t, timeout, "probe began closing", func() bool {
+		return closing.Load()
+	}, initDone, func(got int) {
+		t.Fatalf("Init returned %d before probe began closing", got)
+	})
 }
 
 func pollUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {

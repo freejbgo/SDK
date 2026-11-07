@@ -16,12 +16,12 @@ cd "$ROOT"
 
 go work sync
 
-go test ./control/... ./node-agent/... ./proof/... ./sdk-core/... \
+go test ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/... \
   -count=1 -short
 
-go vet ./control/... ./node-agent/... ./proof/... ./sdk-core/...
+go vet ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/...
 
-staticcheck ./control/... ./node-agent/... ./proof/... ./sdk-core/...
+staticcheck ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/...
 
 for mod in control node-agent proof sdk-core; do
   (cd "$ROOT/$mod" && govulncheck ./...)

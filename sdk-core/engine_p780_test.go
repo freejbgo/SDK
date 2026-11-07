@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"shield/testwait"
 )
 
 func TestStopAfterPendingInitClosesPortsP780(t *testing.T) {
@@ -81,10 +83,12 @@ func TestStopAfterPendingInitClosesPortsP780(t *testing.T) {
 		close(stopDone)
 	}()
 
-	sleepUntil(time.Now().Add(100 * time.Millisecond)) // allow Stop to block on pending bootstrap
+	testwait.WaitSignalOrAfter(t, stopDone, 100*time.Millisecond, func() {
+		t.Fatal("Stop returned before pending bootstrap was released")
+	}, nil)
 	close(release)
 
-	<-stopDone
+	waitSignal(t, stopDone, 5*time.Second, "Stop did not return after bootstrap completed")
 	if got := <-initDone; got != 150 {
 		t.Fatalf("Init = %d, want 150", got)
 	}
