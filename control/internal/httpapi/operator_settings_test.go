@@ -54,7 +54,7 @@ func getOperatorSettings(t *testing.T, srvURL, token string) *http.Response {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("get settings: %v", err)
 	}
@@ -68,7 +68,7 @@ func putOperatorSettings(t *testing.T, srvURL, token string, body []byte) *http.
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("put settings: %v", err)
 	}

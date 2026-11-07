@@ -50,7 +50,7 @@ func postNodeHeartbeat(t *testing.T, srvURL, secret, contentType string, body []
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("post heartbeat: %v", err)
 	}

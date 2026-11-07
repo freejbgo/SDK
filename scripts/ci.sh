@@ -10,6 +10,7 @@
 # Integrations: proof/test.sh polls ports/log counts (250ms); no fixed sleep in the test body.
 # CI runs all workspace tests with -count=2. Heavier: ./scripts/test-stress.sh [count].
 # Full P842 (no compose): ./proof/step6.sh (runs this script, then devhttp/shielddll/console).
+# Phase C deep pass: ./scripts/phase-c.sh (ci + staticcheck -checks=all; PHASE_C_RACE=1 for -race).
 # GitHub Actions: .github/workflows/ci.yml invokes proof/step6.sh.
 set -euo pipefail
 
@@ -21,6 +22,7 @@ cd "$ROOT"
 for shf in \
   scripts/ci.sh \
   scripts/test-stress.sh \
+  scripts/phase-c.sh \
   proof/step6.sh \
   proof/test.sh \
   proof/gencerts.sh \

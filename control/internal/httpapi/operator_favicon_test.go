@@ -29,7 +29,7 @@ func putOperatorFaviconMultipart(t *testing.T, srvURL, token, fieldName string, 
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", w.FormDataContentType())
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("put favicon: %v", err)
 	}

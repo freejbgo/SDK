@@ -28,7 +28,7 @@ func postOperatorNode(t *testing.T, srvURL, token string, body []byte) *http.Res
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}

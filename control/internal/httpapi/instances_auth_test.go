@@ -77,7 +77,7 @@ func getInstances(t *testing.T, srvURL, token string) *http.Response {
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -90,7 +90,7 @@ func deleteInstanceByID(t *testing.T, srvURL, token, id string) *http.Response {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("delete: %v", err)
 	}
@@ -103,7 +103,7 @@ func getInstanceByID(t *testing.T, srvURL, token, id string) *http.Response {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -142,7 +142,7 @@ func TestGetInstancesRejectsInvalidLimit(t *testing.T) {
 			t.Fatalf("request: %v", err)
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
-		resp, err := http.DefaultClient.Do(req)
+		resp, err := controlTestHTTPClient.Do(req)
 		if err != nil {
 			t.Fatalf("get %s: %v", query, err)
 		}
@@ -166,7 +166,7 @@ func TestGetInstancesLimitReturnsNextCursor(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	req1.Header.Set("Authorization", "Bearer "+token)
-	page1, err := http.DefaultClient.Do(req1)
+	page1, err := controlTestHTTPClient.Do(req1)
 	if err != nil {
 		t.Fatalf("page1: %v", err)
 	}
@@ -199,7 +199,7 @@ func TestGetInstancesLimitReturnsNextCursor(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	req2.Header.Set("Authorization", "Bearer "+token)
-	page2, err := http.DefaultClient.Do(req2)
+	page2, err := controlTestHTTPClient.Do(req2)
 	if err != nil {
 		t.Fatalf("page2: %v", err)
 	}

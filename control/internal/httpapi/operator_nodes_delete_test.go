@@ -16,7 +16,7 @@ func deleteOperatorNode(t *testing.T, srvURL, token, nodeID string) *http.Respon
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("delete: %v", err)
 	}

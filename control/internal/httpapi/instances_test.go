@@ -81,7 +81,7 @@ func postInstance(t *testing.T, srvURL, token string, body []byte) *http.Respons
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -468,7 +468,7 @@ func TestGetInstancesReturnsAllIgnoringLimit(t *testing.T) {
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	listResp, err := http.DefaultClient.Do(req)
+	listResp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -506,7 +506,7 @@ func TestGetInstancesReturnsAllIgnoringLimit(t *testing.T) {
 		t.Fatalf("get req: %v", err)
 	}
 	getReq.Header.Set("Authorization", "Bearer "+token)
-	getResp, err := http.DefaultClient.Do(getReq)
+	getResp, err := controlTestHTTPClient.Do(getReq)
 	if err != nil {
 		t.Fatalf("get one: %v", err)
 	}

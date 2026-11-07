@@ -19,7 +19,7 @@ func postSession(t *testing.T, srvURL string, body []byte) (*http.Response, []by
 		t.Fatalf("request: %v", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -41,7 +41,7 @@ func postSessionWithRequest(t *testing.T, srvURL string, body []byte, edit func(
 	if edit != nil {
 		edit(req)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := controlTestHTTPClient.Do(req)
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
