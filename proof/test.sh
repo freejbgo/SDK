@@ -22,6 +22,43 @@ in_net() {
   docker run --rm -i --network "container:${cid}" busybox:1.36 sh -c "$*"
 }
 
+POLL_INTERVAL=0.25
+
+wait_client_tcp() {
+  port=$1
+  deadline=$(($(date +%s) + 30))
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    if in_net client "nc -z -w1 127.0.0.1 $port" 2>/dev/null; then
+      return 0
+    fi
+    sleep "$POLL_INTERVAL"
+  done
+  return 1
+}
+
+log_match_count() {
+  svc=$1
+  pattern=$2
+  compose logs --no-color "$svc" 2>/dev/null | grep -c "$pattern" || true
+}
+
+wait_log_match_unchanged() {
+  svc=$1
+  pattern=$2
+  secs=$3
+  msg=$4
+  before="$(log_match_count "$svc" "$pattern")"
+  deadline=$(($(date +%s) + secs))
+  while [ "$(date +%s)" -lt "$deadline" ]; do
+    cur="$(log_match_count "$svc" "$pattern")"
+    if [ "$cur" != "$before" ]; then
+      echo "$msg"
+      exit 1
+    fi
+    sleep "$POLL_INTERVAL"
+  done
+}
+
 if [ ! -f certs/server.crt ] || [ ! -f certs/server-b.crt ]; then
   ./gencerts.sh
 fi
@@ -62,34 +99,21 @@ fi
 
 echo "connectivity ok"
 
-peer_before="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
 client_cid="$(compose ps -q client)"
 if docker run --rm --network "container:${client_cid}" -v "$(pwd)/certs:/certs:ro" alpine:3.20 \
   sh -c "openssl s_client -connect node-a:${NODE_TLS_PORT} -CAfile /certs/server-ca.crt -verify_return_error -brief </dev/null" >/dev/null 2>&1; then
   echo "T1 expected TLS handshake without client certificate to fail"
   exit 1
 fi
-sleep 5
-peer_after="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
-if [ "$peer_after" != "$peer_before" ]; then
-  echo "T1 expected no new origin peer log lines within 5 seconds"
-  exit 1
-fi
+wait_log_match_unchanged origin 'peer .* ping' 5 \
+  "T1 expected no new origin peer log lines within 5 seconds"
 
 echo "T1 ok"
 
-i=0
-while [ "$i" -lt 30 ]; do
-  if in_net client "nc -z -w1 127.0.0.1 $CLIENT_LOCAL_FIRST" 2>/dev/null; then
-    break
-  fi
-  i=$((i + 1))
-  sleep 1
-done
-if ! in_net client "nc -z -w1 127.0.0.1 $CLIENT_LOCAL_FIRST" 2>/dev/null; then
+wait_client_tcp "$CLIENT_LOCAL_FIRST" || {
   echo "client gost did not open 127.0.0.1:${CLIENT_LOCAL_FIRST}"
   exit 1
-fi
+}
 
 client_cmd="$(compose exec -T client sh -c 'tr "\0" " " < /proc/1/cmdline')"
 case "$client_cmd" in
@@ -115,7 +139,6 @@ fi
 
 echo "T2 ok"
 
-honeypot_before="$(compose logs --no-color honeypot 2>/dev/null | grep -c 'peer .* accepted' || true)"
 t3_cid="$(compose ps -q client)"
 t3_name="proof-t3-relay-gost"
 docker rm -f "$t3_name" 2>/dev/null || true
@@ -127,44 +150,24 @@ docker run -d --name "$t3_name" --network "container:${t3_cid}" \
   "exec gost -L \"tcp://127.0.0.1:${T3_RELAY_PORT}/honeypot:${HONEYPOT_PORT}\" \
     -F \"relay+tls://node-a:${NODE_TLS_PORT}?certFile=/certs/client.crt&keyFile=/certs/client.key&caFile=/certs/server-ca.crt&secure=true&serverName=node-a&nodelay=true\""
 
-i=0
-while [ "$i" -lt 30 ]; do
-  if in_net client "nc -z -w1 127.0.0.1 $T3_RELAY_PORT" 2>/dev/null; then
-    break
-  fi
-  i=$((i + 1))
-  sleep 1
-done
-if ! in_net client "nc -z -w1 127.0.0.1 $T3_RELAY_PORT" 2>/dev/null; then
+wait_client_tcp "$T3_RELAY_PORT" || {
   docker rm -f "$t3_name" 2>/dev/null || true
   echo "T3 relay gost did not open 127.0.0.1:${T3_RELAY_PORT}"
   exit 1
-fi
+}
 
 in_net client "printf 'probe\n' | nc -w3 127.0.0.1 $T3_RELAY_PORT" >/dev/null 2>&1 || true
-sleep 5
 docker rm -f "$t3_name" 2>/dev/null || true
 
-honeypot_after="$(compose logs --no-color honeypot 2>/dev/null | grep -c 'peer .* accepted' || true)"
-if [ "$honeypot_after" != "$honeypot_before" ]; then
-  echo "T3 expected honeypot to receive no connections within 5 seconds"
-  exit 1
-fi
+wait_log_match_unchanged honeypot 'peer .* accepted' 5 \
+  "T3 expected honeypot to receive no connections within 5 seconds"
 
 echo "T3 ok"
 
-i=0
-while [ "$i" -lt 30 ]; do
-  if in_net client "nc -z -w1 127.0.0.1 $CLIENT_LOCAL_SECOND" 2>/dev/null; then
-    break
-  fi
-  i=$((i + 1))
-  sleep 1
-done
-if ! in_net client "nc -z -w1 127.0.0.1 $CLIENT_LOCAL_SECOND" 2>/dev/null; then
+wait_client_tcp "$CLIENT_LOCAL_SECOND" || {
   echo "client gost did not open 127.0.0.1:${CLIENT_LOCAL_SECOND}"
   exit 1
-fi
+}
 
 peer_count_before="$(compose logs --no-color origin 2>/dev/null | grep -c 'peer .* ping' || true)"
 
