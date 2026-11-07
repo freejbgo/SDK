@@ -3,7 +3,6 @@ package sdkcore
 import (
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"testing"
 )
 
@@ -15,12 +14,6 @@ func TestInitEmptyKeyReturns170StateUnchanged(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	proxyURL, err := url.Parse(srv.URL)
-	if err != nil {
-		t.Fatalf("proxy url: %v", err)
-	}
-	SetBootstrapProxyURLForTest(proxyURL)
-	t.Cleanup(func() { SetBootstrapProxyURLForTest(nil) })
 	SessionURL = srv.URL + "/v1/session"
 
 	before := State()
