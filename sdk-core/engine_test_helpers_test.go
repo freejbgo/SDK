@@ -47,7 +47,7 @@ func blockProbeTCPNoTLS(conn net.Conn, hold time.Duration) {
 // TLS stub handlers may still be winding down).
 func waitForProbeIdle(t *testing.T, timeout time.Duration) {
 	t.Helper()
-	pollUntil(t, timeout, "probe idle", func() bool {
+	testwait.PollUntil(t, timeout, "probe idle", func() bool {
 		return atomic.LoadInt32(&probeInFlight) == 0
 	})
 }
@@ -55,7 +55,7 @@ func waitForProbeIdle(t *testing.T, timeout time.Duration) {
 func waitLoopbackTCPReadyOn(t *testing.T, host string, port int, timeout time.Duration) {
 	t.Helper()
 	addr := net.JoinHostPort(host, strconv.Itoa(port))
-	pollUntil(t, timeout, fmt.Sprintf("TCP ready on %s", addr), func() bool {
+	testwait.PollUntil(t, timeout, fmt.Sprintf("TCP ready on %s", addr), func() bool {
 		conn, err := net.DialTimeout("tcp", addr, 100*time.Millisecond)
 		if err != nil {
 			return false
@@ -68,7 +68,7 @@ func waitLoopbackTCPReadyOn(t *testing.T, host string, port int, timeout time.Du
 func waitLoopbackTCPClosedOn(t *testing.T, host string, port int, timeout time.Duration) {
 	t.Helper()
 	addr := net.JoinHostPort(host, strconv.Itoa(port))
-	pollUntil(t, timeout, fmt.Sprintf("TCP closed on %s", addr), func() bool {
+	testwait.PollUntil(t, timeout, fmt.Sprintf("TCP closed on %s", addr), func() bool {
 		conn, err := net.DialTimeout("tcp", addr, 50*time.Millisecond)
 		if err != nil {
 			return true
@@ -108,7 +108,7 @@ func waitElapsedSince(t *testing.T, anchor time.Time, d time.Duration, desc stri
 func waitProbeConnUnreadable(t *testing.T, conn net.Conn, timeout time.Duration) {
 	t.Helper()
 	buf := make([]byte, 1)
-	pollUntil(t, timeout, "probe TCP closed", func() bool {
+	testwait.PollUntil(t, timeout, "probe TCP closed", func() bool {
 		_ = conn.SetReadDeadline(time.Now().Add(30 * time.Millisecond))
 		_, err := conn.Read(buf)
 		return err != nil
@@ -122,11 +122,6 @@ func waitProbeClosingBeforeInit(t *testing.T, timeout time.Duration, initDone <-
 	}, initDone, func(got int) {
 		t.Fatalf("Init returned %d before probe began closing", got)
 	})
-}
-
-func pollUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {
-	t.Helper()
-	testwait.PollUntil(t, timeout, desc, pred)
 }
 
 func waitSignal(t *testing.T, ch <-chan struct{}, timeout time.Duration, desc string) {
@@ -153,7 +148,7 @@ func activeRelayConnCount() int {
 
 func waitForActiveRelayConns(t *testing.T, want int, timeout time.Duration) {
 	t.Helper()
-	pollUntil(t, timeout, fmt.Sprintf("active relay conns = %d", want), func() bool {
+	testwait.PollUntil(t, timeout, fmt.Sprintf("active relay conns = %d", want), func() bool {
 		return activeRelayConnCount() == want
 	})
 }
@@ -359,7 +354,7 @@ func dialLoopbackTLS(t *testing.T, port int) net.Conn {
 	waitLoopbackTCPReadyOn(t, "127.0.0.1", port, 5*time.Second)
 	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 	var conn net.Conn
-	pollUntil(t, 5*time.Second, fmt.Sprintf("TLS dial %s", addr), func() bool {
+	testwait.PollUntil(t, 5*time.Second, fmt.Sprintf("TLS dial %s", addr), func() bool {
 		d := net.Dialer{Timeout: time.Second}
 		c, err := tls.DialWithDialer(&d, "tcp", addr, &tls.Config{InsecureSkipVerify: true})
 		if err != nil {

@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -137,7 +138,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 		}
 	})
 	t.Run("slowProbeHungTCPOnly", func(t *testing.T) {
-		pollUntil(t, 3*time.Second, "slow access point TCP accept", func() bool {
+		testwait.PollUntil(t, 3*time.Second, "slow access point TCP accept", func() bool {
 			return slowTCPAccepted.Load()
 		})
 		if !slowTCPAccepted.Load() {

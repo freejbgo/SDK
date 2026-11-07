@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -154,7 +155,7 @@ func TestRelayFailsOverToNextCandidateP817(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read pong: %v", err)
 	}
-	pollUntil(t, 3*time.Second, "backup origin received ping", func() bool {
+	testwait.PollUntil(t, 3*time.Second, "backup origin received ping", func() bool {
 		return backupPing.Load()
 	})
 

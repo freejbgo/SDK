@@ -16,6 +16,7 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -245,7 +246,7 @@ func TestRelayPresentsRefreshedClientCertP835(t *testing.T) {
 	_ = conn.SetReadDeadline(time.Now().Add(8 * time.Second))
 	_, _ = conn.Read(make([]byte, 64))
 	_ = conn.Close()
-	pollUntil(t, 3*time.Second, "relay presented client cert", func() bool {
+	testwait.PollUntil(t, 3*time.Second, "relay presented client cert", func() bool {
 		gotDER, ok := presentedClientDER.Load().([]byte)
 		return ok && len(gotDER) > 0
 	})

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"shield/testwait"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -125,7 +126,7 @@ func TestRelayTimeoutDoesNotRetainBytesP820(t *testing.T) {
 	}
 	_ = local.SetReadDeadline(time.Now().Add(8 * time.Second))
 	_, _ = local.Read(make([]byte, 64))
-	pollUntil(t, 2*time.Second, "node relay TCP accept", func() bool {
+	testwait.PollUntil(t, 2*time.Second, "node relay TCP accept", func() bool {
 		return nodeTCP.Load()
 	})
 

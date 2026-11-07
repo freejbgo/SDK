@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"shield/testwait"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -75,7 +76,7 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 0 {
 		t.Fatalf("Init = %d, want 0", got)
 	}
-	pollUntil(t, 2*time.Second, "bootstrap POST via proxy", func() bool {
+	testwait.PollUntil(t, 2*time.Second, "bootstrap POST via proxy", func() bool {
 		return atomic.LoadInt32(&posts) >= 1
 	})
 	if atomic.LoadInt32(&posts) != 1 {

@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -190,7 +191,7 @@ func TestInitPrefersFasterAccessPointP802(t *testing.T) {
 	if strings.TrimSpace(resp) != "pong" {
 		t.Fatalf("got %q, want pong", resp)
 	}
-	pollUntil(t, 3*time.Second, "ping reached fast origin only", func() bool {
+	testwait.PollUntil(t, 3*time.Second, "ping reached fast origin only", func() bool {
 		return fastPing.Load() && !slowPing.Load()
 	})
 }

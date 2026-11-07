@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -79,11 +80,11 @@ func TestReinitClosesActiveTLSConnP776(t *testing.T) {
 		close(done)
 	}()
 
-	pollUntil(t, 3*time.Second, "second bootstrap POST", func() bool {
+	testwait.PollUntil(t, 3*time.Second, "second bootstrap POST", func() bool {
 		return atomic.LoadInt32(&posts) >= 2
 	})
 	var sawEOF bool
-	pollUntil(t, 5*time.Second, "active TLS EOF during second Init", func() bool {
+	testwait.PollUntil(t, 5*time.Second, "active TLS EOF during second Init", func() bool {
 		buf := make([]byte, 1)
 		_ = client.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
 		_, err := client.Read(buf)

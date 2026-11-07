@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"net"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -97,7 +98,7 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 			t.Fatalf("read pong: %v line=%q", err, line)
 		}
 		_ = local.Close()
-		pollUntil(t, 3*time.Second, "ping on rule A only", func() bool {
+		testwait.PollUntil(t, 3*time.Second, "ping on rule A only", func() bool {
 			return pingPortA.Load() && !pingPortB.Load()
 		})
 	})
@@ -114,7 +115,7 @@ func TestIPv6DialTwoRulesNodePortsP809(t *testing.T) {
 			t.Fatalf("read pong: %v line=%q", err, line)
 		}
 		_ = local.Close()
-		pollUntil(t, 3*time.Second, "ping on rule B only", func() bool {
+		testwait.PollUntil(t, 3*time.Second, "ping on rule B only", func() bool {
 			return pingPortB.Load() && !pingPortA.Load()
 		})
 	})

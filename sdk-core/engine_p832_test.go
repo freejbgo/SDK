@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync"
@@ -210,7 +211,7 @@ func TestEstablishedRelaySurvivesStaleListSecondAcceptP832(t *testing.T) {
 			_ = c.Close()
 		}
 	}()
-	pollUntil(t, 5*time.Second, "stale-list refresh trigger dial", func() bool {
+	testwait.PollUntil(t, 5*time.Second, "stale-list refresh trigger dial", func() bool {
 		select {
 		case <-refreshDone:
 			return true

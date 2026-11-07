@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -91,7 +92,7 @@ func TestListenerExitSetsState2AndStopsOthersP825(t *testing.T) {
 	_ = listeners[0].Close()
 	mu.Unlock()
 
-	pollUntil(t, 2*time.Second, "State() == 2 after listener close", func() bool {
+	testwait.PollUntil(t, 2*time.Second, "State() == 2 after listener close", func() bool {
 		return State() == 2
 	})
 
