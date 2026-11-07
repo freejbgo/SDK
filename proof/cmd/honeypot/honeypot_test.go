@@ -4,12 +4,31 @@ import (
 	"bytes"
 	"io"
 	"net"
+	"sync"
 	"testing"
 	"time"
 
 	"shield/proof/cmd/honeypot/server"
 	"shield/testwait"
 )
+
+// syncLog wraps bytes.Buffer for concurrent server writes and test reads under -race.
+type syncLog struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncLog) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncLog) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
+}
 
 func TestHoneypotRecordsPeerWithoutReply(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -18,7 +37,7 @@ func TestHoneypotRecordsPeerWithoutReply(t *testing.T) {
 	}
 	defer ln.Close()
 
-	logBuf := &bytes.Buffer{}
+	logBuf := &syncLog{}
 	go func() {
 		_ = server.Serve(ln, logBuf)
 	}()
