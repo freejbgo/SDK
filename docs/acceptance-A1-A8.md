@@ -13,8 +13,11 @@
 | 含 race | `./scripts/phase-c-race.sh` | 上者 + `go test -race -p 1`（较慢，约 15–20 分钟；退出码可靠） |
 | CI 手动 race | GitHub Actions **Phase C race**（`workflow_dispatch`） | 与上者相同，不挂在每次 PR |
 | P842 非容器 | `./proof/step6.sh` | 含 `ci.sh`、`devhttp`、`shielddll`、console；compose 已起时再跑集成脚本 |
+| **无 Docker 一键** | `./scripts/no-docker-gate.sh` | `phase-c.sh` + `step6.sh`（不依赖 compose） |
 
 更重随机：`./scripts/test-stress.sh`（默认 `-count=5`）。
+
+**无 Docker**：无法跑 `compose-smoke` / `proof|deploy test.sh`；§15 现场项见 [acceptance-playbook-A4-A5.md](acceptance-playbook-A4-A5.md)。有控制面 HTTPS 后仍可用 `acceptance-http.sh` / `acceptance-a4-sample.sh`（不必是 compose）。
 
 ## 环境前提
 
@@ -114,6 +117,8 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 
 ### A4 — 90 秒下线
 
+完整流程与 `STOPPED_NODE_HOST` 判定：[acceptance-playbook-A4-A5.md](acceptance-playbook-A4-A5.md#a4--90-秒下线)。自动按秒采样：`./scripts/acceptance-a4-sample.sh`。
+
 停 **node-agent**（外层勿自动拉起）。在 89s、90s、91s 各保存一次引导响应（记录 **Asia/Shanghai** 时间戳）：
 
 ```sh
@@ -134,6 +139,8 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 （仅停 gost、30s 内由代理拉起 **不能** 当作 A4 通过。）
 
 ### A5 — 5 秒内 failover
+
+步骤表与留档：[acceptance-playbook-A4-A5.md](acceptance-playbook-A4-A5.md#a5--5-秒内-failover)。
 
 前提：两台节点均合格、心跳正常，且**都听着**被测实例的全部就绪规则端口。
 

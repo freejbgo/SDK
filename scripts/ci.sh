@@ -26,6 +26,8 @@ for shf in \
   scripts/phase-c-race.sh \
   scripts/compose-smoke.sh \
   scripts/acceptance-http.sh \
+  scripts/acceptance-a4-sample.sh \
+  scripts/no-docker-gate.sh \
   proof/step6.sh \
   proof/test.sh \
   proof/gencerts.sh \
