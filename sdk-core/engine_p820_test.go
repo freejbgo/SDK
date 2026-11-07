@@ -125,7 +125,9 @@ func TestRelayTimeoutDoesNotRetainBytesP820(t *testing.T) {
 	}
 	_ = local.SetReadDeadline(time.Now().Add(8 * time.Second))
 	_, _ = local.Read(make([]byte, 64))
-	time.Sleep(100 * time.Millisecond)
+	pollUntil(t, 2*time.Second, "node relay TCP accept", func() bool {
+		return nodeTCP.Load()
+	})
 
 	t.Run("nodeAcceptedTCP", func(t *testing.T) {
 		if !nodeTCP.Load() {
