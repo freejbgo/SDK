@@ -1,3 +1,7 @@
+# Snapshot-style fixture for gost config checks (not consumed by Go tests).
+# Ports match proof/compose.yaml: node TLS :20001 toward 203.0.113.10:7000, API 127.0.0.1:18080.
+# Keep in sync with proof/test.sh (NODE_TLS_PORT, ORIGIN_PORT), proof/client.template.yaml,
+# and docs/施工报告.md when those fixed proof-stack values change.
 services:
   - name: service-0
     addr: :20001
