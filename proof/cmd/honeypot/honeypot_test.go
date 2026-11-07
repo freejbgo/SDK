@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"shield/proof/cmd/honeypot/server"
+	"shield/testwait"
 )
 
 func TestHoneypotRecordsPeerWithoutReply(t *testing.T) {
@@ -29,7 +30,7 @@ func TestHoneypotRecordsPeerWithoutReply(t *testing.T) {
 	defer conn.Close()
 
 	wantLog := "peer 127.0.0.1 accepted\n"
-	pollUntil(t, 2*time.Second, "honeypot peer log", func() bool {
+	testwait.PollUntil(t, 2*time.Second, "honeypot peer log", func() bool {
 		return logBuf.String() == wantLog
 	})
 

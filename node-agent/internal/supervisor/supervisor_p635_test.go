@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"shield/node-agent/internal/supervisor"
+	"shield/testwait"
 )
 
 func TestSupervisorForceRestartImmediateP635(t *testing.T) {
@@ -47,7 +48,7 @@ exec sleep 3600
 	}()
 
 	// Under parallel package tests, the first exec can be delayed on a busy or ballooned VM.
-	pollUntil(t, 45*time.Second, "supervisor child start", func() bool {
+	testwait.PollUntil(t, 45*time.Second, "supervisor child start", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		return len(pids) >= 1
@@ -59,7 +60,7 @@ exec sleep 3600
 
 	forceRestart <- struct{}{}
 
-	pollUntil(t, 15*time.Second, "force restart new child", func() bool {
+	testwait.PollUntil(t, 15*time.Second, "force restart new child", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		n := len(pids)
