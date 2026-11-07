@@ -46,6 +46,36 @@
           </label>
           <p class="hint">{{ t('settings.emailVerificationHint') }}</p>
         </section>
+        <h2 class="section">{{ t('settings.listAndTrial') }}</h2>
+        <label>
+          <span>{{ t('settings.pageSize') }}</span>
+          <input
+            v-model.number="settings.pageSize"
+            type="number"
+            required
+            min="10"
+            max="100"
+            step="1"
+          />
+        </label>
+        <p class="hint">{{ t('settings.pageSizeHint') }}</p>
+        <label>
+          <span>{{ t('settings.trialDays') }}</span>
+          <input v-model.number="settings.trialDays" type="number" required min="1" step="1" />
+        </label>
+        <label>
+          <span>{{ t('settings.trialDeviceLimit') }}</span>
+          <input v-model.number="settings.trialDeviceLimit" type="number" required min="1" step="1" />
+        </label>
+        <label>
+          <span>{{ t('settings.trialConcurrency') }}</span>
+          <input v-model.number="settings.trialConcurrency" type="number" required min="1" step="1" />
+        </label>
+        <label>
+          <span>{{ t('settings.trialBandwidthMbps') }}</span>
+          <input v-model.number="settings.trialBandwidthMbps" type="number" required min="1" step="1" />
+        </label>
+        <p class="hint">{{ t('settings.trialDefaultsHint') }}</p>
         <label>
           <span>{{ t('settings.logoUpload') }}</span>
           <input type="file" accept="image/png" @change="onLogoSelected" />
