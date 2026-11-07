@@ -27,12 +27,12 @@
 控制面栈（§15 多数项依赖此环境）：
 
 ```sh
-export POSTGRES_PASSWORD='your-db-password'
-export OPERATOR_EMAIL='op@example.com'
-export OPERATOR_PASSWORD='your-op-password'
-docker compose -f deploy/compose.yaml up --build -d
+cp deploy/.env.example deploy/.env   # 编辑密码后勿提交
+docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
 ./deploy/test.sh
 ```
+
+也可不用 `.env`，改用手动 `export POSTGRES_PASSWORD` / `OPERATOR_*`（见 [deploy/README.md](../deploy/README.md)）。
 
 `deploy/test.sh` 在 compose 已起时会额外核对：`compose.yaml`（禁止 `:latest`、固定 `postgres:16` / `redis:7` / `nginx:1.27`、仅发布 `443:443`）、`nginx.conf`（P18–P24：无 `proxy_add_x_forwarded_for`、两处无 URI 的 `proxy_pass`、`client_max_body_size 1m`、仅 `listen 443 ssl`）、宿主机 `/healthz` 与 console 壳、登录 401、以及 80/8080/5432/6379 在宿主机关闭。
 
