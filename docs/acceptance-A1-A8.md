@@ -33,6 +33,8 @@ docker compose -f deploy/compose.yaml up --build -d
 ./deploy/test.sh
 ```
 
+`deploy/test.sh` 在 compose 已起时会额外核对：`nginx.conf`（P18–P24：无 `proxy_add_x_forwarded_for`、两处无 URI 的 `proxy_pass`、`client_max_body_size 1m`、仅 `listen 443 ssl`）、宿主机 `/healthz` 与 console 壳、登录 401、以及 80/8080/5432/6379 在宿主机关闭。
+
 第 1 步证明网（step6 可选）：
 
 ```sh
