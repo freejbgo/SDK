@@ -98,7 +98,7 @@ func TestProbeSendsNoApplicationBytesP814(t *testing.T) {
 	runBootstrapStub(t, body)
 
 	got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91")
-	time.Sleep(400 * time.Millisecond)
+	waitForProbeIdle(t, 3*time.Second)
 
 	t.Run("init150", func(t *testing.T) {
 		if got != 150 {

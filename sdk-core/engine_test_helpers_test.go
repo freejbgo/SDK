@@ -13,9 +13,24 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
+
+// waitForProbeIdle polls until access-point probes finish (Init is synchronous but
+// TLS stub handlers may still be winding down).
+func waitForProbeIdle(t *testing.T, timeout time.Duration) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if atomic.LoadInt32(&probeInFlight) == 0 {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("probe still in flight after %v (count=%d)", timeout, atomic.LoadInt32(&probeInFlight))
+}
 
 func resetEngineGlobals(t *testing.T) {
 	t.Helper()
