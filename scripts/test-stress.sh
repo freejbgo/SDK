@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Optional stability pass: same packages as scripts/ci.sh with repeated -count.
+# Does not run vet/staticcheck/govulncheck or shell syntax gates — run scripts/ci.sh first.
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
