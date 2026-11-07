@@ -51,6 +51,12 @@ docker compose -f proof/compose.yaml up --build -d
 ./proof/step6.sh
 ```
 
+**§15 前强制 compose 冒烟**（两栈都必须已 `up -d`，否则失败退出；不会像 `step6.sh` 那样跳过）：
+
+```sh
+./scripts/compose-smoke.sh
+```
+
 ## 记录表
 
 每项下方粘贴 **未删节的** 终端或日志原文，并注明 **Asia/Shanghai** 时间。
