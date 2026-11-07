@@ -102,8 +102,6 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 		t.Fatalf("Init = %d, want 150", got)
 	}
 
-	time.Sleep(30 * time.Millisecond)
-
 	t.Run("stubLogsPing", func(t *testing.T) {
 		stubPing.Store(false)
 		local := dialLoopbackTLS(t, localPort)
@@ -119,10 +117,7 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 			t.Fatalf("local got %q, want pong", resp)
 		}
 		_ = local.Close()
-		time.Sleep(20 * time.Millisecond)
-		if !stubPing.Load() {
-			t.Fatal("IPv6 dial stub did not log ping")
-		}
+		pollUntil(t, 3*time.Second, "IPv6 stub ping", func() bool { return stubPing.Load() })
 	})
 
 	t.Run("localReceivesPong", func(t *testing.T) {

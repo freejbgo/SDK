@@ -172,7 +172,7 @@ func TestEstablishedRelaySurvivesStaleListSecondAcceptP832(t *testing.T) {
 		}
 	}()
 
-	time.Sleep(25 * time.Millisecond)
+	waitLoopbackTCPReadyOn(t, "127.0.0.1", localPort, 3*time.Second)
 	conn1, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{InsecureSkipVerify: true})
 	if err != nil {
 		t.Fatalf("dial conn1: %v", err)
@@ -199,7 +199,9 @@ func TestEstablishedRelaySurvivesStaleListSecondAcceptP832(t *testing.T) {
 	markDialAddrCooldown(dialAddr)
 	bootstrapListAt = time.Now().Add(-31 * time.Second)
 
+	refreshDone := make(chan struct{})
 	go func() {
+		defer close(refreshDone)
 		c, err := tls.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)), &tls.Config{
 			InsecureSkipVerify: true,
 			MinVersion:         tls.VersionTLS12,
@@ -208,7 +210,14 @@ func TestEstablishedRelaySurvivesStaleListSecondAcceptP832(t *testing.T) {
 			_ = c.Close()
 		}
 	}()
-	time.Sleep(200 * time.Millisecond)
+	pollUntil(t, 5*time.Second, "stale-list refresh trigger dial", func() bool {
+		select {
+		case <-refreshDone:
+			return true
+		default:
+			return false
+		}
+	})
 
 	if _, err := conn1.Write([]byte("ping\n")); err != nil {
 		t.Fatalf("conn1 second ping: %v", err)

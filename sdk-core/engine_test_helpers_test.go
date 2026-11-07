@@ -8,6 +8,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"math/big"
 	"net"
 	"os"
@@ -94,6 +95,20 @@ func pollUntil(t *testing.T, timeout time.Duration, desc string, pred func() boo
 		time.Sleep(5 * time.Millisecond)
 	}
 	t.Fatalf("%s not satisfied within %v", desc, timeout)
+}
+
+func activeRelayConnCount() int {
+	forwardMu.Lock()
+	n := len(activeConns)
+	forwardMu.Unlock()
+	return n
+}
+
+func waitForActiveRelayConns(t *testing.T, want int, timeout time.Duration) {
+	t.Helper()
+	pollUntil(t, timeout, fmt.Sprintf("active relay conns = %d", want), func() bool {
+		return activeRelayConnCount() == want
+	})
 }
 
 func resetEngineGlobals(t *testing.T) {

@@ -11,6 +11,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -22,6 +24,10 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	caCert, caKey, serverCAPEM := mustTunnelCA(t)
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
+	clientCert, roots, ok := parseBootstrapSession(string(clientCertPEM), string(clientKeyPEM), string(serverCAPEM))
+	if !ok {
+		t.Fatal("parseBootstrapSession failed")
+	}
 
 	originLn, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -53,6 +59,24 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	}
 	t.Cleanup(func() { _ = nodeLn.Close() })
 	nodePort := tcpListenerPort(t, nodeLn)
+	nodeDial := net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort))
+	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		raw, err := (&net.Dialer{}).DialContext(ctx, network, nodeDial)
+		if err != nil {
+			return nil, err
+		}
+		conn := tls.Client(raw, &tls.Config{
+			Certificates: []tls.Certificate{clientCert},
+			RootCAs:      roots,
+			ServerName:   "node-a.example",
+		})
+		if err := conn.HandshakeContext(ctx); err != nil {
+			_ = raw.Close()
+			return nil, err
+		}
+		return conn, nil
+	}
+	t.Cleanup(func() { tunnelDialContext = nil })
 	go func() {
 		for {
 			c, err := nodeLn.Accept()
@@ -135,12 +159,15 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
 		t.Fatalf("Init = %d, want 150", got)
 	}
+	waitForProbeIdle(t, 5*time.Second)
+	clearDialAddrCooldowns()
 
-	time.Sleep(30 * time.Millisecond)
 	local := dialLoopbackTLS(t, localPort)
 	if _, err := local.Write([]byte("ping\n")); err != nil {
 		t.Fatalf("write ping: %v", err)
 	}
-	time.Sleep(100 * time.Millisecond)
+	pollUntil(t, 10*time.Second, "engine forward log", func() bool {
+		return strings.Contains(logBuf.String(), `"msg":"forward"`)
+	})
 	return parseEngineLogLines(t, logBuf.String())
 }

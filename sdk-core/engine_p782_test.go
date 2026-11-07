@@ -162,7 +162,6 @@ func TestEngineT2SingleRuleRelayP782(t *testing.T) {
 		t.Fatalf("DialAddr = %q, want 127.0.0.1", tunnelSnap.accessPoint.DialAddr)
 	}
 
-	time.Sleep(30 * time.Millisecond)
 	local := dialLoopbackTLS(t, localPort)
 	if _, err := local.Write([]byte("ping\n")); err != nil {
 		t.Fatalf("write ping: %v", err)

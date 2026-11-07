@@ -191,7 +191,7 @@ func TestRelayPrefersFirstCandidateAfterRefreshAddsIPv6P833(t *testing.T) {
 		t.Fatalf("read pong: %v line=%q", err, line)
 	}
 	_ = conn.Close()
-	time.Sleep(30 * time.Millisecond)
+	pollUntil(t, 3*time.Second, "v4 stub ping", func() bool { return pingV4.Load() })
 
 	t.Run("pingOnV4Stub", func(t *testing.T) {
 		if !pingV4.Load() {
