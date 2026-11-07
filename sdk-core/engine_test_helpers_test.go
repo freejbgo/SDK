@@ -125,6 +125,21 @@ func pollUntil(t *testing.T, timeout time.Duration, desc string, pred func() boo
 	testwait.PollUntil(t, timeout, desc, pred)
 }
 
+func waitSignal(t *testing.T, ch <-chan struct{}, timeout time.Duration, desc string) {
+	t.Helper()
+	testwait.WaitForStarted(t, ch, timeout, desc)
+}
+
+func waitIntChan(t *testing.T, ch <-chan int, timeout time.Duration, timeoutMsg string, fn func(int)) {
+	t.Helper()
+	testwait.WaitChan(t, ch, timeout, timeoutMsg, fn)
+}
+
+// probeTCPNoTLSHold blocks a probe TCP accept through probePerAccessBudget.
+func probeTCPNoTLSHold() time.Duration {
+	return probePerAccessBudget + 100*time.Millisecond
+}
+
 func activeRelayConnCount() int {
 	forwardMu.Lock()
 	n := len(activeConns)

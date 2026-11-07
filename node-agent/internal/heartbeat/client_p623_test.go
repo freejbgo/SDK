@@ -16,6 +16,7 @@ import (
 
 	"shield/node-agent/internal/heartbeat"
 	"shield/node-agent/internal/nodesecret"
+	"shield/testwait"
 )
 
 func TestPostIgnoresProxyShieldExampleP623(t *testing.T) {
@@ -78,11 +79,7 @@ func TestPostIgnoresProxyShieldExampleP623(t *testing.T) {
 		t.Fatalf("status: %d", status)
 	}
 
-	select {
-	case <-received:
-	case <-time.After(2 * time.Second):
-		t.Fatal("stub did not receive heartbeat")
-	}
+	testwait.WaitForStarted(t, received, 2*time.Second, "stub did not receive heartbeat")
 }
 
 func tlsListenShieldExample(t *testing.T, cert tls.Certificate) (net.Listener, error) {

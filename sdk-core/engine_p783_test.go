@@ -118,23 +118,16 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 		_, _ = local.Write(payload)
 	}()
 
-	select {
-	case <-nodeConnected:
-	case <-time.After(3 * time.Second):
-		t.Fatal("node stub did not accept tunnel")
-	}
+	waitSignal(t, nodeConnected, 3*time.Second, "node stub did not accept tunnel")
 
 	stateDone := make(chan int, 1)
 	go func() {
 		stateDone <- State()
 	}()
 
-	select {
-	case got := <-stateDone:
+	waitIntChan(t, stateDone, time.Second, "State did not return within 1s while relay blocked", func(got int) {
 		if got != 150 {
 			t.Fatalf("State = %d, want 150", got)
 		}
-	case <-time.After(time.Second):
-		t.Fatal("State did not return within 1s while relay blocked")
-	}
+	})
 }

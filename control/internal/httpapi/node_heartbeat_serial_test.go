@@ -45,11 +45,7 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 		}
 	}()
 
-	select {
-	case <-firstAtWrite:
-	case <-time.After(3 * time.Second):
-		t.Fatal("first heartbeat did not reach write")
-	}
+	waitForStarted(t, firstAtWrite, 3*time.Second, "first heartbeat did not reach write")
 
 	secondStarted := make(chan struct{})
 	secondDone := make(chan struct{})
@@ -70,11 +66,7 @@ func TestNodeHeartbeatSkipsWriteWhenNewerWaitingP486(t *testing.T) {
 	waitForStarted(t, secondStarted, 3*time.Second, "second heartbeat goroutine")
 	close(unblockFirst)
 
-	select {
-	case <-secondDone:
-	case <-time.After(3 * time.Second):
-		t.Fatal("second heartbeat did not finish")
-	}
+	waitForStarted(t, secondDone, 3*time.Second, "second heartbeat did not finish")
 
 	var gost bool
 	var ports []int
@@ -128,9 +120,5 @@ func TestNodeHeartbeatWrongSecretReturns401WhileRowLockedP487(t *testing.T) {
 		t.Fatalf("rollback: %v", err)
 	}
 
-	select {
-	case <-validDone:
-	case <-time.After(3 * time.Second):
-		t.Fatal("valid heartbeat stuck")
-	}
+	waitForStarted(t, validDone, 3*time.Second, "valid heartbeat stuck")
 }
