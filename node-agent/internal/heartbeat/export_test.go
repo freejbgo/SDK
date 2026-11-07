@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/x509"
 	"net"
+	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -25,4 +27,9 @@ func SetServerCertPathForTest(path string) {
 // PostTimeoutForTest exposes the heartbeat POST client timeout.
 func PostTimeoutForTest() time.Duration {
 	return postTimeout
+}
+
+// ProxyForTest returns the heartbeat transport proxy for req (tests only).
+func ProxyForTest(req *http.Request) (*url.URL, error) {
+	return heartbeatTransport().Proxy(req)
 }
