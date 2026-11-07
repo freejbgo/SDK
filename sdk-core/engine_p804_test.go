@@ -148,7 +148,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 		}
 	})
 	t.Run("state150AtNineSeconds", func(t *testing.T) {
-		sleepUntil(initStart.Add(9 * time.Second))
+		waitElapsedSince(t, initStart, 9*time.Second, "9s after Init start")
 		if got := State(); got != 150 {
 			t.Fatalf("State = %d, want 150 at 9s after Init", got)
 		}
