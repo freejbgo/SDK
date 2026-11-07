@@ -135,7 +135,7 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 	}
 
 	_ = tlsListenerPort1.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPort(t, port1)
 
 	plainListenerPort1, err := net.Listen("tcp", net.JoinHostPort("::1", p1))
 	if err != nil {

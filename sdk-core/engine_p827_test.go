@@ -134,7 +134,7 @@ func TestAcceptRefreshesBootstrapOnceWhenStaleAndCooledP827(t *testing.T) {
 	bootstrapListAt = time.Now().Add(-31 * time.Second)
 
 	_ = tlsLn.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPort(t, nodePort)
 	plainLn, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)))
 	if err != nil {
 		t.Fatalf("plain listen: %v", err)

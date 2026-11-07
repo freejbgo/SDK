@@ -32,6 +32,70 @@ func waitForProbeIdle(t *testing.T, timeout time.Duration) {
 	t.Fatalf("probe still in flight after %v (count=%d)", timeout, atomic.LoadInt32(&probeInFlight))
 }
 
+func waitLoopbackTCPReadyOn(t *testing.T, host string, port int, timeout time.Duration) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
+	for time.Now().Before(deadline) {
+		conn, err := net.DialTimeout("tcp", addr, 100*time.Millisecond)
+		if err == nil {
+			conn.Close()
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("%s not accepting TCP within %v", addr, timeout)
+}
+
+func waitLoopbackTCPClosedOn(t *testing.T, host string, port int, timeout time.Duration) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	addr := net.JoinHostPort(host, strconv.Itoa(port))
+	for time.Now().Before(deadline) {
+		conn, err := net.DialTimeout("tcp", addr, 50*time.Millisecond)
+		if err != nil {
+			return
+		}
+		conn.Close()
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("%s still accepting TCP after %v", addr, timeout)
+}
+
+// releaseTCPListenPort waits for in-flight probes and for 127.0.0.1:port to stop accepting.
+func releaseTCPListenPort(t *testing.T, port int) {
+	t.Helper()
+	waitForProbeIdle(t, 3*time.Second)
+	waitLoopbackTCPClosedOn(t, "127.0.0.1", port, 3*time.Second)
+}
+
+func releaseTCPListenPortDualStack(t *testing.T, port int) {
+	t.Helper()
+	waitForProbeIdle(t, 3*time.Second)
+	waitLoopbackTCPClosedOn(t, "127.0.0.1", port, 3*time.Second)
+	waitLoopbackTCPClosedOn(t, "::1", port, 3*time.Second)
+}
+
+func releaseTCPListenPortOnHosts(t *testing.T, port int, hosts ...string) {
+	t.Helper()
+	waitForProbeIdle(t, 3*time.Second)
+	for _, host := range hosts {
+		waitLoopbackTCPClosedOn(t, host, port, 3*time.Second)
+	}
+}
+
+func pollUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		if pred() {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("%s not satisfied within %v", desc, timeout)
+}
+
 func resetEngineGlobals(t *testing.T) {
 	t.Helper()
 	SessionURL = ""
@@ -229,16 +293,20 @@ func mustFreeTCPPortOnExcluding(t *testing.T, host string, exclude map[int]struc
 
 func dialLoopbackTLS(t *testing.T, port int) net.Conn {
 	t.Helper()
-	time.Sleep(25 * time.Millisecond)
-	d := net.Dialer{Timeout: 5 * time.Second}
-	conn, err := tls.DialWithDialer(&d, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), &tls.Config{
-		InsecureSkipVerify: true,
-	})
-	if err != nil {
-		t.Fatalf("tls dial 127.0.0.1:%d: %v", port, err)
+	waitLoopbackTCPReadyOn(t, "127.0.0.1", port, 5*time.Second)
+	addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		d := net.Dialer{Timeout: time.Second}
+		conn, err := tls.DialWithDialer(&d, "tcp", addr, &tls.Config{InsecureSkipVerify: true})
+		if err == nil {
+			t.Cleanup(func() { _ = conn.Close() })
+			return conn
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
-	t.Cleanup(func() { _ = conn.Close() })
-	return conn
+	t.Fatalf("tls dial %s: not ready within timeout", addr)
+	return nil
 }
 
 func shieldExampleCert() (tls.Certificate, []byte, error) {

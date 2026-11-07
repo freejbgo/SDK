@@ -174,7 +174,7 @@ func TestRelayPrefersFirstCandidateAfterRefreshAddsIPv6P833(t *testing.T) {
 	}
 
 	_ = tlsProbe.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPort(t, nodePort)
 	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), nodeCert, &pingV4)
 	startNodePingLogger(t, net.JoinHostPort("::1", strconv.Itoa(nodePort)), nodeCertV6, &pingV6)
 	pingV4.Store(false)

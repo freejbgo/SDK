@@ -112,7 +112,7 @@ func TestRelayTimeoutDoesNotRetainBytesP820(t *testing.T) {
 	}
 
 	_ = tlsLn.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPort(t, nodePort)
 
 	var originPing, nodeTCP atomic.Bool
 	originAddr := startPingOrigin(t, &originPing)

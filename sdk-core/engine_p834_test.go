@@ -181,7 +181,7 @@ func TestRelayUsesIPv6AfterRefreshDropsV4P834(t *testing.T) {
 
 	_ = tlsProbeV4.Close()
 	_ = tlsProbeV6.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPortDualStack(t, nodePort)
 
 	var pingV4, pingV6 atomic.Bool
 	startNodePingLogger(t, net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), nodeCert, &pingV4)
