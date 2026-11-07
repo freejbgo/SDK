@@ -17,8 +17,8 @@ func TestLocalPortZeroOldestRuleP770(t *testing.T) {
 	resetEngineGlobals(t)
 
 	// Later-created rule has smaller id; LocalPort(0) is the older rule's port.
-	lpOld := tunnelTestLocalPort(t)
-	lpNew := tunnelTestLocalPort(t)
+	ports := distinctTunnelTestLocalPorts(t, 2)
+	lpOld, lpNew := ports[0], ports[1]
 	body := fmt.Sprintf(`{"code":150,"rules":[`+
 		`{"id":"550e8400-e29b-41d4-a716-446655440001","localPort":%d,"nodePort":%d},`+
 		`{"id":"550e8400-e29b-41d4-a716-446655440002","localPort":%d,"nodePort":%d}`+

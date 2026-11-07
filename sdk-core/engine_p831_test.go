@@ -26,8 +26,8 @@ func TestRefreshStillSkipsCooledDialAddrWhenListFreshP831(t *testing.T) {
 	clientCert, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	pool := mustTunnelPool(t, serverCAPEM)
 
-	const localPort = 19835
-	const nodePort = 19836
+	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
+	localPort := tunnelTestLocalPort(t, nodePort)
 	const dialAddr = "203.0.113.10"
 
 	var stubPing, stubAccepted atomic.Bool

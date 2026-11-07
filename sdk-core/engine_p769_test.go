@@ -16,8 +16,8 @@ import (
 func TestBindListenLoopbackP769(t *testing.T) {
 	resetEngineGlobals(t)
 
-	const localPort = 19877
-	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19877,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	localPort := tunnelTestLocalPort(t)
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {

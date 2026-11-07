@@ -36,7 +36,7 @@ func TestIPv4LiteralDialTargetP810(t *testing.T) {
 		pool := mustTunnelPool(t, serverCAPEM)
 
 		nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
-		localPort := mustFreeTCPPortOn(t, "127.0.0.1")
+		localPort := tunnelTestLocalPort(t, nodePort)
 		ln, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCert}})
 		if err != nil {
 			t.Fatalf("listen: %v", err)

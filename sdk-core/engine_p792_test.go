@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"strconv"
 	"testing"
 )
 
@@ -38,7 +39,7 @@ func TestInitRejectsMissingSANHostP792(t *testing.T) {
 		}
 	}()
 
-	const localPort = 19896
+	localPort := tunnelTestLocalPort(t)
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
@@ -76,10 +77,10 @@ func TestInitRejectsMissingSANHostP792(t *testing.T) {
 		if got := LocalPort(0); got != 0 {
 			t.Fatalf("LocalPort(0) = %d, want 0", got)
 		}
-		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", "19896"))
+		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)))
 		if err == nil {
 			_ = conn.Close()
-			t.Fatal("engine bound local port 19896")
+			t.Fatalf("engine bound local port %d", localPort)
 		}
 	})
 }

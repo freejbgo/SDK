@@ -40,7 +40,7 @@ func TestInitAcceptsUppercaseSPKIP791(t *testing.T) {
 		}
 	}()
 
-	const localPort = 19895
+	localPort := tunnelTestLocalPort(t)
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

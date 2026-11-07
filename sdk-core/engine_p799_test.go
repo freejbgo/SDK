@@ -5,6 +5,7 @@ package sdkcore
 import (
 	"encoding/json"
 	"net"
+	"strconv"
 	"testing"
 )
 
@@ -15,7 +16,7 @@ func TestInitRejectsWhenAllProbesFailP799(t *testing.T) {
 	nodeCert := mustTunnelServerCert(t, caCert, caKey, "node-a.example")
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 
-	const localPort = 19894
+	localPort := tunnelTestLocalPort(t)
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
@@ -48,10 +49,10 @@ func TestInitRejectsWhenAllProbesFailP799(t *testing.T) {
 		if got := LocalPort(0); got != 0 {
 			t.Fatalf("LocalPort(0) = %d, want 0", got)
 		}
-		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", "19894"))
+		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)))
 		if err == nil {
 			_ = conn.Close()
-			t.Fatal("engine bound local port 19894")
+			t.Fatalf("engine bound local port %d", localPort)
 		}
 	})
 }

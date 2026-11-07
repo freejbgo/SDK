@@ -17,8 +17,8 @@ import (
 func TestEmptyKeyWhileRunningP774(t *testing.T) {
 	resetEngineGlobals(t)
 
-	const localPort = 19881
-	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":19881,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, bootstrapStubNodePort)
+	localPort := tunnelTestLocalPort(t)
+	body := fmt.Sprintf(`{"code":150,"rules":[{"id":"a","localPort":%d,"nodePort":%d}],"accessPoints":[{"host":"n.example","dialAddr":"203.0.113.10","region":"r","spkiSha256":"ab"}]}`, localPort, bootstrapStubNodePort)
 
 	var bootstrapPosts int32
 	cert, caPEM, err := shieldExampleCert()

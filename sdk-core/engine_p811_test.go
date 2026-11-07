@@ -25,12 +25,11 @@ func TestProbeDialsFirstRuleNodePortOnlyP811(t *testing.T) {
 	var probeNodePort1, probeNodePort2 atomic.Bool
 	var dialLocalProbePortSucceeds atomic.Bool
 
-	localProbePort := mustFreeTCPPortOn(t, "127.0.0.1")
-	secondLocalPort := mustFreeTCPPortOn(t, "127.0.0.1")
-	localProbePortStr := strconv.Itoa(localProbePort)
-
 	port1 := mustFreeTCPPortOn(t, "127.0.0.1")
 	port2 := mustFreeTCPPortOn(t, "127.0.0.1")
+	locals := distinctTunnelTestLocalPorts(t, 2, port1, port2)
+	localProbePort, secondLocalPort := locals[0], locals[1]
+	localProbePortStr := strconv.Itoa(localProbePort)
 	p1 := strconv.Itoa(port1)
 	p2 := strconv.Itoa(port2)
 	lnNodePort1, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", p1), &tls.Config{Certificates: []tls.Certificate{nodeCert}})

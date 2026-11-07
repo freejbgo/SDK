@@ -41,7 +41,7 @@ func TestInitAcceptsNotAfterWithinSkewP796(t *testing.T) {
 		}
 	}()
 
-	const localPort = 19898
+	localPort := tunnelTestLocalPort(t)
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -20,7 +21,7 @@ func TestInitRejectsTwoPrivateKeySegmentsP787(t *testing.T) {
 	_, clientCertPEM, clientKeyPEM := mustTunnelClientCert(t, caCert, caKey)
 	doubleKey := string(clientKeyPEM) + string(clientKeyPEM)
 
-	const localPort = 19891
+	localPort := tunnelTestLocalPort(t)
 	body, err := json.Marshal(map[string]any{
 		"code": 150,
 		"rules": []map[string]any{
@@ -54,10 +55,10 @@ func TestInitRejectsTwoPrivateKeySegmentsP787(t *testing.T) {
 		if got := LocalPort(0); got != 0 {
 			t.Fatalf("LocalPort(0) = %d, want 0", got)
 		}
-		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", "19891"))
+		conn, err := net.Dial("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(localPort)))
 		if err == nil {
 			_ = conn.Close()
-			t.Fatal("engine bound local port 19891")
+			t.Fatalf("engine bound local port %d", localPort)
 		}
 	})
 }
