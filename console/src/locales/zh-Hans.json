@@ -96,6 +96,8 @@
     "browserTitle": "浏览器标题（登录/注册页）",
     "customerConsoleTitle": "客户后台标题",
     "operatorConsoleTitle": "运营后台标题",
+    "footer": "页脚文案（可空）",
+    "showVersion": "页脚显示版本号",
     "timezone": "时区",
     "registrationEnabled": "开放注册",
     "save": "保存",

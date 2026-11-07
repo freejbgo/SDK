@@ -24,6 +24,14 @@
           <input v-model="settings.operatorConsoleTitle" type="text" required maxlength="64" />
         </label>
         <label>
+          <span>{{ t('settings.footer') }}</span>
+          <textarea v-model="settings.footer" rows="2" maxlength="512" />
+        </label>
+        <label class="checkbox">
+          <input v-model="settings.showVersion" type="checkbox" />
+          <span>{{ t('settings.showVersion') }}</span>
+        </label>
+        <label>
           <span>{{ t('settings.timezone') }}</span>
           <input v-model="settings.timezone" type="text" required />
         </label>
@@ -192,6 +200,10 @@ async function onFaviconSelected(ev: Event) {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+.form textarea {
+  font: inherit;
+  resize: vertical;
 }
 .checkbox {
   flex-direction: row !important;

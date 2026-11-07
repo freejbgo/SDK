@@ -96,6 +96,8 @@
     "browserTitle": "瀏覽器標題（登入/註冊頁）",
     "customerConsoleTitle": "客戶後台標題",
     "operatorConsoleTitle": "營運後台標題",
+    "footer": "頁尾文案（可空）",
+    "showVersion": "頁尾顯示版本號",
     "timezone": "時區",
     "registrationEnabled": "開放註冊",
     "save": "儲存",

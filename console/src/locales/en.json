@@ -96,6 +96,8 @@
     "browserTitle": "Browser title (login/register)",
     "customerConsoleTitle": "Customer console title",
     "operatorConsoleTitle": "Operator console title",
+    "footer": "Site footer text (optional)",
+    "showVersion": "Show version in footer",
     "timezone": "Timezone",
     "registrationEnabled": "Registration open",
     "save": "Save",
