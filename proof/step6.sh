@@ -24,14 +24,20 @@ clink_so="${TMPDIR:-/tmp}/clink-smoke-$$.so"
 cleanup_clink() { rm -f "$clink_so"; }
 trap cleanup_clink EXIT HUP INT TERM
 (cd sdk-core && CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o "$clink_so" ./cmd/clinkdll)
-if command -v nm >/dev/null 2>&1; then
-  if nm -D "$clink_so" 2>/dev/null | grep -qE ' T Shield_'; then
-    echo "clinkdll must not export Shield_* (build with -tags clinkcompat only; see docs/sdk-core-v2-clink.md)"
+if ! command -v nm >/dev/null 2>&1; then
+  echo "step6: nm required for clinkdll export checks (install binutils)"
+  exit 1
+fi
+if nm -D "$clink_so" 2>/dev/null | grep -qE ' T Shield_'; then
+  echo "clinkdll must not export Shield_* (build with -tags clinkcompat only; see docs/sdk-core-v2-clink.md)"
+  exit 1
+fi
+for sym in clinkStart clinkStop dunGetRunState dunGetCurrentTCPPort; do
+  if ! nm -D "$clink_so" 2>/dev/null | grep -qE " T ${sym}$"; then
+    echo "clinkdll missing export: $sym"
     exit 1
   fi
-else
-  echo "step6: nm not found; skip clinkdll Shield_* export check"
-fi
+done
 if command -v staticcheck >/dev/null 2>&1; then
   (cd sdk-core && staticcheck -tags clinkcompat ./cmd/clinkdll)
 fi

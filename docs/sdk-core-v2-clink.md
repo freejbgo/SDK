@@ -12,7 +12,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 
 **必须**带 `-tags clinkcompat`。`cmd/clinkdll` 源文件受该标签保护；若省掉标签，旧工具链可能仍编出同时含 `Shield_*` 与 `clink*` 的混合库，违反「二选一」集成方式。
 
-`proof/step6.sh` 构建 `clinkdll` 并用 `nm` 断言导出表 **不含** `Shield_*`（若本机有 `staticcheck` 则对 `-tags clinkcompat ./cmd/clinkdll` 再扫一遍）。
+`proof/step6.sh` 构建 `clinkdll`：用 `nm` 断言 **不含** `Shield_*`，且必须导出 `clinkStart` / `clinkStop` / `dunGetRunState` / `dunGetCurrentTCPPort`（无 `nm` 则 step6 失败）。有 `staticcheck` 时再扫 `-tags clinkcompat ./cmd/clinkdll`。
 
 ## 链接期变量
 
@@ -57,5 +57,5 @@ UDP、连接迁移、PROXY 玩家 IP、Unity/uni-app 发行包、配额切断、
 
 ## PR 拆分说明
 
-- **P900**  intentionally 一行：施工报告 §18/§12.1 + `clinkdll` + `v2_api` + step6 冒烟。
+- **P900** 一行：施工报告 §18/§12.1 + `clinkdll` + `v2_api` + step6 冒烟（不硬拆 PR；P901/P902 后续分行）。
 - **P901** 再单独做 Windows demo / 链接文档，避免与符号导出行耦合失败。

@@ -45,6 +45,7 @@ dotnet run
 | --- | --- |
 | `./scripts/no-docker-gate.sh` | Go + console + `shielddll` 冒烟（本机 Linux 可编 `.so`  smoke，非 Windows UI） |
 | `./proof/step6.sh` 内 `shielddll` | 交叉编译 c-shared 链是否断裂 |
+| `./proof/step6.sh` 内 `clinkdll`（P900+） | 第二版金盾符号冒烟；**不替代** A6 三端 `Shield_*` 演示留档 |
 | 各 demo README | 平台完整 A6 必做 |
 
 ## 记录表回填

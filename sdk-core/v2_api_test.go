@@ -92,6 +92,9 @@ func TestClinkInitEmptyInstanceID(t *testing.T) {
 	if got := ClinkInit("sk-test"); got != 2 {
 		t.Fatalf("ClinkInit empty InstanceID=%d want 2", got)
 	}
+	if State() != 0 {
+		t.Fatalf("ClinkInit empty InstanceID must not change State, got %d", State())
+	}
 }
 
 func TestSetAutoChangeLocalPort(t *testing.T) {
