@@ -5,18 +5,13 @@ import (
 	"net"
 	"testing"
 	"time"
+
+	"shield/testwait"
 )
 
 func pollUntil(t *testing.T, timeout time.Duration, desc string, pred func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
-		if pred() {
-			return
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	t.Fatalf("%s not satisfied within %v", desc, timeout)
+	testwait.PollUntil(t, timeout, desc, pred)
 }
 
 func waitTCP(t *testing.T, port int, timeout time.Duration) {

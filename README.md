@@ -6,4 +6,4 @@
 
 实现顺序在报告第 14 节，从 P1 到 P842。第 6 步在开发机上执行 `./proof/step6.sh`（`proof`/`control`/`node-agent`/`sdk-core` 测试、console 语言包键与 `vite build`、`shielddll` 冒烟；Docker 已起 compose 时还会跑 `proof/test.sh` 和/或 `deploy/test.sh`）。P842 之后按 [docs/acceptance-A1-A8.md](docs/acceptance-A1-A8.md) 在真实环境记录报告第 15 节验收（原始输出可放在 `docs/acceptance-records/`，默认不提交）。实施模型是 Composer 2.5，每个 PR 只做表里的一行。玩家侧对标金盾 v5.4，差异以报告第 1 节为准。在开发机上起该行要求的环境，跑完验证。
 
-**本仓库 Go 自测**：根目录有 `go.work`（四模块）与 [`scripts/ci.sh`](scripts/ci.sh)，在仓库根执行 `./scripts/ci.sh` 会跑四模块 `go test -short`、`go vet`、`staticcheck`、各模块 `govulncheck`（与 `.github/workflows/ci.yml` 一致）。各测试包占用的本地端口已分区，避免并行测试抢端口。T3 通过之后再写控制面。
+**本仓库 Go 自测**：根目录有 `go.work`（`control` / `node-agent` / `proof` / `sdk-core` / `testwait`）与 [`scripts/ci.sh`](scripts/ci.sh)，在仓库根执行 `./scripts/ci.sh` 会跑四模块 `go test -short`、`go vet`、`staticcheck`、各模块 `govulncheck`（与 `.github/workflows/ci.yml` 一致）。集成测试里的条件等待用共享包 [`testwait`](testwait/wait.go)（`PollUntil` / `SleepUntil`）；多秒阻塞只留在夹具里模拟超时或慢握手（见 `scripts/ci.sh` 注释）。各测试包占用的本地端口已分区，避免并行测试抢端口。T3 通过之后再写控制面。
