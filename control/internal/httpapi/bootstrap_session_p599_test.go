@@ -15,12 +15,12 @@ func session150ClientIP(t *testing.T, srvURL, instanceID, keyPlain string, edit 
 	t.Helper()
 	raw := postSession150Response(t, srvURL, instanceID, keyPlain, edit)
 	var out struct {
-		ClientIp string `json:"clientIp"`
+		ClientIP string `json:"clientIp"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("decode: %v body=%s", err, raw)
 	}
-	return out.ClientIp
+	return out.ClientIP
 }
 
 func TestSessionListenPortFilterP599(t *testing.T) {

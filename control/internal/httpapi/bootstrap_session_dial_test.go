@@ -199,7 +199,7 @@ func TestSessionClientIPP574(t *testing.T) {
 	}
 	var out struct {
 		Code     int    `json:"code"`
-		ClientIp string `json:"clientIp"`
+		ClientIP string `json:"clientIp"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("decode: %v", err)
@@ -207,11 +207,11 @@ func TestSessionClientIPP574(t *testing.T) {
 	if out.Code != 150 {
 		t.Fatalf("code: %d", out.Code)
 	}
-	if out.ClientIp != "127.0.0.1" {
-		t.Fatalf("clientIp: %q", out.ClientIp)
+	if out.ClientIP != "127.0.0.1" {
+		t.Fatalf("clientIp: %q", out.ClientIP)
 	}
-	if strings.Contains(out.ClientIp, "[") || strings.Contains(out.ClientIp, "]") {
-		t.Fatalf("clientIp brackets: %q", out.ClientIp)
+	if strings.Contains(out.ClientIP, "[") || strings.Contains(out.ClientIP, "]") {
+		t.Fatalf("clientIp brackets: %q", out.ClientIP)
 	}
 }
 
@@ -226,12 +226,12 @@ func TestSessionClientIPMappedXFFP575(t *testing.T) {
 	}
 	var out struct {
 		Code     int    `json:"code"`
-		ClientIp string `json:"clientIp"`
+		ClientIP string `json:"clientIp"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out.ClientIp != "203.0.113.8" {
-		t.Fatalf("clientIp: %q body=%s", out.ClientIp, raw)
+	if out.ClientIP != "203.0.113.8" {
+		t.Fatalf("clientIp: %q body=%s", out.ClientIP, raw)
 	}
 }
