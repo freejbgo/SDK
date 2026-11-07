@@ -46,10 +46,7 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 			}
 			slowAcceptCount.Add(1)
 			go func(c net.Conn) {
-				time.Sleep(30 * time.Second)
-				srv := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{slowCert}})
-				_ = srv.Handshake()
-				_ = srv.Close()
+				blockProbeTCPNoTLS(c, 5*time.Second)
 			}(raw)
 		}
 	}()

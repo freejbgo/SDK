@@ -3,7 +3,6 @@
 package sdkcore
 
 import (
-	"crypto/tls"
 	"encoding/json"
 	"net"
 	"strconv"
@@ -31,10 +30,7 @@ func TestInitRejectsSlowTLSProbeWithinFourSecondsP800(t *testing.T) {
 				return
 			}
 			go func(c net.Conn) {
-				time.Sleep(3 * time.Second)
-				srv := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{nodeCert}})
-				_ = srv.Handshake()
-				_ = srv.Close()
+				holdProbeTCPUntilPeerClose(c)
 			}(raw)
 		}
 	}()

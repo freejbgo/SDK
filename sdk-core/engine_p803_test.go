@@ -43,10 +43,7 @@ func TestInitCancelsProbeWhenBudgetExhaustedP803(t *testing.T) {
 			}
 			connectedAt := time.Now()
 			go func(c net.Conn) {
-				time.Sleep(1500 * time.Millisecond)
-				srv := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{nodeCert}})
-				_ = srv.Handshake()
-				_ = srv.Close()
+				holdProbeTCPUntilPeerClose(c)
 				_ = connectedAt
 			}(raw)
 		}
@@ -82,7 +79,6 @@ func TestInitCancelsProbeWhenBudgetExhaustedP803(t *testing.T) {
 	stub := &http.Server{
 		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			time.Sleep(7 * time.Second)
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write(bootstrapBody)
 		}),

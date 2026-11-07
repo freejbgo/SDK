@@ -65,12 +65,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 			}
 			slowTCPAccepted.Store(true)
 			go func(c net.Conn) {
-				time.Sleep(30 * time.Second)
-				srv := tls.Server(c, &tls.Config{Certificates: []tls.Certificate{slowCert}})
-				if srv.Handshake() == nil {
-					slowTLSCompleted.Store(true)
-				}
-				_ = srv.Close()
+				blockProbeTCPNoTLS(c, 5*time.Second)
 			}(raw)
 		}
 	}()
@@ -108,7 +103,6 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 	stub := &http.Server{
 		ReadHeaderTimeout: 10 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			time.Sleep(6 * time.Second)
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write(bootstrapBody)
 		}),
