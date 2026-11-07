@@ -144,8 +144,8 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	}
 	SessionURL = "https://shield.example/v1/session"
 
-	var probeStart time.Time
-	probeBatchStarted = func(t time.Time) { probeStart = t }
+	var probeStartUnix atomic.Int64
+	probeBatchStarted = func(t time.Time) { probeStartUnix.Store(t.UnixNano()) }
 	t.Cleanup(func() { probeBatchStarted = nil })
 
 	initStart := time.Now()
@@ -153,8 +153,9 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	go func() { done <- Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91") }()
 
 	testwait.PollUntil(t, 2*time.Second, "probe batch started", func() bool {
-		return !probeStart.IsZero()
+		return probeStartUnix.Load() != 0
 	})
+	probeStart := time.Unix(0, probeStartUnix.Load())
 	waitElapsedSince(t, probeStart, 500*time.Millisecond, "0.5s after probe batch start")
 
 	t.Run("fourSlowTCPOnlyAtHalfSecond", func(t *testing.T) {

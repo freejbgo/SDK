@@ -1,3 +1,4 @@
+// Package servercert reports the node TLS certificate SPKI fingerprint for heartbeats.
 package servercert
 
 import (

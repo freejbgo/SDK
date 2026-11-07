@@ -1,3 +1,4 @@
+// Package shieldpaths resolves on-disk paths for node TLS and client CA material.
 package shieldpaths
 
 import (

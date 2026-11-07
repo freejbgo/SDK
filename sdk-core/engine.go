@@ -198,27 +198,34 @@ var bootstrapRoundTripper http.RoundTripper
 // bootstrapDialContext is production nil; tests may redirect dials to local stubs.
 var bootstrapDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
 
+// testHookMu guards test-only dial/transport overrides (race-safe teardown under -race).
+var testHookMu sync.RWMutex
+
 func bootstrapIgnoreProxy(*http.Request) (*url.URL, error) {
 	return nil, nil
 }
 
 func bootstrapTransport() http.RoundTripper {
-	if bootstrapRoundTripper != nil {
-		if tr, ok := bootstrapRoundTripper.(*http.Transport); ok {
+	testHookMu.RLock()
+	rt := bootstrapRoundTripper
+	dial := bootstrapDialContext
+	testHookMu.RUnlock()
+	if rt != nil {
+		if tr, ok := rt.(*http.Transport); ok {
 			cloned := tr.Clone()
 			cloned.Proxy = bootstrapIgnoreProxy
-			if bootstrapDialContext != nil {
-				cloned.DialContext = bootstrapDialContext
+			if dial != nil {
+				cloned.DialContext = dial
 			}
 			return cloned
 		}
-		return bootstrapRoundTripper
+		return rt
 	}
 	tr := &http.Transport{
 		Proxy: bootstrapIgnoreProxy,
 	}
-	if bootstrapDialContext != nil {
-		tr.DialContext = bootstrapDialContext
+	if dial != nil {
+		tr.DialContext = dial
 	}
 	return tr
 }
@@ -549,8 +556,11 @@ func dialNode(ctx context.Context, snap *tunnelSnapshot, nodePort int) (net.Conn
 
 func dialNodeAccessPoint(ctx context.Context, snap *tunnelSnapshot, ap bootstrapAccessPoint, nodePort int) (net.Conn, error) {
 	addr := nodeDialAddress(ap.DialAddr, nodePort)
-	if tunnelDialContext != nil {
-		return tunnelDialContext(ctx, "tcp", addr)
+	testHookMu.RLock()
+	dial := tunnelDialContext
+	testHookMu.RUnlock()
+	if dial != nil {
+		return dial(ctx, "tcp", addr)
 	}
 	d := &net.Dialer{}
 	raw, err := d.DialContext(ctx, "tcp", addr)

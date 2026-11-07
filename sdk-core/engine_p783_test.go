@@ -130,4 +130,7 @@ func TestStateReturnsWhileRelayBlockedP783(t *testing.T) {
 			t.Fatalf("State = %d, want 150", got)
 		}
 	})
+
+	_ = local.Close()
+	_ = nodeLn.Close()
 }

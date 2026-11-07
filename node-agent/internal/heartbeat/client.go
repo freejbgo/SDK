@@ -1,3 +1,4 @@
+// Package heartbeat posts node status to the control plane and parses responses.
 package heartbeat
 
 import (

@@ -1,3 +1,4 @@
+// Package apipassword generates the gost local API password for each child start.
 package apipassword
 
 import (

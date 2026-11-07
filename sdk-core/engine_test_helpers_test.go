@@ -153,58 +153,53 @@ func waitForActiveRelayConns(t *testing.T, want int, timeout time.Duration) {
 	})
 }
 
-func resetEngineGlobals(t *testing.T) {
-	t.Helper()
-	SessionURL = ""
-	Version = ""
-	bootstrapRoundTripper = nil
-	bootstrapDialContext = nil
-	tunnelDialContext = nil
-	clearDialAddrCooldowns()
-	tunnelSnap = nil
-	engineLogWriter = os.Stderr
-	sessionInstanceID = ""
-	sessionKey = ""
+func teardownEngineGlobals() {
+	atomic.AddInt32(&suppressListenerExit, 1)
+	defer atomic.AddInt32(&suppressListenerExit, -1)
+
 	mu.Lock()
+	closeActiveConns()
 	for _, ln := range listeners {
 		_ = ln.Close()
 	}
 	listeners = nil
 	ruleLocalPorts = nil
+	tunnelSnap = nil
 	state = 0
 	mu.Unlock()
-	forwardMu.Lock()
-	for _, c := range activeConns {
-		_ = c.Close()
-	}
-	activeConns = nil
-	forwardMu.Unlock()
-	t.Cleanup(func() {
-		SessionURL = ""
-		Version = ""
-		bootstrapRoundTripper = nil
-		bootstrapDialContext = nil
-		tunnelDialContext = nil
-		clearDialAddrCooldowns()
-		tunnelSnap = nil
-		engineLogWriter = os.Stderr
-		sessionInstanceID = ""
-		sessionKey = ""
-		mu.Lock()
-		for _, ln := range listeners {
-			_ = ln.Close()
-		}
-		listeners = nil
-		ruleLocalPorts = nil
-		state = 0
-		mu.Unlock()
+
+	waitEngineConnsDrained(3 * time.Second)
+
+	SessionURL = ""
+	Version = ""
+	testHookMu.Lock()
+	bootstrapRoundTripper = nil
+	bootstrapDialContext = nil
+	tunnelDialContext = nil
+	testHookMu.Unlock()
+	clearDialAddrCooldowns()
+	engineLogWriter = os.Stderr
+	sessionInstanceID = ""
+	sessionKey = ""
+}
+
+func waitEngineConnsDrained(timeout time.Duration) {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
 		forwardMu.Lock()
-		for _, c := range activeConns {
-			_ = c.Close()
-		}
-		activeConns = nil
+		n := len(activeConns)
 		forwardMu.Unlock()
-	})
+		if n == 0 {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func resetEngineGlobals(t *testing.T) {
+	t.Helper()
+	teardownEngineGlobals()
+	t.Cleanup(teardownEngineGlobals)
 }
 
 // tcpListenerPort returns the bound TCP port for a listener on 127.0.0.1:0 or [::1]:0.
