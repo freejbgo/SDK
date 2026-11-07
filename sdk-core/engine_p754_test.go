@@ -6,18 +6,19 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
-	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"shield/testwait"
 	"sync/atomic"
 	"testing"
 	"time"
 )
 
-func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
+func TestBootstrapPostIgnoresProxyEnvP754(t *testing.T) {
 	resetEngineGlobals(t)
+	// P754 / P623 pattern: junk proxy env must not block bootstrap reaching the stub.
+	t.Setenv("HTTP_PROXY", "http://127.0.0.1:9")
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:9")
 
 	cert, caPEM, err := shieldExampleCert()
 	if err != nil {
@@ -43,26 +44,16 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 	}
 	go func() { _ = stub.Serve(stubLn) }()
 
-	proxyLn, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatalf("proxy listen: %v", err)
+	stubAddr := stubLn.Addr().String()
+	bootstrapDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
 	}
-	t.Cleanup(func() { _ = proxyLn.Close() })
-	proxyURL := "http://" + proxyLn.Addr().String()
-	proxyParsed, err := url.Parse(proxyURL)
-	if err != nil {
-		t.Fatalf("proxy url: %v", err)
-	}
-
-	stopProxy := serveCONNECTProxy(t, proxyLn, stubLn.Addr().String())
-	t.Cleanup(stopProxy)
 
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM(caPEM) {
 		t.Fatal("append CA")
 	}
 	bootstrapRoundTripper = &http.Transport{
-		Proxy: http.ProxyURL(proxyParsed),
 		TLSClientConfig: &tls.Config{
 			RootCAs:    pool,
 			ServerName: "shield.example",
@@ -74,56 +65,31 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 0 {
 		t.Fatalf("Init = %d, want 0", got)
 	}
-	testwait.PollUntil(t, 2*time.Second, "bootstrap POST via proxy", func() bool {
+	testwait.PollUntil(t, 2*time.Second, "bootstrap POST with proxy env set", func() bool {
 		return atomic.LoadInt32(&posts) >= 1
 	})
 	if atomic.LoadInt32(&posts) != 1 {
-		t.Fatal("stub did not receive bootstrap POST via proxy")
+		t.Fatal("stub did not receive bootstrap POST")
 	}
 }
 
-func serveCONNECTProxy(t *testing.T, ln net.Listener, backendAddr string) func() {
-	t.Helper()
-	srv := &http.Server{
-		ReadHeaderTimeout: 10 * time.Second,
-		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method != http.MethodConnect {
-				http.Error(w, "CONNECT only", http.StatusMethodNotAllowed)
-				return
-			}
-			remote, err := net.Dial("tcp", backendAddr)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadGateway)
-				return
-			}
-			hj, ok := w.(http.Hijacker)
-			if !ok {
-				http.Error(w, "hijack unsupported", http.StatusInternalServerError)
-				return
-			}
-			clientConn, bufrw, err := hj.Hijack()
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-			_, _ = bufrw.WriteString("HTTP/1.1 200 Connection Established\r\n\r\n")
-			_ = bufrw.Flush()
-			go func() {
-				_, _ = io.Copy(remote, clientConn)
-				_ = remote.Close()
-				_ = clientConn.Close()
-			}()
-			go func() {
-				_, _ = io.Copy(clientConn, remote)
-				_ = remote.Close()
-				_ = clientConn.Close()
-			}()
-		}),
+func TestBootstrapTransportIgnoresProxyEnvP754(t *testing.T) {
+	t.Setenv("HTTP_PROXY", "http://127.0.0.1:9")
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:9")
+
+	req, err := http.NewRequest(http.MethodPost, "https://shield.example/v1/session", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
 	}
-	go func() { _ = srv.Serve(ln) }()
-	return func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		defer cancel()
-		_ = srv.Shutdown(ctx)
+	tr, ok := bootstrapTransport().(*http.Transport)
+	if !ok {
+		t.Fatalf("bootstrap transport type %T", bootstrapTransport())
+	}
+	u, err := tr.Proxy(req)
+	if err != nil {
+		t.Fatalf("proxy: %v", err)
+	}
+	if u != nil {
+		t.Fatalf("proxy = %v, want nil", u)
 	}
 }
