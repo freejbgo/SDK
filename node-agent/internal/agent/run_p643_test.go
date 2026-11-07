@@ -1,7 +1,6 @@
 package agent_test
 
 import (
-	"context"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -87,33 +86,19 @@ func TestRunAlignKeepsNonRuleServiceDeletesRuleOldP643(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
-
-	gostapi.AllowMutatingAPI()
-	t.Setenv("GOST_API_PASSWORD", "0123456789abcdef0123456789abcdef")
-	raw, err := gostapi.GetServices(context.Background())
-	if err != nil {
-		t.Fatalf("get services: %v", err)
-	}
-	names, err := gostapi.ParseServiceList(raw)
-	if err != nil {
-		t.Fatalf("parse: %v", err)
-	}
-	hasAPI, hasOld := false, false
-	for _, s := range names {
-		switch s.Name {
-		case "api":
-			hasAPI = true
-		case ruleOld:
-			hasOld = true
+	waitForGostAPIReady(t, 10*time.Second)
+	waitForGostServices(t, 10*time.Second, func(_ []byte, names []gostapi.ServiceSummary) bool {
+		hasAPI, hasOld := false, false
+		for _, s := range names {
+			switch s.Name {
+			case "api":
+				hasAPI = true
+			case ruleOld:
+				hasOld = true
+			}
 		}
-	}
-	if !hasAPI {
-		t.Fatal("service api should remain after alignment")
-	}
-	if hasOld {
-		t.Fatalf("service %s should be deleted", ruleOld)
-	}
+		return hasAPI && !hasOld
+	})
 
 	close(stop)
 	select {

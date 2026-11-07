@@ -1,7 +1,6 @@
 package agent_test
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -85,17 +84,11 @@ func TestRunAlignIPv6OriginAddrInForwarderP657(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
-
-	gostapi.AllowMutatingAPI()
-	t.Setenv("GOST_API_PASSWORD", "0123456789abcdef0123456789abcdef")
-	raw, err := gostapi.GetServices(context.Background())
-	if err != nil {
-		t.Fatalf("get services: %v", err)
-	}
-	if got := serviceOriginFromList(t, raw, ruleName); got != wantOrigin {
-		t.Fatalf("forwarder origin %q want %q", got, wantOrigin)
-	}
+	waitForGostAPIReady(t, 10*time.Second)
+	waitForGostServices(t, 10*time.Second, func(raw []byte, _ []gostapi.ServiceSummary) bool {
+		got, ok := tryServiceOriginFromList(raw, ruleName)
+		return ok && got == wantOrigin
+	})
 
 	close(stop)
 	select {
@@ -105,11 +98,10 @@ func TestRunAlignIPv6OriginAddrInForwarderP657(t *testing.T) {
 	}
 }
 
-func serviceOriginFromList(t *testing.T, raw []byte, name string) string {
-	t.Helper()
+func tryServiceOriginFromList(raw []byte, name string) (string, bool) {
 	items, err := serviceItemsFromList(raw)
 	if err != nil {
-		t.Fatalf("parse services list: %v", err)
+		return "", false
 	}
 	for _, item := range items {
 		var meta struct {
@@ -121,15 +113,24 @@ func serviceOriginFromList(t *testing.T, raw []byte, name string) string {
 			} `json:"forwarder"`
 		}
 		if err := json.Unmarshal(item, &meta); err != nil {
-			t.Fatalf("parse service: %v", err)
+			continue
 		}
-		if meta.Name == name {
-			if len(meta.Forwarder.Nodes) == 0 {
-				t.Fatalf("service %q missing forwarder nodes", name)
-			}
-			return meta.Forwarder.Nodes[0].Addr
+		if meta.Name != name {
+			continue
 		}
+		if len(meta.Forwarder.Nodes) == 0 {
+			return "", false
+		}
+		return meta.Forwarder.Nodes[0].Addr, true
 	}
-	t.Fatalf("service %q not found in gost list", name)
-	return ""
+	return "", false
+}
+
+func serviceOriginFromList(t *testing.T, raw []byte, name string) string {
+	t.Helper()
+	got, ok := tryServiceOriginFromList(raw, name)
+	if !ok {
+		t.Fatalf("service %q not found in gost list", name)
+	}
+	return got
 }

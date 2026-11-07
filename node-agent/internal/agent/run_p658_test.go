@@ -1,7 +1,6 @@
 package agent_test
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -85,17 +84,11 @@ func TestRunAlignIPv4OriginAddrInForwarderP658(t *testing.T) {
 		})
 	}()
 
-	time.Sleep(900 * time.Millisecond)
-
-	gostapi.AllowMutatingAPI()
-	t.Setenv("GOST_API_PASSWORD", "0123456789abcdef0123456789abcdef")
-	raw, err := gostapi.GetServices(context.Background())
-	if err != nil {
-		t.Fatalf("get services: %v", err)
-	}
-	if got := serviceOriginFromList(t, raw, ruleName); got != wantOrigin {
-		t.Fatalf("forwarder origin %q want %q", got, wantOrigin)
-	}
+	waitForGostAPIReady(t, 10*time.Second)
+	raw := waitForGostServices(t, 10*time.Second, func(raw []byte, _ []gostapi.ServiceSummary) bool {
+		got, ok := tryServiceOriginFromList(raw, ruleName)
+		return ok && got == wantOrigin
+	})
 	if got := serviceOriginFromList(t, raw, ruleName); len(got) > 0 && got[0] == '[' {
 		t.Fatalf("forwarder origin must not use brackets: %q", got)
 	}
