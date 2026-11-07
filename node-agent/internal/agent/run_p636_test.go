@@ -68,16 +68,9 @@ func TestRunFailureCountResetsAfterSuccessfulAlignP636(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(8 * time.Second)
-	for {
-		if beats.Load() >= 5 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting for heartbeat sequence, beats=%d", beats.Load())
-		}
-		time.Sleep(30 * time.Millisecond)
-	}
+	waitUntil(t, 8*time.Second, "heartbeat sequence", func() bool {
+		return beats.Load() >= 5
+	})
 
 	if n := childStarts.Load(); n != 1 {
 		t.Fatalf("gost child start count: %d want 1 (no restart after single failure post-reset)", n)

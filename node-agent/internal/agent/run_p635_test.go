@@ -58,24 +58,15 @@ func TestRunRestartsGostAfterThreeAlignmentFailuresP635(t *testing.T) {
 		})
 	}()
 
-	restartBy := time.Now().Add(5 * time.Second)
-	for {
+	waitUntil(t, 5*time.Second, "new gost pid after 3 alignment failures", func() bool {
 		mu.Lock()
+		defer mu.Unlock()
 		n := len(pids)
-		first, last := 0, 0
-		if n > 0 {
-			first = pids[0]
-			last = pids[n-1]
+		if n < 2 {
+			return false
 		}
-		mu.Unlock()
-		if n >= 2 && last != first {
-			break
-		}
-		if time.Now().After(restartBy) {
-			t.Fatalf("expected new gost pid after 3 alignment failures within 5s, pids=%v", pids)
-		}
-		time.Sleep(30 * time.Millisecond)
-	}
+		return pids[n-1] != pids[0]
+	})
 
 	close(stop)
 	select {

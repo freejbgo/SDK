@@ -77,21 +77,15 @@ func TestRunRestartsGostWithin9sAfterHangFollowingTwo500P638(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(25 * time.Second)
-	for {
-		if hangAccepted.Load() == 1 && childStarts.Load() >= 2 {
-			elapsed := time.Since(hangAt)
-			if elapsed >= 9*time.Second {
-				t.Fatalf("gost restart %v after hang accept, want under 9s", elapsed)
-			}
-			break
+	waitUntil(t, 25*time.Second, "gost restart after hang accept", func() bool {
+		if hangAccepted.Load() != 1 || childStarts.Load() < 2 {
+			return false
 		}
-		if time.Now().After(deadline) {
-			t.Fatalf("timeout: beats=%d hang=%d starts=%d",
-				beats.Load(), hangAccepted.Load(), childStarts.Load())
+		if elapsed := time.Since(hangAt); elapsed >= 9*time.Second {
+			t.Fatalf("gost restart %v after hang accept, want under 9s", elapsed)
 		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		return true
+	})
 
 	close(stop)
 	select {

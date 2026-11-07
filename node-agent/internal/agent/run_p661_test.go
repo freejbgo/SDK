@@ -126,16 +126,9 @@ func runAlignPutOnceWhenServerTLSPathDiffers(t *testing.T, which, seedCertFile, 
 		})
 	}()
 
-	deadline := time.Now().Add(12 * time.Second)
-	for {
-		if readCountFile(t, putCountPath) == 1 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("which=%s put=%d want put=1", which, readCountFile(t, putCountPath))
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	waitUntil(t, 12*time.Second, "one PUT after "+which, func() bool {
+		return readCountFile(t, putCountPath) == 1
+	})
 
 	close(stop)
 	select {

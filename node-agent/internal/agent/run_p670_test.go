@@ -97,16 +97,9 @@ func TestOtherInstanceCertRejected(t *testing.T) {
 	}()
 
 	addr := net.JoinHostPort("127.0.0.1", itoa(listenPt))
-	deadline := time.Now().Add(15 * time.Second)
-	for {
-		if tryTLSPingPong(t, addr, clientCertA) {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("timeout waiting for aligned TLS service with instance A client cert")
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	waitUntil(t, 15*time.Second, "aligned TLS ping-pong with instance A cert", func() bool {
+		return tryTLSPingPong(t, addr, clientCertA)
+	})
 
 	originMu.Lock()
 	hitsAfterGood := originHits

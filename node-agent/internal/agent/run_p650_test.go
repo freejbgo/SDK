@@ -100,31 +100,16 @@ func TestRunReportsGostNotOkWhenGetServicesFailsP650(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(15 * time.Second)
-	for {
+	waitUntil(t, 15*time.Second, "second heartbeat without gostOk", func() bool {
 		mu.Lock()
-		n := len(posted)
-		mu.Unlock()
-		if n >= 2 {
-			mu.Lock()
-			payload, err := heartbeat.ParseInitialPayload(posted[1])
-			mu.Unlock()
-			if err == nil && !payload.GostOk && payload.ConfigEpoch == 1 &&
-				payload.ListeningPorts != nil && len(payload.ListeningPorts) == 0 {
-				break
-			}
+		defer mu.Unlock()
+		if len(posted) < 2 {
+			return false
 		}
-		if time.Now().After(deadline) {
-			mu.Lock()
-			defer mu.Unlock()
-			if len(posted) < 2 {
-				t.Fatalf("heartbeat count: %d want >= 2", len(posted))
-			}
-			p, _ := heartbeat.ParseInitialPayload(posted[1])
-			t.Fatalf("second heartbeat: epoch=%d gostOk=%v ports=%v", p.ConfigEpoch, p.GostOk, p.ListeningPorts)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		payload, err := heartbeat.ParseInitialPayload(posted[1])
+		return err == nil && !payload.GostOk && payload.ConfigEpoch == 1 &&
+			payload.ListeningPorts != nil && len(payload.ListeningPorts) == 0
+	})
 
 	close(stop)
 	select {

@@ -70,13 +70,9 @@ func TestRunAlignPutWhenClientCABytesDifferSameLengthP665(t *testing.T) {
 
 	runAgentUntilCAContent(t, dir, secretPath, ruleID, stub.URL, seed, caPath, caPem)
 
-	deadline := time.Now().Add(5 * time.Second)
-	for readCountFile(t, putCountPath) != 1 {
-		if time.Now().After(deadline) {
-			t.Fatalf("put=%d want 1", readCountFile(t, putCountPath))
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	waitUntil(t, 5*time.Second, "one PUT", func() bool {
+		return readCountFile(t, putCountPath) == 1
+	})
 }
 
 func seedRuleServiceJSON(t *testing.T, ruleName string, listenPort int, certFile, keyFile, caFile, origin string) string {
@@ -148,17 +144,10 @@ func runAgentUntilCAContent(t *testing.T, dir, secretPath, ruleID, stubURL, seed
 		})
 	}()
 
-	deadline := time.Now().Add(12 * time.Second)
-	for {
+	waitUntil(t, 12*time.Second, "client CA file content", func() bool {
 		raw, err := os.ReadFile(caPath)
-		if err == nil && string(raw) == wantPem {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("ca content not updated: %v", err)
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+		return err == nil && string(raw) == wantPem
+	})
 
 	close(stop)
 	select {

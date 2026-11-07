@@ -112,16 +112,9 @@ func TestRunAlignPutWhenClientCAPathDiffersP662(t *testing.T) {
 		})
 	}()
 
-	deadline := time.Now().Add(12 * time.Second)
-	for {
-		if readCountFile(t, putCountPath) == 1 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("put=%d want put=1", readCountFile(t, putCountPath))
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
+	waitUntil(t, 12*time.Second, "one PUT", func() bool {
+		return readCountFile(t, putCountPath) == 1
+	})
 
 	close(stop)
 	select {
