@@ -19,6 +19,28 @@ import (
 	"time"
 )
 
+// holdProbeTCPUntilPeerClose drains the probe TCP conn until the client hangs up
+// (per-access timeout) without upgrading to TLS.
+func holdProbeTCPUntilPeerClose(conn net.Conn) {
+	defer conn.Close()
+	buf := make([]byte, 1024)
+	for {
+		_, err := conn.Read(buf)
+		if err != nil {
+			return
+		}
+	}
+}
+
+// blockProbeTCPNoTLS keeps a probe TCP accept open without TLS and without reading
+// application data, so the client blocks in TLS handshake until probe timeout.
+func blockProbeTCPNoTLS(conn net.Conn, hold time.Duration) {
+	defer conn.Close()
+	if hold > 0 {
+		time.Sleep(hold)
+	}
+}
+
 // waitForProbeIdle polls until access-point probes finish (Init is synchronous but
 // TLS stub handlers may still be winding down).
 func waitForProbeIdle(t *testing.T, timeout time.Duration) {
