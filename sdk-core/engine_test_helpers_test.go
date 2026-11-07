@@ -191,6 +191,7 @@ func resetEngineGlobals(t *testing.T) {
 		tunnelSnap = nil
 		engineLogWriter = os.Stderr
 		sessionInstanceID = ""
+		sessionKey = ""
 		mu.Lock()
 		for _, ln := range listeners {
 			_ = ln.Close()

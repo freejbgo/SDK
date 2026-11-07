@@ -7,6 +7,7 @@
 # httpapi_test_ports_test.go (documented ranges still match product constraints).
 # Test timing: use shield/testwait (see package godoc); multi-second wall waits only in
 # probe/TLS fixtures and product budgets (initPhaseBudget, probePerAccessBudget, etc.).
+# Integrations: proof/test.sh polls ports/log counts (250ms); no fixed sleep in the test body.
 # CI runs all workspace tests with -count=2. Heavier: ./scripts/test-stress.sh [count].
 set -euo pipefail
 
@@ -14,6 +15,17 @@ export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+
+for shf in \
+  scripts/ci.sh \
+  scripts/test-stress.sh \
+  proof/step6.sh \
+  proof/test.sh \
+  deploy/test.sh \
+  sdk-core/test.sh
+do
+  sh -n "$shf"
+done
 
 go work sync
 
