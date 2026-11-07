@@ -102,10 +102,6 @@ func TestReinitClosesActiveTLSConnP776(t *testing.T) {
 		_ = client.Close()
 		return
 	}
-	select {
-	case <-done:
-	case <-time.After(10 * time.Second):
-		t.Fatal("second Init did not finish")
-	}
+	waitSignal(t, done, 10*time.Second, "second Init did not finish")
 	_ = client.Close()
 }

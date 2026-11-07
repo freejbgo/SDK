@@ -65,7 +65,7 @@ func TestInitLateBindAfterSlowProbeP804(t *testing.T) {
 			}
 			slowTCPAccepted.Store(true)
 			go func(c net.Conn) {
-				blockProbeTCPNoTLS(c, 5*time.Second)
+				blockProbeTCPNoTLS(c, probeTCPNoTLSHold())
 			}(raw)
 		}
 	}()

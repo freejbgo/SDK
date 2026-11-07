@@ -46,7 +46,7 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 			}
 			slowAcceptCount.Add(1)
 			go func(c net.Conn) {
-				blockProbeTCPNoTLS(c, 5*time.Second)
+				blockProbeTCPNoTLS(c, probeTCPNoTLSHold())
 			}(raw)
 		}
 	}()
@@ -172,11 +172,13 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	})
 
 	var got int
-	select {
-	case got = <-done:
-	case <-time.After(4*time.Second - time.Since(initStart)):
-		t.Fatal("Init did not return within 4s")
+	initDeadline := time.Until(initStart.Add(4 * time.Second))
+	if initDeadline < 0 {
+		initDeadline = 0
 	}
+	waitIntChan(t, done, initDeadline, "Init did not return within 4s", func(v int) {
+		got = v
+	})
 
 	t.Run("init150", func(t *testing.T) {
 		if got != 150 {

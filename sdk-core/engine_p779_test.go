@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"shield/testwait"
 )
 
 func TestStopWaitsForPendingBootstrapP779(t *testing.T) {
@@ -80,20 +82,14 @@ func TestStopWaitsForPendingBootstrapP779(t *testing.T) {
 		close(stopDone)
 	}()
 
-	select {
-	case <-stopDone:
+	testwait.WaitSignalOrAfter(t, stopDone, 200*time.Millisecond, func() {
 		close(release)
 		<-initDone
 		t.Fatal("Stop returned before bootstrap response")
-	case <-time.After(200 * time.Millisecond):
-	}
+	}, nil)
 
 	close(release)
 
-	select {
-	case <-stopDone:
-	case <-time.After(5 * time.Second):
-		t.Fatal("Stop did not return after bootstrap completed")
-	}
+	waitSignal(t, stopDone, 5*time.Second, "Stop did not return after bootstrap completed")
 	<-initDone
 }

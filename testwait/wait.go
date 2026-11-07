@@ -52,9 +52,23 @@ func SleepUntil(when time.Time) {
 // WaitForStarted blocks until started is closed or timeout elapses.
 func WaitForStarted(t *testing.T, started <-chan struct{}, timeout time.Duration, desc string) {
 	t.Helper()
-	select {
-	case <-started:
-	case <-time.After(timeout):
+	WaitSignalOrAfter(t, started, timeout, nil, func() {
 		t.Fatalf("%s not satisfied within %v", desc, timeout)
+	})
+}
+
+// WaitSignalOrAfter invokes onSignal if ch is ready before timeout, else onTimeout.
+// Either callback may be nil.
+func WaitSignalOrAfter(t *testing.T, ch <-chan struct{}, timeout time.Duration, onSignal, onTimeout func()) {
+	t.Helper()
+	select {
+	case <-ch:
+		if onSignal != nil {
+			onSignal()
+		}
+	case <-time.After(timeout):
+		if onTimeout != nil {
+			onTimeout()
+		}
 	}
 }

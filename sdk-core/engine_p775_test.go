@@ -84,11 +84,7 @@ func TestReinitClosesListenersBeforeBootstrapP775(t *testing.T) {
 	}()
 	if err != nil {
 		close(hang)
-		select {
-		case <-done:
-		case <-time.After(10 * time.Second):
-			t.Fatal("second Init did not finish after releasing stub")
-		}
+		waitSignal(t, done, 10*time.Second, "second Init did not finish after releasing stub")
 		return
 	}
 	_ = conn.Close()

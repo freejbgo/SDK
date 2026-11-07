@@ -9,6 +9,7 @@ import (
 
 	"shield/node-agent/internal/heartbeat"
 	"shield/node-agent/internal/nodesecret"
+	"shield/testwait"
 )
 
 func TestPostRejectsUntrustedShieldExampleP624(t *testing.T) {
@@ -52,9 +53,7 @@ func TestPostRejectsUntrustedShieldExampleP624(t *testing.T) {
 		t.Fatal("expected TLS verification error")
 	}
 
-	select {
-	case <-received:
+	testwait.WaitSignalOrAfter(t, received, 200*time.Millisecond, func() {
 		t.Fatal("stub received heartbeat with untrusted certificate")
-	case <-time.After(200 * time.Millisecond):
-	}
+	}, nil)
 }
