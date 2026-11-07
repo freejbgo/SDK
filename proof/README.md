@@ -11,3 +11,5 @@ Run checks after `docker compose -f compose.yaml up --build -d`:
 ```bash
 ./test.sh
 ```
+
+§15 与控制面栈一起验收：仓库根 `./scripts/compose-smoke.sh`（见 `docs/acceptance-A1-A8.md`）。
