@@ -21,8 +21,6 @@ func TestInitEmptyKeyReturns170P839(t *testing.T) {
 	}
 	sdkcore.SetBootstrapProxyURLForTest(proxyURL)
 	t.Cleanup(func() { sdkcore.SetBootstrapProxyURLForTest(nil) })
-	t.Setenv("HTTP_PROXY", srv.URL)
-	t.Setenv("HTTPS_PROXY", srv.URL)
 	sdkcore.SessionURL = srv.URL + "/v1/session"
 	t.Cleanup(func() { sdkcore.SessionURL = "" })
 

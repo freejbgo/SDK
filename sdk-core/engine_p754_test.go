@@ -49,8 +49,6 @@ func TestBootstrapPostsViaHTTPProxyP754(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = proxyLn.Close() })
 	proxyURL := "http://" + proxyLn.Addr().String()
-	t.Setenv("HTTP_PROXY", proxyURL)
-	t.Setenv("HTTPS_PROXY", proxyURL)
 	proxyParsed, err := url.Parse(proxyURL)
 	if err != nil {
 		t.Fatalf("proxy url: %v", err)

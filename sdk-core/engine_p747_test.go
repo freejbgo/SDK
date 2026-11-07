@@ -19,9 +19,8 @@ func TestInitEmptyKeyReturns170StateUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatalf("proxy url: %v", err)
 	}
-	bootstrapProxyURL = proxyURL
-	t.Setenv("HTTP_PROXY", srv.URL)
-	t.Setenv("HTTPS_PROXY", srv.URL)
+	SetBootstrapProxyURLForTest(proxyURL)
+	t.Cleanup(func() { SetBootstrapProxyURLForTest(nil) })
 	SessionURL = srv.URL + "/v1/session"
 
 	before := State()
