@@ -1,3 +1,4 @@
+// Package clientca writes per-instance client CA files for gost TLS listeners.
 package clientca
 
 import (

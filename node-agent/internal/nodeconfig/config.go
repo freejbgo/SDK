@@ -1,3 +1,4 @@
+// Package nodeconfig loads the node agent JSON config and derives heartbeat URLs.
 package nodeconfig
 
 import (

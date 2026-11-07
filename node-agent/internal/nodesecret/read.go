@@ -1,3 +1,4 @@
+// Package nodesecret reads the node's shared secret from disk.
 package nodesecret
 
 import (
