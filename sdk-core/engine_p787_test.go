@@ -90,11 +90,11 @@ func runBootstrapStub(t *testing.T, body []byte) {
 	if !pool.AppendCertsFromPEM(caPEM) {
 		t.Fatal("append CA")
 	}
-	bootstrapRoundTripper = &http.Transport{
+	setBootstrapRoundTripperForTest(&http.Transport{
 		TLSClientConfig: &tls.Config{RootCAs: pool, ServerName: "shield.example"},
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
 		},
-	}
-	SessionURL = "https://shield.example/v1/session"
+	})
+	setSessionURLForTest("https://shield.example/v1/session")
 }

@@ -173,6 +173,18 @@ func setBootstrapDialContextForTest(fn func(context.Context, string, string) (ne
 	testHookMu.Unlock()
 }
 
+func setTunnelDialContextForTest(fn func(context.Context, string, string) (net.Conn, error)) {
+	testHookMu.Lock()
+	tunnelDialContext = fn
+	testHookMu.Unlock()
+}
+
+func clearTunnelDialContextForTest() {
+	testHookMu.Lock()
+	tunnelDialContext = nil
+	testHookMu.Unlock()
+}
+
 func teardownEngineGlobals() {
 	atomic.AddInt32(&suppressListenerExit, 1)
 	defer atomic.AddInt32(&suppressListenerExit, -1)

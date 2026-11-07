@@ -69,7 +69,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 
 	v4Dial := nodeDialAddress("203.0.113.10", sharedPort)
 	v6Dial := nodeDialAddress("2001:db8::1", sharedPort)
-	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		var loopback string
 		switch addr {
 		case v4Dial:
@@ -93,7 +93,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 			return nil, err
 		}
 		return conn, nil
-	}
+	})
 	t.Cleanup(func() { tunnelDialContext = nil })
 
 	body, err := json.Marshal(map[string]any{

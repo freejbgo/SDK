@@ -12,7 +12,7 @@ func TestInitEmptySessionURLReturns2NoHTTP(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	SessionURL = ""
+	setSessionURLForTest("")
 
 	before := State()
 	if got := Init("inst-9f3c", "sk-test-91"); got != 2 {
@@ -29,7 +29,7 @@ func TestInitEmptySessionURLAndEmptyKeyReturns170NoHTTP(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	SessionURL = ""
+	setSessionURLForTest("")
 
 	if got := Init("inst-9f3c", ""); got != 170 {
 		t.Fatalf("Init empty key with empty SessionURL = %d, want 170", got)

@@ -81,7 +81,7 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 
 	wantDialPort1 := nodeDialAddress(dialAddr, port1)
 	wantDialPort2 := nodeDialAddress(dialAddr, port2)
-	tunnelDialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+	setTunnelDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
 		if addr != wantDialPort1 && addr != wantDialPort2 {
 			return nil, context.Canceled
 		}
@@ -104,7 +104,7 @@ func TestIPv6DialAddrCooldownSkipsOtherRulePortP822(t *testing.T) {
 			return nil, err
 		}
 		return conn, nil
-	}
+	})
 	t.Cleanup(func() { tunnelDialContext = nil })
 
 	body, err := json.Marshal(map[string]any{

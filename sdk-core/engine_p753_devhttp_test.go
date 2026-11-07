@@ -34,7 +34,7 @@ func TestInitDevhttpLoopbackPostsBootstrap(t *testing.T) {
 		_, _ = w.Write([]byte(`{"code":0}`))
 	}))
 	t.Cleanup(srv.Close)
-	SessionURL = srv.URL + "/v1/session"
+	setSessionURLForTest(srv.URL + "/v1/session")
 
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 0 {
 		t.Fatalf("Init = %d, want 0", got)

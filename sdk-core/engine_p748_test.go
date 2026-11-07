@@ -12,7 +12,7 @@ func TestInitBadSessionPathReturns2StateUnchanged(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	SessionURL = "https://shield.example/v1/session/extra"
+	setSessionURLForTest("https://shield.example/v1/session/extra")
 
 	before := State()
 	if got := Init("inst-9f3c", "sk-test-91"); got != 2 {

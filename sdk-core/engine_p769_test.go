@@ -42,7 +42,7 @@ func TestBindListenLoopbackP769(t *testing.T) {
 	if !pool.AppendCertsFromPEM(caPEM) {
 		t.Fatal("append CA")
 	}
-	bootstrapRoundTripper = &http.Transport{
+	setBootstrapRoundTripperForTest(&http.Transport{
 		TLSClientConfig: &tls.Config{
 			RootCAs:    pool,
 			ServerName: "shield.example",
@@ -50,9 +50,9 @@ func TestBindListenLoopbackP769(t *testing.T) {
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			return (&net.Dialer{}).DialContext(ctx, network, stubAddr)
 		},
-	}
+	})
 
-	SessionURL = "https://shield.example/v1/session"
+	setSessionURLForTest("https://shield.example/v1/session")
 
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
 		t.Fatalf("Init = %d, want 150", got)
