@@ -1,4 +1,6 @@
 #!/usr/bin/env sh
+# Proof compose smoke (§11 T1–T3 + connectivity). Requires proof/compose.yaml stack running.
+# Port constants below must stay aligned with compose.yaml (see file header there).
 set -eu
 
 cd "$(dirname "$0")"
@@ -62,6 +64,26 @@ wait_log_match_unchanged() {
 if [ ! -f certs/server.crt ] || [ ! -f certs/server-b.crt ]; then
   ./gencerts.sh
 fi
+
+if grep -E 'image:[[:space:]]*[^[:space:]]+:latest' compose.yaml 2>/dev/null; then
+  echo "compose.yaml: must not use :latest image tags"
+  exit 1
+fi
+gost_count="$(grep -c 'gogost/gost:3.3.0' compose.yaml || true)"
+if [ "$gost_count" -lt 3 ]; then
+  echo "compose.yaml: expected gogost/gost:3.3.0 on node-a, node-b, client (got ${gost_count} refs)"
+  exit 1
+fi
+for needle in \
+  "127.0.0.1:${CLIENT_LOCAL_FIRST}" \
+  "127.0.0.1:${CLIENT_LOCAL_SECOND}" \
+  ":${NODE_TLS_PORT}/" \
+  "origin:${ORIGIN_PORT}"; do
+  if ! grep -qF "$needle" compose.yaml; then
+    echo "compose.yaml: missing expected fragment $needle (sync with proof/test.sh ports)"
+    exit 1
+  fi
+done
 
 running="$(compose ps --status running --format '{{.Service}}')"
 for svc in origin honeypot node-a node-b client; do

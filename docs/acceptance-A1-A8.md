@@ -42,6 +42,8 @@ docker compose -f proof/compose.yaml up --build -d
 ./proof/test.sh
 ```
 
+`proof/test.sh` 在 stack 已起时会核对：compose 固定端口与 `gogost/gost:3.3.0`（禁止 `:latest`）、三网隔离与 `ping`/`pong`、T1（无客户端证时不写 origin 日志）、T2（经 forward 有 `peer … ping`）、T3（relay 不进 honeypot）、双节点对端 IP 不同；轮询间隔 250ms（与 `scripts/ci.sh` 说明一致）。
+
 一键回归（compose 已跑时才会执行上述两个 test 脚本）：
 
 ```sh
