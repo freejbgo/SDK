@@ -9,7 +9,7 @@
 | 步骤 | 命令 | 说明 |
 | --- | --- | --- |
 | 常规门禁 | `./scripts/ci.sh` | `go.work`、`-count=2 -short`、`vet`、`staticcheck`、`govulncheck` |
-| 阶段 C | `./scripts/phase-c.sh` | 含 `ci.sh` + `staticcheck -checks=all`（ST1000/ST1003 仅记录） |
+| 阶段 C | `./scripts/phase-c.sh` | 含 `ci.sh` + `staticcheck -checks=all`（须零输出） |
 | 含 race | `./scripts/phase-c-race.sh` | 上者 + `go test -race -p 1`（较慢，约 15–20 分钟；退出码可靠） |
 | CI 手动 race | GitHub Actions **Phase C race**（`workflow_dispatch`） | 与上者相同，不挂在每次 PR |
 | P842 非容器 | `./proof/step6.sh` | 含 `ci.sh`、`devhttp`、`shielddll`、console；compose 已起时再跑集成脚本 |
