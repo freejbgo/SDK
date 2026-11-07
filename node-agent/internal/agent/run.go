@@ -1,3 +1,4 @@
+// Package agent implements the node agent heartbeat and alignment loop.
 package agent
 
 import (
