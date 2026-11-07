@@ -85,7 +85,7 @@ func TestPutOperatorFaviconForbiddenForCustomer(t *testing.T) {
 	save := putOperatorFavicon(t, srvURL, opToken, testPNG)
 	save.Body.Close()
 
-	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -220,7 +220,7 @@ func TestGetBrandingFaviconContentTypeICO(t *testing.T) {
 	resp := putOperatorFavicon(t, srvURL, token, testICO)
 	resp.Body.Close()
 
-	getResp, err := http.Get(srvURL + "/v1/branding/favicon")
+	getResp, err := controlTestHTTPClient.Get(srvURL + "/v1/branding/favicon")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -247,7 +247,7 @@ func TestGetBrandingFaviconContentTypePNG(t *testing.T) {
 	resp := putOperatorFavicon(t, srvURL, token, testPNG)
 	resp.Body.Close()
 
-	getResp, err := http.Get(srvURL + "/v1/branding/favicon")
+	getResp, err := controlTestHTTPClient.Get(srvURL + "/v1/branding/favicon")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}

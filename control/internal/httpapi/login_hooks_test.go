@@ -91,7 +91,7 @@ func TestLoginTokenTTL(t *testing.T) {
 	srv := httptest.NewServer(New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"op-secret-91"}`)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"op-secret-91"}`)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestLoginSessionTTLNotRenewed(t *testing.T) {
 	srv := httptest.NewServer(New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"op-secret-91"}`)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"op-secret-91"}`)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -157,7 +157,7 @@ func TestLoginWrongPasswordUnauthorized(t *testing.T) {
 	srv := httptest.NewServer(New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"wrong-pass-99"}`)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"wrong-pass-99"}`)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -175,7 +175,7 @@ func TestLoginNotRateLimitedP618(t *testing.T) {
 
 	body := []byte(`{"email":"op@example.com","password":"wrong-pass-99"}`)
 	for i := 0; i < 31; i++ {
-		resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
+		resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
 		if err != nil {
 			t.Fatalf("post %d: %v", i+1, err)
 		}
@@ -209,7 +209,7 @@ func TestLoginUnknownUserUnauthorized(t *testing.T) {
 	srv := httptest.NewServer(New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"nobody@example.com","password":"op-secret-91"}`)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"nobody@example.com","password":"op-secret-91"}`)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -228,7 +228,7 @@ func TestLoginShortPasswordUnauthorized(t *testing.T) {
 	srv := httptest.NewServer(New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"1234567"}`)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"1234567"}`)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -246,7 +246,7 @@ func TestLoginLongPasswordUnauthorized(t *testing.T) {
 
 	password := strings.Repeat("a", 73)
 	body := `{"email":"op@example.com","password":"` + password + `"}`
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(body)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(body)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -283,7 +283,7 @@ func TestLoginUnknownFieldInvalidBody(t *testing.T) {
 	srv := httptest.NewServer(New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"op-secret-91","extra":1}`)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(`{"email":"op@example.com","password":"op-secret-91","extra":1}`)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -301,7 +301,7 @@ func TestLoginBodyTooLarge(t *testing.T) {
 
 	padding := strings.Repeat("a", maxLoginBodyBytes)
 	body := `{"email":"op@example.com","password":"` + padding + `"}`
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(body)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(body)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}

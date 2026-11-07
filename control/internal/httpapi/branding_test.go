@@ -37,7 +37,7 @@ func TestGetBrandingMissingSystemSettings(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/v1/branding")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -85,7 +85,7 @@ func TestGetBrandingCacheControlNoStore(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/v1/branding")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -118,7 +118,7 @@ func TestGetBrandingEmailVerificationRequired(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/v1/branding")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -136,7 +136,7 @@ func TestGetBrandingEmailVerificationRequired(t *testing.T) {
 	if _, err := pool.Exec(ctx, "UPDATE system_settings SET email_verification_required = false WHERE id = 1"); err != nil {
 		t.Fatalf("settings: %v", err)
 	}
-	resp2, err := http.Get(srv.URL + "/v1/branding")
+	resp2, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -168,7 +168,7 @@ func TestGetBrandingFaviconURL(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/v1/branding")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -206,7 +206,7 @@ func TestGetBrandingLogoURL(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/v1/branding")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestGetBrandingFooter(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/v1/branding")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -290,7 +290,7 @@ func TestGetBrandingProductName(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/v1/branding")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -339,7 +339,7 @@ func TestGetBrandingRegistrationEnabled(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/v1/branding")
+	resp, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}
@@ -376,7 +376,7 @@ func TestGetBrandingRegistrationEnabled(t *testing.T) {
 	if _, err := pool.Exec(ctx, "UPDATE system_settings SET registration_enabled = false WHERE id = 1"); err != nil {
 		t.Fatalf("settings: %v", err)
 	}
-	resp2, err := http.Get(srv.URL + "/v1/branding")
+	resp2, err := controlTestHTTPClient.Get(srv.URL + "/v1/branding")
 	if err != nil {
 		t.Fatalf("get: %v", err)
 	}

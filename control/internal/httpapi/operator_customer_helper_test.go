@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"net/http"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,7 +16,7 @@ func enableRegistration(t *testing.T, pool *pgxpool.Pool, ctx context.Context) {
 }
 
 func registerCustomer(t *testing.T, srvURL, email string) string {
-	regResp, err := http.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(
 		`{"email":"`+email+`","password":"secret-12"}`,
 	)))
 	if err != nil {

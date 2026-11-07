@@ -46,7 +46,7 @@ func TestLoginOperatorSuccess(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"op@example.com","password":"op-secret-91"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestLoginCustomerSuccess(t *testing.T) {
 	defer srv.Close()
 
 	regBody := []byte(`{"email":"customer@example.com","password":"secret-12"}`)
-	regResp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(regBody))
+	regResp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(regBody))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -122,7 +122,7 @@ func TestLoginCustomerSuccess(t *testing.T) {
 	}
 
 	loginBody := []byte(`{"email":"customer@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
@@ -172,7 +172,7 @@ func TestLoginCustomerEmailCaseInsensitive(t *testing.T) {
 	defer srv.Close()
 
 	regBody := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	regResp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(regBody))
+	regResp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(regBody))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -182,7 +182,7 @@ func TestLoginCustomerEmailCaseInsensitive(t *testing.T) {
 	}
 
 	loginBody := []byte(`{"email":"USER@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
@@ -232,7 +232,7 @@ func TestLoginCustomerEmailTrimmed(t *testing.T) {
 	defer srv.Close()
 
 	regBody := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	regResp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(regBody))
+	regResp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(regBody))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}
@@ -242,7 +242,7 @@ func TestLoginCustomerEmailTrimmed(t *testing.T) {
 	}
 
 	loginBody := []byte(`{"email":" user@example.com ","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}

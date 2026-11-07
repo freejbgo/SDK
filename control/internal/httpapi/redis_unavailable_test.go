@@ -69,7 +69,7 @@ func TestLoginRedisUnavailable(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"op@example.com","password":"op-secret-91"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestRegisterRedisUnavailable(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}

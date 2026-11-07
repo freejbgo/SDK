@@ -43,7 +43,7 @@ func TestRegisterCustomerSuccess(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -113,7 +113,7 @@ func TestRegisterEmailCaseNormalized(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"User@Example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -158,7 +158,7 @@ func TestRegisterShortPasswordInvalidBody(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"user@example.com","password":"1234567"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -215,7 +215,7 @@ func TestRegisterLongPasswordInvalidBody(t *testing.T) {
 
 	password := strings.Repeat("a", 73)
 	body := `{"email":"user@example.com","password":"` + password + `"}`
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(body)))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(body)))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -271,7 +271,7 @@ func TestRegisterInvalidEmailInvalidBody(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"not-an-email","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -327,7 +327,7 @@ func TestRegisterEmailWhitespaceTrimmed(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":" user@example.com ","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -372,7 +372,7 @@ func TestRegisterShortestEmail(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"a@b","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -422,7 +422,7 @@ func TestRegisterLongestEmail(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -472,7 +472,7 @@ func TestRegisterEmailTooLongInvalidBody(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -534,7 +534,7 @@ func TestRegisterEmailEmptyLocalOrDomainInvalidBody(t *testing.T) {
 			if err != nil {
 				t.Fatalf("marshal: %v", err)
 			}
-			resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+			resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 			if err != nil {
 				t.Fatalf("post: %v", err)
 			}
@@ -592,7 +592,7 @@ func TestRegisterNonASCIIEmailInvalidBody(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"测@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -648,7 +648,7 @@ func TestRegisterDuplicateEmailTaken(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("first post: %v", err)
 	}
@@ -657,7 +657,7 @@ func TestRegisterDuplicateEmailTaken(t *testing.T) {
 		t.Fatalf("first status: %d", resp.StatusCode)
 	}
 
-	resp, err = http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err = controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("second post: %v", err)
 	}
@@ -713,7 +713,7 @@ func TestRegisterCaseInsensitiveEmailTaken(t *testing.T) {
 	defer srv.Close()
 
 	first := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(first))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(first))
 	if err != nil {
 		t.Fatalf("first post: %v", err)
 	}
@@ -723,7 +723,7 @@ func TestRegisterCaseInsensitiveEmailTaken(t *testing.T) {
 	}
 
 	second := []byte(`{"email":"User@Example.com","password":"other-pass-99"}`)
-	resp, err = http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(second))
+	resp, err = controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(second))
 	if err != nil {
 		t.Fatalf("second post: %v", err)
 	}
@@ -779,7 +779,7 @@ func TestRegisterWhitespaceEmailTaken(t *testing.T) {
 	defer srv.Close()
 
 	first := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(first))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(first))
 	if err != nil {
 		t.Fatalf("first post: %v", err)
 	}
@@ -789,7 +789,7 @@ func TestRegisterWhitespaceEmailTaken(t *testing.T) {
 	}
 
 	second := []byte(`{"email":" user@example.com ","password":"other-pass-99"}`)
-	resp, err = http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(second))
+	resp, err = controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(second))
 	if err != nil {
 		t.Fatalf("second post: %v", err)
 	}
@@ -845,7 +845,7 @@ func TestRegisterClosed(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"new@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -903,7 +903,7 @@ func TestRegisterEmailVerificationRequired(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"new@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -961,7 +961,7 @@ func TestRegisterClosedBeforeEmailVerification(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"new@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
@@ -1019,7 +1019,7 @@ func TestRegisterClosedWithExistingEmail(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("first post: %v", err)
 	}
@@ -1032,7 +1032,7 @@ func TestRegisterClosedWithExistingEmail(t *testing.T) {
 		t.Fatalf("close registration: %v", err)
 	}
 
-	resp, err = http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err = controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("second post: %v", err)
 	}
@@ -1090,7 +1090,7 @@ func TestRegisterEmailVerificationBeforeEmailTaken(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"email":"user@example.com","password":"secret-12"}`)
-	resp, err := http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("first post: %v", err)
 	}
@@ -1105,7 +1105,7 @@ func TestRegisterEmailVerificationBeforeEmailTaken(t *testing.T) {
 		t.Fatalf("enable verification: %v", err)
 	}
 
-	resp, err = http.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
+	resp, err = controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("second post: %v", err)
 	}
