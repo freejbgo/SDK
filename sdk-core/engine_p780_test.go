@@ -81,7 +81,7 @@ func TestStopAfterPendingInitClosesPortsP780(t *testing.T) {
 		close(stopDone)
 	}()
 
-	time.Sleep(100 * time.Millisecond) // allow Stop to block on pending bootstrap
+	sleepUntil(time.Now().Add(100 * time.Millisecond)) // allow Stop to block on pending bootstrap
 	close(release)
 
 	<-stopDone
