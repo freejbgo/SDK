@@ -141,4 +141,5 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 			t.Fatal("expected read to end after listener shutdown")
 		}
 	})
+	waitForActiveRelayConns(t, 0, 3*time.Second)
 }
