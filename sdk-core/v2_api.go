@@ -60,10 +60,7 @@ func ResolveListenPort(ip string, port int) int {
 			return lp
 		}
 	}
-	if AutoChangeLocalPort() {
-		// P902: return remapped port when configured port differs from bound port.
-		return 0
-	}
+	// P902: when AutoChangeLocalPort, look up remap table before returning port.
 	return port
 }
 

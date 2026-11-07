@@ -10,6 +10,8 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 # Windows：同上，输出 libclink.dll + libclink.h
 ```
 
+**必须**带 `-tags clinkcompat`。`cmd/clinkdll` 源文件受该标签保护；若省掉标签，旧工具链可能仍编出同时含 `Shield_*` 与 `clink*` 的混合库，违反「二选一」集成方式。
+
 `proof/step6.sh` 在 Linux 上对 `clinkdll` 做与 `shielddll` 相同的 `/dev/null` 构建冒烟。
 
 ## 链接期变量
@@ -28,7 +30,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 | `clinkStart(key)` | `ClinkInit(key)`；空 `key` 仍走 `Init` → 170，**不会**像金盾那样崩溃 | — |
 | `clinkStop()` | `Stop()` | — |
 | `dunGetRunState()` | 与 `Shield_State()`（运行中为 **150**） | — |
-| `dunSetAutoChangePort` | 仅存标志；**须在 start 前调用才在金盾生效**——P902 前引擎不换端口 | P902 |
+| `dunSetAutoChangePort` | 仅存标志；**须在 start 前调用才在金盾生效**——P902 前引擎不换端口；`dunGetCurrentTCPPort` 仍按「无冲突原样返回」 | P902 |
 | `dunGetCurrentTCPPort(ip, port)` | State=150 且 `ip` 为空或 `127.*`：无映射时 **原样返回 port**（金盾「无冲突」语义）；有实听端口匹配时返回实听端口 | P902 映射表 |
 | `dunGetCurrentUDPPort` | 恒 0 | P904 |
 | `dunGetClientIP(conn)` | 恒 0 | P903 |

@@ -22,6 +22,7 @@ export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
 (cd sdk-core && CGO_ENABLED=1 go test -tags devhttp ./... -count=2 -short -p 1)
 (cd sdk-core && CGO_ENABLED=1 go build -tags shielddll -buildmode=c-shared -o /dev/null ./cmd/shielddll)
 (cd sdk-core && CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o /dev/null ./cmd/clinkdll)
+# P900: clinkdll must be built with -tags clinkcompat (see sdk-core-v2-clink.md).
 (cd console && node check-locales.mjs)
 if [ -f console/package.json ]; then
   if [ ! -d console/node_modules ]; then
