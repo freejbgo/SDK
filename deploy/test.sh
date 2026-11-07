@@ -1,4 +1,6 @@
 #!/usr/bin/env sh
+# Post-deploy smoke for deploy/compose.yaml (§15 / step6 optional). Requires stack running.
+# See docs/acceptance-A1-A8.md for manual A1–A8 curls; this script checks healthz, console, nginx invariants, closed host ports.
 set -eu
 
 cd "$(dirname "$0")"
@@ -35,6 +37,15 @@ if ! grep -q '/usr/share/shield/console' nginx.conf; then
 fi
 if ! grep -q 'client_max_body_size 1m;' nginx.conf; then
   echo "nginx.conf: expected client_max_body_size 1m"
+  exit 1
+fi
+
+if grep -q 'proxy_add_x_forwarded_for' nginx.conf; then
+  echo "nginx.conf: must not use proxy_add_x_forwarded_for (P18: use \$remote_addr only)"
+  exit 1
+fi
+if ! grep -q 'proxy_set_header X-Forwarded-For $remote_addr;' nginx.conf; then
+  echo "nginx.conf: expected proxy_set_header X-Forwarded-For \$remote_addr;"
   exit 1
 fi
 
