@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -73,7 +74,7 @@ func TestReinitClosesListenersBeforeBootstrapP775(t *testing.T) {
 		close(done)
 	}()
 
-	pollUntil(t, 3*time.Second, "second bootstrap POST", func() bool {
+	testwait.PollUntil(t, 3*time.Second, "second bootstrap POST", func() bool {
 		return atomic.LoadInt32(&posts) >= 2
 	})
 	conn, err := func() (net.Conn, error) {

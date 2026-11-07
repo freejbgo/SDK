@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -208,7 +209,7 @@ func TestRelayUsesRefreshedServerCARootsP836(t *testing.T) {
 		t.Fatalf("read pong: %v line=%q", err, line)
 	}
 	_ = conn2.Close()
-	pollUntil(t, 3*time.Second, "new CA stub ping", func() bool { return newPing.Load() })
+	testwait.PollUntil(t, 3*time.Second, "new CA stub ping", func() bool { return newPing.Load() })
 
 	t.Run("newCAStubPing", func(t *testing.T) {
 		if !newPing.Load() {

@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"net"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -117,7 +118,7 @@ func TestIPv6DialAddrRelayPingPongP808(t *testing.T) {
 			t.Fatalf("local got %q, want pong", resp)
 		}
 		_ = local.Close()
-		pollUntil(t, 3*time.Second, "IPv6 stub ping", func() bool { return stubPing.Load() })
+		testwait.PollUntil(t, 3*time.Second, "IPv6 stub ping", func() bool { return stubPing.Load() })
 	})
 
 	t.Run("localReceivesPong", func(t *testing.T) {

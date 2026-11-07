@@ -68,7 +68,7 @@ func TestStopAfterPendingInitClosesPortsP780(t *testing.T) {
 		initDone <- Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91")
 	}()
 
-	pollUntil(t, 3*time.Second, "pending bootstrap handler entered", func() bool {
+	testwait.PollUntil(t, 3*time.Second, "pending bootstrap handler entered", func() bool {
 		return atomic.LoadInt32(&handlerEntered) == 1
 	})
 	if atomic.LoadInt32(&handlerEntered) != 1 {

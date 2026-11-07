@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -151,7 +152,7 @@ func TestInitProbesFourConcurrentBeforeFifthP805(t *testing.T) {
 	done := make(chan int, 1)
 	go func() { done <- Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91") }()
 
-	pollUntil(t, 2*time.Second, "probe batch started", func() bool {
+	testwait.PollUntil(t, 2*time.Second, "probe batch started", func() bool {
 		return !probeStart.IsZero()
 	})
 	waitElapsedSince(t, probeStart, 500*time.Millisecond, "0.5s after probe batch start")

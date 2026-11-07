@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"shield/testwait"
 	"strconv"
 	"sync/atomic"
 	"testing"
@@ -119,7 +120,7 @@ func TestProbeClosesConnectionAfterTLSP815(t *testing.T) {
 		}
 	})
 	t.Run("stubSeesClosedConnection", func(t *testing.T) {
-		pollUntil(t, 3*time.Second, "stub observed probe close", func() bool {
+		testwait.PollUntil(t, 3*time.Second, "stub observed probe close", func() bool {
 			return probeClosedFlag.Load()
 		})
 		if !probeClosedFlag.Load() {

@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"testing"
@@ -166,7 +167,7 @@ func forwardPingPongT2Log(t *testing.T, logBuf *bytes.Buffer) []map[string]json.
 	if _, err := local.Write([]byte("ping\n")); err != nil {
 		t.Fatalf("write ping: %v", err)
 	}
-	pollUntil(t, 10*time.Second, "engine forward log", func() bool {
+	testwait.PollUntil(t, 10*time.Second, "engine forward log", func() bool {
 		return strings.Contains(logBuf.String(), `"msg":"forward"`)
 	})
 	return parseEngineLogLines(t, logBuf.String())

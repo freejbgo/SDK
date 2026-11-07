@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"net"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -174,7 +175,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 		t.Fatalf("read pong: %v", err)
 	}
 	_ = local.Close()
-	pollUntil(t, 3*time.Second, "IPv6 stub ping", func() bool { return pingV6.Load() })
+	testwait.PollUntil(t, 3*time.Second, "IPv6 stub ping", func() bool { return pingV6.Load() })
 
 	t.Run("pongFromIPv6DialAddr", func(t *testing.T) {
 		if strings.TrimSpace(resp) != "pong" {

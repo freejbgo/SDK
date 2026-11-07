@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"shield/testwait"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -198,7 +199,7 @@ func TestRelayUsesIPv6AfterRefreshDropsV4P834(t *testing.T) {
 		t.Fatalf("read pong: %v line=%q", err, line)
 	}
 	_ = conn.Close()
-	pollUntil(t, 3*time.Second, "v6 stub ping", func() bool { return pingV6.Load() })
+	testwait.PollUntil(t, 3*time.Second, "v6 stub ping", func() bool { return pingV6.Load() })
 
 	t.Run("pingOnV6Stub", func(t *testing.T) {
 		if !pingV6.Load() {
