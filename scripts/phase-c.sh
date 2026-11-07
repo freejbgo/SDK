@@ -20,14 +20,6 @@ else
   echo "phase-c: skip race (set PHASE_C_RACE=1 to enable)"
 fi
 
-staticcheck -checks=all $PKGS 2>/dev/null | tee /tmp/phase-c-staticcheck.log || true
-if rg -q . /tmp/phase-c-staticcheck.log 2>/dev/null; then
-  if rg -v 'ST1000|ST1003' /tmp/phase-c-staticcheck.log | rg -q .; then
-    echo "phase-c: staticcheck findings (non ST1000/1003):" >&2
-    rg -v 'ST1000|ST1003' /tmp/phase-c-staticcheck.log >&2
-    exit 1
-  fi
-  echo "phase-c: only style nits ST1000/ST1003 remain"
-fi
+staticcheck -checks=all $PKGS
 
 echo "phase-c ok"

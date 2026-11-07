@@ -11,7 +11,7 @@
 # CI runs all workspace tests with -count=2. Heavier: ./scripts/test-stress.sh [count].
 # Full P842 (no compose): ./proof/step6.sh (runs this script, then devhttp/shielddll/console).
 # Phase C deep pass: ./scripts/phase-c.sh (ci + staticcheck -checks=all; PHASE_C_RACE=1 for -race).
-# GitHub Actions: .github/workflows/ci.yml invokes proof/step6.sh.
+# GitHub Actions: ci.yml → proof/step6.sh; optional phase-c-race.yml (workflow_dispatch).
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
