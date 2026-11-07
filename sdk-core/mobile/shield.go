@@ -1,3 +1,4 @@
+// Package mobile wraps sdkcore for gomobile Android and iOS builds.
 package mobile
 
 import sdkcore "shield/sdk-core"

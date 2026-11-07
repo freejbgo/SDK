@@ -1,3 +1,4 @@
+// Package session issues and validates console bearer tokens (Redis-backed).
 package session
 
 import (

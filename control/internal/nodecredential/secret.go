@@ -1,3 +1,4 @@
+// Package nodecredential validates node shared secrets for heartbeats.
 package nodecredential
 
 import (

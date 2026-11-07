@@ -1,3 +1,4 @@
+// Package migrations embeds versioned SQL for the control plane database.
 package migrations
 
 import "embed"

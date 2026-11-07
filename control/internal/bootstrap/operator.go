@@ -1,3 +1,4 @@
+// Package bootstrap provisions the default operator on control startup.
 package bootstrap
 
 import (

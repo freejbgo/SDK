@@ -1,3 +1,4 @@
+// Package ca manages PKI material for control, nodes, and SDK sessions.
 package ca
 
 import (

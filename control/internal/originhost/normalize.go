@@ -1,3 +1,4 @@
+// Package originhost normalizes customer origin host values on instance rules.
 package originhost
 
 import (

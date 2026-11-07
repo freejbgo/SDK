@@ -1,3 +1,4 @@
+// Package auth implements email validation for customer registration and login.
 package auth
 
 import (
