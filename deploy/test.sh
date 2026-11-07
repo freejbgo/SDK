@@ -59,6 +59,21 @@ if grep -q 'proxy_pass http://127.0.0.1:8080/' nginx.conf; then
   exit 1
 fi
 
+if grep -E 'image:[[:space:]]*[^[:space:]]+:latest' compose.yaml 2>/dev/null; then
+  echo "compose.yaml: must not use :latest image tags"
+  exit 1
+fi
+for img in 'postgres:16' 'redis:7' 'nginx:1.27'; do
+  if ! grep -qF "image: ${img}" compose.yaml; then
+    echo "compose.yaml: expected image: ${img}"
+    exit 1
+  fi
+done
+if ! grep -qF '"443:443"' compose.yaml; then
+  echo "compose.yaml: expected host publish 443:443"
+  exit 1
+fi
+
 if ! grep -q 'listen 443 ssl;' nginx.conf; then
   echo "nginx.conf: expected listen 443 ssl"
   exit 1

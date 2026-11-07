@@ -11,6 +11,7 @@
 | 常规门禁 | `./scripts/ci.sh` | `go.work`、`-count=2 -short`、`vet`、`staticcheck`、`govulncheck` |
 | 阶段 C | `./scripts/phase-c.sh` | 含 `ci.sh` + `staticcheck -checks=all`（ST1000/ST1003 仅记录） |
 | 含 race | `./scripts/phase-c-race.sh` | 上者 + `go test -race -p 1`（较慢，约 15–20 分钟；退出码可靠） |
+| CI 手动 race | GitHub Actions **Phase C race**（`workflow_dispatch`） | 与上者相同，不挂在每次 PR |
 | P842 非容器 | `./proof/step6.sh` | 含 `ci.sh`、`devhttp`、`shielddll`、console；compose 已起时再跑集成脚本 |
 
 更重随机：`./scripts/test-stress.sh`（默认 `-count=5`）。
@@ -33,7 +34,7 @@ docker compose -f deploy/compose.yaml up --build -d
 ./deploy/test.sh
 ```
 
-`deploy/test.sh` 在 compose 已起时会额外核对：`nginx.conf`（P18–P24：无 `proxy_add_x_forwarded_for`、两处无 URI 的 `proxy_pass`、`client_max_body_size 1m`、仅 `listen 443 ssl`）、宿主机 `/healthz` 与 console 壳、登录 401、以及 80/8080/5432/6379 在宿主机关闭。
+`deploy/test.sh` 在 compose 已起时会额外核对：`compose.yaml`（禁止 `:latest`、固定 `postgres:16` / `redis:7` / `nginx:1.27`、仅发布 `443:443`）、`nginx.conf`（P18–P24：无 `proxy_add_x_forwarded_for`、两处无 URI 的 `proxy_pass`、`client_max_body_size 1m`、仅 `listen 443 ssl`）、宿主机 `/healthz` 与 console 壳、登录 401、以及 80/8080/5432/6379 在宿主机关闭。
 
 第 1 步证明网（step6 可选）：
 
