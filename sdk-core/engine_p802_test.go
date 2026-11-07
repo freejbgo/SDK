@@ -191,11 +191,7 @@ func TestInitPrefersFasterAccessPointP802(t *testing.T) {
 	if strings.TrimSpace(resp) != "pong" {
 		t.Fatalf("got %q, want pong", resp)
 	}
-	time.Sleep(50 * time.Millisecond)
-	if !fastPing.Load() {
-		t.Fatal("fast node origin did not receive ping")
-	}
-	if slowPing.Load() {
-		t.Fatal("slow node origin received ping")
-	}
+	pollUntil(t, 3*time.Second, "ping reached fast origin only", func() bool {
+		return fastPing.Load() && !slowPing.Load()
+	})
 }

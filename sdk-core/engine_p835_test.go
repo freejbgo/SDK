@@ -207,7 +207,7 @@ func TestRelayPresentsRefreshedClientCertP835(t *testing.T) {
 	}
 
 	_ = tlsProbe.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPort(t, nodePort)
 
 	relayLn, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{
 		Certificates: []tls.Certificate{nodeCert},

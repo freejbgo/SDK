@@ -116,7 +116,7 @@ func TestRelayConnectionBudgetClosesLocalP819(t *testing.T) {
 	for _, ln := range tlsListeners {
 		_ = ln.Close()
 	}
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPortOnHosts(t, sharedPort, hosts...)
 
 	plainListeners := []net.Listener{
 		startPlainNodeStub(t, net.JoinHostPort(hosts[0], portStr)),

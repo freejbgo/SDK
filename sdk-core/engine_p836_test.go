@@ -161,7 +161,7 @@ func TestRelayUsesRefreshedServerCARootsP836(t *testing.T) {
 	}
 
 	_ = tlsProbe.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPort(t, nodePort)
 
 	var oldPing, newPing atomic.Bool
 	oldLn, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCertOld}})
@@ -191,7 +191,7 @@ func TestRelayUsesRefreshedServerCARootsP836(t *testing.T) {
 	})
 
 	_ = oldLn.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPort(t, nodePort)
 	clearDialAddrCooldowns()
 	newLn, err := tls.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)), &tls.Config{Certificates: []tls.Certificate{nodeCertNew}})
 	if err != nil {

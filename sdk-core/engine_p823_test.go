@@ -119,7 +119,7 @@ func TestHostNotCooledWhenOtherDialAddrWorksP823(t *testing.T) {
 
 	_ = tlsV4.Close()
 	_ = tlsV6.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPortDualStack(t, sharedPort)
 
 	plainV4, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", portStr))
 	if err != nil {

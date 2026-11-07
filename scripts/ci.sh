@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Run the full Go quality gate from the repository root (uses go.work).
 # Port budget (localhost tests): sdk-core tunnel/bootstrap tests pick ephemeral
-# loopback ports; node-agent tests use helpers like freePort() (:0) so packages
-# do not fight over fixed listens. Control httpapi tests use named fixture ports
-# in httpapi_test_ports_test.go (documented ranges still match product constraints).
+# loopback ports and poll for TCP/TLS readiness (see engine_test_helpers_test.go);
+# node-agent tests use helpers like freePort() (:0) so packages do not fight over
+# fixed listens. Control httpapi tests use named fixture ports in
+# httpapi_test_ports_test.go (documented ranges still match product constraints).
 set -euo pipefail
 
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"

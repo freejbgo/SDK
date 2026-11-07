@@ -61,7 +61,7 @@ func TestRelayDialFailureKeepsState150P824(t *testing.T) {
 	}
 
 	_ = tlsLn.Close()
-	time.Sleep(50 * time.Millisecond)
+	releaseTCPListenPort(t, nodePort)
 
 	plainLn, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(nodePort)))
 	if err != nil {

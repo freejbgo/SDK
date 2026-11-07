@@ -143,7 +143,7 @@ func TestRelayFailsOverToNextCandidateP817(t *testing.T) {
 	}
 
 	_ = primaryLn.Close()
-	time.Sleep(20 * time.Millisecond)
+	releaseTCPListenPort(t, relayPort)
 
 	local := dialLoopbackTLS(t, localPort)
 	if _, err := local.Write([]byte("ping\n")); err != nil {
@@ -154,7 +154,9 @@ func TestRelayFailsOverToNextCandidateP817(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read pong: %v", err)
 	}
-	time.Sleep(50 * time.Millisecond)
+	pollUntil(t, 3*time.Second, "backup origin received ping", func() bool {
+		return backupPing.Load()
+	})
 
 	t.Run("pongFromBackup", func(t *testing.T) {
 		if strings.TrimSpace(resp) != "pong" {
