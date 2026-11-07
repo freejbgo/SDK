@@ -194,8 +194,16 @@ func sdkVersionSent() string {
 // bootstrapRoundTripper is production nil (system roots and environment proxy).
 var bootstrapRoundTripper http.RoundTripper
 
+// bootstrapProxyURL is nil in production; tests pin proxy without HTTP_PROXY env races.
+var bootstrapProxyURL *url.URL
+
 // bootstrapDialContext is production nil; tests may redirect dials to local stubs.
 var bootstrapDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
+
+// SetBootstrapProxyURLForTest pins the default bootstrap client HTTP proxy (tests only).
+func SetBootstrapProxyURLForTest(u *url.URL) {
+	bootstrapProxyURL = u
+}
 
 func bootstrapTransport() http.RoundTripper {
 	if bootstrapRoundTripper != nil {
@@ -209,7 +217,12 @@ func bootstrapTransport() http.RoundTripper {
 		}
 		return bootstrapRoundTripper
 	}
-	tr := &http.Transport{Proxy: http.ProxyFromEnvironment}
+	tr := &http.Transport{}
+	if bootstrapProxyURL != nil {
+		tr.Proxy = http.ProxyURL(bootstrapProxyURL)
+	} else {
+		tr.Proxy = http.ProxyFromEnvironment
+	}
 	if bootstrapDialContext != nil {
 		tr.DialContext = bootstrapDialContext
 	}
