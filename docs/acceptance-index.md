@@ -10,6 +10,7 @@
 | 含 race | `./scripts/phase-c-race.sh` |
 | 双 compose 冒烟 | `./scripts/compose-smoke.sh` |
 | HTTP 留档 | `./scripts/acceptance-http.sh`（P907：`ACCEPTANCE_P907_QUOTA=1`） |
+| §15 套件 | `./scripts/acceptance-field-kit.sh`（P925） |
 | A4 采样 | `./scripts/acceptance-a4-sample.sh` |
 
 ## 分项手册
@@ -29,12 +30,13 @@
 
 功能与 P 行定义：[施工报告.md](施工报告.md) §14–§15（§15 表与本索引 A1–A8 一一对应）。
 
-## 第二版（P900–P923，§18）
+## 第二版（P900–P925，§18）
 
 | 文档 | 内容 |
 | --- | --- |
-| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P923 门禁与 §15 边界 |
-| [v2-product-boundary.md](v2-product-boundary.md) | P923 CDN/DNS/OSS **不做** 与 P924+ 增订流程 |
+| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P925 门禁与 §15 边界 |
+| [v2-product-boundary.md](v2-product-boundary.md) | P923 CDN/DNS/OSS **不做** 与 P926+ 增订流程 |
+| [acceptance-field-kit.md](acceptance-field-kit.md) | P925 真网顺序 + [acceptance-field-kit.sh](../scripts/acceptance-field-kit.sh) |
 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | 金盾符号、`clinkdll` 差异 |
 | [mobile-unity-uniapp.md](mobile-unity-uniapp.md) | P906 Unity / uni-app |
 | [platform-integration.md](platform-integration.md) | P914 矩阵 · P915 Flutter · P922 HarmonyOS |
@@ -42,4 +44,4 @@
 
 **§15 A1–A8** 仍只验收第一版 `Shield_*` 真网留档；第二版在开发机以 `ci.sh` / `step6.sh` + 上表为准，现场记录用 `acceptance-records/v2-*` 前缀，**不与** A1–A8 混表。
 
-§18 表内 **P900–P923** 已合入 main；CDN 等须 **P924+** 增订（见 [v2-product-boundary.md](v2-product-boundary.md)）。
+§18 表内 **P900–P925** 已合入主档目标；CDN 等须 **P926+** 增订（见 [v2-product-boundary.md](v2-product-boundary.md)）。
