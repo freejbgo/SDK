@@ -20,7 +20,7 @@ v1 双参 `Shield_Init(instance, key)` 不用码 **2**。
 | **iOS** | iOS 11+（bind 目标以 Xcode 为准） | 已支持 | [demo/ios](../demo/ios/README.md) · `bind_ios.sh` → `ShieldMobile.xcframework` |
 | **Android** | API **21**（5.0+） | 已支持 | [demo/android](../demo/android/README.md) · `bind_android.sh` → `shield-mobile.aar` |
 | **Flutter** | 随 Flutter 3.x | **P915–P916** 插件 + 示例 | [shield_clink](../demo/flutter/shield_clink/README.md) · [clink_example](../demo/flutter/shield_clink/example/README.md) |
-| **Unity** | 各版本 IL2CPP/Mono | 薄绑定文档 | [mobile-unity-uniapp.md](mobile-unity-uniapp.md) · 嵌 AAR/xcframework |
+| **Unity** | 各版本 IL2CPP/Mono | **P917** 示例 C# | [demo/unity](../demo/unity/README.md) · [mobile-unity-uniapp.md](mobile-unity-uniapp.md) |
 | **Windows PC** | — | 已支持 | [demo/windows](../demo/windows/README.md) · `shield.dll` / `libclink.dll` |
 | **uni-app** | App 端 | 文档 | [mobile-unity-uniapp.md](mobile-unity-uniapp.md) § uni-app |
 | **Cocos** | 原生插件 | 模式同 Unity | 用各平台原生壳调 `mobile` 或 `clinkdll`，勿写第二套隧道 |
@@ -40,17 +40,9 @@ export LDFLAGS='-X shield/sdk-core.SessionURL=https://控面/v1/session -X shiel
 
 Android：`LDFLAGS=... ./bind_android.sh`；iOS：同上 `./bind_ios.sh`。
 
-## Flutter（金盾同款体验）
+## Flutter
 
-```dart
-WidgetsFlutterBinding.ensureInitialized();
-final ret = await Clink.start(key);
-if (ret == 150) {
-  debugPrint('盾启动成功');
-}
-```
-
-实现见 **shield_clink** 插件（MethodChannel → 原生 `ClinkInit`）。下发 **150 / 0 / 170** 与上表一致。
+金盾官网常在 `main()` 里 `await Clink.start`；本仓库示例改为 **首屏绑定**（见 `shield_clink/example/lib/shield_session.dart`），避免阻塞 `runApp`。底层仍用 **shield_clink** 插件 → 原生 `ClinkInit`，码表 **150 / 0 / 170** 不变。
 
 ## Unity / Cocos 要点
 
