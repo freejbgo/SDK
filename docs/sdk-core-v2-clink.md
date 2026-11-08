@@ -52,13 +52,6 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 - 同一进程 **不要** 同时加载 `shielddll` 与 `clinkdll`。
 - 新集成仍推荐 `Shield_*` + 双参数；老金盾工程改链 `clinkdll` 并注入 `InstanceID`。
 
-## 仍不在第二版首期范围
+## 运维与验收
 
-配额切断见 P907；可选回源盾机拓扑见 [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md)（P908）。移动端/Unity/uni-app 薄绑定见 [mobile-unity-uniapp.md](mobile-unity-uniapp.md)（P906）。
-
-**合并 P900 后建议顺序**：P901 ‖ P902 → **P903**；P905 在 P902 后；P904 UDP 独立不挡 P902；P906 在 P901 后。详见施工报告 §18「推荐实施顺序」。
-
-## PR 拆分说明
-
-- **P900** 一行：施工报告 §18/§12.1 + `clinkdll` + `v2_api` + step6 冒烟（不硬拆 PR；P901/P902 后续分行）。
-- **P901** 再单独做 Windows demo / 链接文档，避免与符号导出行耦合失败。
+部署、平台 demo、§15 见 [operator-guide.md](operator-guide.md)。回源盾机拓扑见 [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md)。移动端见 [mobile-unity-uniapp.md](mobile-unity-uniapp.md)。

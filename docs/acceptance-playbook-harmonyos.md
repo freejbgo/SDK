@@ -42,4 +42,4 @@ export ORIGIN_HOST='origin-9f3c.example'
 
 ## 与 CDN
 
-本手册及 P926–P932 **不包含** CDN/DNS/对象存储；见 [v2-product-boundary.md](v2-product-boundary.md) · [v2-handoff.md](v2-handoff.md)。
+本手册 **不包含** CDN/DNS/对象存储；见 [operator-guide.md](operator-guide.md)。

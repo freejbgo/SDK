@@ -60,7 +60,7 @@ if command -v docker >/dev/null 2>&1; then
     | grep -qx control; then
     (cd deploy && ./test.sh)
   else
-    echo "deploy compose not running; skip deploy/test.sh (start with: docker compose -f deploy/compose.yaml up --build -d)"
+    echo "deploy compose not running; skip deploy/test.sh (start with: docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d)"
   fi
 else
   echo "docker not available; skip proof/test.sh and deploy/test.sh"

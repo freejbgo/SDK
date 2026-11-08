@@ -19,7 +19,7 @@ fi
 
 deploy_running="$(docker compose -f deploy/compose.yaml ps --status running --format '{{.Service}}' 2>/dev/null || true)"
 if ! printf '%s\n' "$deploy_running" | grep -qx control; then
-  echo "compose-smoke: deploy stack not running (set POSTGRES_PASSWORD etc.; docker compose -f deploy/compose.yaml up --build -d)" >&2
+  echo "compose-smoke: deploy stack not running (docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d)" >&2
   exit 1
 fi
 
