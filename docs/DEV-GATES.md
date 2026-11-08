@@ -6,7 +6,7 @@
 | --- | --- |
 | `./scripts/ci.sh` | Go 测试、vet、staticcheck、govulncheck |
 | `./scripts/phase-c.sh` | ci + `staticcheck -checks=all`（须零输出） |
-| `./scripts/phase-c-race.sh` | 上者 + `go test -race`（慢） |
+| `./scripts/phase-c-race.sh` | 上者 + `go test -race`（慢，约 7–10 分钟） |
 | `./scripts/no-docker-gate.sh` | phase-c + `proof/step6.sh`（无 compose） |
 | `./proof/step6.sh` | ci + devhttp + shielddll/clinkdll 冒烟 + console；compose 已起时跑 test.sh |
 

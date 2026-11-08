@@ -18,6 +18,7 @@ var (
 	configuredUDPPortRemap map[int]int
 )
 
+// closeUDPListeners requires mu held (same as closeListeners).
 func closeUDPListeners() {
 	for _, pc := range udpListeners {
 		_ = pc.Close()
