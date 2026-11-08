@@ -1,0 +1,3 @@
+# Copy to android/local.properties (gitignored). Paths are machine-local.
+sdk.dir=/path/to/Android/sdk
+flutter.sdk=/path/to/flutter

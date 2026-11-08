@@ -2,16 +2,9 @@
 
 金盾同款 **`Clink.start(key)`** 最小 Flutter 壳。依赖父目录 [shield_clink](../) 插件。
 
-## 首次生成平台工程（本仓库未提交完整 `android/`/`ios/`，避免锁死 Flutter 版本）
+## 平台工程（P919）
 
-在已安装 [Flutter 3.x](https://docs.flutter.dev/get-started/install) 的机器上：
-
-```bash
-cd demo/flutter/shield_clink
-# 若尚无 example/android，在 example 目录生成平台文件：
-cd example
-flutter create . --project-name clink_example --org com.shield --platforms=android,ios
-```
+`android/`、`ios/` 已进仓（Flutter **3.47.9** stable，见 [.metadata](.metadata)）。复制 [android/local.properties.example](android/local.properties.example) → `android/local.properties`，填写 `sdk.dir` 与 `flutter.sdk`。
 
 ## 嵌入原生库
 
@@ -37,7 +30,8 @@ implementation(files("libs/shield-mobile.aar"))
 ```bash
 cd demo/flutter/shield_clink/example
 flutter pub get
-flutter run
+flutter test    # 无 AAR 时仅测 UI 壳
+flutter run     # 需 libs/shield-mobile.aar 与 LDFLAGS 产物
 ```
 
 真机需能访问控制面 HTTPS。§15 可选留档：`docs/acceptance-records/A6-flutter-*.txt`。
@@ -47,4 +41,4 @@ flutter run
 - [lib/main.dart](lib/main.dart) — 仅 `runApp`，不在此 await 盾启动（与金盾官网片段不同）。
 - [lib/shield_session.dart](lib/shield_session.dart) — 推荐封装 `ShieldSession.bind(key)`。
 
-`flutter create` 时不要覆盖已有 `lib/`（使用 `--no-overwrite` 或只生成平台目录）。
+若需升级 Flutter 大版本：在 example 目录 `flutter create . --no-overwrite` 并复核 `.metadata`。

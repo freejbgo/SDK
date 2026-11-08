@@ -19,7 +19,7 @@ v1 双参 `Shield_Init(instance, key)` 不用码 **2**。
 | --- | --- | --- | --- |
 | **iOS** | iOS 11+（bind 目标以 Xcode 为准） | 已支持 | [demo/ios](../demo/ios/README.md) · `bind_ios.sh` → `ShieldMobile.xcframework` |
 | **Android** | API **21**（5.0+） | 已支持 | [demo/android](../demo/android/README.md) · `bind_android.sh` → `shield-mobile.aar` |
-| **Flutter** | 随 Flutter 3.x | **P915–P916** 插件 + 示例 | [shield_clink](../demo/flutter/shield_clink/README.md) · [clink_example](../demo/flutter/shield_clink/example/README.md) |
+| **Flutter** | 3.47.9（见 example `.metadata`） | **P915–P919** | [shield_clink](../demo/flutter/shield_clink/README.md) · 进仓 `example/android`+`ios` |
 | **Unity** | 各版本 IL2CPP/Mono | **P917** 示例 C# | [demo/unity](../demo/unity/README.md) · [mobile-unity-uniapp.md](mobile-unity-uniapp.md) |
 | **Windows PC** | — | 已支持 | [demo/windows](../demo/windows/README.md) · `shield.dll` / `libclink.dll` |
 | **uni-app** | App 端 | 文档 | [mobile-unity-uniapp.md](mobile-unity-uniapp.md) § uni-app |
