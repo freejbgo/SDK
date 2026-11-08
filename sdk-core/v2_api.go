@@ -1,6 +1,7 @@
 package sdkcore
 
 import (
+	"net"
 	"strings"
 	"sync/atomic"
 )
@@ -97,9 +98,30 @@ func ResolveUDPListenPort(ip string, port int) int {
 
 // ClientIP returns the proxied player IPv4 address for a connection (金盾 dunGetClientIP).
 // conn is the game's socket handle for the accepted local connection; returns 0 when unknown.
+// Pure IPv6 clients (PROXY TCP6) return 0 here; use ClientIPv6 with dunGetClientIPv6 (P913).
 func ClientIP(conn uintptr) uint32 {
 	if conn == 0 {
 		return 0
 	}
 	return lookupPlayerIPv4(conn)
+}
+
+// ClientIPv6 writes the proxied player address into buf (16 bytes, network byte order).
+// IPv4 clients are encoded as IPv4-mapped IPv6 (::ffff:x.x.x.x). Returns 16 on success, 0 if unknown.
+func ClientIPv6(conn uintptr, buf []byte) int {
+	if conn == 0 || len(buf) < net.IPv6len {
+		return 0
+	}
+	addr, ok := lookupPlayerAddr(conn)
+	if !ok {
+		return 0
+	}
+	if addr.Is4() {
+		mapped := addr.As16()
+		copy(buf, mapped[:])
+		return net.IPv6len
+	}
+	mapped := addr.As16()
+	copy(buf, mapped[:])
+	return net.IPv6len
 }

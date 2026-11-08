@@ -32,7 +32,7 @@ if nm -D "$clink_so" 2>/dev/null | grep -qE ' T Shield_'; then
   echo "clinkdll must not export Shield_* (build with -tags clinkcompat only; see docs/sdk-core-v2-clink.md)"
   exit 1
 fi
-for sym in clinkStart clinkStop dunGetRunState dunGetCurrentTCPPort; do
+for sym in clinkStart clinkStop dunGetRunState dunGetCurrentTCPPort dunGetClientIPv6; do
   if ! nm -D "$clink_so" 2>/dev/null | grep -qE " T ${sym}$"; then
     echo "clinkdll missing export: $sym"
     exit 1

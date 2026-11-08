@@ -49,7 +49,7 @@ go build -buildmode=c-shared -tags clinkcompat `
 1. `dunSetAutoChangePort(1)` — 若需要换端口，**必须在** `clinkStart` **之前**调用（P902）。
 2. `clinkStart(key)` — 返回 **150** 表示监听成功；空链接期 `InstanceID` 返回 **2**（非 170）。
 3. 游戏 `connect` 到 `127.0.0.1` + `dunGetCurrentTCPPort("127.0.0.1", configuredPort)` 得到的端口。
-4. 节点侧 TLS 流若带 HAProxy `PROXY TCP4 …` 行，可对本地连接句柄调用 `dunGetClientIP(conn)`（P903）。
+4. 节点侧 PROXY v1：**TCP4** → `dunGetClientIP`；**IPv6 玩家**（TCP6）→ `dunGetClientIPv6(conn, buf, 16)`（P913）。
 5. `clinkStop()` 收尾。
 
 本目录 **未** 附带 C# 版 clink 示例工程（避免与 P838 WPF 耦合）；新集成可照 `ShieldNative.cs` 的 P/Invoke 方式声明 `libclink.dll` 导出。完整符号表与差异项见 [`docs/sdk-core-v2-clink.md`](../../docs/sdk-core-v2-clink.md)。

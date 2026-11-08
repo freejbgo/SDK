@@ -3,9 +3,11 @@ package sdkcore
 import (
 	"bufio"
 	"bytes"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -14,8 +16,8 @@ import (
 )
 
 var (
-	connPlayerIPv4        sync.Map // uintptr socket handle → uint32 (network byte order)
-	connPlayerIPv4ByTuple sync.Map // "listenPort:clientPort" → uint32
+	connPlayerAddr        sync.Map // uintptr socket handle → netip.Addr
+	connPlayerAddrByTuple sync.Map // "listenPort:clientPort" → netip.Addr
 )
 
 type readerConn struct {
@@ -148,73 +150,85 @@ func connSocketHandle(c net.Conn) (uintptr, bool) {
 	return handle, true
 }
 
-func registerPlayerIPv4ForConn(c net.Conn, ipv4 uint32) {
-	if ipv4 == 0 || c == nil {
+func registerPlayerAddrForConn(c net.Conn, addr netip.Addr) {
+	if !addr.IsValid() || c == nil {
 		return
 	}
 	if h, ok := connSocketHandle(c); ok {
-		connPlayerIPv4.Store(h, ipv4)
+		connPlayerAddr.Store(h, addr)
 	}
 	if key, ok := connTupleKey(c); ok {
-		connPlayerIPv4ByTuple.Store(key, ipv4)
+		connPlayerAddrByTuple.Store(key, addr)
 	}
 }
 
-func clearPlayerIPv4ForConn(c net.Conn) {
+func clearPlayerAddrForConn(c net.Conn) {
 	if c == nil {
 		return
 	}
 	if h, ok := connSocketHandle(c); ok {
-		connPlayerIPv4.Delete(h)
+		connPlayerAddr.Delete(h)
 	}
 	if key, ok := connTupleKey(c); ok {
-		connPlayerIPv4ByTuple.Delete(key)
+		connPlayerAddrByTuple.Delete(key)
 	}
 }
 
-func clearAllPlayerIPv4() {
-	connPlayerIPv4.Range(func(key, _ any) bool {
-		connPlayerIPv4.Delete(key)
+func clearAllPlayerAddr() {
+	connPlayerAddr.Range(func(key, _ any) bool {
+		connPlayerAddr.Delete(key)
 		return true
 	})
-	connPlayerIPv4ByTuple.Range(func(key, _ any) bool {
-		connPlayerIPv4ByTuple.Delete(key)
+	connPlayerAddrByTuple.Range(func(key, _ any) bool {
+		connPlayerAddrByTuple.Delete(key)
 		return true
 	})
 }
 
 // peelNodeProxyV1 reads an optional PROXY v1 line from the node relay stream.
-func peelNodeProxyV1(c net.Conn) (uint32, net.Conn) {
+func peelNodeProxyV1(c net.Conn) (netip.Addr, net.Conn) {
 	_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
 	br := bufio.NewReader(c)
 	line, err := br.ReadString('\n')
 	_ = c.SetReadDeadline(time.Time{})
 	if err != nil {
 		if br.Buffered() > 0 {
-			return 0, &readerConn{Conn: c, r: br}
+			return netip.Addr{}, &readerConn{Conn: c, r: br}
 		}
-		return 0, c
+		return netip.Addr{}, c
 	}
 	trimmed := strings.TrimRight(line, "\r\n")
-	if ip, ok := parseProxyV1TCP4Source(trimmed); ok {
-		return ip, &readerConn{Conn: c, r: br}
+	if addr, ok := parseProxyV1ClientAddr(trimmed); ok {
+		return addr, &readerConn{Conn: c, r: br}
 	}
 	restored := io.MultiReader(bytes.NewBufferString(line), br)
-	return 0, &readerConn{Conn: c, r: restored}
+	return netip.Addr{}, &readerConn{Conn: c, r: restored}
 }
 
-func lookupPlayerIPv4(handle uintptr) uint32 {
-	if v, ok := connPlayerIPv4.Load(handle); ok {
-		if ip, ok := v.(uint32); ok && ip != 0 {
-			return ip
+func lookupPlayerAddr(handle uintptr) (netip.Addr, bool) {
+	if v, ok := connPlayerAddr.Load(handle); ok {
+		if addr, ok := v.(netip.Addr); ok && addr.IsValid() {
+			return addr, true
 		}
 	}
 	if key, ok := connTupleKeyFromHandle(handle); ok {
-		if v, ok := connPlayerIPv4ByTuple.Load(key); ok {
-			if ip, ok := v.(uint32); ok {
-				return ip
+		if v, ok := connPlayerAddrByTuple.Load(key); ok {
+			if addr, ok := v.(netip.Addr); ok && addr.IsValid() {
+				return addr, true
 			}
 		}
+	}
+	return netip.Addr{}, false
+}
+
+func lookupPlayerIPv4(handle uintptr) uint32 {
+	addr, ok := lookupPlayerAddr(handle)
+	if !ok {
+		return 0
+	}
+	if addr.Is4() || addr.Is4In6() {
+		v4 := addr.As4()
+		return binary.BigEndian.Uint32(v4[:])
 	}
 	return 0
 }

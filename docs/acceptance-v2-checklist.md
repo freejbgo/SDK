@@ -21,7 +21,7 @@
 | P900 | 金盾 C ABI、`InstanceID` 注入 | `./proof/step6.sh`（含 `clinkdll`、`nm`）；`go test ./sdk-core/...` | Windows 按 [demo/windows/README.md](../demo/windows/README.md) 编 `libclink.dll` |
 | P901 | Windows 链接说明 | 读本页 + `demo/windows/README.md` | — |
 | P902 | 自动换本地端口 | `sdk-core` 单测（`engine_*` / `v2_api_test`） | A2 同类流程用 `dunSetAutoChangePort` |
-| P903 | PROXY 玩家 IPv4 | `sdk-core` 单测 | 节点前 HAProxy 发 `PROXY TCP4` + `dunGetClientIP` 日志 |
+| P903 / P913 | PROXY 玩家 IP | `sdk-core` 单测（TCP4 + **TCP6**） | `PROXY TCP4`→`dunGetClientIP`；`PROXY TCP6`→`dunGetClientIPv6(16)` |
 | P904 | UDP 转发 | `sdk-core` UDP 单测 | 规则含 UDP 后游戏协议实测 |
 | P905 | 换端口/换节点关旧连接 | `sdk-core` 单测 | 换节点后旧 TLS 断开观察 |
 | P906 | mobile / Unity 文档 | `go test ./sdk-core/mobile/...`；[mobile-unity-uniapp.md](mobile-unity-uniapp.md) | 各平台薄绑定冒烟 |
@@ -51,5 +51,5 @@ export SHIELD_INSTANCE_KEY='…'
 
 ## 仍不算第二版验收的项
 
-- CDN / DNS / 对象存储 / Flutter（施工报告：另开 **P913+** 与第 1 节差异表）。
+- CDN / DNS / 对象存储 / Flutter（施工报告：另开 **P914+** 与第 1 节差异表）。
 - 在未增订 §18 P 行前，不要把上表能力写进 A1–A8 通过标准。
