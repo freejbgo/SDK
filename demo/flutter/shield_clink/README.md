@@ -63,6 +63,14 @@ void main() async {
 
 5. 游戏 TCP：连 `127.0.0.1` + `await Clink.currentTcpPort(port: ruleLocalPort)`。
 
+## 示例 App（P916）
+
+```bash
+cd example
+# 首次见 example/README.md — flutter create 与 AAR 嵌入
+flutter pub get && flutter run
+```
+
 ## 限制
 
 - 本包 **不** 内含 AAR/xcframework（体积与 LDFLAGS 因实例而异）。

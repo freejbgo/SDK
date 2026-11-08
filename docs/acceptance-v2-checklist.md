@@ -1,4 +1,4 @@
-# §18 第二版验收清单（P900–P915）
+# §18 第二版验收清单（P900–P916）
 
 与 [施工报告.md §18](施工报告.md#18-第二版金盾兼容与-16-能力) 一一对应。**不**并入 [acceptance-A1-A8.md](acceptance-A1-A8.md) 的 A1–A8 记录表；真网可选留档文件名建议 `docs/acceptance-records/v2-P9xx-*.txt`（目录已 gitignore，勿提交密钥）。
 
@@ -30,7 +30,8 @@
 | P909 | 控制台配额表头 | `./proof/step6.sh`（console 构建）；浏览器看 `/instances` 三语 | 三语截图路径记入 v2 留档 |
 | P911 | P907 HTTP 留档 | `ACCEPTANCE_P907_QUOTA=1` + `acceptance-http.sh` | `v2-P907-session*.json` |
 | P914 | 平台矩阵 | 读 [platform-integration.md](platform-integration.md) | — |
-| P915 | Flutter | 宿主嵌 AAR/xcframework + `Clink.start` | A6-flutter 可选留档 |
+| P915 | Flutter 插件 | 宿主嵌 AAR/xcframework + `Clink.start` | A6-flutter 可选留档 |
+| P916 | Flutter 示例 | `shield_clink/example` + `flutter run` | 同上 |
 
 ## 推荐一键（无 Docker）
 
