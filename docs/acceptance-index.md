@@ -26,6 +26,15 @@
 
 功能与 P 行定义：[施工报告.md](施工报告.md) §14–§15（§15 表与本索引 A1–A8 一一对应）。
 
-## 第二版玩家 SDK（P900+）
+## 第二版（P900–P909，§18）
 
-金盾 `clinkdll` 与 §18 验收范围：[sdk-core-v2-clink.md](sdk-core-v2-clink.md)。**不**并入上表 A1–A8；step6 仅冒烟构建。
+| 文档 | 内容 |
+| --- | --- |
+| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P909 门禁命令与 §15 边界 |
+| [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | 金盾符号、`clinkdll` 差异 |
+| [mobile-unity-uniapp.md](mobile-unity-uniapp.md) | P906 薄绑定 |
+| [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md) | P908 可选拓扑 |
+
+**§15 A1–A8** 仍只验收第一版 `Shield_*` 真网留档；第二版在开发机以 `ci.sh` / `step6.sh` + 上表为准，现场记录用 `acceptance-records/v2-*` 前缀，**不与** A1–A8 混表。
+
+§18 表内 **P900–P909 已在 main 合并**；**P910** 为验收索引；下一块产品能力（如 Flutter）需先增订施工报告 **P911+**。
