@@ -21,3 +21,8 @@ cd demo/android
 ```
 
 Install the APK on a device or emulator that can reach your control plane and local tunnel. Set `SessionURL` on the engine at AAR build time (`-ldflags "-X shield/sdk-core.SessionURL=..."`) when linking the mobile package.
+
+## Unity / uni-app / 金盾 v2（P906）
+
+- 薄绑定与 **Shield vs clink** 选型、gomobile 上的 `SetAutoChangeLocalPort` / `ResolveListenPort` / `ClinkInit`：[docs/mobile-unity-uniapp.md](../../docs/mobile-unity-uniapp.md)
+- 本 Demo 仍用 v1 **`Init(instance, key)`**；金盾迁移请按该文档链 `InstanceID` 并改调 `ClinkInit`。

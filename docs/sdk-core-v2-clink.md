@@ -53,7 +53,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 
 ## 仍不在第二版首期范围
 
-Unity/uni-app 发行包、配额切断、独立盾机拓扑——见施工报告第 18 节 P906–P908。
+配额切断、独立盾机拓扑——见施工报告第 18 节 P907–P908。移动端/Unity/uni-app 薄绑定见 [mobile-unity-uniapp.md](mobile-unity-uniapp.md)（P906）。
 
 **合并 P900 后建议顺序**：P901 ‖ P902 → **P903**；P905 在 P902 后；P904 UDP 独立不挡 P902；P906 在 P901 后。详见施工报告 §18「推荐实施顺序」。
 
