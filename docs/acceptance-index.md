@@ -36,9 +36,9 @@
 | [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P909 门禁命令与 §15 边界 |
 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | 金盾符号、`clinkdll` 差异 |
 | [mobile-unity-uniapp.md](mobile-unity-uniapp.md) | P906 Unity / uni-app |
-| [platform-integration.md](platform-integration.md) | P914 全平台矩阵 · P915 Flutter |
+| [platform-integration.md](platform-integration.md) | P914 矩阵 · P915 Flutter · P922 HarmonyOS |
 | [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md) | P908 可选拓扑 |
 
 **§15 A1–A8** 仍只验收第一版 `Shield_*` 真网留档；第二版在开发机以 `ci.sh` / `step6.sh` + 上表为准，现场记录用 `acceptance-records/v2-*` 前缀，**不与** A1–A8 混表。
 
-§18 表内 **P900–P921** 已合入主档目标；CDN 等须 **P922+** 增订。
+§18 表内 **P900–P922** 已合入主档目标；CDN 等须 **P923+** 增订。
