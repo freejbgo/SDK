@@ -41,14 +41,26 @@ run_a3() {
   failed=0
   for path in "$@"; do
     echo "=== A3 grep: $path ==="
-    if grep -F "$needle_host" "$path" 2>/dev/null; then
+    if [ ! -e "$path" ]; then
+      echo "acceptance-http: skip missing $path" >&2
+      continue
+    fi
+  grep_a3() {
+      local needle="$1"
+      if [ -d "$path" ]; then
+        grep -rF -- "$needle" "$path" 2>/dev/null
+      else
+        grep -F -- "$needle" "$path" 2>/dev/null
+      fi
+    }
+    if grep_a3 "$needle_host"; then
       echo "A3 FAIL: found $needle_host in $path"
       failed=1
     else
       echo "ok: no $needle_host"
     fi
     if [ -n "${ORIGIN_IP:-}" ]; then
-      if grep -F "$ORIGIN_IP" "$path" 2>/dev/null; then
+      if grep_a3 "$ORIGIN_IP"; then
         echo "A3 FAIL: found ORIGIN_IP in $path"
         failed=1
       else

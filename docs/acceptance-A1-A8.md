@@ -110,6 +110,8 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 
 ### A3 — 无源站泄漏
 
+真网步骤：[acceptance-playbook-A3.md](acceptance-playbook-A3.md)（`acceptance-http.sh a3`、安装包/strings、移动端 APK）。
+
 在安装包、引导 JSON、SDK stderr 中搜索 `origin-9f3c.example` 及本次源站 IP：
 
 | 检索位置 | 命令/工具 | 结果（应为空） |

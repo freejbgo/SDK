@@ -72,7 +72,7 @@ export SHIELD_BASE_URL='https://127.0.0.1'  # 或真网控面
 ## 与 A2 / A3 顺序
 
 1. **A1** 通过后再做 [A2](acceptance-playbook-A2.md)（本机 + 源站 `peer`）。
-2. Init 成功后立刻做 A3 `grep`（见 A1-A8 与 `acceptance-http.sh a3`）。
+2. Init 成功后立刻做 [A3](acceptance-playbook-A3.md)（`acceptance-http.sh a3`）。
 
 ## 相关脚本
 
