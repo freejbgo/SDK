@@ -1,4 +1,4 @@
-# §18 第二版验收清单（P900–P922）
+# §18 第二版验收清单（P900–P923）
 
 与 [施工报告.md §18](施工报告.md#18-第二版金盾兼容与-16-能力) 一一对应。**不**并入 [acceptance-A1-A8.md](acceptance-A1-A8.md) 的 A1–A8 记录表；真网可选留档文件名建议 `docs/acceptance-records/v2-P9xx-*.txt`（目录已 gitignore，勿提交密钥）。
 
@@ -28,7 +28,9 @@
 | P907 | 会话配额切断 | `go test ./control/...`（`*p907*`）；`ACCEPTANCE_P907_QUOTA=1 ./scripts/acceptance-http.sh`（实例 `device_limit=1` 或 `concurrency_limit=1`） | `v2-P907-session1/2-*.json` |
 | P908 | 回源拆盾机拓扑 | 读 [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md)；可选 `proof/compose-origin-shield.example.yaml` | 源站 `peer` 为回源盾机地址 |
 | P909 | 控制台配额表头 | `./proof/step6.sh`（console 构建）；浏览器看 `/instances` 三语 | 三语截图路径记入 v2 留档 |
+| P910 | §15 / §18 验收分界 | 读 acceptance-index、本页「与 §15 的边界」、A1-A8 脚注 | v2 前缀勿混 A 表 |
 | P911 | P907 HTTP 留档 | `ACCEPTANCE_P907_QUOTA=1` + `acceptance-http.sh` | `v2-P907-session*.json` |
+| P912 | §15 A2 playbook | [acceptance-playbook-A2.md](acceptance-playbook-A2.md) | egress / P908 脚注 |
 | P914 | 平台矩阵 | 读 [platform-integration.md](platform-integration.md) | — |
 | P915 | Flutter 插件 | 宿主嵌 AAR/xcframework + `Clink.start` | A6-flutter 可选留档 |
 | P916 | Flutter 示例 | `shield_clink/example` + `flutter run` | 同上 |
@@ -38,6 +40,7 @@
 | P920 | §15 A1 playbook | [acceptance-playbook-A1.md](acceptance-playbook-A1.md) | 与 `acceptance-http.sh` |
 | P921 | §15 A3 playbook | [acceptance-playbook-A3.md](acceptance-playbook-A3.md) | `acceptance-http.sh a3` |
 | P922 | HarmonyOS 文档 | [demo/harmonyos/README.md](../demo/harmonyos/README.md) | 与 A6 脚注 |
+| P923 | 产品边界 | [v2-product-boundary.md](v2-product-boundary.md) | CDN 等须 P924+ 增订 |
 
 ## 推荐一键（无 Docker）
 
@@ -60,5 +63,5 @@ export SHIELD_INSTANCE_KEY='…'
 
 ## 仍不算第二版验收的项
 
-- CDN / DNS / 对象存储（施工报告：另开 **P916+** 与第 1 节差异表）。
+- CDN / DNS / 对象存储（见 [v2-product-boundary.md](v2-product-boundary.md)；另开 **P924+** 与第 1 节差异表）。
 - 在未增订 §18 P 行前，不要把上表能力写进 A1–A8 通过标准。
