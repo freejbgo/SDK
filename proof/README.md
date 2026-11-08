@@ -13,3 +13,5 @@ Run checks after `docker compose -f compose.yaml up --build -d`:
 ```
 
 §15 与控制面栈一起验收：仓库根 `./scripts/compose-smoke.sh`（见 `docs/acceptance-A1-A8.md`）。
+
+**P908 可选**两跳回源实验室：`compose-origin-shield.example.yaml`（与默认 `compose.yaml` 叠加，**不**被 `test.sh` / CI 使用）。见 [docs/deploy-origin-shield-topology.md](../docs/deploy-origin-shield-topology.md)。

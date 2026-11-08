@@ -1,0 +1,31 @@
+# Optional lab topology (P908): access node -> origin-shield -> origin.
+# NOT used by proof/test.sh or CI. Default stack remains proof/compose.yaml only.
+#
+#   docker compose -f compose.yaml -f compose-origin-shield.example.yaml up --build
+#
+# In this example, node-a forwards to origin-shield:7001; origin-shield forwards to origin:7000.
+services:
+  origin-shield:
+    image: gogost/gost:3.3.0
+    working_dir: /var/empty
+    command:
+      - /bin/sh
+      - -c
+      - |
+        exec gost -L "tcp://:7001" -F "tcp://origin:7000"
+    depends_on:
+      - origin
+    networks:
+      - net-a
+      - net-shield
+
+  node-a:
+    command:
+      - /bin/sh
+      - -c
+      - |
+        exec gost -api "agent:$$GOST_API_PASSWORD@127.0.0.1:18080" \
+          -L "forward+tls://:20001/origin-shield:7001?certFile=/certs/server.crt&keyFile=/certs/server.key&caFile=/certs/client-ca.crt"
+
+networks:
+  net-shield:

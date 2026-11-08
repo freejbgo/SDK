@@ -19,3 +19,7 @@ docker compose --env-file .env up --build -d
 ```
 
 控制面 compose 跑通后，可用仓库根 [`scripts/acceptance-http.sh`](../scripts/acceptance-http.sh) 生成 A1/A7 等 HTTP 原始输出（见 [docs/acceptance-A1-A8.md](../docs/acceptance-A1-A8.md)）。
+
+## 可选：回源拆盾机（P908）
+
+本目录 **仅** 起控制面。若要把客户源站与接入节点隔离到单独「回源盾机」，见 [docs/deploy-origin-shield-topology.md](../docs/deploy-origin-shield-topology.md)；实验室示例 compose 为 [`proof/compose-origin-shield.example.yaml`](../proof/compose-origin-shield.example.yaml)（**不**替换默认 `proof/compose.yaml`）。
