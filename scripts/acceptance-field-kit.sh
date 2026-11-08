@@ -8,6 +8,7 @@ cd "$ROOT"
 RUN_HTTP=0
 RUN_COMPOSE=0
 RUN_A3=0
+RUN_DEVECO=0
 PRINT_ONLY=0
 
 usage() {
@@ -22,6 +23,7 @@ Options:
   --http              Run ./scripts/acceptance-http.sh when SHIELD_INSTANCE_* set
   --a3 PATH [PATH...] Run acceptance-http.sh a3 on paths (ORIGIN_HOST optional)
   --all-local         compose-smoke + http (if creds) + no-docker-gate skipped
+  --deveco-tree       Run ./scripts/harmony-deveco-tree-check.sh (P927 HarmonyOS tree)
 
 Env: same as acceptance-http.sh; RECORD via ACCEPTANCE_RECORDS_DIR.
 Doc: docs/acceptance-field-kit.md
@@ -44,6 +46,7 @@ while [ $# -gt 0 ]; do
       RUN_COMPOSE=1
       RUN_HTTP=1
       ;;
+    --deveco-tree) RUN_DEVECO=1 ;;
     *) echo "acceptance-field-kit: unknown option $1" >&2; usage; exit 1 ;;
   esac
   shift
@@ -58,17 +61,18 @@ print_kit() {
   2. A2 — docs/acceptance-playbook-A2.md
   3. A3 — docs/acceptance-playbook-A3.md (acceptance-http.sh a3)
   4. A4/A5 — docs/acceptance-playbook-A4-A5.md
-  5. A6 — docs/acceptance-playbook-A6.md (Win/Android/iOS)
+  5. A6 — docs/acceptance-playbook-A6.md (Win/Android/iOS; 鸿蒙 docs/acceptance-playbook-harmonyos.md)
   6. A7/A8 — docs/acceptance-playbook-A7-A8.md
 
 Dev machine without Docker: ./scripts/no-docker-gate.sh
-v2 P900+: docs/acceptance-v2-checklist.md (do not mix into A1–A8 table)
+v2 P900–P928 summary: docs/v2-handoff.md
+v2 checklist: docs/acceptance-v2-checklist.md (do not mix into A1–A8 table)
 EOF
 }
 
 print_kit
 
-if [ "$PRINT_ONLY" = 1 ] && [ "$RUN_COMPOSE" = 0 ] && [ "$RUN_HTTP" = 0 ] && [ "$RUN_A3" = 0 ]; then
+if [ "$PRINT_ONLY" = 1 ] && [ "$RUN_COMPOSE" = 0 ] && [ "$RUN_HTTP" = 0 ] && [ "$RUN_A3" = 0 ] && [ "$RUN_DEVECO" = 0 ]; then
   exit 0
 fi
 
@@ -93,4 +97,9 @@ if [ "$RUN_A3" = 1 ]; then
   fi
   echo "=== acceptance-field-kit: a3 ==="
   ./scripts/acceptance-http.sh a3 "${A3_PATHS[@]}"
+fi
+
+if [ "$RUN_DEVECO" = 1 ]; then
+  echo "=== acceptance-field-kit: harmony-deveco-tree ==="
+  ./scripts/harmony-deveco-tree-check.sh
 fi
