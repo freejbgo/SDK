@@ -1,0 +1,115 @@
+// P931 — Copy to shield_jni_mobile.cpp, enable -DSHIELD_HAVE_JNI in CMakeLists.txt,
+// link shield-mobile / libgojni.so, and wire shield_jni_stub.cpp to call these helpers.
+
+#if 0 /* flip to 1 after JVM + AAR are linked in DevEco */
+
+#include <jni.h>
+#include <android/log.h>
+#include <mutex>
+
+#define SHIELD_LOG_TAG "ShieldClink"
+
+namespace {
+
+JavaVM *g_vm = nullptr;
+jobject g_shield = nullptr;
+std::once_flag g_once;
+
+JNIEnv *attach_env() {
+  JNIEnv *env = nullptr;
+  if (g_vm->GetEnv(reinterpret_cast<void **>(&env), JNI_VERSION_1_6) != JNI_OK) {
+    if (g_vm->AttachCurrentThread(&env, nullptr) != 0) {
+      return nullptr;
+    }
+  }
+  return env;
+}
+
+void ensure_shield(JNIEnv *env) {
+  std::call_once(g_once, [&]() {
+    jclass cls = env->FindClass("mobile/Shield");
+    if (cls == nullptr) {
+      __android_log_print(ANDROID_LOG_ERROR, SHIELD_LOG_TAG, "mobile.Shield not found");
+      return;
+    }
+    jmethodID ctor = env->GetMethodID(cls, "<init>", "()V");
+    jobject obj = env->NewObject(cls, ctor);
+    g_shield = env->NewGlobalRef(obj);
+    env->DeleteLocalRef(obj);
+    env->DeleteLocalRef(cls);
+  });
+}
+
+jlong call_long_method(JNIEnv *env, const char *name, const char *sig, ...) {
+  if (g_shield == nullptr) {
+    return 0;
+  }
+  jclass cls = env->GetObjectClass(g_shield);
+  jmethodID mid = env->GetMethodID(cls, name, sig);
+  env->DeleteLocalRef(cls);
+  if (mid == nullptr) {
+    return 0;
+  }
+  va_list args;
+  va_start(args, sig);
+  jlong ret = env->CallLongMethodV(g_shield, mid, args);
+  va_end(args);
+  return ret;
+}
+
+} // namespace
+
+jint JNI_OnLoad(JavaVM *vm, void *reserved) {
+  (void)reserved;
+  g_vm = vm;
+  return JNI_VERSION_1_6;
+}
+
+#endif /* SHIELD_HAVE_JNI */
+
+extern "C" {
+
+int shield_mobile_jni_clink_init(const char *key) {
+#if 0 /* SHIELD_HAVE_JNI */
+  JNIEnv *env = attach_env();
+  if (env == nullptr || key == nullptr) {
+    return 0;
+  }
+  ensure_shield(env);
+  jstring jkey = env->NewStringUTF(key);
+  jlong code = call_long_method(env, "clinkInit", "(Ljava/lang/String;)J", jkey);
+  env->DeleteLocalRef(jkey);
+  return static_cast<int>(code);
+#else
+  (void)key;
+  return 0;
+#endif
+}
+
+int shield_mobile_jni_stop(void) {
+#if 0
+  JNIEnv *env = attach_env();
+  if (env == nullptr) {
+    return 0;
+  }
+  ensure_shield(env);
+  return static_cast<int>(call_long_method(env, "stop", "()J"));
+#else
+  return 0;
+#endif
+}
+
+int shield_mobile_jni_local_port(void) {
+#if 0
+  JNIEnv *env = attach_env();
+  if (env == nullptr) {
+    return 0;
+  }
+  ensure_shield(env);
+  return static_cast<int>(call_long_method(env, "localPort", "(J)J", static_cast<jlong>(0)));
+#else
+  return 0;
+#endif
+}
+
+} // extern "C"

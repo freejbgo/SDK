@@ -6,14 +6,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 cat <<'EOF'
-§18 second edition (main): P900–P930 documented; CDN/DNS/OSS not in scope.
+§18 第二版（main）：P900–P931 文档与 demo；不含 CDN/DNS/对象存储。
 
-  Handoff:     docs/v2-handoff.md
-  §15 field:   ./scripts/acceptance-field-kit.sh
-  Platform:    docs/platform-integration.md
-  Harmony:     demo/harmonyos/clink_entry/ (DevEco Open)
+  收尾：        docs/v2-handoff.md
+  §15 真网：    ./scripts/acceptance-field-kit.sh
+  全平台：      docs/platform-integration.md
+  鸿蒙 DevEco： demo/harmonyos/clink_entry/
 
-Product-only changes (e.g. CDN): amend 施工报告 §1 + §18 from P931+ — see docs/v2-product-boundary.md
+产品向（如 CDN）须施工报告 §1 + §18 从 P932+ 增订 — docs/v2-product-boundary.md
 EOF
 
 echo "=== harmony-deveco-tree-check ==="

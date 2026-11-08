@@ -6,6 +6,7 @@ set(NATIVERENDER_ROOT_PATH ${CMAKE_CURRENT_SOURCE_DIR})
 add_library(shieldtunnel SHARED
     shield_napi_module.cpp
     shield_jni_stub.cpp
+    shield_jni_mobile_stub.cpp
 )
 
 target_include_directories(shieldtunnel PRIVATE ${NATIVERENDER_ROOT_PATH})

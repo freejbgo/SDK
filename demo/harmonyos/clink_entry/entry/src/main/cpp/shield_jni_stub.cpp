@@ -1,17 +1,19 @@
-// P926 — link mobile.Shield when shield-mobile.aar / libgojni.so is added to entry/libs (see README).
+// P926/P931 — default stub; with JNI link shield_jni_mobile.cpp (see shield_jni_mobile.cpp.example).
+
+extern int shield_mobile_jni_clink_init(const char *key);
+extern int shield_mobile_jni_stop(void);
+extern int shield_mobile_jni_local_port(void);
 
 static int call_clink_init(const char *key) {
-  (void)key;
-  // JNI to mobile.Shield.clinkInit — enable after embedding gomobile AAR/so.
-  return 0;
+  return shield_mobile_jni_clink_init(key);
 }
 
 static int call_stop(void) {
-  return 0;
+  return shield_mobile_jni_stop();
 }
 
 static int call_local_port(void) {
-  return 0;
+  return shield_mobile_jni_local_port();
 }
 
 extern "C" {

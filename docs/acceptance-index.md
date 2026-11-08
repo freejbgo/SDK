@@ -31,14 +31,14 @@
 
 功能与 P 行定义：[施工报告.md](施工报告.md) §14–§15（§15 表与本索引 A1–A8 一一对应）。
 
-## 第二版（P900–P930，§18）
+## 第二版（P900–P931，§18）
 
 | 文档 | 内容 |
 | --- | --- |
-| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P930 门禁与 §15 边界 |
+| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P931 门禁与 §15 边界 |
 | [README.md](../README.md) | P929 仓库入口与 v2 摘要 |
 | [v2-handoff.md](v2-handoff.md) | P928 第二版收尾与现场下一步 |
-| [v2-product-boundary.md](v2-product-boundary.md) | P923 CDN/DNS/OSS **不做**；产品向 **P931+** |
+| [v2-product-boundary.md](v2-product-boundary.md) | P923 CDN/DNS/OSS **不做**；产品向 **P932+** |
 | [v2-status.sh](../scripts/v2-status.sh) | P930 第二版状态 + 鸿蒙 tree-check |
 | [acceptance-field-kit.md](acceptance-field-kit.md) | P925 真网顺序 + [acceptance-field-kit.sh](../scripts/acceptance-field-kit.sh) |
 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | 金盾符号、`clinkdll` 差异 |
@@ -48,4 +48,4 @@
 
 **§15 A1–A8** 仍只验收第一版 `Shield_*` 真网留档；第二版在开发机以 `ci.sh` / `step6.sh` + 上表为准，现场记录用 `acceptance-records/v2-*` 前缀，**不与** A1–A8 混表。
 
-§18 表内 **P900–P930** 已合入 main；**CDN/DNS/OSS 不做**；产品向变更须 **P931+**（见 [v2-product-boundary.md](v2-product-boundary.md)）。
+§18 表内 **P900–P931** 已合入 main；**CDN/DNS/OSS 不做**；产品向变更须 **P932+**（见 [v2-product-boundary.md](v2-product-boundary.md)）。

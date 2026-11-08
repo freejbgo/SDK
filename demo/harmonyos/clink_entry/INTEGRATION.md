@@ -22,8 +22,8 @@ cp shield-mobile.aar ../demo/harmonyos/clink_entry/entry/libs/
 若包体仍可加载标准 **AAR**：
 
 1. 在 DevEco 为 `entry` 配置 **依赖本地 HAR/AAR**（以当前 SDK 菜单为准：*Project Structure → Dependencies → libs*）。
-2. 在 [shield_jni_stub.cpp](entry/src/main/cpp/shield_jni_stub.cpp) 启用 JNI，调用 `mobile.Shield.ClinkInit(Ljava/lang/String;)J`（与 [demo/android](../../android/README.md) gomobile 类名一致）。
-3. `LocalPort` / `Stop` 同理映射 `mobile.Shield` 导出方法。
+2. **P931**：用 [shield_jni_mobile.cpp.example](entry/src/main/cpp/shield_jni_mobile.cpp.example) 替换 `CMakeLists.txt` 中的 `shield_jni_mobile_stub.cpp`（见文件内 `SHIELD_HAVE_JNI` 说明）。
+3. [shield_jni_stub.cpp](entry/src/main/cpp/shield_jni_stub.cpp) 已转调 `shield_mobile_jni_*`；与 [demo/android](../../android/README.md) 相同 **`mobile.Shield`** 实例方法。
 
 ### B. 仅原生 `.so`
 
@@ -34,9 +34,10 @@ cp shield-mobile.aar ../demo/harmonyos/clink_entry/entry/libs/
 ```cpp
 // After JNIEnv* env and jobject/class resolved once per process:
 jclass cls = env->FindClass("mobile/Shield");
-jmethodID mid = env->GetStaticMethodID(cls, "clinkInit", "(Ljava/lang/String;)J");
+jobject shield = env->NewObject(cls, env->GetMethodID(cls, "<init>", "()V"));
+jmethodID mid = env->GetMethodID(cls, "clinkInit", "(Ljava/lang/String;)J");
 jstring jkey = env->NewStringUTF(key);
-jlong code = env->CallStaticLongMethod(cls, mid, jkey);
+jlong code = env->CallLongMethod(shield, mid, jkey);
 env->DeleteLocalRef(jkey);
 return (int)code;
 ```
@@ -58,4 +59,4 @@ v1 双参用 `init(Ljava/lang/String;Ljava/lang/String;)J`。
 
 ## 6. 仍不做
 
-CDN、DNS、对象存储 — [v2-product-boundary.md](../../../docs/v2-product-boundary.md)（产品向 **P931+** 才增订施工报告）。
+CDN、DNS、对象存储 — [v2-product-boundary.md](../../../docs/v2-product-boundary.md)（产品向 **P932+** 才增订施工报告）。
