@@ -9,7 +9,7 @@
 | 无 Docker 深挖 | `./scripts/no-docker-gate.sh` |
 | 含 race | `./scripts/phase-c-race.sh` |
 | 双 compose 冒烟 | `./scripts/compose-smoke.sh` |
-| HTTP 留档 | `./scripts/acceptance-http.sh` |
+| HTTP 留档 | `./scripts/acceptance-http.sh`（P907：`ACCEPTANCE_P907_QUOTA=1`） |
 | A4 采样 | `./scripts/acceptance-a4-sample.sh` |
 
 ## 分项手册
@@ -37,4 +37,4 @@
 
 **§15 A1–A8** 仍只验收第一版 `Shield_*` 真网留档；第二版在开发机以 `ci.sh` / `step6.sh` + 上表为准，现场记录用 `acceptance-records/v2-*` 前缀，**不与** A1–A8 混表。
 
-§18 表内 **P900–P909 已在 main 合并**；**P910** 为验收索引；下一块产品能力（如 Flutter）需先增订施工报告 **P911+**。
+§18 表内 **P900–P911** 目标能力已合入 main（含 P907 HTTP 留档）；下一块产品能力（如 Flutter）需先增订施工报告 **P912+**。

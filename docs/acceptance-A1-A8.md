@@ -71,6 +71,9 @@ export ACCEPTANCE_EXPECT_REGISTER_403=1
 ./scripts/acceptance-http.sh
 # A3 检索：
 ./scripts/acceptance-http.sh a3 path/to/bootstrap.json path/to/stderr.log
+# v2 P907 配额（运营先把 device_limit 或 concurrency_limit 设为 1）：
+export ACCEPTANCE_P907_QUOTA=1
+./scripts/acceptance-http.sh
 ```
 
 ## 记录表
