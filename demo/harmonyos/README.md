@@ -66,6 +66,10 @@ if (ret === 150) {
 | A3 | 无源站串：[acceptance-playbook-A3.md](../../docs/acceptance-playbook-A3.md) |
 | A6 | 真机鸿蒙条目：`A6-harmonyos-*.txt`，并入 [acceptance-playbook-A6.md](../../docs/acceptance-playbook-A6.md) 三端清单 |
 
+## NAPI 样板（P924）
+
+DevEco 可复制源文件：[napi/](napi/)（`shield_napi_bridge.cpp.example` + JNI stub）。
+
 ## 相关文档
 
 - [mobile-unity-uniapp.md](../../docs/mobile-unity-uniapp.md)（构建与 `LDFLAGS`）

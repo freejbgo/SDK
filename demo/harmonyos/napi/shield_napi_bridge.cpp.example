@@ -1,0 +1,58 @@
+// P924 — Copy into HarmonyOS NEXT entry/src/main/cpp as shield_napi_bridge.cpp.
+// Wire NAPI in your module Init(); link shield-mobile (gomobile) per demo/harmonyos/README.md.
+
+/*
+#include "napi/native_api.h"
+#include <cstring>
+*/
+
+// JNI / mobile.Shield — implement in shield_jni_stub.cpp.example or your Android-compat layer.
+extern int shield_harmony_clink_init(const char *key);
+extern int shield_harmony_init(const char *instanceId, const char *key);
+extern int shield_harmony_stop(void);
+extern int shield_harmony_local_port(void);
+
+extern "C" {
+
+int shield_unity_clink_init(const char *key) {
+  if (key == nullptr || key[0] == '\0') {
+    return 170;
+  }
+  return shield_harmony_clink_init(key);
+}
+
+int shield_unity_init(const char *instanceId, const char *key) {
+  if (key == nullptr || key[0] == '\0') {
+    return 170;
+  }
+  return shield_harmony_init(instanceId, key);
+}
+
+int shield_unity_stop(void) {
+  return shield_harmony_stop();
+}
+
+int shield_unity_local_port(void) {
+  return shield_harmony_local_port();
+}
+
+} // extern "C"
+
+/*
+// --- Paste into OHOS project with napi/native_api.h available ---
+
+static napi_value NapiClinkInit(napi_env env, napi_callback_info info) {
+  size_t argc = 1;
+  napi_value args[1];
+  napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+  size_t len = 0;
+  napi_get_value_string_utf8(env, args[0], nullptr, 0, &len);
+  char *buf = new char[len + 1];
+  napi_get_value_string_utf8(env, args[0], buf, len + 1, &len);
+  int code = shield_unity_clink_init(buf);
+  delete[] buf;
+  napi_value ret;
+  napi_create_int32(env, code, &ret);
+  return ret;
+}
+*/
