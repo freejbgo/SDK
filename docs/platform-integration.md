@@ -26,7 +26,7 @@ v1 双参 `Shield_Init(instance, key)` 不用码 **2**。
 | **Cocos** | 原生插件 | **P918** 文档 | [demo/cocos](../demo/cocos/README.md) · 模式同 Unity |
 | **HarmonyOS** | API **12+**（NEXT / Stage） | **P922–P927** | [clink_entry](../demo/harmonyos/clink_entry/README.md) · [INTEGRATION.md](../demo/harmonyos/clink_entry/INTEGRATION.md) |
 
-## 选 API：Shield vs Clink（金盾迁移）
+## 选 API：Shield vs Clink（金盾兼容）
 
 | API | 参数 | 移动 / Flutter | PC |
 | --- | --- | --- | --- |
@@ -63,4 +63,4 @@ Android：`LDFLAGS=... ./bind_android.sh`；iOS：同上 `./bind_ios.sh`。
 
 ## 仍不在本平台范围
 
-CDN、DNS、对象存储等 —— 见 [operator-guide.md](operator-guide.md) 与施工报告 §1；要做须 **P934+** 增订 §18。
+CDN、DNS、对象存储等 —— 见 [operator-guide.md](operator-guide.md) 与施工报告 §1；要做须 **P935+** 增订 §18。

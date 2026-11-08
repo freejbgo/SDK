@@ -116,9 +116,10 @@ func TestRunAlignPutWhenOriginPortChangesP656(t *testing.T) {
 	}()
 
 	waitTCPReady(t, listenPt, 10*time.Second)
-	if !tryPingPong(t, net.JoinHostPort("127.0.0.1", itoa(listenPt))) {
-		t.Fatal("forward to 7000 not ready")
-	}
+	addr := net.JoinHostPort("127.0.0.1", itoa(listenPt))
+	testwait.PollUntil(t, 12*time.Second, "forward ping/pong ready", func() bool {
+		return tryPingPong(t, addr)
+	})
 
 	testwait.PollUntil(t, 12*time.Second, "posts>=2 with one PUT", func() bool {
 		mu.Lock()

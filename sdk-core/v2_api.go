@@ -84,11 +84,11 @@ func ResolveUDPListenPort(ip string, port int) int {
 		return 0
 	}
 	if AutoChangeLocalPort() {
-		if actual, ok := configuredUdpPortRemap[port]; ok && actual > 0 {
+		if actual, ok := configuredUDPPortRemap[port]; ok && actual > 0 {
 			return actual
 		}
 	}
-	for _, lp := range ruleLocalUdpPorts {
+	for _, lp := range ruleLocalUDPPorts {
 		if lp == port {
 			return lp
 		}
