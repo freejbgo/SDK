@@ -1,4 +1,4 @@
-//go:build linux && cgo && !shielddll
+//go:build linux && cgo && !shielddll && !clinkcompat
 
 package sdkcore
 
