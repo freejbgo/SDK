@@ -69,7 +69,10 @@ func ResolveListenPort(ip string, port int) int {
 }
 
 // ClientIP returns the proxied player IPv4 address for a connection (金盾 dunGetClientIP).
-// PROXY-style parsing is P903; until then always returns 0.
-func ClientIP(_ uintptr) uint32 {
-	return 0
+// conn is the game's socket handle for the accepted local connection; returns 0 when unknown.
+func ClientIP(conn uintptr) uint32 {
+	if conn == 0 {
+		return 0
+	}
+	return lookupPlayerIPv4(conn)
 }

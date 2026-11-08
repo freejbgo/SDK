@@ -303,6 +303,7 @@ func closeListeners() {
 	listeners = nil
 	ruleLocalPorts = nil
 	configuredPortRemap = nil
+	clearAllPlayerIPv4()
 	tunnelSnap = nil
 }
 
@@ -322,6 +323,7 @@ func onListenerAcceptFailed() {
 	listeners = nil
 	ruleLocalPorts = nil
 	configuredPortRemap = nil
+	clearAllPlayerIPv4()
 	tunnelSnap = nil
 	state = 2
 }
@@ -333,6 +335,7 @@ func trackConn(c net.Conn) {
 }
 
 func untrackConn(c net.Conn) {
+	clearPlayerIPv4ForConn(c)
 	forwardMu.Lock()
 	for i, x := range activeConns {
 		if x == c {
@@ -866,6 +869,10 @@ func relayLocalConnection(local net.Conn, localPort int) {
 	if err != nil {
 		_ = local.Close()
 		return
+	}
+	playerIPv4, remote := peelNodeProxyV1(remote)
+	if playerIPv4 != 0 {
+		registerPlayerIPv4ForConn(local, playerIPv4)
 	}
 	trackConn(remote)
 	defer untrackConn(remote)
