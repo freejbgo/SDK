@@ -36,9 +36,11 @@ var (
 )
 
 type bootstrapRule struct {
-	ID        string `json:"id"`
-	LocalPort int    `json:"localPort"`
-	NodePort  int    `json:"nodePort"`
+	ID           string `json:"id"`
+	LocalPort    int    `json:"localPort"`
+	NodePort     int    `json:"nodePort"`
+	LocalUdpPort int    `json:"localUdpPort,omitempty"`
+	NodeUdpPort  int    `json:"nodeUdpPort,omitempty"`
 }
 
 type bootstrapAccessPoint struct {
@@ -49,8 +51,9 @@ type bootstrapAccessPoint struct {
 }
 
 type tunnelSnapshot struct {
-	rulesByLocal map[int]bootstrapRule
-	accessPoint  bootstrapAccessPoint
+	rulesByLocal    map[int]bootstrapRule
+	rulesByLocalUdp map[int]bootstrapRule
+	accessPoint     bootstrapAccessPoint
 	candidates   []bootstrapAccessPoint
 	clientCert   tls.Certificate
 	serverRoots  *x509.CertPool
@@ -298,6 +301,7 @@ func closeListeners() {
 	defer atomic.AddInt32(&suppressListenerExit, -1)
 	closeRelayLocalConns()
 	closeActiveConns()
+	closeUdpListeners()
 	for _, ln := range listeners {
 		_ = ln.Close()
 	}
@@ -321,6 +325,7 @@ func onListenerAcceptFailed() {
 	for _, ln := range listeners {
 		_ = ln.Close()
 	}
+	closeUdpListeners()
 	listeners = nil
 	ruleLocalPorts = nil
 	configuredPortRemap = nil
@@ -985,6 +990,14 @@ func bindLocalPorts(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, 
 			clientCert:   clientCert,
 			serverRoots:  serverRoots,
 		}
+	}
+	okUdp, udpRules := bindLocalUdpPorts(rules, tunnelReady)
+	if !okUdp {
+		closeListeners()
+		return 2
+	}
+	if tunnelSnap != nil {
+		tunnelSnap.rulesByLocalUdp = udpRules
 	}
 	return 150
 }

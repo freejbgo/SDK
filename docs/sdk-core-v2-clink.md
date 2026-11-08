@@ -32,7 +32,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 | `dunGetRunState()` | 与 `Shield_State()`（运行中为 **150**） | — |
 | `dunSetAutoChangePort` | **须在 start 前调用**；为真时端口冲突改绑随机可用端口（P902） | — |
 | `dunGetCurrentTCPPort(ip, port)` | State=150：有映射返回实听端口，否则原样返回 `port` | — |
-| `dunGetCurrentUDPPort` | 恒 0 | P904 |
+| `dunGetCurrentUDPPort` | 与 TCP 映射相同语义；引导规则含 `localUdpPort`/`nodeUdpPort` 时监听并转发 UDP | — |
 | `dunGetClientIP(conn)` | 节点回传 HAProxy PROXY v1（TCP4）后返回玩家 IPv4（`uint32` 大端）；未知为 0 | — |
 | `setPortConflictAlert` | 空操作（保留符号） | 可选 |
 
@@ -53,7 +53,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 
 ## 仍不在第二版首期范围
 
-UDP、连接迁移、Unity/uni-app 发行包、配额切断、独立盾机拓扑——见施工报告第 18 节 P904–P908。
+Unity/uni-app 发行包、配额切断、独立盾机拓扑——见施工报告第 18 节 P906–P908。
 
 **合并 P900 后建议顺序**：P901 ‖ P902 → **P903**；P905 在 P902 后；P904 UDP 独立不挡 P902；P906 在 P901 后。详见施工报告 §18「推荐实施顺序」。
 

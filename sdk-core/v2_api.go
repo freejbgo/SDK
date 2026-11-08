@@ -68,6 +68,33 @@ func ResolveListenPort(ip string, port int) int {
 	return port
 }
 
+// ResolveUDPListenPort maps the game-configured UDP client port to the actual listen port (金盾 dunGetCurrentUDPPort).
+func ResolveUDPListenPort(ip string, port int) int {
+	if port <= 0 {
+		return 0
+	}
+	ip = strings.TrimSpace(ip)
+	if ip != "" && !strings.HasPrefix(ip, "127.") {
+		return 0
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if state != 150 {
+		return 0
+	}
+	if AutoChangeLocalPort() {
+		if actual, ok := configuredUdpPortRemap[port]; ok && actual > 0 {
+			return actual
+		}
+	}
+	for _, lp := range ruleLocalUdpPorts {
+		if lp == port {
+			return lp
+		}
+	}
+	return port
+}
+
 // ClientIP returns the proxied player IPv4 address for a connection (金盾 dunGetClientIP).
 // conn is the game's socket handle for the accepted local connection; returns 0 when unknown.
 func ClientIP(conn uintptr) uint32 {
