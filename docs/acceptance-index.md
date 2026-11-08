@@ -32,7 +32,7 @@
 
 功能与 P 行定义：[施工报告.md](施工报告.md) §14–§15（§15 表与本索引 A1–A8 一一对应）。
 
-## §18 交付文档（P900–P935）
+## §18 交付文档（P900–P936）
 
 | 文档 | 内容 |
 | --- | --- |
@@ -41,4 +41,4 @@
 | [platform-integration.md](platform-integration.md) | 全平台矩阵 |
 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | 金盾 `clinkdll` |
 
-§15 **A1–A8** 只验第一版 `Shield_*` 真网；§18 留档用 `acceptance-records/v2-*`，不与 A 表混用。产品向 CDN/DNS/OSS **不做**，须 **P936+** 增订施工报告。
+§15 **A1–A8** 只验第一版 `Shield_*` 真网；§18 留档用 `acceptance-records/v2-*`，不与 A 表混用。产品向 CDN/DNS/OSS **不做**，须 **P937+** 增订施工报告。
