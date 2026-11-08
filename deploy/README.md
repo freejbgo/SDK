@@ -18,7 +18,7 @@ docker compose --env-file .env up --build -d
 ./scripts/compose-smoke.sh
 ```
 
-控制面 compose 跑通后，可用仓库根 [`scripts/acceptance-http.sh`](../scripts/acceptance-http.sh) 生成 A1/A7 等 HTTP 原始输出（见 [docs/acceptance-A1-A8.md](../docs/acceptance-A1-A8.md)）。
+控制面 compose 跑通后，可用仓库根 [`scripts/acceptance-http.sh`](../scripts/acceptance-http.sh) 生成 A1/A7 等 HTTP 原始输出（见 [docs/acceptance-A1-A8.md](../docs/acceptance-A1-A8.md)）。P907 配额验收：`ACCEPTANCE_P907_QUOTA=1`（实例 limits 须为 1）。
 
 ## 可选：回源拆盾机（P908）
 
