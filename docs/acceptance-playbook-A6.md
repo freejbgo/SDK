@@ -1,6 +1,6 @@
 # §15 A6 — 三端演示检查清单
 
-A6 要求在 **Windows / Android / iOS 真机** 上各留一套与 A1、A2 等价的证据（Init 150/170、本机 `127.0.0.1` + 源站对端）。**A2 逐步操作**见 [acceptance-playbook-A2.md](acceptance-playbook-A2.md)。无 Docker 时可在本机先完成 **各端编译冒烟**；联调控制面后补 A1/A2 现场输出。
+A6 要求在 **Windows / Android / iOS 真机** 上各留一套与 A1、A2 等价的证据（Init 150/170、本机 `127.0.0.1` + 源站对端）。**A1** 见 [acceptance-playbook-A1.md](acceptance-playbook-A1.md)；**A2** 见 [acceptance-playbook-A2.md](acceptance-playbook-A2.md)。无 Docker 时可在本机先完成 **各端编译冒烟**；联调控制面后补 A1/A2 现场输出。
 
 ## 共同前提
 
