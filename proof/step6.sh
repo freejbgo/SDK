@@ -66,4 +66,6 @@ else
   echo "docker not available; skip proof/test.sh and deploy/test.sh"
 fi
 
+./scripts/harmony-deveco-tree-check.sh
+
 echo "step 6 ok"
