@@ -1,4 +1,4 @@
-# §18 第二版验收清单（P900–P917）
+# §18 第二版验收清单（P900–P918）
 
 与 [施工报告.md §18](施工报告.md#18-第二版金盾兼容与-16-能力) 一一对应。**不**并入 [acceptance-A1-A8.md](acceptance-A1-A8.md) 的 A1–A8 记录表；真网可选留档文件名建议 `docs/acceptance-records/v2-P9xx-*.txt`（目录已 gitignore，勿提交密钥）。
 
@@ -33,6 +33,7 @@
 | P915 | Flutter 插件 | 宿主嵌 AAR/xcframework + `Clink.start` | A6-flutter 可选留档 |
 | P916 | Flutter 示例 | `shield_clink/example` + `flutter run` | 同上 |
 | P917 | Unity 示例 | [demo/unity](../demo/unity/README.md) + Android 真机 | A6-unity 可选 |
+| P918 | Unity iOS / Cocos | `ShieldUnityBridge.mm` + [demo/cocos](../demo/cocos/README.md) | iOS 真机构建 |
 
 ## 推荐一键（无 Docker）
 
