@@ -99,6 +99,8 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 
 ### A2 — 本机地址与源站对端
 
+逐步手册：[acceptance-playbook-A2.md](acceptance-playbook-A2.md)（含 Windows demo、源站 `peer` 核对、P908 脚注）。三端清单：[acceptance-playbook-A6.md](acceptance-playbook-A6.md)。
+
 | 观察 | 原始输出 |
 | --- | --- |
 | 游戏只连 `127.0.0.1` 与 `Shield_LocalPort(0)` | |
