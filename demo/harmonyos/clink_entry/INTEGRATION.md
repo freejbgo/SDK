@@ -58,4 +58,4 @@ v1 双参用 `init(Ljava/lang/String;Ljava/lang/String;)J`。
 
 ## 6. 仍不做
 
-CDN、DNS、对象存储 — [v2-product-boundary.md](../../../docs/v2-product-boundary.md)（产品向 **P929+** 才增订施工报告）。
+CDN、DNS、对象存储 — [v2-product-boundary.md](../../../docs/v2-product-boundary.md)（产品向 **P930+** 才增订施工报告）。
