@@ -1,0 +1,9 @@
+{
+  "name": "shield_clink_entry",
+  "version": "1.0.0",
+  "description": "Shield clink DevEco sample (P926)",
+  "main": "",
+  "author": "shield",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

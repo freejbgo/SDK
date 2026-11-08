@@ -24,7 +24,7 @@ v1 双参 `Shield_Init(instance, key)` 不用码 **2**。
 | **Windows PC** | — | 已支持 | [demo/windows](../demo/windows/README.md) · `shield.dll` / `libclink.dll` |
 | **uni-app** | App 端 | 文档 | [mobile-unity-uniapp.md](mobile-unity-uniapp.md) § uni-app |
 | **Cocos** | 原生插件 | **P918** 文档 | [demo/cocos](../demo/cocos/README.md) · 模式同 Unity |
-| **HarmonyOS** | API **12+**（NEXT / Stage） | **P922** 文档 | [demo/harmonyos](../demo/harmonyos/README.md) · NAPI 或 AAR 桥 |
+| **HarmonyOS** | API **12+**（NEXT / Stage） | **P922–P926** | [demo/harmonyos](../demo/harmonyos/README.md) · [clink_entry](../demo/harmonyos/clink_entry/README.md) DevEco 工程 |
 
 ## 选 API：Shield vs Clink（金盾迁移）
 
@@ -63,4 +63,4 @@ Android：`LDFLAGS=... ./bind_android.sh`；iOS：同上 `./bind_ios.sh`。
 
 ## 仍不在本平台范围
 
-CDN、DNS、对象存储、流量清洗等「速盾式」全家桶 —— 见 [v2-product-boundary.md](v2-product-boundary.md) 与施工报告 §1；要做须 **P926+** 增订 §18。
+CDN、DNS、对象存储、流量清洗等「速盾式」全家桶 —— 见 [v2-product-boundary.md](v2-product-boundary.md) 与施工报告 §1；要做须 **P927+** 增订 §18（P926 仅为鸿蒙 DevEco 工程，**非** CDN）。
