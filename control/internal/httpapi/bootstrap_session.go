@@ -116,6 +116,16 @@ func handlePostSession(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			return
 		}
 
+		quotaOK, err := sessionQuotaAllowsNew(ctx, pool, instanceID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if !quotaOK {
+			writeSessionBootstrapCode(w, 0)
+			return
+		}
+
 		// P561+ issues certificates with code 150 when nodes are ready; otherwise code 0.
 		success, err := trySessionBootstrap150(ctx, pool, r, instanceID)
 		if err != nil {
