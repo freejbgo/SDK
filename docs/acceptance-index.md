@@ -18,6 +18,7 @@
 | --- | --- |
 | A1 | [acceptance-playbook-A1.md](acceptance-playbook-A1.md) |
 | A2 | [acceptance-playbook-A2.md](acceptance-playbook-A2.md) |
+| A3 | [acceptance-playbook-A3.md](acceptance-playbook-A3.md) |
 | A4 / A5 | [acceptance-playbook-A4-A5.md](acceptance-playbook-A4-A5.md) · [ops/node-agent-stop.example.md](ops/node-agent-stop.example.md) · [ops/node-agent-stop-k8s.example.md](ops/node-agent-stop-k8s.example.md) |
 | A6 | [acceptance-playbook-A6.md](acceptance-playbook-A6.md)（含 A2 三端） |
 | A7 / A8 | [acceptance-playbook-A7-A8.md](acceptance-playbook-A7-A8.md) |
@@ -40,4 +41,4 @@
 
 **§15 A1–A8** 仍只验收第一版 `Shield_*` 真网留档；第二版在开发机以 `ci.sh` / `step6.sh` + 上表为准，现场记录用 `acceptance-records/v2-*` 前缀，**不与** A1–A8 混表。
 
-§18 表内 **P900–P920** 已合入 main；CDN 等须 **P921+** 增订。
+§18 表内 **P900–P921** 已合入主档目标；CDN 等须 **P922+** 增订。

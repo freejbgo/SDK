@@ -1,4 +1,4 @@
-# §18 第二版验收清单（P900–P920）
+# §18 第二版验收清单（P900–P921）
 
 与 [施工报告.md §18](施工报告.md#18-第二版金盾兼容与-16-能力) 一一对应。**不**并入 [acceptance-A1-A8.md](acceptance-A1-A8.md) 的 A1–A8 记录表；真网可选留档文件名建议 `docs/acceptance-records/v2-P9xx-*.txt`（目录已 gitignore，勿提交密钥）。
 
@@ -36,6 +36,7 @@
 | P918 | Unity iOS / Cocos | `ShieldUnityBridge.mm` + [demo/cocos](../demo/cocos/README.md) | iOS 真机构建 |
 | P919 | Flutter 平台工程 | `example/android` + `example/ios` 进仓 | `flutter test` |
 | P920 | §15 A1 playbook | [acceptance-playbook-A1.md](acceptance-playbook-A1.md) | 与 `acceptance-http.sh` |
+| P921 | §15 A3 playbook | [acceptance-playbook-A3.md](acceptance-playbook-A3.md) | `acceptance-http.sh a3` |
 
 ## 推荐一键（无 Docker）
 
