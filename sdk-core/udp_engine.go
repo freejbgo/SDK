@@ -9,29 +9,29 @@ import (
 	"time"
 )
 
-// tunnelUdpDialContext is production nil; tests may redirect node UDP dials.
-var tunnelUdpDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
+// tunnelUDPDialContext is production nil; tests may redirect node UDP dials.
+var tunnelUDPDialContext func(ctx context.Context, network, addr string) (net.Conn, error)
 
 var (
 	udpListeners           []*net.UDPConn
-	ruleLocalUdpPorts      []int
-	configuredUdpPortRemap map[int]int
+	ruleLocalUDPPorts      []int
+	configuredUDPPortRemap map[int]int
 )
 
-func closeUdpListeners() {
+func closeUDPListeners() {
 	for _, pc := range udpListeners {
 		_ = pc.Close()
 	}
 	udpListeners = nil
-	ruleLocalUdpPorts = nil
-	configuredUdpPortRemap = nil
+	ruleLocalUDPPorts = nil
+	configuredUDPPortRemap = nil
 	if tunnelSnap != nil {
-		tunnelSnap.rulesByLocalUdp = nil
+		tunnelSnap.rulesByLocalUDP = nil
 	}
 }
 
-func bindLocalUdpPorts(rules []bootstrapRule, tunnelReady bool) (bool, map[int]bootstrapRule) {
-	closeUdpListeners()
+func bindLocalUDPPorts(rules []bootstrapRule, tunnelReady bool) (bool, map[int]bootstrapRule) {
+	closeUDPListeners()
 	if !tunnelReady {
 		return true, nil
 	}
@@ -43,44 +43,44 @@ func bindLocalUdpPorts(rules []bootstrapRule, tunnelReady bool) (bool, map[int]b
 	opened := make([]*net.UDPConn, 0, len(sorted))
 	rulesByLocal := make(map[int]bootstrapRule, len(sorted))
 	for _, rule := range sorted {
-		configured := rule.LocalUdpPort
+		configured := rule.LocalUDPPort
 		if configured <= 0 {
 			continue
 		}
-		nodeUdp := rule.NodeUdpPort
-		if nodeUdp <= 0 {
-			nodeUdp = rule.NodePort
+		nodeUDP := rule.NodeUDPPort
+		if nodeUDP <= 0 {
+			nodeUDP = rule.NodePort
 		}
-		rule.NodeUdpPort = nodeUdp
+		rule.NodeUDPPort = nodeUDP
 		lp := configured
 		pc, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: lp})
 		if err != nil {
 			if !AutoChangeLocalPort() {
-				closeUdpListeners()
+				closeUDPListeners()
 				return false, nil
 			}
 			pc, err = net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0})
 			if err != nil {
-				closeUdpListeners()
+				closeUDPListeners()
 				return false, nil
 			}
 			lp = pc.LocalAddr().(*net.UDPAddr).Port
-			if configuredUdpPortRemap == nil {
-				configuredUdpPortRemap = make(map[int]int, len(sorted))
+			if configuredUDPPortRemap == nil {
+				configuredUDPPortRemap = make(map[int]int, len(sorted))
 			}
-			configuredUdpPortRemap[configured] = lp
+			configuredUDPPortRemap[configured] = lp
 		}
 		rulesByLocal[lp] = rule
-		go relayUdpListener(pc, lp)
+		go relayUDPListener(pc, lp)
 		opened = append(opened, pc)
 		ports = append(ports, lp)
 	}
 	udpListeners = opened
-	ruleLocalUdpPorts = ports
+	ruleLocalUDPPorts = ports
 	return true, rulesByLocal
 }
 
-func relayUdpListener(pc *net.UDPConn, localUdpPort int) {
+func relayUDPListener(pc *net.UDPConn, localUDPPort int) {
 	buf := make([]byte, 65507)
 	for {
 		n, client, err := pc.ReadFromUDP(buf)
@@ -88,18 +88,18 @@ func relayUdpListener(pc *net.UDPConn, localUdpPort int) {
 			return
 		}
 		payload := append([]byte(nil), buf[:n]...)
-		go forwardUdpDatagram(pc, localUdpPort, client, payload)
+		go forwardUDPDatagram(pc, localUDPPort, client, payload)
 	}
 }
 
-func forwardUdpDatagram(pc *net.UDPConn, localUdpPort int, client *net.UDPAddr, payload []byte) {
+func forwardUDPDatagram(pc *net.UDPConn, localUDPPort int, client *net.UDPAddr, payload []byte) {
 	mu.Lock()
 	snap := tunnelSnap
-	if snap == nil || snap.rulesByLocalUdp == nil {
+	if snap == nil || snap.rulesByLocalUDP == nil {
 		mu.Unlock()
 		return
 	}
-	rule, ok := snap.rulesByLocalUdp[localUdpPort]
+	rule, ok := snap.rulesByLocalUDP[localUDPPort]
 	ap := snap.accessPoint
 	mu.Unlock()
 	if !ok {
@@ -107,7 +107,7 @@ func forwardUdpDatagram(pc *net.UDPConn, localUdpPort int, client *net.UDPAddr, 
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	remote, err := dialNodeUDP(ctx, snap, ap, rule.NodeUdpPort)
+	remote, err := dialNodeUDP(ctx, snap, ap, rule.NodeUDPPort)
 	if err != nil {
 		return
 	}
@@ -127,7 +127,7 @@ func forwardUdpDatagram(pc *net.UDPConn, localUdpPort int, client *net.UDPAddr, 
 func dialNodeUDP(ctx context.Context, snap *tunnelSnapshot, ap bootstrapAccessPoint, nodePort int) (net.Conn, error) {
 	addr := net.JoinHostPort(ap.DialAddr, strconv.Itoa(nodePort))
 	testHookMu.RLock()
-	dial := tunnelUdpDialContext
+	dial := tunnelUDPDialContext
 	testHookMu.RUnlock()
 	if dial != nil {
 		return dial(ctx, "udp", addr)

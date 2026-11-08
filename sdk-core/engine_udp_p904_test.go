@@ -33,9 +33,9 @@ func TestUdpForwardRoundTripP904(t *testing.T) {
 	pool := mustTunnelPool(t, serverCAPEM)
 
 	localPort := tunnelTestLocalPort(t)
-	localUdpPort := mustFreeTCPPortOn(t, "127.0.0.1")
+	localUDPPort := mustFreeTCPPortOn(t, "127.0.0.1")
 	nodePort := mustFreeTCPPortOn(t, "127.0.0.1")
-	nodeUdpPort := mustFreeTCPPortOn(t, "127.0.0.1")
+	nodeUDPPort := mustFreeTCPPortOn(t, "127.0.0.1")
 	const dialAddr = "203.0.113.10"
 
 	var nodeDatagrams atomic.Int32
@@ -58,7 +58,7 @@ func TestUdpForwardRoundTripP904(t *testing.T) {
 	}()
 	t.Cleanup(func() { _ = tcpNodeLn.Close() })
 
-	udpNodeLn, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: nodeUdpPort})
+	udpNodeLn, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: nodeUDPPort})
 	if err != nil {
 		t.Fatalf("udp node: %v", err)
 	}
@@ -82,8 +82,8 @@ func TestUdpForwardRoundTripP904(t *testing.T) {
 				"id":           "a",
 				"localPort":    localPort,
 				"nodePort":     nodePort,
-				"localUdpPort": localUdpPort,
-				"nodeUdpPort":  nodeUdpPort,
+				"localUdpPort": localUDPPort,
+				"nodeUdpPort":  nodeUDPPort,
 			},
 		},
 		"accessPoints": []map[string]string{
@@ -152,15 +152,15 @@ func TestUdpForwardRoundTripP904(t *testing.T) {
 		}
 		return conn, nil
 	})
-	setTunnelUdpDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
-		if addr != nodeDialAddress(dialAddr, nodeUdpPort) {
+	setTunnelUDPDialContextForTest(func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if addr != nodeDialAddress(dialAddr, nodeUDPPort) {
 			return nil, context.Canceled
 		}
-		return (&net.Dialer{}).DialContext(ctx, network, net.JoinHostPort("127.0.0.1", strconv.Itoa(nodeUdpPort)))
+		return (&net.Dialer{}).DialContext(ctx, network, net.JoinHostPort("127.0.0.1", strconv.Itoa(nodeUDPPort)))
 	})
 	t.Cleanup(func() {
 		clearTunnelDialContextForTest()
-		clearTunnelUdpDialContextForTest()
+		clearTunnelUDPDialContextForTest()
 	})
 
 	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
@@ -169,14 +169,14 @@ func TestUdpForwardRoundTripP904(t *testing.T) {
 	t.Cleanup(func() {
 		Stop()
 		releaseTCPListenPort(t, localPort)
-		releaseTCPListenPort(t, localUdpPort)
+		releaseTCPListenPort(t, localUDPPort)
 	})
 
-	if got := ResolveUDPListenPort("127.0.0.1", localUdpPort); got != localUdpPort {
-		t.Fatalf("ResolveUDPListenPort=%d want %d", got, localUdpPort)
+	if got := ResolveUDPListenPort("127.0.0.1", localUDPPort); got != localUDPPort {
+		t.Fatalf("ResolveUDPListenPort=%d want %d", got, localUDPPort)
 	}
 
-	game, err := net.DialUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0}, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: localUdpPort})
+	game, err := net.DialUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0}, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: localUDPPort})
 	if err != nil {
 		t.Fatalf("dial udp: %v", err)
 	}

@@ -7,7 +7,7 @@ Android 与 iOS **共用** `sdk-core/mobile` 的 gomobile 导出（与施工报�
 | 路径 | 何时用 | 产物 |
 | --- | --- | --- |
 | **Shield_**（v1，推荐移动新集成） | 双参数实例 + 密钥；与现有 Kotlin/Swift 示例一致 | `shield-mobile.aar` / `ShieldMobile.xcframework` |
-| **clink\***（v2 金盾迁移） | 单参数 `key` + 链接期 `InstanceID`；与 Windows `libclink.dll` 语义对齐 | Windows 用 `clinkdll`；**移动仍走 gomobile `ClinkInit`**，不要与 `shielddll` 同进程混载 |
+| **clink\***（v2 金盾兼容） | 单参数 `key` + 链接期 `InstanceID`；与 Windows `libclink.dll` 语义对齐 | Windows 用 `clinkdll`；**移动仍走 gomobile `ClinkInit`**，不要与 `shielddll` 同进程混载 |
 
 同一进程 **不要** 同时初始化两套符号。
 
