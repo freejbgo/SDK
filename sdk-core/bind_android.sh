@@ -10,4 +10,9 @@ if ! command -v javac >/dev/null 2>&1; then
   exit 1
 fi
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
-gomobile bind -target=android -androidapi 21 -o shield-mobile.aar ./mobile
+LDFLAGS="${LDFLAGS:-}"
+bind_args=(-target=android -androidapi 21 -o shield-mobile.aar)
+if [[ -n "$LDFLAGS" ]]; then
+  bind_args+=(-ldflags="$LDFLAGS")
+fi
+gomobile bind "${bind_args[@]}" ./mobile

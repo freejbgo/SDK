@@ -10,4 +10,9 @@ if ! command -v xcrun >/dev/null 2>&1; then
   exit 1
 fi
 export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
-gomobile bind -target=ios,iossimulator -iosversion 13 -o ShieldMobile.xcframework ./mobile
+LDFLAGS="${LDFLAGS:-}"
+bind_args=(-target=ios,iossimulator -iosversion 13 -o ShieldMobile.xcframework)
+if [[ -n "$LDFLAGS" ]]; then
+  bind_args+=(-ldflags="$LDFLAGS")
+fi
+gomobile bind "${bind_args[@]}" ./mobile
