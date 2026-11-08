@@ -43,6 +43,10 @@ class ShieldClinkPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 val port = call.argument<Int>("port") ?: 0
                 result.success(shield.resolveListenPort(ip, port))
             }
+            "localPort" -> {
+                val index = call.argument<Int>("index") ?: 0
+                result.success(shield.localPort(index))
+            }
             else -> result.notImplemented()
         }
     }

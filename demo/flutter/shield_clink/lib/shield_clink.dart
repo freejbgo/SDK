@@ -26,6 +26,11 @@ class Clink {
   }
 
   /// 对应 dunGetCurrentTCPPort；游戏连 `127.0.0.1` + 返回值。
+  static Future<int> localPort(int index) async {
+    final ret = await _channel.invokeMethod<int>('localPort', <String, dynamic>{'index': index});
+    return ret ?? 0;
+  }
+
   static Future<int> currentTcpPort({String ip = '127.0.0.1', required int port}) async {
     final ret = await _channel.invokeMethod<int>('dunGetCurrentTCPPort', <String, dynamic>{
       'ip': ip,

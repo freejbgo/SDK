@@ -36,6 +36,10 @@ public class ShieldClinkPlugin: NSObject, FlutterPlugin {
             let ip = args["ip"] as? String ?? "127.0.0.1"
             let port = args["port"] as? Int ?? 0
             result(shield.resolveListenPort(ip, port: port))
+        case "localPort":
+            let args = call.arguments as? [String: Any] ?? [:]
+            let index = args["index"] as? Int ?? 0
+            result(shield.localPort(index))
         default:
             result(FlutterMethodNotImplemented)
         }
