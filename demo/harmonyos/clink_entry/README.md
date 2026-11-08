@@ -21,7 +21,7 @@ export LDFLAGS='-X shield/sdk-core.SessionURL=https://<控面>/v1/session -X shi
 ./bind_android.sh
 ```
 
-将 `shield-mobile.aar` 或解出的 **arm64** `.so` 放入 [entry/libs/](entry/libs/)，在 [shield_jni_stub.cpp](entry/src/main/cpp/shield_jni_stub.cpp) 中接上 JNI/`mobile.Shield`（可参考 [../napi/shield_jni_stub.cpp.example](../napi/shield_jni_stub.cpp.example)）。
+将 `shield-mobile.aar` 或解出的 **arm64** `.so` 放入 [entry/libs/](entry/libs/)，按 [INTEGRATION.md](INTEGRATION.md)（P927）接 JNI/`mobile.Shield`。
 
 ## 工程结构
 

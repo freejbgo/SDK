@@ -3,6 +3,18 @@
     {
       "name": "app_name",
       "value": "Shield Clink"
+    },
+    {
+      "name": "hint_key",
+      "value": "Paste bootstrap key (build-time InstanceID for v2)"
+    },
+    {
+      "name": "btn_bind",
+      "value": "ClinkInit"
+    },
+    {
+      "name": "loopback",
+      "value": "Game connects to 127.0.0.1 only"
     }
   ]
 }
