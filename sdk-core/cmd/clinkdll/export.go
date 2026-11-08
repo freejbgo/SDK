@@ -48,7 +48,7 @@ func dunGetCurrentTCPPort(ip *C.char, port C.int) C.int {
 
 //export dunGetCurrentUDPPort
 func dunGetCurrentUDPPort(ip *C.char, port C.int) C.int {
-	return 0
+	return C.int(sdkcore.ResolveUDPListenPort(cString(ip), int(port)))
 }
 
 //export setPortConflictAlert

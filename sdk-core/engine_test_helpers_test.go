@@ -183,11 +183,24 @@ func clearTunnelDialContextForTest() {
 	testHookMu.Unlock()
 }
 
+func setTunnelUdpDialContextForTest(fn func(context.Context, string, string) (net.Conn, error)) {
+	testHookMu.Lock()
+	tunnelUdpDialContext = fn
+	testHookMu.Unlock()
+}
+
+func clearTunnelUdpDialContextForTest() {
+	testHookMu.Lock()
+	tunnelUdpDialContext = nil
+	testHookMu.Unlock()
+}
+
 func teardownEngineGlobals() {
 	atomic.AddInt32(&suppressListenerExit, 1)
 	defer atomic.AddInt32(&suppressListenerExit, -1)
 
 	closeRelayLocalConns()
+	closeUdpListeners()
 	mu.Lock()
 	closeActiveConns()
 	for _, ln := range listeners {
