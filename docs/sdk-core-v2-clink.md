@@ -41,7 +41,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 | 项 | 金盾常见行为 | 本仓库 P900 |
 | --- | --- | --- |
 | 转发规则客户端 IP | 控制台可配 `127.0.x.x` | 引擎固定 `net.Listen` 在 **`127.0.0.1`**；`dunGetCurrentTCPPort` 的 `ip` 可写 `127.0.10.21`，但 **connect 仍应对 `127.0.0.1`** + 端口 |
-| 重复 `clinkStart` | 已启动时直接返回首次结果，不重新引导 | 与 `Shield_Init` 相同：运行中会关监听并 **重新引导** |
+| 重复 `clinkStart` | 已启动时直接返回首次结果，不重新引导 | 与 `Shield_Init` 相同：运行中会关监听并 **重新引导**；重绑会 **断开** 已有本机游戏 TLS，不续传（P905） |
 | 错误密钥 | 文档称可能崩溃 | 返回 170，进程不退出 |
 | 网络不通后恢复 | 文档称可再次 start 得 150 | 需再次 `clinkStart`；无后台自动重连线程 |
 | `dunSetAutoChangePort(1)` | **须在 `clinkStart` 前调用** | P902 已启用引擎换端口；未在 start 前调用则无映射效果 |

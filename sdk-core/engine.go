@@ -296,6 +296,7 @@ func closeActiveConns() {
 func closeListeners() {
 	atomic.AddInt32(&suppressListenerExit, 1)
 	defer atomic.AddInt32(&suppressListenerExit, -1)
+	closeRelayLocalConns()
 	closeActiveConns()
 	for _, ln := range listeners {
 		_ = ln.Close()
@@ -375,6 +376,8 @@ func acceptLoopRelay(tcpLn net.Listener, tlsCfg *tls.Config, localPort int) {
 				_ = raw.Close()
 				return
 			}
+			trackRelayLocal(tlsConn)
+			defer untrackRelayLocal(tlsConn)
 			trackConn(tlsConn)
 			defer untrackConn(tlsConn)
 			relayLocalConnection(tlsConn, localPort)
