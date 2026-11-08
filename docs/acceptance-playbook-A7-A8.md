@@ -1,6 +1,6 @@
 # §15 A7 / A8 — 运营台验收手册
 
-绿场首次部署：`system_settings.registration_enabled` 迁移默认 **false**（见 `control/migrations/001_init.sql`）。仍须在运营环境 **目视 + HTTP** 留档，证明关闭注册与客户登录未被破坏。
+绿场首次部署：`001_init.sql` 将 `system_settings.registration_enabled` 默认置为 **false**。仍须在运营环境 **目视 + HTTP** 留档，证明关闭注册与客户登录未被破坏。
 
 ## A7 — 关闭注册
 

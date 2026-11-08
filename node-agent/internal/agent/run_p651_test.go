@@ -102,9 +102,9 @@ func TestRunAlignSkipsPutWhenRuleUnchangedP651(t *testing.T) {
 		return n >= 3 && readCountFile(t, putCountPath) == 0
 	})
 
-	if got := readCountFile(t, postCountPath); got != 1 {
-		t.Fatalf("POST count: %d want 1", got)
-	}
+	testwait.PollUntil(t, 8*time.Second, "POST count 1", func() bool {
+		return readCountFile(t, postCountPath) == 1
+	})
 
 	close(stop)
 	waitAgentShutdownDone(t, done, agentShutdownTimeout)

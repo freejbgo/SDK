@@ -174,7 +174,7 @@ Windows / Android / iOS（**iOS 真机**）各保留 A1、A2 同等证据。构�
 
 ### A7 — 关闭注册
 
-运营步骤与 HTTP 断言：[acceptance-playbook-A7-A8.md](acceptance-playbook-A7-A8.md#a7--关闭注册)。迁移默认 `registration_enabled=false`，仍须留档。
+运营步骤与 HTTP 断言：[acceptance-playbook-A7-A8.md](acceptance-playbook-A7-A8.md#a7--关闭注册)。初始化默认 `registration_enabled=false`，仍须留档。
 
 | 观察 | 原始输出 |
 | --- | --- |
