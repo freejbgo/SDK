@@ -1,0 +1,60 @@
+# §15 真网留档套件（P925）
+
+把 A1–A8 的 **推荐阅读顺序** 与仓库脚本收敛到一处。主记录表仍为 [acceptance-A1-A8.md](acceptance-A1-A8.md)；第二版 P900+ 见 [acceptance-v2-checklist.md](acceptance-v2-checklist.md)，**勿混表**。
+
+## 一键打印顺序
+
+```sh
+./scripts/acceptance-field-kit.sh --print-only
+```
+
+## 环境就绪后（有 Docker）
+
+```sh
+docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
+docker compose -f proof/compose.yaml up --build -d
+./scripts/acceptance-field-kit.sh --compose-smoke
+```
+
+## HTTP 留档（A1 / A7 / 可选 P907）
+
+```sh
+export SHIELD_INSTANCE_ID='…'
+export SHIELD_INSTANCE_KEY='…'
+export SHIELD_CA='deploy/certs/proxy.crt'
+./scripts/acceptance-field-kit.sh --http
+# 或合并：
+./scripts/acceptance-field-kit.sh --compose-smoke --http
+```
+
+P907：`export ACCEPTANCE_P907_QUOTA=1` 且实例 limits=1，仍用 `acceptance-http.sh`（`--http` 会调用它）。
+
+## A3 检索
+
+```sh
+export ORIGIN_HOST='origin-9f3c.example'
+./scripts/acceptance-field-kit.sh --a3 path/to/bootstrap.json path/to/logs/
+```
+
+## 分项手册
+
+| 项 | 手册 |
+| --- | --- |
+| A1 | [acceptance-playbook-A1.md](acceptance-playbook-A1.md) |
+| A2 | [acceptance-playbook-A2.md](acceptance-playbook-A2.md) |
+| A3 | [acceptance-playbook-A3.md](acceptance-playbook-A3.md) |
+| A4 / A5 | [acceptance-playbook-A4-A5.md](acceptance-playbook-A4-A5.md) |
+| A6 | [acceptance-playbook-A6.md](acceptance-playbook-A6.md) |
+| A7 / A8 | [acceptance-playbook-A7-A8.md](acceptance-playbook-A7-A8.md) |
+
+## 无 Docker
+
+```sh
+./scripts/no-docker-gate.sh
+```
+
+不替代 §15 真网；仅开发机深挖（见 A1-A8 表头）。
+
+## 产品边界
+
+CDN/DNS/OSS 不在范围：[v2-product-boundary.md](v2-product-boundary.md)（P923）；新增能力从 **P926+** 增订施工报告 §18。
