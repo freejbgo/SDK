@@ -1,23 +1,10 @@
 # 第 15 节验收记录（A1–A8）
 
-施工报告 **P1–P842 已合入** 后，在两台节点和一台控制面上按 [施工报告.md §15](施工报告.md#15-验收) 逐项留 **原始输出**（命令、HTTP 响应、日志片段、截图路径）。本节不是新的功能 PR，只用于运维验收归档。总索引：[acceptance-index.md](acceptance-index.md)。真网顺序（P925）：[acceptance-field-kit.md](acceptance-field-kit.md)。
+在两台 **node-agent** 与本控面上按 [施工报告.md §15](施工报告.md#15-验收) 逐项留 **原始输出**。绿场部署：[operator-guide.md](operator-guide.md)。索引：[acceptance-index.md](acceptance-index.md)；顺序：[acceptance-field-kit.md](acceptance-field-kit.md)。
 
-## 开发机深挖（阶段 C，无 compose 亦可）
+开发者门禁（不替代 §15）：[DEV-GATES.md](DEV-GATES.md)。
 
-在起 `deploy` / `proof` compose 做 A1–A8 之前，可在仓库根跑通（与 P842 一致，不替代 §15）：
-
-| 步骤 | 命令 | 说明 |
-| --- | --- | --- |
-| 常规门禁 | `./scripts/ci.sh` | `go.work`、`-count=2 -short`、`vet`、`staticcheck`、`govulncheck` |
-| 阶段 C | `./scripts/phase-c.sh` | 含 `ci.sh` + `staticcheck -checks=all`（须零输出） |
-| 含 race | `./scripts/phase-c-race.sh` | 上者 + `go test -race -p 1`（较慢，约 15–20 分钟；退出码可靠） |
-| CI 手动 race | GitHub Actions **Phase C race**（`workflow_dispatch`） | 与上者相同，不挂在每次 PR |
-| P842 非容器 | `./proof/step6.sh` | 含 `ci.sh`、`devhttp`、`shielddll`、console（施工报告 P842 行）；P900 合并后 step6 另增 `clinkdll` 冒烟，**不改变** §15 表 A1–A8 对第一版 `Shield_*` 的判定 |
-| **无 Docker 一键** | `./scripts/no-docker-gate.sh` | `phase-c.sh` + `step6.sh`（不依赖 compose） |
-
-更重随机：`./scripts/test-stress.sh`（默认 `-count=5`）。
-
-**无 Docker**：无法跑 `compose-smoke` / `proof|deploy test.sh`；§15 现场项见 [acceptance-playbook-A4-A5.md](acceptance-playbook-A4-A5.md)。有控制面 HTTPS 后仍可用 `acceptance-http.sh` / `acceptance-a4-sample.sh`（不必是 compose）。
+**无 Docker**：无法跑 `compose-smoke`；有 HTTPS 后仍可用 `acceptance-http.sh`（见 operator-guide）。
 
 ## 环境前提
 

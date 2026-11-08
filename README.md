@@ -1,9 +1,32 @@
 # SDK 接入系统
 
-本仓库按 [docs/施工报告.md](docs/施工报告.md) 施工。除该文件规定的目录外，不要添加代码。
+玩家侧 TCP 隧道：游戏只连 **`127.0.0.1`**，接入节点用 GOST TLS 回源。规格见 [docs/施工报告.md](docs/施工报告.md)。
 
-旧的 HTTP 拦截、CDN 和网关已删除。第一版只做 TCP 本机接入：游戏连 `127.0.0.1`，接入节点用 GOST v3.3.0 的 `forward` 加 TLS 回源。主控公网入口只接受 IPv4，不部署 IPv6 地址。节点要么只有 IPv4，要么同时有 IPv4 和 IPv6。节点监听、源站和客户端地址同时接受 IPv4 与 IPv6。两种地址都有时，IPv4 与 IPv6 访问者进入同一个监听，由同一条规则转发。本机连 IPv4 环回和 IPv6 环回时，发出的 `ping` 都要出现在源站日志里，并且都要收到源站的 `pong`。后台和 SDK 里接受 IPv4 的地址输入、展示和拨号，同样接受 IPv6。后台第二对地址也能输入 IPv6。游戏、SDK 和控制面的本机监听仍是 `127.0.0.1`。
+## 运维（绿场首次部署）
 
-实现顺序在报告第 14 节 P1–P842；**第二版 §18 P900–P932** 开发向能力已合 main（状态：`./scripts/v2-status.sh`）（金盾 `clinkdll`：[sdk-core-v2-clink.md](docs/sdk-core-v2-clink.md)；收尾：[v2-handoff.md](docs/v2-handoff.md)；全平台：[platform-integration.md](docs/platform-integration.md)；**不做** CDN/DNS/对象存储：[v2-product-boundary.md](docs/v2-product-boundary.md)）。开发机门禁：`./scripts/ci.sh` 或 `./proof/step6.sh`（含 `clinkdll`、鸿蒙 [harmony-deveco-tree-check.sh](scripts/harmony-deveco-tree-check.sh)）。§15 真网留档：[acceptance-field-kit.sh](scripts/acceptance-field-kit.sh) · [acceptance-index.md](docs/acceptance-index.md)（输出 `docs/acceptance-records/`）；§15 与 §18 v2 **勿混表**。实施模型：Composer 2.5，一行一 PR。玩家对标金盾 v5.4，差异见报告 §1 与 §18。
+**入口**：[docs/operator-guide.md](docs/operator-guide.md)
 
-**本仓库 Go 自测**：根目录有 `go.work`（`control` / `node-agent` / `proof` / `sdk-core` / `testwait`）与 [`scripts/ci.sh`](scripts/ci.sh)，在仓库根执行 `./scripts/ci.sh` 会跑全工作区 `go test -short -count=2`、`go vet`、`staticcheck`、各模块 `govulncheck`。GitHub Actions 跑 `./proof/step6.sh`（内含 `ci.sh`，并追加 `devhttp`/`shielddll`/`clinkdll` 冒烟/console 构建；无 compose 时跳过 Docker 集成，与本地无 Docker 行为一致）。日常可只跑 `ci.sh`；完整 P842 非容器部分用 `step6.sh`。集成测试条件等待统一用 [`testwait`](testwait/wait.go)（包内 godoc 为准；勿在测试里散落 `time.Sleep`/`select+After`）。`proof/test.sh` 在容器内用 250ms 轮询等待端口与稳定日志窗口（T1/T3），不再用固定 `sleep`。引导与心跳 HTTP 均忽略 `HTTP_PROXY`/`HTTPS_PROXY`（见第 12 节与 node-agent `transport.go`）。更重随机压测用 [`scripts/test-stress.sh`](scripts/test-stress.sh)（默认 `-count=5`）。阶段 C 深挖用 [`scripts/phase-c.sh`](scripts/phase-c.sh)（含 `ci.sh` + 全量 `staticcheck -checks=all`，须零告警；`PHASE_C_RACE=1` 时加 `-race`）。带 race 且保证退出码正确时用 [`scripts/phase-c-race.sh`](scripts/phase-c-race.sh)（`pipefail` + `-p 1` 串行包）；GitHub Actions **Phase C race**（`workflow_dispatch`）跑同一脚本。无 Docker 时用 [`scripts/no-docker-gate.sh`](scripts/no-docker-gate.sh)（`phase-c` + `step6`，跳过 compose）；§15 现场 A4/A5 见 [`docs/acceptance-playbook-A4-A5.md`](docs/acceptance-playbook-A4-A5.md)；A6 [`acceptance-playbook-A6.md`](docs/acceptance-playbook-A6.md)；A7/A8 [`acceptance-playbook-A7-A8.md`](docs/acceptance-playbook-A7-A8.md)。各测试包本地端口已分区。T3 通过之后再写控制面。
+```sh
+./scripts/v2-status.sh
+cp deploy/.env.example deploy/.env
+(cd deploy && ./gencerts.sh)
+docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
+docker compose -f proof/compose.yaml up --build -d
+./scripts/compose-smoke.sh
+```
+
+§15 真网留档：`./scripts/acceptance-field-kit.sh` · [acceptance-index.md](docs/acceptance-index.md)
+
+## 开发
+
+[docs/DEV-GATES.md](docs/DEV-GATES.md) · `./scripts/ci.sh` · `./proof/step6.sh`
+
+## 集成
+
+| 路径 | 文档 |
+| --- | --- |
+| 金盾 clink | [sdk-core-v2-clink.md](docs/sdk-core-v2-clink.md) |
+| 全平台 | [platform-integration.md](docs/platform-integration.md) |
+| P9xx 回归 | [acceptance-v2-checklist.md](docs/acceptance-v2-checklist.md) |
+
+**不做**：CDN / DNS / 对象存储（见 operator-guide）。

@@ -63,4 +63,4 @@ Android：`LDFLAGS=... ./bind_android.sh`；iOS：同上 `./bind_ios.sh`。
 
 ## 仍不在本平台范围
 
-CDN、DNS、对象存储、流量清洗等「速盾式」全家桶 —— 见 [v2-product-boundary.md](v2-product-boundary.md) 与施工报告 §1；要做须 **P933+** 增订 §18（P926–P932 为鸿蒙/JNI/tree-check，**非** CDN）。
+CDN、DNS、对象存储等 —— 见 [operator-guide.md](operator-guide.md) 与施工报告 §1；要做须 **P934+** 增订 §18。

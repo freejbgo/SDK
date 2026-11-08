@@ -65,7 +65,7 @@ print_kit() {
   6. A7/A8 — docs/acceptance-playbook-A7-A8.md
 
 Dev machine without Docker: ./scripts/no-docker-gate.sh
-v2 P900–P929 summary: docs/v2-handoff.md (README.md)
+Greenfield ops: docs/operator-guide.md
 v2 checklist: docs/acceptance-v2-checklist.md (do not mix into A1–A8 table)
 EOF
 }
