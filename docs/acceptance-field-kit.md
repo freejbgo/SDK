@@ -57,4 +57,8 @@ export ORIGIN_HOST='origin-9f3c.example'
 
 ## 产品边界
 
-CDN/DNS/OSS 不在范围：[v2-product-boundary.md](v2-product-boundary.md)（P923）；产品向 **P928+**；鸿蒙见 **P926–P927**。
+CDN/DNS/OSS 不在范围：[v2-product-boundary.md](v2-product-boundary.md)（P923）；产品向 **P929+**；第二版收尾见 [v2-handoff.md](v2-handoff.md)（P928）。
+
+```sh
+./scripts/acceptance-field-kit.sh --deveco-tree   # 鸿蒙 DevEco 目录结构检查
+```
