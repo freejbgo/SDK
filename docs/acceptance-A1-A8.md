@@ -211,3 +211,8 @@ cat /tmp/reg-body.txt
 | 运营后台标题 | | |
 
 原始输出文件建议放在 [acceptance-records/](acceptance-records/)（已 gitignore，勿提交密钥）。
+
+## 与 §18 第二版（脚注）
+
+- A1 以 **`shield.dll` / `Shield_*`** 为准；金盾 `clinkdll` 见 [acceptance-v2-checklist.md](acceptance-v2-checklist.md)，**不**替代本表 A1 行。
+- **P907** 配额切断、**P908** 拓扑、**P909** 控制台表头：不计入 A1–A8 通过标准；可选另存 `acceptance-records/v2-P907-session.txt` 等。

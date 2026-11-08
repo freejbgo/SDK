@@ -1,0 +1,54 @@
+# §18 第二版验收清单（P900–P909）
+
+与 [施工报告.md §18](施工报告.md#18-第二版金盾兼容与-16-能力) 一一对应。**不**并入 [acceptance-A1-A8.md](acceptance-A1-A8.md) 的 A1–A8 记录表；真网可选留档文件名建议 `docs/acceptance-records/v2-P9xx-*.txt`（目录已 gitignore，勿提交密钥）。
+
+总索引：[acceptance-index.md](acceptance-index.md)。
+
+## 与 §15 的边界
+
+| 范围 | 判据 | 留档位置 |
+| --- | --- | --- |
+| **A1–A8** | 第一版 `Shield_*` 接入、双节点、控面运维 | `acceptance-A1-A8.md` + `acceptance-records/A*` |
+| **P900+ 玩家/SDK** | `clinkdll`、`dun*`、UDP、迁移等 | `ci.sh` / `step6.sh` / 本清单；现场可加 v2 前缀文件 |
+| **P907–P909 控面/控制台** | 配额引导切断、拓扑文档、表头文案 | 集成测试 + 可选 HTTP/截图 |
+
+`proof/step6.sh` 在 P842 之上增加 `clinkdll` 构建与 `nm` 检查，**不改变** §15 对 `shield.dll` / `Shield_*` 的 A1 判定。
+
+## 各 P 行门禁（开发机即可）
+
+| P | 能力 | 开发机验收 | 真网可选留档 |
+| --- | --- | --- | --- |
+| P900 | 金盾 C ABI、`InstanceID` 注入 | `./proof/step6.sh`（含 `clinkdll`、`nm`）；`go test ./sdk-core/...` | Windows 按 [demo/windows/README.md](../demo/windows/README.md) 编 `libclink.dll` |
+| P901 | Windows 链接说明 | 读本页 + `demo/windows/README.md` | — |
+| P902 | 自动换本地端口 | `sdk-core` 单测（`engine_*` / `v2_api_test`） | A2 同类流程用 `dunSetAutoChangePort` |
+| P903 | PROXY 玩家 IPv4 | `sdk-core` 单测 | 节点前 HAProxy 发 `PROXY TCP4` + `dunGetClientIP` 日志 |
+| P904 | UDP 转发 | `sdk-core` UDP 单测 | 规则含 UDP 后游戏协议实测 |
+| P905 | 换端口/换节点关旧连接 | `sdk-core` 单测 | 换节点后旧 TLS 断开观察 |
+| P906 | mobile / Unity 文档 | `go test ./sdk-core/mobile/...`；[mobile-unity-uniapp.md](mobile-unity-uniapp.md) | 各平台薄绑定冒烟 |
+| P907 | 会话配额切断 | `go test ./control/...`（`*p907*`）；设 `device_limit=1` 时第二次 `POST /v1/session` → `{"code":0}` | `curl` 两次 session 原文 |
+| P908 | 回源拆盾机拓扑 | 读 [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md)；可选 `proof/compose-origin-shield.example.yaml` | 源站 `peer` 为回源盾机地址 |
+| P909 | 控制台配额表头 | `./proof/step6.sh`（console 构建）；浏览器看 `/instances` 三语 | 三语截图路径记入 v2 留档 |
+
+## 推荐一键（无 Docker）
+
+```sh
+./scripts/no-docker-gate.sh
+```
+
+含 `phase-c.sh`、`step6.sh`（P900+ `clinkdll`）。
+
+## 有 Docker 时追加
+
+```sh
+./scripts/compose-smoke.sh
+export SHIELD_INSTANCE_ID='…'
+export SHIELD_INSTANCE_KEY='…'
+./scripts/acceptance-http.sh
+```
+
+`acceptance-http.sh` 覆盖 A1/A7 类 HTTP；**P907** 配额需在同一实例上手动将 `device_limit` 或 `concurrency_limit` 设为 `1` 后连续两次 session（见上表）。
+
+## 仍不算第二版验收的项
+
+- CDN / DNS / 对象存储 / Flutter（施工报告：另开 **P911+** 与第 1 节差异表）。
+- 在未增订 §18 P 行前，不要把上表能力写进 A1–A8 通过标准。
