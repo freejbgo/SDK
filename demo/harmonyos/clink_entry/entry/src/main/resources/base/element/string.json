@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Shield tunnel demo module"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Shield Clink entry"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Shield Clink"
+    },
+    {
+      "name": "perm_internet",
+      "value": "Bootstrap session to control plane"
+    },
+    {
+      "name": "hint_key",
+      "value": "Paste bootstrap key (build-time InstanceID required for v2)"
+    },
+    {
+      "name": "btn_bind",
+      "value": "ClinkInit"
+    },
+    {
+      "name": "loopback",
+      "value": "Game connects to 127.0.0.1 only"
+    }
+  ]
+}

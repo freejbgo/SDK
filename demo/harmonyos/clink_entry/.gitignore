@@ -1,0 +1,10 @@
+**/build/
+**/.hvigor/
+**/oh_modules/
+**/node_modules/
+local.properties
+.idea/
+*.hap
+**/libs/*.so
+**/libs/*.aar
+!**/libs/.gitkeep

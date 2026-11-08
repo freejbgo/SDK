@@ -57,4 +57,4 @@ export ORIGIN_HOST='origin-9f3c.example'
 
 ## 产品边界
 
-CDN/DNS/OSS 不在范围：[v2-product-boundary.md](v2-product-boundary.md)（P923）；新增能力从 **P926+** 增订施工报告 §18。
+CDN/DNS/OSS 不在范围：[v2-product-boundary.md](v2-product-boundary.md)（P923）；产品向从 **P927+** 增订；**P926** 仅为鸿蒙 DevEco 工程。

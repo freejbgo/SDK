@@ -66,9 +66,13 @@ if (ret === 150) {
 | A3 | 无源站串：[acceptance-playbook-A3.md](../../docs/acceptance-playbook-A3.md) |
 | A6 | 真机鸿蒙条目：`A6-harmonyos-*.txt`，并入 [acceptance-playbook-A6.md](../../docs/acceptance-playbook-A6.md) 三端清单 |
 
+## DevEco 完整工程（P926）
+
+[clink_entry/](clink_entry/) — Stage 工程，DevEco **Open** 即可编译；默认 NAPI 桩，嵌入 `shield-mobile` 后真网联调。
+
 ## NAPI 样板（P924）
 
-DevEco 可复制源文件：[napi/](napi/)（`shield_napi_bridge.cpp.example` + JNI stub）。
+DevEco 可复制源文件：[napi/](napi/)（`shield_napi_bridge.cpp.example` + JNI stub）；P926 工程内已含可编译 NAPI 源。
 
 ## 相关文档
 
