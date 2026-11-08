@@ -187,6 +187,7 @@ func teardownEngineGlobals() {
 	atomic.AddInt32(&suppressListenerExit, 1)
 	defer atomic.AddInt32(&suppressListenerExit, -1)
 
+	closeRelayLocalConns()
 	mu.Lock()
 	closeActiveConns()
 	for _, ln := range listeners {
