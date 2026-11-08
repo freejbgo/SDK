@@ -82,6 +82,8 @@ export ACCEPTANCE_P907_QUOTA=1
 
 ### A1 — Init 150 / 170
 
+真网步骤：[acceptance-playbook-A1.md](acceptance-playbook-A1.md)（HTTP `acceptance-http.sh`、Windows demo、PID、Flutter/Unity 脚注）。多端清单：[acceptance-playbook-A6.md](acceptance-playbook-A6.md)。
+
 | 观察 | 原始输出 |
 | --- | --- |
 | 正确密钥 `Shield_Init` → 150 | |
