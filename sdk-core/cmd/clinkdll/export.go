@@ -4,10 +4,15 @@ package main
 
 /*
 #include <stdint.h>
+#include <string.h>
 */
 import "C"
 
-import sdkcore "shield/sdk-core"
+import (
+	"unsafe"
+
+	sdkcore "shield/sdk-core"
+)
 
 func cString(p *C.char) string {
 	if p == nil {
@@ -39,6 +44,22 @@ func dunSetAutoChangePort(enabled C.int) {
 //export dunGetClientIP
 func dunGetClientIP(conn C.uintptr_t) C.uint32_t {
 	return C.uint32_t(sdkcore.ClientIP(uintptr(conn)))
+}
+
+//export dunGetClientIPv6
+// Writes 16-byte player address (network order). Returns 16 on success, 0 if unknown.
+// Pure IPv6 uses PROXY TCP6; IPv4 still available via dunGetClientIP.
+func dunGetClientIPv6(conn C.uintptr_t, buf *C.uchar, buflen C.int) C.int {
+	if buf == nil || buflen < 16 {
+		return 0
+	}
+	var out [16]byte
+	n := sdkcore.ClientIPv6(uintptr(conn), out[:])
+	if n != 16 {
+		return 0
+	}
+	C.memcpy(unsafe.Pointer(buf), unsafe.Pointer(&out[0]), C.size_t(16))
+	return 16
 }
 
 //export dunGetCurrentTCPPort

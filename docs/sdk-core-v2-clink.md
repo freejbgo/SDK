@@ -33,7 +33,8 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 | `dunSetAutoChangePort` | **须在 start 前调用**；为真时端口冲突改绑随机可用端口（P902） | — |
 | `dunGetCurrentTCPPort(ip, port)` | State=150：有映射返回实听端口，否则原样返回 `port` | — |
 | `dunGetCurrentUDPPort` | 与 TCP 映射相同语义；引导规则含 `localUdpPort`/`nodeUdpPort` 时监听并转发 UDP | — |
-| `dunGetClientIP(conn)` | 节点回传 HAProxy PROXY v1（TCP4）后返回玩家 IPv4（`uint32` 大端）；未知为 0 | — |
+| `dunGetClientIP(conn)` | PROXY v1 **TCP4**（或 TCP6 的 IPv4-mapped）玩家 IPv4（`uint32` 大端）；纯 v6 为 0 | — |
+| `dunGetClientIPv6(conn, buf, 16)` | **P913 扩展**：PROXY **TCP4/TCP6** 写入 16 字节地址（v4 为 `::ffff:…`）；返回 16 或 0 | 金盾头文件无此符号 |
 | `setPortConflictAlert` | 空操作（保留符号） | 可选 |
 
 ## 已知与金盾不完全一致（避免踩坑）

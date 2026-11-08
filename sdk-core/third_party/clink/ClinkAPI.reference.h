@@ -21,6 +21,8 @@ CLINKAPI_API int clinkStop(void);
 CLINKAPI_API int dunGetRunState(void);
 CLINKAPI_API void dunSetAutoChangePort(int val);
 CLINKAPI_API uint32_t dunGetClientIP(uintptr_t conn);
+/* P913: 16-byte network-order address; returns 16 or 0. Not in 金盾 v5.4 公开头，本仓库扩展。 */
+CLINKAPI_API int dunGetClientIPv6(uintptr_t conn, unsigned char *buf, int buflen);
 CLINKAPI_API int dunGetCurrentTCPPort(const char *ip, int port);
 CLINKAPI_API int dunGetCurrentUDPPort(const char *ip, int port);
 CLINKAPI_API void setPortConflictAlert(int val);

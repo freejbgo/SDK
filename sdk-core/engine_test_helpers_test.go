@@ -209,7 +209,7 @@ func teardownEngineGlobals() {
 	listeners = nil
 	ruleLocalPorts = nil
 	configuredPortRemap = nil
-	clearAllPlayerIPv4()
+	clearAllPlayerAddr()
 	tunnelSnap = nil
 	state = 0
 	mu.Unlock()
