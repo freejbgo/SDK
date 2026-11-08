@@ -23,7 +23,7 @@ v1 双参 `Shield_Init(instance, key)` 不用码 **2**。
 | **Unity** | 各版本 IL2CPP/Mono | **P917** 示例 C# | [demo/unity](../demo/unity/README.md) · [mobile-unity-uniapp.md](mobile-unity-uniapp.md) |
 | **Windows PC** | — | 已支持 | [demo/windows](../demo/windows/README.md) · `shield.dll` / `libclink.dll` |
 | **uni-app** | App 端 | 文档 | [mobile-unity-uniapp.md](mobile-unity-uniapp.md) § uni-app |
-| **Cocos** | 原生插件 | 模式同 Unity | 用各平台原生壳调 `mobile` 或 `clinkdll`，勿写第二套隧道 |
+| **Cocos** | 原生插件 | **P918** 文档 | [demo/cocos](../demo/cocos/README.md) · 模式同 Unity |
 
 ## 选 API：Shield vs Clink（金盾迁移）
 

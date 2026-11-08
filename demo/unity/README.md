@@ -20,10 +20,14 @@ export LDFLAGS='-X shield/sdk-core.SessionURL=https://控面/v1/session -X shiel
 ```
 Assets/
   Plugins/Android/libs/shield-mobile.aar
-  Plugins/iOS/ShieldMobile.xcframework/
+  Plugins/iOS/
+    ShieldMobile.xcframework/
+    ShieldUnityBridge.mm   # P918：__Internal → MobileShield
   Scripts/Shield/
-    ShieldTunnel.cs      # 本仓库示例
+    ShieldTunnel.cs
 ```
+
+**iOS**：将 [Plugins/iOS/ShieldUnityBridge.mm](Plugins/iOS/ShieldUnityBridge.mm) 加入 Xcode/Unity iOS 工程，并 Embed `ShieldMobile.xcframework`。`ShieldTunnel.cs` 通过 `DllImport("__Internal")` 调用桥接函数。
 
 ## C# 用法（v2 金盾单参）
 
