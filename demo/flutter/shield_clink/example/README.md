@@ -42,6 +42,9 @@ flutter run
 
 真机需能访问控制面 HTTPS。§15 可选留档：`docs/acceptance-records/A6-flutter-*.txt`。
 
-## main.dart
+## 代码结构
 
-已写好 [lib/main.dart](lib/main.dart)，`flutter create` 不会覆盖已有 `lib/`（加 `--no-overwrite` 或仅生成平台目录）。
+- [lib/main.dart](lib/main.dart) — 仅 `runApp`，不在此 await 盾启动（与金盾官网片段不同）。
+- [lib/shield_session.dart](lib/shield_session.dart) — 推荐封装 `ShieldSession.bind(key)`。
+
+`flutter create` 时不要覆盖已有 `lib/`（使用 `--no-overwrite` 或只生成平台目录）。
