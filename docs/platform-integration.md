@@ -1,6 +1,6 @@
 # 平台接入矩阵（对齐金盾产品线）
 
-与金盾文档同类能力：**iOS / Android / Flutter / Unity / PC** 等。游戏进程仍只连 **`127.0.0.1`** + 本地端口；密钥与 `SessionURL` 在构建期注入，**源站不出现在安装包 UI**。
+与金盾文档同类能力：**iOS / Android / Flutter / Unity / PC / HarmonyOS** 等。游戏进程仍只连 **`127.0.0.1`** + 本地端口；密钥与 `SessionURL` 在构建期注入，**源站不出现在安装包 UI**。
 
 ## 返回值（与金盾 clink 语义对齐）
 
@@ -24,6 +24,7 @@ v1 双参 `Shield_Init(instance, key)` 不用码 **2**。
 | **Windows PC** | — | 已支持 | [demo/windows](../demo/windows/README.md) · `shield.dll` / `libclink.dll` |
 | **uni-app** | App 端 | 文档 | [mobile-unity-uniapp.md](mobile-unity-uniapp.md) § uni-app |
 | **Cocos** | 原生插件 | **P918** 文档 | [demo/cocos](../demo/cocos/README.md) · 模式同 Unity |
+| **HarmonyOS** | API **12+**（NEXT / Stage） | **P922** 文档 | [demo/harmonyos](../demo/harmonyos/README.md) · NAPI 或 AAR 桥 |
 
 ## 选 API：Shield vs Clink（金盾迁移）
 
@@ -62,4 +63,4 @@ Android：`LDFLAGS=... ./bind_android.sh`；iOS：同上 `./bind_ios.sh`。
 
 ## 仍不在本平台范围
 
-CDN、DNS、对象存储、流量清洗等「速盾式」全家桶 —— 见施工报告 §1 差异表；要做须另开 **P916+** 增订。
+CDN、DNS、对象存储、流量清洗等「速盾式」全家桶 —— 见施工报告 §1 差异表；要做须另开 **P923+** 增订。

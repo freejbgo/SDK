@@ -64,4 +64,4 @@ v1 仍用 `Init(instance, key)`；端口用 `LocalPort(index)` 与上表解析�
 - P906 **不**替代 §15 A6 真机留档；仅补齐官方薄绑定说明。
 - `go test ./sdk-core/mobile/...` 与既有 `engine` 测试须保持通过。
 
-更多金盾 C 符号差异见 [sdk-core-v2-clink.md](sdk-core-v2-clink.md)。**Flutter / 全平台索引**见 [platform-integration.md](platform-integration.md)。
+更多金盾 C 符号差异见 [sdk-core-v2-clink.md](sdk-core-v2-clink.md)。**Flutter / 鸿蒙 / 全平台**见 [platform-integration.md](platform-integration.md) · [demo/harmonyos](../demo/harmonyos/README.md)。
