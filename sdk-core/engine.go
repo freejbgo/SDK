@@ -137,9 +137,10 @@ var (
 	mu             sync.Mutex
 	forwardMu      sync.Mutex
 	state          int
-	listeners      []net.Listener
-	ruleLocalPorts []int
-	activeConns    []net.Conn
+	listeners             []net.Listener
+	ruleLocalPorts        []int
+	configuredPortRemap   map[int]int // bootstrap localPort → actual 127.0.0.1 port when auto-change (P902)
+	activeConns           []net.Conn
 
 	suppressListenerExit int32
 
@@ -301,6 +302,7 @@ func closeListeners() {
 	}
 	listeners = nil
 	ruleLocalPorts = nil
+	configuredPortRemap = nil
 	tunnelSnap = nil
 }
 
@@ -319,6 +321,7 @@ func onListenerAcceptFailed() {
 	}
 	listeners = nil
 	ruleLocalPorts = nil
+	configuredPortRemap = nil
 	tunnelSnap = nil
 	state = 2
 }
@@ -907,16 +910,50 @@ func bindLocalPorts(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, 
 	opened := make([]net.Listener, 0, len(sorted))
 	rulesByLocal := make(map[int]bootstrapRule, len(sorted))
 	for _, rule := range sorted {
-		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(rule.LocalPort))
+		configured := rule.LocalPort
+		lp := configured
+		addr := net.JoinHostPort("127.0.0.1", strconv.Itoa(lp))
 		ln, err := net.Listen("tcp", addr)
 		if err != nil {
-			for _, o := range opened {
-				_ = o.Close()
+			if !AutoChangeLocalPort() {
+				for _, o := range opened {
+					_ = o.Close()
+				}
+				return 2
 			}
-			return 2
+			ln, err = net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				for _, o := range opened {
+					_ = o.Close()
+				}
+				return 2
+			}
+			if tcp, ok := ln.Addr().(*net.TCPAddr); ok {
+				lp = tcp.Port
+			} else {
+				_, portStr, splitErr := net.SplitHostPort(ln.Addr().String())
+				if splitErr != nil {
+					_ = ln.Close()
+					for _, o := range opened {
+						_ = o.Close()
+					}
+					return 2
+				}
+				lp, err = strconv.Atoi(portStr)
+				if err != nil {
+					_ = ln.Close()
+					for _, o := range opened {
+						_ = o.Close()
+					}
+					return 2
+				}
+			}
+			if configuredPortRemap == nil {
+				configuredPortRemap = make(map[int]int, len(sorted))
+			}
+			configuredPortRemap[configured] = lp
 		}
-		rulesByLocal[rule.LocalPort] = rule
-		lp := rule.LocalPort
+		rulesByLocal[lp] = rule
 		if tunnelReady {
 			cfg := tlsCfg.Clone()
 			go acceptLoopRelay(ln, cfg, lp)
@@ -926,7 +963,7 @@ func bindLocalPorts(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, 
 			go acceptLoopHTTP(tlLn)
 			opened = append(opened, tlLn)
 		}
-		ports = append(ports, rule.LocalPort)
+		ports = append(ports, lp)
 	}
 	listeners = opened
 	ruleLocalPorts = ports
