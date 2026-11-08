@@ -30,8 +30,8 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 | `clinkStart(key)` | `ClinkInit(key)`；空 `key` 仍走 `Init` → 170，**不会**像金盾那样崩溃 | — |
 | `clinkStop()` | `Stop()` | — |
 | `dunGetRunState()` | 与 `Shield_State()`（运行中为 **150**） | — |
-| `dunSetAutoChangePort` | 仅存标志；**须在 start 前调用才在金盾生效**——P902 前引擎不换端口；`dunGetCurrentTCPPort` 仍按「无冲突原样返回」 | P902 |
-| `dunGetCurrentTCPPort(ip, port)` | State=150 且 `ip` 为空或 `127.*`：无映射时 **原样返回 port**（金盾「无冲突」语义）；有实听端口匹配时返回实听端口 | P902 映射表 |
+| `dunSetAutoChangePort` | **须在 start 前调用**；为真时端口冲突改绑随机可用端口（P902） | — |
+| `dunGetCurrentTCPPort(ip, port)` | State=150：有映射返回实听端口，否则原样返回 `port` | — |
 | `dunGetCurrentUDPPort` | 恒 0 | P904 |
 | `dunGetClientIP(conn)` | 恒 0 | P903 |
 | `setPortConflictAlert` | 空操作（保留符号） | 可选 |
@@ -44,7 +44,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 | 重复 `clinkStart` | 已启动时直接返回首次结果，不重新引导 | 与 `Shield_Init` 相同：运行中会关监听并 **重新引导** |
 | 错误密钥 | 文档称可能崩溃 | 返回 170，进程不退出 |
 | 网络不通后恢复 | 文档称可再次 start 得 150 | 需再次 `clinkStart`；无后台自动重连线程 |
-| `dunSetAutoChangePort(1)` | **须在 `clinkStart` 前调用**；冲突时换端口 + 查新端口 | P902 前仅记标志、引擎不换端口；未在 start 前调用时 P902 才可能校验顺序 |
+| `dunSetAutoChangePort(1)` | **须在 `clinkStart` 前调用** | P902 已启用引擎换端口；未在 start 前调用则无映射效果 |
 
 ## 与 v1 `shielddll` 并存
 

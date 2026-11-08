@@ -26,7 +26,7 @@ func ClinkRunState() int {
 }
 
 // SetAutoChangeLocalPort toggles local port auto-change (金盾 dunSetAutoChangePort).
-// Engine behavior for rebinding on conflict ships in P902; until then this only stores the flag.
+// Call before Init/clinkStart. When enabled, bind conflicts pick an ephemeral 127.0.0.1 port (P902).
 func SetAutoChangeLocalPort(enabled bool) {
 	if enabled {
 		atomic.StoreInt32(&autoChangeLocalPort, 1)
@@ -55,12 +55,16 @@ func ResolveListenPort(ip string, port int) int {
 	if state != 150 {
 		return 0
 	}
+	if AutoChangeLocalPort() {
+		if actual, ok := configuredPortRemap[port]; ok && actual > 0 {
+			return actual
+		}
+	}
 	for _, lp := range ruleLocalPorts {
 		if lp == port {
 			return lp
 		}
 	}
-	// P902: when AutoChangeLocalPort, look up remap table before returning port.
 	return port
 }
 
