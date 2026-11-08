@@ -1,6 +1,6 @@
 # 第二版收尾说明（P928）
 
-§18 **P900–P928** 在 main 上已合入的开发向能力一览；**不包含** CDN/DNS/对象存储（产品向须 **P929+** 增订，见 [v2-product-boundary.md](v2-product-boundary.md)）。
+§18 **P900–P929** 在 main 上已合入的开发向能力一览；**不包含** CDN/DNS/对象存储（产品向须 **P930+** 增订，见 [v2-product-boundary.md](v2-product-boundary.md)）。根 [README.md](../README.md)（P929）为入口摘要。
 
 ## 已交付（开发机可验证）
 
@@ -24,7 +24,7 @@
 
 原始输出目录：`docs/acceptance-records/`（勿提交密钥）。
 
-## 明确不做（除非 P929+ 改施工报告 §1）
+## 明确不做（除非 P930+ 改施工报告 §1）
 
 CDN、智能 DNS、对象存储、速盾式控制台菜单 — 与第一版差异表一致，**当前产品线不开发**。
 
@@ -33,4 +33,4 @@ CDN、智能 DNS、对象存储、速盾式控制台菜单 — 与第一版差�
 1. 双节点 + 控面 compose 就绪 → 按 field-kit 填 A1–A8 表。  
 2. 金盾迁移客户端：链 `InstanceID` + `clinkdll` / 各端 `ClinkInit`。  
 3. 鸿蒙：DevEco 打开 `clink_entry`，按 INTEGRATION 接 AAR 后真机留档。  
-4. 新「云产品」需求：**不要**直接开干；先增订 §18 **P929** 行与 §1 差异表。
+4. 新「云产品」需求：**不要**直接开干；先增订 §18 **P930** 行与 §1 差异表。
