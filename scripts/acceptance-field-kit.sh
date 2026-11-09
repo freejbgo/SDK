@@ -25,10 +25,11 @@ Options:
   --http-p948         P907 + ACCEPTANCE_P907_CONCURRENT=1 (P948 parallel burst)
   --a3 PATH [PATH...] Run acceptance-http.sh a3 on paths (ORIGIN_HOST optional)
   --all-local         compose-smoke + http (if creds) + no-docker-gate skipped
+  --all-local-p948    compose-smoke + http-p948 (needs creds; limits must be 1)
   --deveco-tree       Run ./scripts/harmony-deveco-tree-check.sh (P927 HarmonyOS tree)
 
 Env: same as acceptance-http.sh; RECORD via ACCEPTANCE_RECORDS_DIR.
-Doc: docs/acceptance-field-kit.md
+Doc: docs/acceptance-field-runbook.md (ops) · docs/acceptance-field-kit.md
 EOF
 }
 
@@ -57,6 +58,12 @@ while [ $# -gt 0 ]; do
       RUN_COMPOSE=1
       RUN_HTTP=1
       ;;
+    --all-local-p948)
+      RUN_COMPOSE=1
+      RUN_HTTP=1
+      export ACCEPTANCE_P907_QUOTA=1
+      export ACCEPTANCE_P907_CONCURRENT=1
+      ;;
     --deveco-tree) RUN_DEVECO=1 ;;
     *) echo "acceptance-field-kit: unknown option $1" >&2; usage; exit 1 ;;
   esac
@@ -77,6 +84,7 @@ print_kit() {
 
 Dev machine without Docker: ./scripts/no-docker-gate.sh
 Greenfield ops: docs/operator-guide.md
+Ops one-pager: docs/acceptance-field-runbook.md
 v2 checklist: docs/acceptance-v2-checklist.md (do not mix into A1–A8 table)
 EOF
 }
