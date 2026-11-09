@@ -16,6 +16,7 @@ import (
 	"shield/node-agent/internal/apipassword"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/nodesecret"
+	"shield/testwait"
 )
 
 func TestRunAlignSkipsGostMutationsWhenDesiredExceeds64P668(t *testing.T) {
@@ -88,15 +89,15 @@ func TestRunAlignSkipsGostMutationsWhenDesiredExceeds64P668(t *testing.T) {
 	close(stop)
 	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 
-	if got := readCountFile(t, postCountPath); got != 0 {
-		t.Fatalf("POST count: %d want 0", got)
-	}
-	if got := readCountFile(t, putCountPath); got != 0 {
-		t.Fatalf("PUT count: %d want 0", got)
-	}
-	if got := readCountFile(t, deleteCountPath); got != 0 {
-		t.Fatalf("DELETE count: %d want 0", got)
-	}
+	testwait.PollUntil(t, 3*time.Second, "gost API counts 0", func() bool {
+		for _, p := range []string{postCountPath, putCountPath, deleteCountPath} {
+			n, err := tryReadCountFile(p)
+			if err != nil || n != 0 {
+				return false
+			}
+		}
+		return true
+	})
 }
 
 func desiredServiceEntries(t *testing.T, n int, originPort int) []map[string]any {

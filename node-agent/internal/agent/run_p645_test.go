@@ -91,9 +91,7 @@ func TestRunAlignSkipsPostWhenClientCAPathIsFileP645(t *testing.T) {
 	close(stop)
 	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 
-	if got := readCountFile(t, postCountPath); got != 0 {
-		t.Fatalf("POST count: %d want 0", got)
-	}
+	pollGostAPICountZero(t, postCountPath, 3*time.Second)
 	crtPath := filepath.Join(caPath, newID+".crt")
 	if _, err := os.ReadFile(crtPath); err == nil {
 		t.Fatalf("%s should not exist when client-ca path is a file", crtPath)
