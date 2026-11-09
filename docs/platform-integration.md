@@ -9,9 +9,9 @@
 | **150** | 盾启动成功，可 `connect 127.0.0.1` + 端口 | `Init` / `ClinkInit` / `clinkStart` 成功 |
 | **0** | 网络不通或 5 秒内未打通隧道 | 无候选节点、隧道失败等 |
 | **170** | 密钥/实例无效 | 错误 key、实例停用等 |
-| **2** | 链接期未注入 `InstanceID`（仅 v2 单参） | `ClinkInit` / `clinkStart` |
+| **2** | 链接期未注入 `InstanceID`（仅金盾单参） | `ClinkInit` / `clinkStart` |
 
-v1 双参 `Shield_Init(instance, key)` 不用码 **2**。
+双参 `Shield_Init(instance, key)` 不用码 **2**。
 
 ## 平台一览
 
@@ -30,8 +30,8 @@ v1 双参 `Shield_Init(instance, key)` 不用码 **2**。
 
 | API | 参数 | 移动 / Flutter | PC |
 | --- | --- | --- | --- |
-| v1 `Shield_*` | `instance` + `key` | `mobile.Shield.Init` | `shield.dll` |
-| v2 金盾 | 仅 `key` + 链接期 `InstanceID` | `ClinkInit` / Flutter `Clink.start` | `libclink.dll` `clinkStart` |
+| `Shield_*` | `instance` + `key` | `mobile.Shield.Init` | `shield.dll` |
+| 金盾 clink | 仅 `key` + 链接期 `InstanceID` | `ClinkInit` / Flutter `Clink.start` | `libclink.dll` `clinkStart` |
 
 同一进程 **不要** 混载两套库。构建时统一：
 

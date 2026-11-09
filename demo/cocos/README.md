@@ -10,9 +10,9 @@
 | **iOS**（11+） | `ShieldMobile.xcframework` | 同上，或 ObjC++ 薄封装 |
 | **HarmonyOS 等** | 未覆盖 | 需自研原生桥 |
 
-与 [demo/unity](../unity/README.md) 相同：构建 AAR/xcframework 时必须 `LDFLAGS` 注入 `SessionURL` 与 `InstanceID`（v2 单参 `clinkInit`）。
+与 [demo/unity](../unity/README.md) 相同：构建 AAR/xcframework 时必须 `LDFLAGS` 注入 `SessionURL` 与 `InstanceID`（金盾单参 `clinkInit`）。
 
-## 调用顺序（v2）
+## 调用顺序（clink）
 
 1. 原生：`setAutoChangeLocalPort(true)`（可选，须在 start 前）。
 2. 原生：`clinkInit(key)` → **150** 成功。

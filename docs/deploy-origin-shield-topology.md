@@ -1,6 +1,6 @@
 # 回源拆盾机拓扑（P908，可选）
 
-第一版默认：**接入节点**上的 gost `forward+tls` 直接拨规则里的 `originHost` / `originPort`，源站看到的是节点 `egress_ip`。`deploy/compose.yaml` 只起**控制面**，**不**包含 node-agent；证明网默认栈见 `proof/compose.yaml`（node → origin 单跳）。
+**默认拓扑**：**接入节点**上的 gost `forward+tls` 直接拨规则里的 `originHost` / `originPort`，源站看到的是节点 `egress_ip`。`deploy/compose.yaml` 只起**控制面**，**不**包含 node-agent；证明网默认栈见 `proof/compose.yaml`（node → origin 单跳）。
 
 P908 描述可选的 **两跳回源**：玩家 → 接入盾机（公网 `nodePort`）→ **回源盾机**（仅内网）→ 客户源站。SDK、引导 JSON、§15 A1–A8 **不变**；差异仅在运营如何把 `originHost` 填成回源盾机地址，以及在回源盾机上配置第二段转发。
 
@@ -13,7 +13,7 @@ P908 描述可选的 **两跳回源**：玩家 → 接入盾机（公网 `nodePo
 | 回源盾机 | **无**玩家规则端口；仅接受接入节点来源的 TLS/forward，再拨真实源站 | 可作为单独 `access_nodes` 行（`trusted`），或独立进程；规则 `originHost` 指向其内网地址 |
 | 客户源站 | 游戏服 / 业务 TCP | 规则最终目标（仅在回源盾机配置中出现，不出现在 SDK） |
 
-## 控制面配置（与 v1 相同）
+## 控制面配置（与默认单跳相同）
 
 1. 创建实例、规则：`localPort` / `nodePort` 仍在接入节点监听。
 2. **`originHost` / `originPort`** 填 **回源盾机** 上用于接流的地址（接入节点能路由到的 IP 或内网 DNS），**不要**填客户源站公网 IP 若你希望源站只信任回源盾机网段。
@@ -21,7 +21,7 @@ P908 描述可选的 **两跳回源**：玩家 → 接入盾机（公网 `nodePo
 
 ## 回源盾机侧
 
-第一版 node-agent **只**管理本机 `nodePort` 上的 `forward+tls`。回源盾机上典型做法：
+node-agent **只**管理本机 `nodePort` 上的 `forward+tls`。回源盾机上典型做法：
 
 - **gost 静态链**（与证明网相同大版本）：监听 `:7001`（示例），`forward` 到 `real-origin:7000`；接入节点规则 `originHost=回源盾机内网`，`originPort=7001`。
 - 或使用与 node-agent 无关的独立 gost/systemd，只要接入节点 `forward` 目标可达。

@@ -6,8 +6,8 @@ Android 与 iOS **共用** `sdk-core/mobile` 的 gomobile 导出（与施工报�
 
 | 路径 | 何时用 | 产物 |
 | --- | --- | --- |
-| **Shield_**（v1，推荐移动新集成） | 双参数实例 + 密钥；与现有 Kotlin/Swift 示例一致 | `shield-mobile.aar` / `ShieldMobile.xcframework` |
-| **clink\***（v2 金盾兼容） | 单参数 `key` + 链接期 `InstanceID`；与 Windows `libclink.dll` 语义对齐 | Windows 用 `clinkdll`；**移动仍走 gomobile `ClinkInit`**，不要与 `shielddll` 同进程混载 |
+| **Shield_**（推荐移动新集成） | 双参数实例 + 密钥；与现有 Kotlin/Swift 示例一致 | `shield-mobile.aar` / `ShieldMobile.xcframework` |
+| **clink\***（金盾兼容） | 单参数 `key` + 链接期 `InstanceID`；与 Windows `libclink.dll` 语义对齐 | Windows 用 `clinkdll`；**移动仍走 gomobile `ClinkInit`**，不要与 `shielddll` 同进程混载 |
 
 同一进程 **不要** 同时初始化两套符号。
 
@@ -25,13 +25,13 @@ cd sdk-core
 
 ```bash
 LDFLAGS='-X shield/sdk-core.SessionURL=https://YOUR-CONTROL/v1/session'
-# v2 单参 clinkStart：
+# 金盾单参 clinkStart：
 LDFLAGS="$LDFLAGS -X shield/sdk-core.InstanceID=YOUR-INSTANCE-UUID"
 ```
 
 将 `LDFLAGS` 传给 `bind_android.sh` / `bind_ios.sh`（脚本内 `go build -ldflags`）。
 
-## gomobile 导出的 v2 辅助方法（P906）
+## gomobile 导出的 clink 辅助方法
 
 在 `Shield` 类型上（Kotlin/Swift 调用名因 bind 而异，一般为 `setAutoChangeLocalPort`、`resolveListenPort` 等）：
 
@@ -42,7 +42,7 @@ LDFLAGS="$LDFLAGS -X shield/sdk-core.InstanceID=YOUR-INSTANCE-UUID"
 | `ResolveUDPListenPort` | UDP 实听端口（P904） |
 | `ClinkInit(key)` | 金盾 `clinkStart`；`InstanceID` 在链接期注入 |
 
-v1 仍用 `Init(instance, key)`；端口用 `LocalPort(index)` 与上表解析方法组合。
+`Shield_*` 仍用 `Init(instance, key)`；端口用 `LocalPort(index)` 与上表解析方法组合。
 
 ## Unity
 

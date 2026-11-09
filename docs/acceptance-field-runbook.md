@@ -4,7 +4,7 @@
 
 | 区分 | §15 A1–A8 | §18 P900+（开发机） |
 | --- | --- | --- |
-| 目的 | 第一版真网接入通过 | 仓库能力已在 CI/单测交付 |
+| 目的 | 真网 `Shield_*` 接入（A1–A8） | 开发机回归 + CI 已覆盖 |
 | 记录 | [acceptance-A1-A8.md](acceptance-A1-A8.md) | [release-checklist.md](release-checklist.md) |
 | 留档目录 | `docs/acceptance-records/A*` | `docs/acceptance-records/v2-*` |
 
