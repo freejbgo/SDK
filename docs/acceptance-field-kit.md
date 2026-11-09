@@ -2,7 +2,7 @@
 
 运维 **一页怎么跑**：[acceptance-field-runbook.md](acceptance-field-runbook.md)。
 
-把 A1–A8 的 **推荐阅读顺序** 与仓库脚本收敛到一处。主记录表仍为 [acceptance-A1-A8.md](acceptance-A1-A8.md)；第二版 P900+ 见 [acceptance-v2-checklist.md](acceptance-v2-checklist.md)，**勿混表**。
+把 A1–A8 的 **推荐阅读顺序** 与仓库脚本收敛到一处。主记录表 [acceptance-A1-A8.md](acceptance-A1-A8.md)；开发机清单 [release-checklist.md](release-checklist.md)。**勿混表**。
 
 ## 一键打印顺序
 
@@ -67,7 +67,7 @@ export ORIGIN_HOST='origin-9f3c.example'
 
 ## 产品边界
 
-绿场部署：[operator-guide.md](operator-guide.md)。CDN/DNS/OSS 不做；产品向 **P954+**。
+绿场部署：[operator-guide.md](operator-guide.md)。CDN/DNS/OSS 不做；产品向 增订施工报告。
 
 ```sh
 ./scripts/acceptance-field-kit.sh --deveco-tree   # 鸿蒙 DevEco 目录结构检查

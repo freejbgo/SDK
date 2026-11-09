@@ -63,4 +63,4 @@ Android：`LDFLAGS=... ./bind_android.sh`；iOS：同上 `./bind_ios.sh`。
 
 ## 仍不在本平台范围
 
-CDN、DNS、对象存储等 —— 见 [operator-guide.md](operator-guide.md) 与施工报告 §1；要做须 **P954+** 增订 §18。
+CDN、DNS、对象存储等 —— 见 [operator-guide.md](operator-guide.md) 与施工报告 §1；要做须 增订施工报告 增订 §18。

@@ -1,91 +1,84 @@
-# 运维与验收指南（绿场部署）
+# 运维与验收指南
 
-本仓库按 **当前 main** 交付使用：此前无生产迁移包袱，按本文 **首次部署** 即可。技术规格仍以 [施工报告.md](施工报告.md) 为准；本文为 **运维/集成/验收** 入口。
+本文是 **绿场首次部署** 的唯一运维入口：控制面 compose、证明网、HTTP 留档、真网 A1–A8 顺序。技术规格见 [施工报告.md](施工报告.md)（审计/研发用，不必通读）。
 
-## 做什么、不做什么
+## 能力边界
 
-| 做 | 不做（须先增订施工报告 §1 / §18 **P954+**） |
+| 包含 | 不包含 |
 | --- | --- |
-| TCP 本机接入 `127.0.0.1`、双栈、金盾兼容 `clinkdll` | CDN、智能 DNS、对象存储 |
-| 控面 + 节点 agent + 证明网实验室 compose | 速盾式全家桶控制台菜单 |
-| §15 A1–A8 与可选 §18 开发机回归 | 在未增订 P 行前写云产品代码 |
+| TCP 本机 `127.0.0.1`、双栈、金盾 `clinkdll` | CDN、智能 DNS、对象存储 |
+| 控面 + 自管 node-agent + 会话配额 | 未在施工报告增订前的云产品功能 |
+| §15 真网验收 + 开发机脚本留档 | 历史环境迁移、旧版二次开发交接 |
 
-## 一键状态
+新增产品能力：**先改施工报告 §1/§18，再写代码**。
+
+## 状态
 
 ```sh
-./scripts/v2-status.sh
+./scripts/status.sh
 ```
 
-## 绿场部署（首次）
+## 部署步骤
 
-### 1. 控制面（仓库根执行）
+### 1. 控制面
 
 ```sh
-cp deploy/.env.example deploy/.env    # 编辑 POSTGRES_PASSWORD、OPERATOR_*；勿提交 .env
+cp deploy/.env.example deploy/.env
 (cd deploy && ./gencerts.sh)
 docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
 (cd deploy && ./test.sh)
 ```
 
-- 栈内仅 **控制面 + Postgres + Redis + nginx**；**不含** 生产 `node-agent`（节点在单独主机安装，见 [deploy/README.md](../deploy/README.md)）。
-- 宿主机只发布 **443**；数据库不暴露到宿主。
+- 栈内：**Postgres + Redis + control + nginx**（无 node-agent）。
+- 对外仅 **443**；DB 不映射到宿主机。  
+  详见 [deploy/README.md](../deploy/README.md)。
 
-### 2. 证明网（实验室 / §15 前冒烟）
+### 2. 证明网（实验室）
 
 ```sh
 docker compose -f proof/compose.yaml up --build -d
 (cd proof && ./test.sh)
 ```
 
-两栈均 `up` 后：
+两栈运行后：`./scripts/compose-smoke.sh` · [proof/README.md](../proof/README.md)
 
-```sh
-./scripts/compose-smoke.sh
-```
+### 3. node-agent（生产节点）
 
-### 3. HTTP 留档（控面 443 已通）
+在 **独立主机** 安装 node-agent，在控制台登记并信任。  
+真网 **A4/A5** 建议 **≥2 台** 节点；单台可先跑通 A1/A2。
+
+### 4. HTTP 留档（可选）
 
 ```sh
 export SHIELD_INSTANCE_ID='…'
 export SHIELD_INSTANCE_KEY='…'
 export SHIELD_CA='deploy/certs/proxy.crt'
-./scripts/acceptance-http.sh
+./scripts/acceptance-field-kit.sh --http
 ```
 
-P907 配额（控制台 limits=1）：`./scripts/acceptance-field-kit.sh --http-p907`  
-P948 并发 burst：`./scripts/acceptance-field-kit.sh --http-p948`（细节见 [acceptance-field-kit.md](acceptance-field-kit.md)）。
+配额 / 并发：`--http-p907`、`--http-p948` 或  
+`./scripts/acceptance-field-kit.sh --all-local-p948`（需 limits=1）。  
+说明：[acceptance-field-runbook.md](acceptance-field-runbook.md)。
 
-### 4. §15 真网（双节点 + 源站）
+### 5. §15 真网
 
 ```sh
 ./scripts/acceptance-field-kit.sh --print-only
-# 就绪后可选：
-./scripts/acceptance-field-kit.sh --compose-smoke --http
-# P907/P948（需实例密钥 + limits=1）：
-# ./scripts/acceptance-field-kit.sh --all-local-p948
 ```
 
-现场一页流程：[acceptance-field-runbook.md](acceptance-field-runbook.md)。分项索引：[acceptance-index.md](acceptance-index.md)。原始输出：`docs/acceptance-records/`（勿提交密钥）。
+按序打开 [acceptance-index.md](acceptance-index.md) 中 A1–A8 手册。留档目录：`docs/acceptance-records/`（勿提交密钥）。
 
-## 已交付能力（main）
+## 集成速查
 
-| 范围 | 文档 |
+| SDK | 说明 |
 | --- | --- |
-| 金盾 C ABI / clink | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
-| 平台（含鸿蒙 DevEco） | [platform-integration.md](platform-integration.md) |
-| P9xx 开发机回归 | [acceptance-v2-checklist.md](acceptance-v2-checklist.md) |
-| 可选回源盾机拓扑 | [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md) |
+| `Shield_*` | Windows/Android/iOS demo：`demo/windows` 等 |
+| 金盾 clink | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
+| 鸿蒙 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) |
+| 矩阵 | [platform-integration.md](platform-integration.md) |
 
-开发者门禁（非运维必跑）：[DEV-GATES.md](DEV-GATES.md)。文档地图：[README.md](README.md)。CI / race：[ci-and-race.md](ci-and-race.md)。
+游戏 **只连本机**；密钥与源站不进客户端 UI。
 
-## 集成路径
+## 研发（非运维必跑）
 
-- **v1**：`Shield_Init(instance, key)` — 各端 demo 见 `demo/windows`、`demo/android`、`demo/ios`。
-- **v2 金盾**：`clinkStart` / `ClinkInit` + 链接期 `InstanceID`、`SessionURL`。
-- **鸿蒙**：[clink_entry](../demo/harmonyos/clink_entry/README.md) + [INTEGRATION.md](../demo/harmonyos/clink_entry/INTEGRATION.md)。
-
-游戏进程 **只连 `127.0.0.1`**；密钥与源站不出现在客户端 UI。
-
-## 新增产品能力
-
-先增订施工报告 **P954+**（§1 差异表 + §18 P 行），再写代码；一行一 PR。
+[DEV-GATES.md](DEV-GATES.md) · [release-checklist.md](release-checklist.md)
