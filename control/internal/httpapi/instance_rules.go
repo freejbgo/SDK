@@ -314,6 +314,7 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+		defer func() { _ = tx.Rollback(ctx) }()
 
 		var (
 			localPort  int
@@ -391,6 +392,7 @@ func handleDeleteInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+		defer func() { _ = tx.Rollback(ctx) }()
 
 		var deleted uuid.UUID
 		err = tx.QueryRow(ctx, `
@@ -457,6 +459,7 @@ func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.
 		if err != nil {
 			return instanceRuleJSON{}, err
 		}
+		defer func() { _ = tx.Rollback(ctx) }()
 
 		if _, err := tx.Exec(ctx, `LOCK TABLE forward_rules IN EXCLUSIVE MODE`); err != nil {
 			_ = tx.Rollback(ctx)

@@ -10,4 +10,4 @@
 | §18 门禁 | [acceptance-v2-checklist.md](acceptance-v2-checklist.md) |
 | 部署目录 | [../deploy/README.md](../deploy/README.md) · [../proof/README.md](../proof/README.md) |
 
-**不做**（须施工报告 **P949+** 增订 §1）：CDN、智能 DNS、对象存储。（P948 为 P907 并发留档 + 注册回滚，非 CDN。）
+**不做**（须施工报告 **P950+** 增订 §1）：CDN、智能 DNS、对象存储。（P949 为规则事务扫尾，非 CDN。）
