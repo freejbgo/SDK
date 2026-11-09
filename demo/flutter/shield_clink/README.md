@@ -1,6 +1,6 @@
 # Flutter：shield_clink（P915）
 
-金盾风格 **`Clink.start(key)`**，背后调用 gomobile **`ClinkInit`**（单参 + 链接期 `InstanceID`）或迁移期双参 **`Init`**。
+金盾风格 **`Clink.start(key)`**，背后调用 gomobile **`ClinkInit`**（单参 + 链接期 `InstanceID`）或过渡期双参 **`Init`**（instance + key）。
 
 ## 返回值
 
