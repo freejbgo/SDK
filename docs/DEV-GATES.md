@@ -14,6 +14,6 @@
 
 Shell：`./scripts/shellcheck.sh`（本地需 [shellcheck](https://github.com/koalaman/shellcheck)；GitHub **CI** 每 PR/main 跑）
 
-GitHub **Phase C race**：`workflow_dispatch` 或每周定时；本地：`./scripts/phase-c-race.sh`
+GitHub **Phase C race**（约 7–10 分钟）：`pull_request` 在改动 `sdk-core` / `node-agent` / `control` / `proof` / `testwait` 或 `phase-c*` 时自动跑；另有每周日定时与 `workflow_dispatch`。本地：`./scripts/phase-c-race.sh`
 
 验收与部署见 [operator-guide.md](operator-guide.md)。
