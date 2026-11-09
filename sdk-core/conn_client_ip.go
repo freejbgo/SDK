@@ -185,12 +185,19 @@ func clearAllPlayerAddr() {
 	})
 }
 
+const maxProxyV1LineBytes = 512
+
 // peelNodeProxyV1 reads an optional PROXY v1 line from the node relay stream.
 func peelNodeProxyV1(c net.Conn) (netip.Addr, net.Conn) {
 	_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
-	br := bufio.NewReader(c)
+	lr := &io.LimitedReader{R: c, N: maxProxyV1LineBytes + 1}
+	br := bufio.NewReader(lr)
 	line, err := br.ReadString('\n')
 	_ = c.SetReadDeadline(time.Time{})
+	if err != nil && lr.N == 0 {
+		_ = c.Close()
+		return netip.Addr{}, c
+	}
 	if err != nil {
 		if br.Buffered() > 0 {
 			return netip.Addr{}, &readerConn{Conn: c, r: br}

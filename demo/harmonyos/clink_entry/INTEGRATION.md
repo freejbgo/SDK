@@ -59,4 +59,4 @@ v1 双参用 `init(Ljava/lang/String;Ljava/lang/String;)J`。
 
 ## 6. 仍不做
 
-CDN、DNS、对象存储 — [operator-guide.md](../../../docs/operator-guide.md)（产品向 **P947+** 才增订施工报告）。
+CDN、DNS、对象存储 — [operator-guide.md](../../../docs/operator-guide.md)（产品向 **P948+** 才增订施工报告）。

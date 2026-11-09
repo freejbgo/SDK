@@ -226,13 +226,18 @@ func bootstrapTransport() http.RoundTripper {
 		return rt
 	}
 	tr := &http.Transport{
-		Proxy: bootstrapIgnoreProxy,
+		Proxy:                   bootstrapIgnoreProxy,
+		TLSHandshakeTimeout:     10 * time.Second,
+		ResponseHeaderTimeout:   10 * time.Second,
 	}
 	if dial != nil {
 		tr.DialContext = dial
 	}
 	return tr
 }
+
+// maxBootstrapResponseBytes caps POST /v1/session JSON (PEM fields).
+const maxBootstrapResponseBytes = 4 << 20
 
 func bootstrapHTTPClient() *http.Client {
 	return &http.Client{
@@ -376,11 +381,13 @@ func acceptLoopRelay(tcpLn net.Listener, tlsCfg *tls.Config, localPort int) {
 			return
 		}
 		go func(raw net.Conn) {
+			_ = raw.SetDeadline(time.Now().Add(10 * time.Second))
 			tlsConn := tls.Server(raw, tlsCfg)
 			if err := tlsConn.Handshake(); err != nil {
 				_ = raw.Close()
 				return
 			}
+			_ = raw.SetDeadline(time.Time{})
 			trackRelayLocal(tlsConn)
 			defer untrackRelayLocal(tlsConn)
 			trackConn(tlsConn)
@@ -1040,8 +1047,11 @@ func requestBootstrap(ctx context.Context, instance, key string) (code int, rule
 	if resp.StatusCode != http.StatusOK {
 		return 0, nil, nil, tls.Certificate{}, nil
 	}
-	raw, err := io.ReadAll(resp.Body)
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxBootstrapResponseBytes+1))
 	if err != nil {
+		return 0, nil, nil, tls.Certificate{}, nil
+	}
+	if int64(len(raw)) > maxBootstrapResponseBytes {
 		return 0, nil, nil, tls.Certificate{}, nil
 	}
 	var parsed struct {
