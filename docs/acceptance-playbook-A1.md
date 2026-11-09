@@ -33,7 +33,7 @@ export SHIELD_BASE_URL='https://127.0.0.1'  # 或真网控面
 | `A1-170-*.json` | 仅 `{"code":170}`（或无其他业务字段） |
 | `A1-150-*.json` | `"code":150` 且含证书相关字段 |
 
-**P907 配额**（与 A1 不同项）：`ACCEPTANCE_P907_QUOTA=1` 且 limits=1 时见 `v2-P907-session*.json`（第二次 `code` 0）。
+**P907 配额**（与 A1 不同项）：`ACCEPTANCE_P907_QUOTA=1` 且 limits=1 时见 `v2-P907-session*.json`（第二次 `code` 0）。**P948 并发**：再加 `ACCEPTANCE_P907_CONCURRENT=1` → `v2-P907-concurrent-*`（1×150）。
 
 ## 步骤 2 — Windows（v1 主路径）
 
