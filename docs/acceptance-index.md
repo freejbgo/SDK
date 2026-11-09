@@ -2,7 +2,7 @@
 
 主记录表：[acceptance-A1-A8.md](acceptance-A1-A8.md)。原始输出目录：[acceptance-records/](acceptance-records/)（不提交密钥）。
 
-绿场入口：[operator-guide.md](operator-guide.md) · 开发门禁：[DEV-GATES.md](DEV-GATES.md)
+绿场入口：[operator-guide.md](operator-guide.md) · 开发门禁：[DEV-GATES.md](DEV-GATES.md) · CI/race：[ci-and-race.md](ci-and-race.md)
 
 ## 门禁与脚本
 
@@ -32,13 +32,14 @@
 
 功能与 P 行定义：[施工报告.md](施工报告.md) §14–§15（§15 表与本索引 A1–A8 一一对应）。
 
-## §18 交付文档（P900–P940）
+## §18 交付文档（P900–P941）
 
 | 文档 | 内容 |
 | --- | --- |
 | [operator-guide.md](operator-guide.md) | 绿场部署与验收（主入口） |
-| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P933 开发机门禁 |
+| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P940 开发机门禁 |
+| [ci-and-race.md](ci-and-race.md) | CI 与 `go test -race` 何时跑 |
 | [platform-integration.md](platform-integration.md) | 全平台矩阵 |
 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | 金盾 `clinkdll` |
 
-§15 **A1–A8** 只验第一版 `Shield_*` 真网；§18 留档用 `acceptance-records/v2-*`，不与 A 表混用。产品向 CDN/DNS/OSS **不做**，须 **P941+** 增订施工报告。
+§15 **A1–A8** 只验第一版 `Shield_*` 真网；§18 留档用 `acceptance-records/v2-*`，不与 A 表混用。产品向 CDN/DNS/OSS **不做**，须 **P942+** 增订施工报告。
