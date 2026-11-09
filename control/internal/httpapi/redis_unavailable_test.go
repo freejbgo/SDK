@@ -87,12 +87,20 @@ func TestRegisterRedisUnavailable(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	body := []byte(`{"email":"user@example.com","password":"secret-12"}`)
+	body := []byte(`{"email":"redis-roll@example.com","password":"secret-12"}`)
 	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
 	}
 	assertErrorCodeInternal(t, resp)
+
+	var count int
+	if err := pool.QueryRow(ctx, "SELECT COUNT(*)::int FROM users WHERE email = $1", "redis-roll@example.com").Scan(&count); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if count != 0 {
+		t.Fatalf("users after redis failure: %d want 0", count)
+	}
 }
 
 func TestLogoutRedisUnavailable(t *testing.T) {

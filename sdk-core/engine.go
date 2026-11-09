@@ -901,6 +901,7 @@ func relayLocalConnection(local net.Conn, localPort int) {
 			NodePort:   rule.NodePort,
 		})
 	}}
+	// Relay copies are intentionally without per-direction idle deadlines (long game TCP sessions).
 	var wg sync.WaitGroup
 	wg.Add(2)
 	go func() {

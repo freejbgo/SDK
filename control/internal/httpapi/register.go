@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -99,10 +100,12 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 
 		token, err := newSessionToken()
 		if err != nil {
+			rollbackRegisterUser(r.Context(), pool, userID)
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
 		if !writeSessionRedisError(w, session.Save(r.Context(), rdb, userID, "customer", token)) {
+			rollbackRegisterUser(r.Context(), pool, userID)
 			return
 		}
 
@@ -110,6 +113,10 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		_ = json.NewEncoder(w).Encode(registerResponse{Token: token, Role: "customer"})
 	}
+}
+
+func rollbackRegisterUser(ctx context.Context, pool *pgxpool.Pool, userID string) {
+	_, _ = pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
 }
 
 func decodeRegisterRequest(w http.ResponseWriter, r *http.Request) (loginRequest, bool) {

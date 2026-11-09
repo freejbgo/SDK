@@ -32,7 +32,7 @@ docker compose --env-file .env up --build -d
 | `../scripts/acceptance-field-kit.sh` | §15 顺序 |
 | `../scripts/compose-smoke.sh` | 要求 deploy + proof 均已 `up` |
 
-P907 配额：`ACCEPTANCE_P907_QUOTA=1`（实例 limits=1）。
+P907 配额：`ACCEPTANCE_P907_QUOTA=1`（limits=1）；并发留档 P948：`ACCEPTANCE_P907_CONCURRENT=1`。
 
 ## 可选：回源盾机（P908）
 

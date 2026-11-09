@@ -3,6 +3,7 @@
 # Optional: SHIELD_INSTANCE_ID + SHIELD_INSTANCE_KEY for A1 session curls.
 # Set ACCEPTANCE_EXPECT_REGISTER_403=1 after operator disables registration (A7 gate).
 # Set ACCEPTANCE_P907_QUOTA=1 with device_limit=1 (or concurrency_limit=1) for v2 P907 archive.
+# Optional ACCEPTANCE_P907_CONCURRENT=1 (requires P907_QUOTA) fires parallel session posts (P945/P948).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,7 +20,8 @@ Usage: ./scripts/acceptance-http.sh [run|a3 PATH...]
   run (default) — healthz, login 401, optional A1 session, A7 register curl (tee to acceptance-records)
   a3 PATH...    — grep -F origin-9f3c.example and ORIGIN_HOST (if set) on each path; exit 1 on match
 Env: SHIELD_INSTANCE_ID, SHIELD_INSTANCE_KEY, ORIGIN_HOST=origin-9f3c.example,
-     ACCEPTANCE_EXPECT_REGISTER_403=1, ACCEPTANCE_P907_QUOTA=1 (instance limits must be 1)
+     ACCEPTANCE_EXPECT_REGISTER_403=1, ACCEPTANCE_P907_QUOTA=1 (instance limits must be 1),
+     ACCEPTANCE_P907_CONCURRENT=1 (optional; workers via ACCEPTANCE_P907_WORKERS, default 16)
 EOF
 }
 
@@ -88,6 +90,45 @@ post_session() {
     -d "{\"instanceId\":\"$instance_id\",\"key\":\"$key\",\"platform\":\"windows\",\"sdkVersion\":\"0.0.0\"}"
 }
 
+count_json_code_in_file() {
+  local file="$1"
+  local want="$2"
+  grep -oE '"code"[[:space:]]*:[[:space:]]*[0-9]+' "$file" | head -1 | grep -qE ": *${want}$"
+}
+
+run_p907_concurrent() {
+  local workers="${ACCEPTANCE_P907_WORKERS:-16}"
+  local tmp
+  tmp="$(mktemp -d)"
+  local i
+  for i in $(seq 1 "$workers"); do
+    post_session "$SHIELD_INSTANCE_ID" "$SHIELD_INSTANCE_KEY" >"$tmp/$i.json" &
+  done
+  wait
+  local c150=0 c0=0
+  for i in $(seq 1 "$workers"); do
+    if count_json_code_in_file "$tmp/$i.json" 150; then
+      c150=$((c150 + 1))
+    elif count_json_code_in_file "$tmp/$i.json" 0; then
+      c0=$((c0 + 1))
+    else
+      echo "acceptance-http: worker $i unexpected body:" >&2
+      cat "$tmp/$i.json" >&2
+      rm -rf "$tmp"
+      exit 1
+    fi
+  done
+  local out_dir="$RECORDS/v2-P907-concurrent-$ts"
+  mkdir -p "$out_dir"
+  cp "$tmp"/*.json "$out_dir/"
+  rm -rf "$tmp"
+  printf 'P907 concurrent workers=%s code150=%s code0=%s\n' "$workers" "$c150" "$c0" | tee "$out_dir/summary-$ts.txt"
+  if [ "$c150" -ne 1 ] || [ "$c0" -ne $((workers - 1)) ]; then
+    echo "acceptance-http: P907 concurrent want 1x150 and $((workers - 1))x0, got ${c150}x150 ${c0}x0" >&2
+    exit 1
+  fi
+}
+
 run_http() {
   mkdir -p "$RECORDS"
   ts="$(stamp)"
@@ -117,13 +158,18 @@ run_http() {
     post_session "$SHIELD_INSTANCE_ID" "wrong-key-on-purpose" | tee "$RECORDS/A1-170-$ts.json"
 
     if [ "${ACCEPTANCE_P907_QUOTA:-0}" = "1" ]; then
-      echo "=== v2 P907 session 1 (expect code 150; set device_limit=1 or concurrency_limit=1) ==="
-      post_session "$SHIELD_INSTANCE_ID" "$SHIELD_INSTANCE_KEY" | tee "$RECORDS/v2-P907-session1-$ts.json"
-      assert_json_code "$RECORDS/v2-P907-session1-$ts.json" 150
+      if [ "${ACCEPTANCE_P907_CONCURRENT:-0}" = "1" ]; then
+        echo "=== v2 P907 concurrent burst (expect 1x code 150) ==="
+        run_p907_concurrent
+      else
+        echo "=== v2 P907 session 1 (expect code 150; set device_limit=1 or concurrency_limit=1) ==="
+        post_session "$SHIELD_INSTANCE_ID" "$SHIELD_INSTANCE_KEY" | tee "$RECORDS/v2-P907-session1-$ts.json"
+        assert_json_code "$RECORDS/v2-P907-session1-$ts.json" 150
 
-      echo "=== v2 P907 session 2 (expect code 0, no new session row) ==="
-      post_session "$SHIELD_INSTANCE_ID" "$SHIELD_INSTANCE_KEY" | tee "$RECORDS/v2-P907-session2-$ts.json"
-      assert_json_code "$RECORDS/v2-P907-session2-$ts.json" 0
+        echo "=== v2 P907 session 2 (expect code 0, no new session row) ==="
+        post_session "$SHIELD_INSTANCE_ID" "$SHIELD_INSTANCE_KEY" | tee "$RECORDS/v2-P907-session2-$ts.json"
+        assert_json_code "$RECORDS/v2-P907-session2-$ts.json" 0
+      fi
     else
       echo "=== A1 session correct key (expect code 150) ==="
       post_session "$SHIELD_INSTANCE_ID" "$SHIELD_INSTANCE_KEY" | tee "$RECORDS/A1-150-$ts.json"
@@ -135,6 +181,11 @@ run_http() {
       echo "acceptance-http: ACCEPTANCE_P907_QUOTA=1 requires SHIELD_INSTANCE_ID and SHIELD_INSTANCE_KEY" >&2
       exit 1
     fi
+  fi
+
+  if [ "${ACCEPTANCE_P907_CONCURRENT:-0}" = "1" ] && [ "${ACCEPTANCE_P907_QUOTA:-0}" != "1" ]; then
+    echo "acceptance-http: ACCEPTANCE_P907_CONCURRENT=1 requires ACCEPTANCE_P907_QUOTA=1" >&2
+    exit 1
   fi
 
   echo "=== A7 POST /v1/auth/register ==="
