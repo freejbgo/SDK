@@ -4,7 +4,7 @@
 
 ## 做什么、不做什么
 
-| 做 | 不做（须先增订施工报告 §1 / §18 **P952+**） |
+| 做 | 不做（须先增订施工报告 §1 / §18 **P953+**） |
 | --- | --- |
 | TCP 本机接入 `127.0.0.1`、双栈、金盾兼容 `clinkdll` | CDN、智能 DNS、对象存储 |
 | 控面 + 节点 agent + 证明网实验室 compose | 速盾式全家桶控制台菜单 |
@@ -52,12 +52,17 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 ./scripts/acceptance-http.sh
 ```
 
+P907 配额（控制台 limits=1）：`./scripts/acceptance-field-kit.sh --http-p907`  
+P948 并发 burst：`./scripts/acceptance-field-kit.sh --http-p948`（细节见 [acceptance-field-kit.md](acceptance-field-kit.md)）。
+
 ### 4. §15 真网（双节点 + 源站）
 
 ```sh
 ./scripts/acceptance-field-kit.sh --print-only
 # 就绪后可选：
 ./scripts/acceptance-field-kit.sh --compose-smoke --http
+# P907/P948（需实例密钥 + limits=1）：
+# ./scripts/acceptance-field-kit.sh --compose-smoke --http-p948
 ```
 
 分项手册索引：[acceptance-index.md](acceptance-index.md)。原始输出：`docs/acceptance-records/`（勿提交密钥）。
@@ -83,4 +88,4 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 
 ## 新增产品能力
 
-先增订施工报告 **P952+**（§1 差异表 + §18 P 行），再写代码；一行一 PR。
+先增订施工报告 **P953+**（§1 差异表 + §18 P 行），再写代码；一行一 PR。

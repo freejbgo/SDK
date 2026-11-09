@@ -4,6 +4,7 @@
 # Set ACCEPTANCE_EXPECT_REGISTER_403=1 after operator disables registration (A7 gate).
 # Set ACCEPTANCE_P907_QUOTA=1 with device_limit=1 (or concurrency_limit=1) for v2 P907 archive.
 # Optional ACCEPTANCE_P907_CONCURRENT=1 (requires P907_QUOTA) fires parallel session posts (P945/P948).
+# Wrappers: ./scripts/acceptance-field-kit.sh --http-p907 | --http-p948 (P951).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
