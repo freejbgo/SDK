@@ -4,7 +4,7 @@
 
 ## 做什么、不做什么
 
-| 做 | 不做（须先增订施工报告 §1 / §18 **P953+**） |
+| 做 | 不做（须先增订施工报告 §1 / §18 **P954+**） |
 | --- | --- |
 | TCP 本机接入 `127.0.0.1`、双栈、金盾兼容 `clinkdll` | CDN、智能 DNS、对象存储 |
 | 控面 + 节点 agent + 证明网实验室 compose | 速盾式全家桶控制台菜单 |
@@ -62,10 +62,10 @@ P948 并发 burst：`./scripts/acceptance-field-kit.sh --http-p948`（细节见 
 # 就绪后可选：
 ./scripts/acceptance-field-kit.sh --compose-smoke --http
 # P907/P948（需实例密钥 + limits=1）：
-# ./scripts/acceptance-field-kit.sh --compose-smoke --http-p948
+# ./scripts/acceptance-field-kit.sh --all-local-p948
 ```
 
-分项手册索引：[acceptance-index.md](acceptance-index.md)。原始输出：`docs/acceptance-records/`（勿提交密钥）。
+现场一页流程：[acceptance-field-runbook.md](acceptance-field-runbook.md)。分项索引：[acceptance-index.md](acceptance-index.md)。原始输出：`docs/acceptance-records/`（勿提交密钥）。
 
 ## 已交付能力（main）
 
@@ -88,4 +88,4 @@ P948 并发 burst：`./scripts/acceptance-field-kit.sh --http-p948`（细节见 
 
 ## 新增产品能力
 
-先增订施工报告 **P953+**（§1 差异表 + §18 P 行），再写代码；一行一 PR。
+先增订施工报告 **P954+**（§1 差异表 + §18 P 行），再写代码；一行一 PR。

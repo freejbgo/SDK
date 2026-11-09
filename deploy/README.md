@@ -32,7 +32,7 @@ docker compose --env-file .env up --build -d
 | `../scripts/acceptance-field-kit.sh` | §15 顺序 |
 | `../scripts/compose-smoke.sh` | 要求 deploy + proof 均已 `up` |
 
-P907/P948：`./scripts/acceptance-field-kit.sh --http-p907` 或 `--http-p948`（limits=1；见 acceptance-field-kit.md）。
+P907/P948：见 [acceptance-field-runbook.md](../docs/acceptance-field-runbook.md)（`--all-local-p948`）。
 
 ## 可选：回源盾机（P908）
 
