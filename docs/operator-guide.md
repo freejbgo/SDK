@@ -4,7 +4,7 @@
 
 ## 做什么、不做什么
 
-| 做 | 不做（须先增订施工报告 §1 / §18 **P940+**） |
+| 做 | 不做（须先增订施工报告 §1 / §18 **P941+**） |
 | --- | --- |
 | TCP 本机接入 `127.0.0.1`、双栈、金盾兼容 `clinkdll` | CDN、智能 DNS、对象存储 |
 | 控面 + 节点 agent + 证明网实验室 compose | 速盾式全家桶控制台菜单 |
@@ -71,7 +71,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 | P9xx 开发机回归 | [acceptance-v2-checklist.md](acceptance-v2-checklist.md) |
 | 可选回源盾机拓扑 | [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md) |
 
-开发者门禁（非运维必跑）：[DEV-GATES.md](DEV-GATES.md)。
+开发者门禁（非运维必跑）：[DEV-GATES.md](DEV-GATES.md)。CI / race 图解：[ci-and-race.md](ci-and-race.md)。
 
 ## 集成路径
 
@@ -83,4 +83,4 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 
 ## 新增产品能力
 
-先增订施工报告 **P940+**（§1 差异表 + §18 P 行），再写代码；一行一 PR。
+先增订施工报告 **P941+**（§1 差异表 + §18 P 行），再写代码；一行一 PR。

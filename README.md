@@ -21,7 +21,7 @@ docker compose -f proof/compose.yaml up --build -d
 
 [docs/DEV-GATES.md](docs/DEV-GATES.md) · `./scripts/ci.sh` · `./proof/step6.sh`
 
-GitHub **CI**（每 PR/main）：`proof/step6.sh` + `shellcheck.sh`。改 Go 工作区时另跑 **Phase C race** workflow（见 `DEV-GATES`）。
+GitHub **CI**（每 PR/main）：`proof/step6.sh` + `shellcheck.sh`。**Race**（`go test -race`）见 [ci-and-race.md](docs/ci-and-race.md)。
 
 ## 集成
 

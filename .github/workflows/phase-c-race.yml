@@ -6,11 +6,10 @@ on:
     # Weekly sanity (UTC Sunday 02:00); manual dispatch remains for PRs.
     - cron: "0 2 * * 0"
   pull_request:
+    # PR 仅在高并发风险包变更时跑 race；control/proof 由每周/手动全量覆盖。
     paths:
       - "sdk-core/**"
       - "node-agent/**"
-      - "control/**"
-      - "proof/**"
       - "testwait/**"
       - "scripts/ci.sh"
       - "scripts/phase-c*.sh"
