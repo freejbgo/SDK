@@ -12,6 +12,8 @@
 
 更重随机：`./scripts/test-stress.sh`（默认 `-count=5`）。
 
-Shell（可选，需安装 [shellcheck](https://github.com/koalaman/shellcheck)）：`./scripts/shellcheck.sh`
+Shell：`./scripts/shellcheck.sh`（本地需 [shellcheck](https://github.com/koalaman/shellcheck)；GitHub **CI** 每 PR/main 跑）
+
+GitHub **Phase C race**：`workflow_dispatch` 或每周定时；本地：`./scripts/phase-c-race.sh`
 
 验收与部署见 [operator-guide.md](operator-guide.md)。
