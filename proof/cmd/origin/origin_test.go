@@ -6,8 +6,10 @@ import (
 	"net"
 	"sync"
 	"testing"
+	"time"
 
 	"shield/proof/cmd/origin/server"
+	"shield/testwait"
 )
 
 type syncLog struct {
@@ -57,9 +59,8 @@ func TestOriginPingPong(t *testing.T) {
 		t.Fatalf("response %q", resp)
 	}
 
-	logLine := logBuf.String()
 	want := "peer 127.0.0.1 ping\n"
-	if logLine != want {
-		t.Fatalf("log %q want %q", logLine, want)
-	}
+	testwait.PollUntil(t, 2*time.Second, "origin peer log", func() bool {
+		return logBuf.String() == want
+	})
 }

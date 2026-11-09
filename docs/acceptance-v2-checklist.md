@@ -1,4 +1,4 @@
-# §18 验收清单（P900–P943）
+# §18 验收清单（P900–P944）
 
 与 [施工报告.md §18](施工报告.md#18-第二版金盾兼容与-16-能力) 一一对应。**不**并入 [acceptance-A1-A8.md](acceptance-A1-A8.md) 的 A1–A8 记录表；真网可选留档文件名建议 `docs/acceptance-records/v2-P9xx-*.txt`（目录已 gitignore，勿提交密钥）。
 
@@ -40,7 +40,7 @@
 | P920 | §15 A1 playbook | [acceptance-playbook-A1.md](acceptance-playbook-A1.md) | 与 `acceptance-http.sh` |
 | P921 | §15 A3 playbook | [acceptance-playbook-A3.md](acceptance-playbook-A3.md) | `acceptance-http.sh a3` |
 | P922 | HarmonyOS 文档 | [demo/harmonyos/README.md](../demo/harmonyos/README.md) | 与 A6 脚注 |
-| P923 | 产品边界 | [operator-guide.md](operator-guide.md) | CDN 等须 **P944+**（持续不做） |
+| P923 | 产品边界 | [operator-guide.md](operator-guide.md) | CDN 等须 **P945+**（持续不做） |
 | P924 | 鸿蒙 NAPI 样板 | [demo/harmonyos/napi](../demo/harmonyos/napi/README.md) | A6 可选 |
 | P925 | §15 field kit | [acceptance-field-kit.md](acceptance-field-kit.md) · `./scripts/acceptance-field-kit.sh` | 真网顺序 |
 | P926 | 鸿蒙 DevEco 工程 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) | DevEco Open + 可选 AAR |
@@ -61,6 +61,7 @@
 | P941 | 验收索引 | [acceptance-index.md](acceptance-index.md) | P900–P941 + ci-and-race |
 | P942 | 绿场文档二轮 | [docs/README.md](README.md) | 删 v2-handoff 残页 |
 | P943 | control/httpapi | `go test ./control/... -short` | 1 MiB body；P907 txn 配额 |
+| P944 | proof TCP | `go test -race ./proof/...` | 有界行读；并发槽 |
 
 ## 推荐一键（无 Docker）
 
@@ -83,5 +84,5 @@ export SHIELD_INSTANCE_KEY='…'
 
 ## 仍不算第二版验收的项
 
-- CDN / DNS / 对象存储（见 [operator-guide.md](operator-guide.md)；须 **P944+** 增订 §1）。
+- CDN / DNS / 对象存储（见 [operator-guide.md](operator-guide.md)；须 **P945+** 增订 §1）。
 - 在未增订 §18 P 行前，不要把上表能力写进 A1–A8 通过标准。

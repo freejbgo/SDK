@@ -11,6 +11,15 @@ import (
 // ConnDeadline bounds proof TCP handlers so a peer cannot hold goroutines indefinitely.
 const ConnDeadline = 60 * time.Second
 
+// MaxOriginLineBytes caps the origin request line (exact "ping\n" is 5 bytes).
+const MaxOriginLineBytes = 16
+
+// MaxHoneypotDrainBytes caps inbound read on honeypot after logging.
+const MaxHoneypotDrainBytes = 4096
+
+// HoneypotDrainDeadline shortens idle read after the accept log line.
+const HoneypotDrainDeadline = 5 * time.Second
+
 // FromAddr returns the unmapped IP string for a dial/accept peer address.
 func FromAddr(addr net.Addr) string {
 	if addr == nil {
