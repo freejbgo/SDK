@@ -57,7 +57,7 @@ export ORIGIN_HOST='origin-9f3c.example'
 
 ## 产品边界
 
-绿场部署：[operator-guide.md](operator-guide.md)。CDN/DNS/OSS 不做；产品向 **P941+**。
+绿场部署：[operator-guide.md](operator-guide.md)。CDN/DNS/OSS 不做；产品向 **P942+**。
 
 ```sh
 ./scripts/acceptance-field-kit.sh --deveco-tree   # 鸿蒙 DevEco 目录结构检查
