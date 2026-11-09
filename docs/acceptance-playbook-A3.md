@@ -83,7 +83,7 @@ strings path/to/libshield.so | grep -F "$NEEDLE" || true
 | Android / iOS | 勿把 origin 写进 `strings.xml`/Info.plist；只配 `SessionURL` + 实例凭证。 |
 | Flutter | `shield_clink` 插件与 AAR/xcframework **不含** origin；查 `build/app/outputs`。 |
 | Unity / Cocos | 脚本层只连 `127.0.0.1`；查玩家包内 `Data/Managed` 与原生插件目录。 |
-| v2 clink | 与 v1 相同原则：`accessPoints` 可见，**源站主机名不可见于客户端**。 |
+| clink / 金盾单参 | 与 `Shield_*` 相同原则：`accessPoints` 可见，**源站主机名不可见于客户端**。 |
 
 ## 常见不通过
 

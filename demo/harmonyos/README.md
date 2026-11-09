@@ -17,7 +17,7 @@
 ```bash
 cd sdk-core
 export LDFLAGS='-X shield/sdk-core.SessionURL=https://<控面>/v1/session'
-# v2 金盾单参：
+# 金盾单参（链接期 InstanceID）：
 export LDFLAGS="$LDFLAGS -X shield/sdk-core.InstanceID=<实例 UUID>"
 ./bind_android.sh
 # → 产出 shield-mobile.aar（与 Android 共用 mobile 包）
@@ -55,7 +55,7 @@ if (ret === 150) {
 
 ## 返回值
 
-与金盾 / Flutter 相同：**150** 成功、**0** 网络失败、**170** 密钥无效、v2 单参缺 `InstanceID` 可能 **2**。
+与金盾 / Flutter 相同：**150** 成功、**0** 网络失败、**170** 密钥无效；金盾单参缺链接期 `InstanceID` 可能 **2**。
 
 ## §15 验收
 

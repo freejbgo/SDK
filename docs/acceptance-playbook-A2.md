@@ -16,7 +16,7 @@ A2 证明：**游戏或 demo 只连 `127.0.0.1` + 本地监听端口**；客户�
 
 ## Windows（推荐首测）
 
-1. **A1 已通过**：`Shield_Init` → 150（或 clink `clinkStart` → 150；A6/v1 §15 仍以 `Shield_*` 为主档）。
+1. **A1 已通过**：`Shield_Init` → 150（或 clink `clinkStart` → 150；§15 仍以 `Shield_*` 为主档）。
 2. 打开 [demo/windows](../demo/windows/README.md) WPF：`Shield_LocalPort(0)` 显示后，demo 会对 `127.0.0.1:该端口` 发 `ping\n` 并显示 `pong`。
 3. **留档 A2-本地**（任选）：
    - 界面截图：显示 **127.0.0.1** 与端口，**不出现**源站主机名/端口；
@@ -31,7 +31,7 @@ grep -F 'peer ' /var/log/origin.log | tail -20
 
 5. 将两段原文写入 `docs/acceptance-records/A2-windows-<timestamp>-CST.txt`（目录已 gitignore）。
 
-**第二版端口映射（P902）**：若使用 `dunSetAutoChangePort(1)`，游戏仍连配置端口，但 `dunGetCurrentTCPPort` 可能映射到实听端口；留档时同时记录配置端口与 `dunGetCurrentTCPPort` 返回值。
+**自动换端口（clink）**：若使用 `dunSetAutoChangePort(1)`，游戏仍连配置端口，但 `dunGetCurrentTCPPort` 可能映射到实听端口；留档时同时记录配置端口与 `dunGetCurrentTCPPort` 返回值。
 
 ## Android / iOS
 

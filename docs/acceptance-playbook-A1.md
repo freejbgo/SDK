@@ -2,7 +2,7 @@
 
 A1 证明：**正确 bootstrap 密钥** 时 SDK 返回 **150** 并开始本机监听；**错误密钥** 返回 **170** 且**进程不退出**（PID 不变）。记录表：[acceptance-A1-A8.md](acceptance-A1-A8.md#a1--init-150--170)。
 
-v2 金盾 `clinkStart` / Flutter `Clink.start` / Unity `ClinkStart` 与 `Shield_Init` **码表相同**（150 / 0 / 170 / 单参时可能 **2**）。§15 主档仍以 v1 **`Shield_*` 或原生 demo 界面码** 为准；clink 可另存 `A6-*` 前缀。
+金盾 `clinkStart` / Flutter `Clink.start` / Unity `ClinkStart` 与 `Shield_Init` **码表相同**（150 / 0 / 170 / 单参时可能 **2**）。§15 主档仍以 **`Shield_*` 或原生 demo 界面码** 为准；clink 可另存 `A6-*` 前缀。
 
 ## 前置
 
@@ -11,7 +11,7 @@ v2 金盾 `clinkStart` / Flutter `Clink.start` / Unity `ClinkStart` 与 `Shield_
 | 控制面 | HTTPS **443** 可达；实例 `active` 且未过期。 |
 | 规则与节点 | 至少一条规则在 trusted 节点上 **listen_ports** 就绪（否则 SDK 可能 **0** 而非 170）。 |
 | 密钥 | 控制台下发的**明文** bootstrap key（非 prefix）；错误档用故意写错的字符串。 |
-| SDK 构建 | `SessionURL` 在链接期 `-ldflags -X shield/sdk-core.SessionURL=…/v1/session`；v2 另需 `InstanceID`。 |
+| SDK 构建 | `SessionURL` 在链接期 `-ldflags -X shield/sdk-core.SessionURL=…/v1/session`；金盾单参另需链接期 `InstanceID`。 |
 | 记录目录 | `docs/acceptance-records/`（gitignore，勿提交密钥原文到公开仓）。 |
 
 ## 步骤 1 — HTTP 对照（推荐先做）
@@ -35,7 +35,7 @@ export SHIELD_BASE_URL='https://127.0.0.1'  # 或真网控面
 
 **P907 配额**（与 A1 不同项）：`ACCEPTANCE_P907_QUOTA=1` 且 limits=1 时见 `v2-P907-session*.json`（第二次 `code` 0）。**P948 并发**：再加 `ACCEPTANCE_P907_CONCURRENT=1` → `v2-P907-concurrent-*`（1×150）。
 
-## 步骤 2 — Windows（v1 主路径）
+## 步骤 2 — Windows（`Shield_*` 主路径）
 
 1. 按 [demo/windows/README.md](../demo/windows/README.md) 构建 `shield.dll`，`SessionURL` 指向控面。
 2. 运行 WPF **ShieldDemo**：
@@ -52,7 +52,7 @@ export SHIELD_BASE_URL='https://127.0.0.1'  # 或真网控面
 - **170**：错误 key；进程/Activity 未崩。
 - 文件命名：`A6-android-A1.txt`、`A6-ios-A1.txt` 或并入 A6 表。
 
-## 步骤 4 — Flutter / Unity（可选，第二版）
+## 步骤 4 — Flutter / Unity（可选，金盾 / 多端）
 
 | 平台 | 操作 | 留档 |
 | --- | --- | --- |

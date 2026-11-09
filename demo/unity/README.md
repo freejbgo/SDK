@@ -29,7 +29,7 @@ Assets/
 
 **iOS**：将 [Plugins/iOS/ShieldUnityBridge.mm](Plugins/iOS/ShieldUnityBridge.mm) 加入 Xcode/Unity iOS 工程，并 Embed `ShieldMobile.xcframework`。`ShieldTunnel.cs` 通过 `DllImport("__Internal")` 调用桥接函数。
 
-## C# 用法（v2 金盾单参）
+## C# 用法（金盾单参）
 
 将 [Runtime/ShieldTunnel.cs](Runtime/ShieldTunnel.cs) 拷入工程。典型流程：
 
@@ -37,7 +37,7 @@ Assets/
 2. `int code = ShieldTunnel.ClinkStart(key);` — **150** 成功。
 3. `int port = ShieldTunnel.LocalPort(0);` — 游戏 `TcpClient("127.0.0.1", port)`。
 
-v1 双参：`ShieldTunnel.Init(instanceId, key)`。
+双参：`ShieldTunnel.Init(instanceId, key)`。
 
 ## 与金盾 / Flutter 文档差异
 
