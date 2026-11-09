@@ -74,9 +74,7 @@ func TestRunKeepsRunningOnHeartbeat500NoGostAPIP630(t *testing.T) {
 	if gostapi.MutatingAllowed() {
 		t.Fatal("gost mutating API should be disallowed after HTTP 500")
 	}
-	if got := readCountFile(t, apiCountPath); got != 0 {
-		t.Fatalf("gost API POST/PUT/DELETE count: %d want 0", got)
-	}
+	pollGostAPICountZero(t, apiCountPath, 5*time.Second)
 
 	close(stop)
 	waitAgentExitZero(t, done, agentShutdownTimeout)
@@ -89,6 +87,14 @@ func readCountFile(t *testing.T, path string) int {
 		t.Fatalf("read api count: %v", err)
 	}
 	return n
+}
+
+func pollGostAPICountZero(t *testing.T, path string, timeout time.Duration) {
+	t.Helper()
+	testwait.PollUntil(t, timeout, "gost API count 0", func() bool {
+		n, err := tryReadCountFile(path)
+		return err == nil && n == 0
+	})
 }
 
 func tryReadCountFile(path string) (int, error) {

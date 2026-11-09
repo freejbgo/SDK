@@ -12,4 +12,6 @@
 
 更重随机：`./scripts/test-stress.sh`（默认 `-count=5`）。
 
+Shell（可选，需安装 [shellcheck](https://github.com/koalaman/shellcheck)）：`./scripts/shellcheck.sh`
+
 验收与部署见 [operator-guide.md](operator-guide.md)。

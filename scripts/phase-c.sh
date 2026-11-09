@@ -15,11 +15,13 @@ RUN_RACE="${PHASE_C_RACE:-0}"
 PKGS="./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/..."
 if [ "$RUN_RACE" = "1" ]; then
   # Serial packages under -race: avoids CPU pile-up and 15s+ log probe flakes.
+  # shellcheck disable=SC2086
   go test -race $PKGS -short -count=1 -p 1
 else
   echo "phase-c: skip race (set PHASE_C_RACE=1 to enable)"
 fi
 
+# shellcheck disable=SC2086
 staticcheck -checks=all $PKGS
 
 echo "phase-c ok"

@@ -74,9 +74,7 @@ func TestRunNoGostMutationsWhenGetServicesFailsP634(t *testing.T) {
 	if elapsed >= 6*time.Second {
 		t.Fatalf("heartbeat cycle took %v, want under 6s", elapsed)
 	}
-	if got := readCountFile(t, apiCountPath); got != 0 {
-		t.Fatalf("gost API POST/PUT/DELETE count: %d want 0", got)
-	}
+	pollGostAPICountZero(t, apiCountPath, 5*time.Second)
 
 	close(stop)
 }

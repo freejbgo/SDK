@@ -71,9 +71,7 @@ func TestRun302ResponseBodyDoesNotTriggerGostAPIP632(t *testing.T) {
 	testwait.PollUntil(t, 10*time.Second, ">= 1 control heartbeat", func() bool {
 		return heartbeats.Load() >= 1
 	})
-	if got := readCountFile(t, apiCountPath); got != 0 {
-		t.Fatalf("gost API POST/PUT/DELETE count: %d want 0", got)
-	}
+	pollGostAPICountZero(t, apiCountPath, 5*time.Second)
 	select {
 	case code := <-done:
 		t.Fatalf("agent exited early: %d", code)

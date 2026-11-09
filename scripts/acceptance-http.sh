@@ -141,7 +141,7 @@ run_http() {
   code="$(curl -sS -o "$RECORDS/A7-register-body-$ts.txt" -w '%{http_code}' --cacert "$CA" \
     -X POST "$BASE/v1/auth/register" \
     -H 'Content-Type: application/json' \
-    -d '{"email":"new-'$ts'@example.com","password":"long-enough-password-91"}')"
+    -d '{"email":"new-'"$ts"'@example.com","password":"long-enough-password-91"}')"
   echo "http_code=$code" | tee "$RECORDS/A7-register-$ts.txt"
   if [ "${ACCEPTANCE_EXPECT_REGISTER_403:-0}" = "1" ] && [ "$code" != "403" ]; then
     echo "A7: expected 403 after registration closed, got $code" >&2

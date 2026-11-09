@@ -44,6 +44,7 @@ if grep -q 'proxy_add_x_forwarded_for' nginx.conf; then
   echo "nginx.conf: must not use proxy_add_x_forwarded_for (P18: use \$remote_addr only)"
   exit 1
 fi
+# shellcheck disable=SC2016 # nginx.conf must contain this literal, not expand $remote_addr
 if ! grep -q 'proxy_set_header X-Forwarded-For $remote_addr;' nginx.conf; then
   echo "nginx.conf: expected proxy_set_header X-Forwarded-For \$remote_addr;"
   exit 1

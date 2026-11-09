@@ -78,9 +78,7 @@ func TestRunHangingHeartbeatNoGostAPIWithin9SecondsP633(t *testing.T) {
 	if elapsed >= 9*time.Second {
 		t.Fatalf("first heartbeat attempt took %v, want under 9s", elapsed)
 	}
-	if got := readCountFile(t, apiCountPath); got != 0 {
-		t.Fatalf("gost API count: %d want 0", got)
-	}
+	pollGostAPICountZero(t, apiCountPath, 5*time.Second)
 	select {
 	case code := <-done:
 		t.Fatalf("agent exited early with code %d on hang timeout", code)
