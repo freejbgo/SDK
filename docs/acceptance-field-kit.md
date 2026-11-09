@@ -27,7 +27,14 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 ./scripts/acceptance-field-kit.sh --compose-smoke --http
 ```
 
-P907/P948：`export ACCEPTANCE_P907_QUOTA=1`（可选 `ACCEPTANCE_P907_CONCURRENT=1`） 且实例 limits=1，仍用 `acceptance-http.sh`（`--http` 会调用它）。
+P907 / P948（实例 `device_limit=1` 或 `concurrency_limit=1`）：
+
+```sh
+./scripts/acceptance-field-kit.sh --http-p907    # 连续两次 session
+./scripts/acceptance-field-kit.sh --http-p948    # P948 并发 burst（P951）
+```
+
+亦可手动 `export ACCEPTANCE_P907_QUOTA=1`（可加 `ACCEPTANCE_P907_CONCURRENT=1`）后 `--http`。
 
 ## A3 检索
 
@@ -57,7 +64,7 @@ export ORIGIN_HOST='origin-9f3c.example'
 
 ## 产品边界
 
-绿场部署：[operator-guide.md](operator-guide.md)。CDN/DNS/OSS 不做；产品向 **P951+**。
+绿场部署：[operator-guide.md](operator-guide.md)。CDN/DNS/OSS 不做；产品向 **P952+**。
 
 ```sh
 ./scripts/acceptance-field-kit.sh --deveco-tree   # 鸿蒙 DevEco 目录结构检查

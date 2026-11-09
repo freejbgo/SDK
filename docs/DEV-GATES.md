@@ -20,7 +20,7 @@ GitHub **Phase C race**（约 7–10 分钟）：`pull_request` 仅在改动 `sd
 
 ## §18 加固收口（P943–P950）
 
-绿场 spec（P900–P942）之上的 **有界读 / 超时 / 事务 / 验收脚本** 已落在 main；产品 CDN/DNS/OSS 仍 **不做**（须施工报告 **P951+** 增订 §1）。
+绿场 spec（P900–P942）之上的 **有界读 / 超时 / 事务 / 验收脚本** 已落在 main；产品 CDN/DNS/OSS 仍 **不做**（须施工报告 **P952+** 增订 §1）。
 
 | 域 | 快速核对 |
 | --- | --- |
@@ -28,6 +28,6 @@ GitHub **Phase C race**（约 7–10 分钟）：`pull_request` 仅在改动 `sd
 | proof | `go test -race ./proof/...` |
 | node-agent | `go test ./node-agent/...` |
 | sdk-core | `go test -run P947 ./sdk-core` |
-| 现场 HTTP | `ACCEPTANCE_P907_QUOTA=1`；并发留档加 `ACCEPTANCE_P907_CONCURRENT=1`（[acceptance-http.sh](../scripts/acceptance-http.sh)） |
+| 现场 HTTP | [acceptance-http.sh](../scripts/acceptance-http.sh)；或 [acceptance-field-kit.sh](../scripts/acceptance-field-kit.sh) `--http-p907` / `--http-p948` |
 
 发版前默认仍跑 **`./scripts/no-docker-gate.sh`**；有 Docker 时再 `compose-smoke.sh` + `acceptance-http.sh`。逐项表：[acceptance-v2-checklist.md](acceptance-v2-checklist.md)（P943–P950）。
