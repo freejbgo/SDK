@@ -37,7 +37,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [operator-guide.md](operator-guide.md) | 绿场部署与验收（主入口） |
-| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P940 开发机门禁 |
+| [acceptance-v2-checklist.md](acceptance-v2-checklist.md) | P900–P941 开发机门禁 |
 | [ci-and-race.md](ci-and-race.md) | CI 与 `go test -race` 何时跑 |
 | [platform-integration.md](platform-integration.md) | 全平台矩阵 |
 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | 金盾 `clinkdll` |
