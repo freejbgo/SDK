@@ -29,6 +29,12 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@latest
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Shell script lint
+        run: ./scripts/shellcheck.sh
+
       - name: Step 6 gate (scripts/ci.sh + devhttp + console; compose skipped without Docker stack)
         env:
           CGO_ENABLED: "1"

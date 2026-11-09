@@ -120,13 +120,17 @@ func TestRunAlignStopsAfterDelete500P642(t *testing.T) {
 	close(stop)
 	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 
-	if got := readCountFile(t, deleteCountPath); got < 1 {
-		t.Fatalf("DELETE count: %d want >= 1", got)
-	}
-	if got := readCountFile(t, postCountPath); got != 0 {
-		t.Fatalf("POST count after failed DELETE: %d want 0", got)
-	}
-	if got := readCountFile(t, putCountPath); got != 0 {
-		t.Fatalf("PUT count after failed DELETE: %d want 0", got)
-	}
+	testwait.PollUntil(t, 3*time.Second, "gost counts after failed DELETE", func() bool {
+		n, err := tryReadCountFile(deleteCountPath)
+		if err != nil || n < 1 {
+			return false
+		}
+		for _, p := range []string{postCountPath, putCountPath} {
+			c, err := tryReadCountFile(p)
+			if err != nil || c != 0 {
+				return false
+			}
+		}
+		return true
+	})
 }

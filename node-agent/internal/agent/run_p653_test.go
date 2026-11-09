@@ -15,6 +15,7 @@ import (
 	"shield/node-agent/internal/apipassword"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/nodesecret"
+	"shield/testwait"
 )
 
 func TestRunAlignSkipsMutationsOnUnrecognizedServiceListP653(t *testing.T) {
@@ -95,11 +96,13 @@ func TestRunAlignSkipsMutationsOnUnrecognizedServiceListP653(t *testing.T) {
 	close(stop)
 	waitAgentShutdownDone(t, done, agentShutdownTimeout)
 
-	for name, path := range map[string]string{
-		"POST": postCountPath, "PUT": putCountPath, "DELETE": deleteCountPath,
-	} {
-		if got := readCountFile(t, path); got != 0 {
-			t.Fatalf("%s count: %d want 0", name, got)
+	testwait.PollUntil(t, 3*time.Second, "gost API counts 0", func() bool {
+		for _, p := range []string{postCountPath, putCountPath, deleteCountPath} {
+			n, err := tryReadCountFile(p)
+			if err != nil || n != 0 {
+				return false
+			}
 		}
-	}
+		return true
+	})
 }
