@@ -21,6 +21,8 @@ Options:
   --print-only        Only print checklist (default if no other run flag)
   --compose-smoke     Run ./scripts/compose-smoke.sh (requires both compose stacks up)
   --http              Run ./scripts/acceptance-http.sh when SHIELD_INSTANCE_* set
+  --http-p907         Same as --http with ACCEPTANCE_P907_QUOTA=1 (limits must be 1)
+  --http-p948         P907 + ACCEPTANCE_P907_CONCURRENT=1 (P948 parallel burst)
   --a3 PATH [PATH...] Run acceptance-http.sh a3 on paths (ORIGIN_HOST optional)
   --all-local         compose-smoke + http (if creds) + no-docker-gate skipped
   --deveco-tree       Run ./scripts/harmony-deveco-tree-check.sh (P927 HarmonyOS tree)
@@ -36,6 +38,15 @@ while [ $# -gt 0 ]; do
     --print-only) PRINT_ONLY=1 ;;
     --compose-smoke) RUN_COMPOSE=1 ;;
     --http) RUN_HTTP=1 ;;
+    --http-p907)
+      RUN_HTTP=1
+      export ACCEPTANCE_P907_QUOTA=1
+      ;;
+    --http-p948)
+      RUN_HTTP=1
+      export ACCEPTANCE_P907_QUOTA=1
+      export ACCEPTANCE_P907_CONCURRENT=1
+      ;;
     --a3)
       RUN_A3=1
       shift
@@ -84,8 +95,11 @@ fi
 if [ "$RUN_HTTP" = 1 ]; then
   if [ -z "${SHIELD_INSTANCE_ID:-}" ] || [ -z "${SHIELD_INSTANCE_KEY:-}" ]; then
     echo "acceptance-field-kit: skip --http (set SHIELD_INSTANCE_ID and SHIELD_INSTANCE_KEY)" >&2
+    if [ "${ACCEPTANCE_P907_QUOTA:-0}" = "1" ]; then
+      exit 1
+    fi
   else
-    echo "=== acceptance-field-kit: acceptance-http ==="
+    echo "=== acceptance-field-kit: acceptance-http (P907_QUOTA=${ACCEPTANCE_P907_QUOTA:-0} P907_CONCURRENT=${ACCEPTANCE_P907_CONCURRENT:-0}) ==="
     ./scripts/acceptance-http.sh
   fi
 fi
