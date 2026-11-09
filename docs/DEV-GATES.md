@@ -17,3 +17,17 @@ Shell：`./scripts/shellcheck.sh`（本地需 [shellcheck](https://github.com/ko
 GitHub **Phase C race**（约 7–10 分钟）：`pull_request` 仅在改动 `sdk-core` / `node-agent` / `testwait` 或 `phase-c*` / `go.work` 时自动跑（**不**含仅改 `control`/`proof` 的 PR）；每周日定时与 `workflow_dispatch` 仍跑全量。图解与说明：[ci-and-race.md](ci-and-race.md)。本地：`./scripts/phase-c-race.sh`
 
 验收与部署见 [operator-guide.md](operator-guide.md)。
+
+## §18 加固收口（P943–P950）
+
+绿场 spec（P900–P942）之上的 **有界读 / 超时 / 事务 / 验收脚本** 已落在 main；产品 CDN/DNS/OSS 仍 **不做**（须施工报告 **P951+** 增订 §1）。
+
+| 域 | 快速核对 |
+| --- | --- |
+| control/httpapi | `go test ./control/... -short`；P945：`go test ./control/internal/httpapi -run P945` |
+| proof | `go test -race ./proof/...` |
+| node-agent | `go test ./node-agent/...` |
+| sdk-core | `go test -run P947 ./sdk-core` |
+| 现场 HTTP | `ACCEPTANCE_P907_QUOTA=1`；并发留档加 `ACCEPTANCE_P907_CONCURRENT=1`（[acceptance-http.sh](../scripts/acceptance-http.sh)） |
+
+发版前默认仍跑 **`./scripts/no-docker-gate.sh`**；有 Docker 时再 `compose-smoke.sh` + `acceptance-http.sh`。逐项表：[acceptance-v2-checklist.md](acceptance-v2-checklist.md)（P943–P950）。
