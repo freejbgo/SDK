@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"shield/proof/internal/peerip"
+	"shield/proof/internal/tcpaccept"
 )
 
 // ListenAndServe accepts TCP on addr and records each peer without sending bytes.
@@ -16,33 +17,24 @@ func ListenAndServe(addr string, log io.Writer) error {
 	if err != nil {
 		return err
 	}
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			return err
-		}
-		go handleConn(conn, log)
-	}
+	return tcpaccept.AcceptLoop(ln, handleConn, log)
 }
 
 // Serve accepts connections on ln until it is closed.
 func Serve(ln net.Listener, log io.Writer) error {
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			return err
-		}
-		go handleConn(conn, log)
-	}
+	return tcpaccept.AcceptLoop(ln, handleConn, log)
 }
 
 func handleConn(conn net.Conn, log io.Writer) {
 	defer conn.Close()
-	_ = conn.SetDeadline(time.Now().Add(peerip.ConnDeadline))
+	if err := conn.SetDeadline(time.Now().Add(peerip.ConnDeadline)); err != nil {
+		return
+	}
 
 	peer := peerip.FromAddr(conn.RemoteAddr())
 	if peer != "" {
 		fmt.Fprintf(log, "peer %s accepted\n", peer)
 	}
-	_, _ = io.Copy(io.Discard, conn)
+	_ = conn.SetReadDeadline(time.Now().Add(peerip.HoneypotDrainDeadline))
+	_, _ = io.CopyN(io.Discard, conn, peerip.MaxHoneypotDrainBytes)
 }
