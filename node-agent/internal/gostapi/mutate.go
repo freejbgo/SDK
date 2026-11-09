@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -50,7 +49,7 @@ func DeleteService(ctx context.Context, name string) error {
 		return err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
+	drainLimitedBody(resp.Body)
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent {
 		return fmt.Errorf("gost DELETE %s: status %d", name, resp.StatusCode)
 	}
@@ -78,7 +77,7 @@ func UpdateService(ctx context.Context, body []byte) error {
 		return err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
+	drainLimitedBody(resp.Body)
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("gost PUT /config/services: status %d", resp.StatusCode)
 	}
@@ -106,7 +105,7 @@ func CreateService(ctx context.Context, body []byte) error {
 		return err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
+	drainLimitedBody(resp.Body)
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		return fmt.Errorf("gost POST /config/services: status %d", resp.StatusCode)
 	}

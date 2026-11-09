@@ -10,7 +10,10 @@ import (
 	"net/http"
 )
 
-const nodeSecretHeader = "X-Node-Secret"
+const (
+	nodeSecretHeader           = "X-Node-Secret"
+	maxHeartbeatResponseBytes  = 1 << 20
+)
 
 // FirstBody is the initial heartbeat payload before alignment (§10).
 func FirstBody() ([]byte, error) {
@@ -44,9 +47,12 @@ func Post(ctx context.Context, url, secret string, body []byte) (status int, res
 		return 0, nil, err
 	}
 	defer resp.Body.Close()
-	raw, err := io.ReadAll(resp.Body)
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxHeartbeatResponseBytes+1))
 	if err != nil {
 		return resp.StatusCode, nil, err
+	}
+	if int64(len(raw)) > maxHeartbeatResponseBytes {
+		return resp.StatusCode, nil, fmt.Errorf("heartbeat response too large")
 	}
 	return resp.StatusCode, raw, nil
 }

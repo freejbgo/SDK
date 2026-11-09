@@ -4,7 +4,6 @@ package gostapi
 import (
 	"context"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 )
@@ -40,7 +39,7 @@ func GetServices(ctx context.Context) ([]byte, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	raw, err := io.ReadAll(resp.Body)
+	raw, err := readLimitedBody(resp.Body)
 	if err != nil {
 		return nil, err
 	}
