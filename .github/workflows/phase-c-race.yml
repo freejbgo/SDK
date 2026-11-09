@@ -5,6 +5,21 @@ on:
   schedule:
     # Weekly sanity (UTC Sunday 02:00); manual dispatch remains for PRs.
     - cron: "0 2 * * 0"
+  pull_request:
+    paths:
+      - "sdk-core/**"
+      - "node-agent/**"
+      - "control/**"
+      - "proof/**"
+      - "testwait/**"
+      - "scripts/ci.sh"
+      - "scripts/phase-c*.sh"
+      - "go.work"
+      - "go.work.sum"
+
+concurrency:
+  group: phase-c-race-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   race:
