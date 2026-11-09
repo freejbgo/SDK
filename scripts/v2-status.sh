@@ -6,13 +6,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 cat <<'EOF'
-§18（main）：P900–P944；绿场运维入口 docs/operator-guide.md；不含 CDN/DNS/对象存储。
+§18（main）：P900–P945；绿场运维入口 docs/operator-guide.md；不含 CDN/DNS/对象存储。
 
   §15 真网：    ./scripts/acceptance-field-kit.sh
   全平台：      docs/platform-integration.md
   鸿蒙 DevEco： demo/harmonyos/clink_entry/
 
-产品向（如 CDN）须施工报告 §1 + §18 从 P945+ 增订 — docs/operator-guide.md
+产品向（如 CDN）须施工报告 §1 + §18 从 P946+ 增订 — docs/operator-guide.md
 EOF
 
 echo "=== harmony-deveco-tree-check ==="
