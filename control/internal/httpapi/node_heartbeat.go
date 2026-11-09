@@ -56,8 +56,11 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 		}
 		defer gate.release()
 
-		reqBody, err := parseHeartbeatBody(r)
+		reqBody, err := parseHeartbeatBody(w, r)
 		if err != nil {
+			if isRequestBodyTooLarge(err) {
+				return
+			}
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -155,10 +158,13 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 	}
 }
 
-func parseHeartbeatBody(r *http.Request) (*heartbeatRequest, error) {
+func parseHeartbeatBody(w http.ResponseWriter, r *http.Request) (*heartbeatRequest, error) {
 	var raw map[string]json.RawMessage
-	dec := json.NewDecoder(r.Body)
+	dec := json.NewDecoder(limitRequestBody(w, r.Body))
 	if err := dec.Decode(&raw); err != nil {
+		if writeBodyTooLargeIfNeeded(w, err) {
+			return nil, errRequestBodyTooLarge
+		}
 		return nil, err
 	}
 	required := []string{"configEpoch", "gostOk", "listeningPorts", "spkiSha256"}

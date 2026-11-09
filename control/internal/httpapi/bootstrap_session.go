@@ -41,8 +41,11 @@ func handlePostSession(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		}
 
 		var raw map[string]json.RawMessage
-		dec := json.NewDecoder(r.Body)
+		dec := json.NewDecoder(limitRequestBody(w, r.Body))
 		if err := dec.Decode(&raw); err != nil {
+			if writeBodyTooLargeIfNeeded(w, err) {
+				return
+			}
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}

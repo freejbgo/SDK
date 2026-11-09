@@ -54,7 +54,12 @@ func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc
 		var body struct {
 			Name string `json:"name"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		dec := json.NewDecoder(limitRequestBody(w, r.Body))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&body); err != nil {
+			if writeBodyTooLargeIfNeeded(w, err) {
+				return
+			}
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -363,10 +368,10 @@ func handleEnableInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 		}
 
 		var status string
-		var expireAt time.Time
+		var expireOK bool
 		err = pool.QueryRow(r.Context(), `
-			SELECT status, expire_at FROM instances WHERE id = $1 AND customer_id = $2
-		`, instanceID, sess.UserID).Scan(&status, &expireAt)
+			SELECT status, expire_at > now() FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&status, &expireOK)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
@@ -379,7 +384,7 @@ func handleEnableInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		if !expireAt.After(time.Now().UTC()) {
+		if !expireOK {
 			writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
 			return
 		}
