@@ -27,7 +27,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 ./scripts/acceptance-field-kit.sh --compose-smoke --http
 ```
 
-P907：`export ACCEPTANCE_P907_QUOTA=1` 且实例 limits=1，仍用 `acceptance-http.sh`（`--http` 会调用它）。
+P907/P948：`export ACCEPTANCE_P907_QUOTA=1`（可选 `ACCEPTANCE_P907_CONCURRENT=1`） 且实例 limits=1，仍用 `acceptance-http.sh`（`--http` 会调用它）。
 
 ## A3 检索
 
@@ -57,7 +57,7 @@ export ORIGIN_HOST='origin-9f3c.example'
 
 ## 产品边界
 
-绿场部署：[operator-guide.md](operator-guide.md)。CDN/DNS/OSS 不做；产品向 **P948+**。
+绿场部署：[operator-guide.md](operator-guide.md)。CDN/DNS/OSS 不做；产品向 **P949+**。
 
 ```sh
 ./scripts/acceptance-field-kit.sh --deveco-tree   # 鸿蒙 DevEco 目录结构检查
