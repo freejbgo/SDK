@@ -1,0 +1,47 @@
+# 开发机回归清单
+
+与 **§15 真网 A1–A8** 分开：本页只列 **仓库内可脚本化** 的门禁。现场验收见 [acceptance-field-runbook.md](acceptance-field-runbook.md)。
+
+规格细节仍以 [施工报告.md](施工报告.md) 为准；施工报告内的 P 行表供研发审计，**运维不必逐行对照**。
+
+## 默认发版前
+
+```sh
+./scripts/no-docker-gate.sh
+```
+
+含 `phase-c.sh`、`proof/step6.sh`（`clinkdll` 等）。更重：`PHASE_C_RACE=1 ./scripts/phase-c-race.sh`（见 [ci-and-race.md](ci-and-race.md)）。
+
+## 有 Docker 时追加
+
+```sh
+docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
+docker compose -f proof/compose.yaml up --build -d
+./scripts/compose-smoke.sh
+
+export SHIELD_INSTANCE_ID='…'
+export SHIELD_INSTANCE_KEY='…'
+./scripts/acceptance-field-kit.sh --http
+# 配额并发留档（limits=1）：
+./scripts/acceptance-field-kit.sh --all-local-p948
+```
+
+## 已交付能力（摘要）
+
+| 能力 | 验证 |
+| --- | --- |
+| 金盾 `clinkdll` + `Shield_*` | `./proof/step6.sh` · [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
+| UDP / 自动换端口 / 玩家 IP | `go test ./sdk-core/...` |
+| 会话配额 P907 | `go test ./control/... -run p907` · `acceptance-field-kit --http-p907` |
+| 控面/节点/证明网加固 | [DEV-GATES.md](DEV-GATES.md) §加固 |
+| 全平台 demo | [platform-integration.md](platform-integration.md) |
+| Shell 脚本 | `./scripts/shellcheck.sh` |
+
+## 留档命名
+
+真网：`docs/acceptance-records/A*`（§15 表）。  
+开发机 HTTP/配额：`v2-*` 前缀文件（**不要**写进 A1–A8 主表）。
+
+## 不做
+
+CDN、DNS、对象存储 —— 见 [operator-guide.md](operator-guide.md)。

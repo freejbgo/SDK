@@ -5,7 +5,7 @@
 | 区分 | §15 A1–A8 | §18 P900+（开发机） |
 | --- | --- | --- |
 | 目的 | 第一版真网接入通过 | 仓库能力已在 CI/单测交付 |
-| 记录 | [acceptance-A1-A8.md](acceptance-A1-A8.md) | [acceptance-v2-checklist.md](acceptance-v2-checklist.md) |
+| 记录 | [acceptance-A1-A8.md](acceptance-A1-A8.md) | [release-checklist.md](release-checklist.md) |
 | 留档目录 | `docs/acceptance-records/A*` | `docs/acceptance-records/v2-*` |
 
 **勿混表**：v2 文件名用 `v2-` 前缀，不要写进 A1–A8 主表的「通过」列。
@@ -19,7 +19,7 @@
 3. 有 **活跃实例** 与 **实例密钥**（HTTP 留档用）。  
 4. 本机已装 Docker、能访问控面 **HTTPS（默认 443）**。
 
-状态：`./scripts/v2-status.sh`
+状态：`./scripts/status.sh`
 
 ---
 
@@ -92,7 +92,7 @@ export ORIGIN_HOST='origin-9f3c.example'
 ./scripts/no-docker-gate.sh
 ```
 
-见 [DEV-GATES.md](DEV-GATES.md)。**CDN / DNS / 对象存储** 当前不做；要做须施工报告 **P954+** 增订。
+见 [DEV-GATES.md](DEV-GATES.md)。**CDN / DNS / 对象存储** 当前不做；要做须施工报告增订（见 operator-guide）。
 
 ---
 

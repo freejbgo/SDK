@@ -85,7 +85,7 @@ print_kit() {
 Dev machine without Docker: ./scripts/no-docker-gate.sh
 Greenfield ops: docs/operator-guide.md
 Ops one-pager: docs/acceptance-field-runbook.md
-v2 checklist: docs/acceptance-v2-checklist.md (do not mix into A1–A8 table)
+dev checklist: docs/release-checklist.md
 EOF
 }
 

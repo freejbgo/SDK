@@ -1,19 +1,21 @@
-# 控制面 compose
+# 控制面 Docker 栈
 
-本目录为 **控制面** Docker 栈（Postgres、Redis、control、nginx）。**不包含** 生产环境 node-agent；节点在独立主机安装并注册到本控面。
+Postgres、Redis、control、nginx。**不包含** node-agent（节点装在单独机器上，向本控面注册）。
 
-绿场完整步骤见 [docs/operator-guide.md](../docs/operator-guide.md)。
+**完整流程**：[docs/operator-guide.md](../docs/operator-guide.md) · 状态：`../scripts/status.sh`
 
-## 从仓库根启动（推荐）
+## 启动
+
+在仓库根目录：
 
 ```sh
-cp deploy/.env.example deploy/.env   # 编辑 POSTGRES_PASSWORD、OPERATOR_*；勿提交
+cp deploy/.env.example deploy/.env   # 填写 POSTGRES_PASSWORD、OPERATOR_*；勿提交
 (cd deploy && ./gencerts.sh)
 docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
 (cd deploy && ./test.sh)
 ```
 
-## 在本目录启动
+在本目录亦可：
 
 ```sh
 cp .env.example .env
@@ -22,18 +24,18 @@ docker compose --env-file .env up --build -d
 ./test.sh
 ```
 
-- 仅发布宿主 **443:443**；`test.sh` 校验 nginx（P18–P24）与镜像钉版本。
+## 约定
 
-## 验收脚本
+- 仅映射宿主 **443**。
+- `test.sh` 校验 nginx 配置与镜像版本（无 `:latest`）。
+- 证书由 `gencerts.sh` 生成，勿手工改 `deploy/certs/` 后长期混用旧 CA。
 
-| 脚本 | 说明 |
+## 验收
+
+| 用途 | 命令 |
 | --- | --- |
-| `../scripts/acceptance-http.sh` | A1/A7 HTTP 留档 |
-| `../scripts/acceptance-field-kit.sh` | §15 顺序 |
-| `../scripts/compose-smoke.sh` | 要求 deploy + proof 均已 `up` |
+| 双栈冒烟 | `../scripts/compose-smoke.sh`（需 proof 栈同时运行） |
+| HTTP 留档 | [acceptance-field-runbook.md](../docs/acceptance-field-runbook.md) |
+| 真网顺序 | `../scripts/acceptance-field-kit.sh --print-only` |
 
-P907/P948：见 [acceptance-field-runbook.md](../docs/acceptance-field-runbook.md)（`--all-local-p948`）。
-
-## 可选：回源盾机（P908）
-
-[deploy-origin-shield-topology.md](../docs/deploy-origin-shield-topology.md) · [compose-origin-shield.example.yaml](../proof/compose-origin-shield.example.yaml)
+可选回源拓扑：[deploy-origin-shield-topology.md](../docs/deploy-origin-shield-topology.md)
