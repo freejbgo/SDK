@@ -27,7 +27,7 @@ Place `shield.dll` next to the built `ShieldDemo.exe`. Point `SessionURL` at you
 
 ## 金盾 `clinkdll`（第二版，P901）
 
-与 **P838** 的 `shield.dll`（`Shield_Init(instance, key)`）并存，但**不要在同一进程里同时加载**两套 DLL。老游戏迁移用 `sdk-core/cmd/clinkdll`（构建标签 **`clinkcompat`**）。
+与 **P838** 的 `shield.dll`（`Shield_Init(instance, key)`）并存，但**不要在同一进程里同时加载**两套 DLL。老游戏金盾兼容用 `sdk-core/cmd/clinkdll`（构建标签 **`clinkcompat`**）。
 
 ### 构建 `libclink.dll`
 

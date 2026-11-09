@@ -25,4 +25,4 @@ Install the APK on a device or emulator that can reach your control plane and lo
 ## Unity / uni-app / 金盾 v2（P906）
 
 - 薄绑定与 **Shield vs clink** 选型、gomobile 上的 `SetAutoChangeLocalPort` / `ResolveListenPort` / `ClinkInit`：[docs/mobile-unity-uniapp.md](../../docs/mobile-unity-uniapp.md)
-- 本 Demo 仍用 v1 **`Init(instance, key)`**；金盾迁移请按该文档链 `InstanceID` 并改调 `ClinkInit`。
+- 本 Demo 仍用 v1 **`Init(instance, key)`**；金盾兼容：按该文档链 `InstanceID` 并改调 `ClinkInit`。

@@ -1,6 +1,6 @@
 # SDK 接入系统
 
-玩家侧 TCP 隧道：游戏只连 **`127.0.0.1`**，接入节点用 GOST TLS 回源。规格见 [docs/施工报告.md](docs/施工报告.md)。
+玩家侧 TCP 隧道：游戏只连 **`127.0.0.1`**，接入节点用 GOST TLS 回源。规格见 [docs/施工报告.md](docs/施工报告.md)；文档地图见 [docs/README.md](docs/README.md)。
 
 ## 运维（绿场首次部署）
 
