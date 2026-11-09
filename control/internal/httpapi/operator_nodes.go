@@ -44,7 +44,12 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			DialAddr6 json.RawMessage `json:"dialAddr6"`
 			EgressIP6 json.RawMessage `json:"egressIp6"`
 		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		dec := json.NewDecoder(limitRequestBody(w, r.Body))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&body); err != nil {
+			if writeBodyTooLargeIfNeeded(w, err) {
+				return
+			}
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}

@@ -160,9 +160,12 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		var body postInstanceRuleBody
-		dec := json.NewDecoder(r.Body)
+		dec := json.NewDecoder(limitRequestBody(w, r.Body))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&body); err != nil {
+			if writeBodyTooLargeIfNeeded(w, err) {
+				return
+			}
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -252,8 +255,11 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			return
 		}
 
-		rawBody, err := io.ReadAll(r.Body)
+		rawBody, err := io.ReadAll(limitRequestBody(w, r.Body))
 		if err != nil {
+			if writeBodyTooLargeIfNeeded(w, err) {
+				return
+			}
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -275,6 +281,9 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 		dec := json.NewDecoder(strings.NewReader(string(rawBody)))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&body); err != nil {
+			if writeBodyTooLargeIfNeeded(w, err) {
+				return
+			}
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}

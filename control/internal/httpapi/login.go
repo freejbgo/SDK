@@ -25,7 +25,7 @@ type loginResponse struct {
 	Role  string `json:"role"`
 }
 
-const maxLoginBodyBytes = 1 << 20
+const maxLoginBodyBytes = maxAPIBodyBytes
 
 var comparePasswordAndHash = argon2id.ComparePasswordAndHash
 

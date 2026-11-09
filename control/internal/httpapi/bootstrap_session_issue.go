@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"shield/control/internal/ca"
 )
@@ -72,19 +71,18 @@ func trySessionBootstrap150(ctx context.Context, pool *pgxpool.Pool, r *http.Req
 		if err != nil {
 			return nil, err
 		}
-		_, err = pool.Exec(ctx, `
-			INSERT INTO sessions (instance_id, cert_serial, expire_at)
-			VALUES ($1, $2, $3)
-		`, instanceID, serial, notAfter)
-		if err == nil {
+		ok, retrySerial, err := insertSessionRowWithQuota(ctx, pool, instanceID, serial, notAfter)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
 			inserted = true
 			break
 		}
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if retrySerial {
 			continue
 		}
-		return nil, err
+		return nil, nil
 	}
 	if !inserted {
 		return nil, errors.New("session serial exhausted")
