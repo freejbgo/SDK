@@ -26,7 +26,7 @@ usage() {
   curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ./node.sh --control-url 'https://主控' --node-id '...' --secret 'nk_...' --server-cert-b64 '...' --server-key-b64 '...'
 
 支持的系统与主控相同：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。
-CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 不能用。需要 systemd。架构：x86_64 或 aarch64。
+CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 和 CentOS 8 不能用。需要 systemd。架构：x86_64 或 aarch64。
 
 主控若是试用自签证书，脚本会把该证书写入系统信任库后再启动节点。
 EOF

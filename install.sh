@@ -21,8 +21,9 @@ usage() {
   Debian 11、12、13
   CentOS 7.9、CentOS Stream 9、10
   RHEL 8/9/10、Rocky Linux 8/9/10、AlmaLinux 8/9/10
-CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 不能用。
-Docker 在 CentOS 7.9 上会先提示该系统已停止维护，再安装它还提供的最后一版。
+CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 和 CentOS 8 不能用。
+CentOS 7.9 不走 Docker 官方安装脚本：那个脚本会安装仓库里没有的 docker-model-plugin。
+这里改为安装该仓库还提供的最后一版。
 
 选项:
   --with-proof    同时启动实验室证明网（proof/compose.yaml）
@@ -139,6 +140,16 @@ os_supported() {
 centos_79_release() {
   # Match 7.9 as its own version, not 7.90 or 17.9.
   [[ "$1" =~ (^|[^0-9])7\.9([^0-9]|$) ]]
+}
+
+centos_79_host() {
+  [[ "$(os_value ID)" == "centos" ]] && [[ -r /etc/centos-release ]] && centos_79_release "$(< /etc/centos-release)"
+}
+
+# get.docker.com installs docker-model-plugin on every RPM host. The CentOS 7
+# repository never published that package, so the convenience script fails there.
+centos79_docker_packages() {
+  printf '%s\n' docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 }
 
 require_supported_os() {
@@ -438,13 +449,19 @@ install_docker() {
     echo "未检测到 Docker Compose v2。请用 sudo bash install.sh。" >&2
     exit 1
   fi
-  if [[ "$(os_value ID)" == "centos" ]] && [[ -r /etc/centos-release ]] && centos_79_release "$(< /etc/centos-release)"; then
-    echo "==> CentOS 7.9 已停止维护。Docker 官方脚本会警告，并安装它还提供的最后一版。"
-  fi
   echo "==> 安装 Docker"
-  curl -fsSL https://get.docker.com -o /tmp/shield-get-docker.sh
-  sh /tmp/shield-get-docker.sh
-  rm -f /tmp/shield-get-docker.sh
+  if centos_79_host; then
+    echo "==> CentOS 7.9 已停止维护。官方安装脚本会要 docker-model-plugin，仓库里没有，改为安装还提供的最后一版。"
+    yum -y install yum-utils
+    rm -f /etc/yum.repos.d/docker-ce.repo /etc/yum.repos.d/docker-ce-staging.repo
+    yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+    # shellcheck disable=SC2046
+    yum -y install $(centos79_docker_packages)
+  else
+    curl -fsSL https://get.docker.com -o /tmp/shield-get-docker.sh
+    sh /tmp/shield-get-docker.sh
+    rm -f /tmp/shield-get-docker.sh
+  fi
   if ! docker compose version >/dev/null 2>&1; then
     if command -v apt-get >/dev/null 2>&1; then
       apt-get install -y docker-compose-v2 || apt-get install -y docker-compose-plugin
@@ -634,8 +651,18 @@ wait_health() {
   exit 1
 }
 
+# OpenSSL 1.0.2 (CentOS 7) has no `x509 -ext`. -text prints the SAN on both
+# 1.0.2 and 3.x. Require a delimiter so 1.2.3.4 does not match 1.2.3.40.
+cert_has_ip() {
+  local crt="$1" ip="$2" text re
+  [[ -s "$crt" ]] || return 1
+  text="$(openssl x509 -in "$crt" -noout -text 2>/dev/null || true)"
+  re="${ip//./\\.}"
+  [[ "$text" =~ IP\ Address:${re}(,|[[:space:]]|$) || "$text" =~ IP:${re}(,|[[:space:]]|$) ]]
+}
+
 print_banner() {
-  local root="$1" email="$2" fresh="$3" panel_pw crt san
+  local root="$1" email="$2" fresh="$3" panel_pw crt
   echo
   echo "控制面已安装。"
   echo
@@ -656,13 +683,10 @@ print_banner() {
     echo "  运营密码: 沿用已有 ${root}/deploy/.env，本次未改"
   fi
   crt="$root/deploy/certs/proxy.crt"
-  if is_public_ipv4 "${PANEL_PUBLIC_IPV4:-}" && [[ -s "$crt" ]]; then
-    san="$(openssl x509 -in "$crt" -noout -ext subjectAltName 2>/dev/null || true)"
-    if [[ "$san" != *"IP Address:${PANEL_PUBLIC_IPV4}"* && "$san" != *"IP:${PANEL_PUBLIC_IPV4}"* ]]; then
-      echo
-      echo "试用证书里没有公网地址 ${PANEL_PUBLIC_IPV4}。"
-      echo "删掉 ${crt} 和 ${root}/deploy/certs/proxy.key 后再执行一次，才会写入。"
-    fi
+  if is_public_ipv4 "${PANEL_PUBLIC_IPV4:-}" && [[ -s "$crt" ]] && ! cert_has_ip "$crt" "$PANEL_PUBLIC_IPV4"; then
+    echo
+    echo "试用证书里没有公网地址 ${PANEL_PUBLIC_IPV4}。"
+    echo "删掉 ${crt} 和 ${root}/deploy/certs/proxy.key 后再执行一次，才会写入。"
   fi
   echo
   echo "浏览器会提示证书不受信任：这是试用自签证书。"
@@ -802,9 +826,18 @@ self_test() {
     exit 1
   fi
   SHIELD_CERT_IPS='203.0.113.10,127.0.0.1' "$tmp/gencerts.sh" >/dev/null
-  san_text="$(openssl x509 -in "$tmp/certs/proxy.crt" -noout -ext subjectAltName)"
+  san_text="$(openssl x509 -in "$tmp/certs/proxy.crt" -noout -text)"
   if [[ "$san_text" != *"localhost"* || "$san_text" != *"127.0.0.1"* || "$san_text" != *"203.0.113.10"* ]]; then
     echo "self-test: SAN missing: ${san_text}" >&2
+    exit 1
+  fi
+  if ! cert_has_ip "$tmp/certs/proxy.crt" 203.0.113.10 || cert_has_ip "$tmp/certs/proxy.crt" 203.0.113.1; then
+    echo "self-test: cert ip match" >&2
+    exit 1
+  fi
+  if printf '%s\n' "$(centos79_docker_packages)" | grep -qx docker-model-plugin \
+    || ! printf '%s\n' "$(centos79_docker_packages)" | grep -qx docker-compose-plugin; then
+    echo "self-test: CentOS 7.9 docker package list" >&2
     exit 1
   fi
   rm -rf "$tmp"
