@@ -8,7 +8,7 @@ cd "$ROOT"
 cat <<'EOF'
 Shield SDK — 当前 main 绿场交付
 
-  一条命令安装：  sudo bash install.sh
+  一条命令安装：  curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh
   首次部署：  docs/operator-guide.md
   现场验收：  docs/acceptance-field-runbook.md
   开发门禁：  docs/DEV-GATES.md

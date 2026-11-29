@@ -6,7 +6,7 @@ Postgres、Redis、control、nginx。**不包含** node-agent（节点装在单�
 
 ## 启动
 
-一条命令（仓库根目录）：`sudo bash install.sh`。说明见 [operator-guide.md](../docs/operator-guide.md)。
+一条命令（仓库 Public，不用登录 Git）：`curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh`。说明见 [operator-guide.md](../docs/operator-guide.md)。
 
 手工启动，在仓库根目录：
 

@@ -42,15 +42,14 @@
         </label>
         <button type="submit" :disabled="creating">{{ t('nodes.create') }}</button>
       </form>
-      <div v-if="revealedSecret || revealedServerKeyPem" class="revealed">
-        <p v-if="revealedSecret">
-          <strong>{{ t('nodes.secretLabel') }}</strong>
+      <div v-if="installCommand" class="revealed">
+        <p>
+          <strong>{{ t('nodes.installCommandLabel') }}</strong>
         </p>
-        <pre v-if="revealedSecret" class="pem">{{ revealedSecret }}</pre>
-        <p v-if="revealedServerKeyPem">
-          <strong>{{ t('nodes.serverKeyPemLabel') }}</strong>
-        </p>
-        <pre v-if="revealedServerKeyPem" class="pem">{{ revealedServerKeyPem }}</pre>
+        <p class="hint">{{ t('nodes.installCommandHint') }}</p>
+        <pre class="pem">{{ installCommand }}</pre>
+        <button type="button" @click="copyInstall">{{ t('nodes.copyInstall') }}</button>
+        <p v-if="copied" class="hint">{{ t('nodes.copied') }}</p>
       </div>
       <table v-if="nodes.length" class="list">
         <thead>
@@ -111,8 +110,8 @@ const router = useRouter()
 
 const title = ref('')
 const creating = ref(false)
-const revealedSecret = ref('')
-const revealedServerKeyPem = ref('')
+const installCommand = ref('')
+const copied = ref(false)
 const nodes = ref<OperatorNode[]>([])
 const trustingId = ref('')
 
@@ -183,16 +182,46 @@ async function onCreate() {
     return
   }
   creating.value = true
-  revealedSecret.value = ''
-  revealedServerKeyPem.value = ''
+  installCommand.value = ''
+  copied.value = false
   try {
     const out = await createOperatorNode(body)
-    revealedSecret.value = out.secret
-    revealedServerKeyPem.value = out.serverKeyPem
+    installCommand.value = buildInstallCommand(out)
     await reloadNodes()
   } finally {
     creating.value = false
   }
+}
+
+function shellSingleQuote(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`
+}
+
+function buildInstallCommand(out: { id: string; secret: string; serverCertPem: string; serverKeyPem: string }): string {
+  const cert = btoa(out.serverCertPem)
+  const key = btoa(out.serverKeyPem)
+  const run = [
+    './node.sh',
+    '--control-url',
+    shellSingleQuote(window.location.origin),
+    '--node-id',
+    shellSingleQuote(out.id),
+    '--secret',
+    shellSingleQuote(out.secret),
+    '--server-cert-b64',
+    shellSingleQuote(cert),
+    '--server-key-b64',
+    shellSingleQuote(key),
+  ].join(' ')
+  return `curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ${run}`
+}
+
+async function copyInstall() {
+  if (!installCommand.value) {
+    return
+  }
+  await navigator.clipboard.writeText(installCommand.value)
+  copied.value = true
 }
 
 async function onTrust(nodeID: string) {

@@ -14,6 +14,10 @@ mapfile -t files < <(find scripts deploy proof -maxdepth 1 -type f -name '*.sh' 
 if [[ -f install.sh ]]; then
   files+=(install.sh)
 fi
+if [[ -f node.sh ]]; then
+  files+=(node.sh)
+fi
 shellcheck -S style "${files[@]}"
 echo "shellcheck ok (${#files[@]} files)"
 bash ./install.sh --self-test
+bash ./node.sh --self-test

@@ -9,11 +9,18 @@ SELF_TEST=0
 
 usage() {
   cat <<'EOF'
-用法:
-  sudo bash install.sh
-  git clone git@github.com:freejbgo/SDK.git /opt/shield && sudo bash /opt/shield/install.sh
+用法（仓库设为 Public 之后，不用安装或登录 Git）:
 
-一条命令安装控制面并启动。成功后打印面板地址和运营账号。
+  curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh
+
+脚本会自己下载源码包并安装控制面。成功后打印面板地址和运营账号。
+节点不在这条命令里装。创建节点后，主控页面会给出那一台机器的安装命令。
+
+支持的系统:
+  Ubuntu 22.04、24.04
+  Debian 12
+  CentOS Stream 9、RHEL 8/9、Rocky Linux 8/9、AlmaLinux 8/9
+CentOS 7 不能用（Docker 官方安装脚本已不再支持）。
 
 选项:
   --with-proof    同时启动实验室证明网（proof/compose.yaml）
@@ -27,15 +34,13 @@ usage() {
   SHIELD_REBUILD_CONSOLE=1
                         即使已有 console/dist 也重新构建
   SHIELD_CERT_IPS       额外写入试用证书的 IPv4，逗号分隔（安装脚本会带上本机地址）
-  INSTALL_DIR           脚本不在仓库内时的克隆目录，默认 /opt/shield
-  SHIELD_REPO           克隆地址，默认 https://github.com/freejbgo/SDK.git
-  SHIELD_REF            克隆分支，默认 main
-  GH_TOKEN / GITHUB_TOKEN
-                        私有仓库克隆用。勿把令牌写进命令历史后留在机器上。
+  INSTALL_DIR           下载后的安装目录，默认 /opt/shield
+  SHIELD_REF            下载的分支，默认 main
+  SHIELD_ARCHIVE        覆盖源码包地址（默认 GitHub 公开 tar.gz）
 
 已有 deploy/.env 和 deploy/certs 时不会覆盖口令和证书。
 试用证书不受系统根信任。正式给节点和玩家用时，换成受信任的
-deploy/certs/proxy.crt 与 proxy.key，再执行一次本脚本（或 compose up -d）。
+deploy/certs/proxy.crt 与 proxy.key，再执行一次本脚本。
 EOF
 }
 
@@ -85,6 +90,56 @@ resolve_root() {
   if [[ -f "$dir/deploy/compose.yaml" && -f "$dir/deploy/gencerts.sh" ]]; then
     printf '%s' "$dir"
   fi
+}
+
+os_value() {
+  local key="$1" line
+  line="$(grep -E "^${key}=" /etc/os-release | head -n 1 || true)"
+  line="${line#"${key}="}"
+  line="${line#\"}"
+  line="${line%\"}"
+  printf '%s' "$line"
+}
+
+require_supported_os() {
+  local id ver
+  if [[ ! -f /etc/os-release ]]; then
+    echo "无法识别 Linux 发行版。支持 Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL/Rocky/AlmaLinux 8 和 9。" >&2
+    exit 1
+  fi
+  id="$(os_value ID)"
+  ver="$(os_value VERSION_ID)"
+  case "$id" in
+    ubuntu)
+      case "$ver" in
+        22.04|24.04) return 0 ;;
+      esac
+      ;;
+    debian)
+      case "$ver" in
+        12) return 0 ;;
+      esac
+      ;;
+    centos|rhel|rocky|almalinux)
+      case "$ver" in
+        8|8.*|9|9.*) return 0 ;;
+      esac
+      ;;
+  esac
+  echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
+  echo "可以安装：Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL 8/9、Rocky Linux 8/9、AlmaLinux 8/9。" >&2
+  echo "CentOS 7 不能用这条命令。" >&2
+  exit 1
+}
+
+archive_url() {
+  local ref
+  if [[ -n "${SHIELD_ARCHIVE:-}" ]]; then
+    printf '%s' "$SHIELD_ARCHIVE"
+    return
+  fi
+  ref="${SHIELD_REF:-main}"
+  printf '%s' "https://github.com/freejbgo/SDK/archive/refs/heads/${ref}.tar.gz"
 }
 
 rand_secret() {
@@ -171,7 +226,7 @@ maybe_sudo() {
 
 install_base_packages() {
   local missing=0 cmd
-  for cmd in curl openssl git; do
+  for cmd in curl openssl tar gzip; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       missing=1
     fi
@@ -180,19 +235,19 @@ install_base_packages() {
     return
   fi
   if [[ "$(id -u)" -ne 0 ]]; then
-    echo "缺少 curl、openssl 或 git。请安装后重试，或用 root 运行以便自动安装。" >&2
+    echo "缺少 curl、openssl、tar 或 gzip。请用 root 运行以便自动安装。" >&2
     exit 1
   fi
-  echo "==> 安装 curl、openssl、git"
+  echo "==> 安装 curl、openssl、tar、gzip"
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update -y
-    apt-get install -y ca-certificates curl openssl git
+    apt-get install -y ca-certificates curl openssl tar gzip
   elif command -v dnf >/dev/null 2>&1; then
-    dnf install -y ca-certificates curl openssl git
+    dnf install -y ca-certificates curl openssl tar gzip
   elif command -v yum >/dev/null 2>&1; then
-    yum install -y ca-certificates curl openssl git
+    yum install -y ca-certificates curl openssl tar gzip
   else
-    echo "无法识别包管理器。请先安装 curl、openssl、git。" >&2
+    echo "无法识别包管理器。请先安装 curl、openssl、tar、gzip。" >&2
     exit 1
   fi
 }
@@ -446,15 +501,16 @@ print_banner() {
   echo "  ${root}/deploy/certs/proxy.key"
   echo "然后重新执行: sudo bash install.sh"
   echo
-  echo "数据库密码只在 deploy/.env。节点装在别的机器上，在控制台登记后信任。"
+  echo "数据库密码只在 deploy/.env。"
+  echo "节点：在本面板创建节点后，页面上有那台机器的一条安装命令。"
   echo "说明: ${root}/docs/operator-guide.md"
   if [[ "$WITH_PROOF" -eq 1 ]]; then
     echo "实验室证明网已按 --with-proof 启动。"
   fi
 }
 
-clone_or_reuse() {
-  local dest url ref token
+fetch_or_reuse() {
+  local dest url tmp src
   dest="${INSTALL_DIR:-/opt/shield}"
   if [[ "$dest" != /* ]]; then
     dest="${PWD}/${dest}"
@@ -464,26 +520,34 @@ clone_or_reuse() {
     reexec "$dest/install.sh" bash
   fi
   if [[ -e "$dest" ]]; then
-    echo "目录 ${dest} 已存在，但不是本仓库。换一个 INSTALL_DIR，或清空该目录。" >&2
+    echo "目录 ${dest} 已存在，但不是安装目录。换一个 INSTALL_DIR，或清空该目录。" >&2
     exit 1
   fi
   install_base_packages
-  url="${SHIELD_REPO:-https://github.com/freejbgo/SDK.git}"
-  ref="${SHIELD_REF:-main}"
-  token="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
-  echo "==> 克隆 ${ref} 到 ${dest}"
-  mkdir -p "$(dirname "$dest")"
-  export GIT_TERMINAL_PROMPT=0
-  if [[ -n "$token" ]]; then
-    if ! git -c "http.extraHeader=AUTHORIZATION: bearer ${token}" \
-      clone --depth 1 --branch "$ref" "$url" "$dest"; then
-      echo "克隆失败。私有仓库需要 SSH 或 GH_TOKEN。也可在已克隆的目录执行 sudo bash install.sh。" >&2
-      exit 1
-    fi
-  elif ! git clone --depth 1 --branch "$ref" "$url" "$dest"; then
-    echo "克隆失败。私有仓库需要 SSH 或 GH_TOKEN。也可在已克隆的目录执行 sudo bash install.sh。" >&2
+  url="$(archive_url)"
+  echo "==> 下载源码包"
+  tmp="$(mktemp -d)"
+  if ! curl -fsSL --retry 3 "$url" -o "$tmp/src.tar.gz"; then
+    rm -rf "$tmp"
+    echo "下载失败：${url}" >&2
+    echo "仓库需要是公开的。这条命令不安装、也不登录 Git。" >&2
     exit 1
   fi
+  tar -xzf "$tmp/src.tar.gz" -C "$tmp"
+  src=""
+  for src in "$tmp"/*/; do
+    src="${src%/}"
+    break
+  done
+  if [[ -z "$src" || ! -f "$src/install.sh" || ! -f "$src/deploy/compose.yaml" ]]; then
+    rm -rf "$tmp"
+    echo "安装包不完整。" >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$dest")"
+  mkdir -p "$dest"
+  cp -a "$src"/. "$dest"/
+  rm -rf "$tmp"
   reexec "$dest/install.sh" bash
 }
 
@@ -537,6 +601,12 @@ self_test() {
     exit 1
   fi
   rm -rf "$tmp"
+  unset SHIELD_ARCHIVE SHIELD_REF
+  require_supported_os
+  if [[ "$(archive_url)" != "https://github.com/freejbgo/SDK/archive/refs/heads/main.tar.gz" ]]; then
+    echo "self-test: unexpected archive url" >&2
+    exit 1
+  fi
   echo "install.sh self-test ok"
 }
 
@@ -552,9 +622,20 @@ reexec() {
 main() {
   local root email fresh=0
   need_linux
+  require_supported_os
   root="$(resolve_root)"
   if [[ -z "$root" ]]; then
-    clone_or_reuse
+    if [[ "$(id -u)" -ne 0 ]]; then
+      local path
+      path="$(script_path)"
+      if [[ -z "$path" ]]; then
+        echo "请先把 install.sh 保存成文件再执行，不要用管道直接喂给 bash。" >&2
+        exit 1
+      fi
+      echo "==> 需要 root，改用 sudo 继续"
+      reexec "$path" sudo -E env "PATH=${PATH}" bash
+    fi
+    fetch_or_reuse
   fi
   maybe_sudo "$root"
   cd "$root"

@@ -6,17 +6,13 @@
 
 [docs/operator-guide.md](docs/operator-guide.md) · [docs/acceptance-field-runbook.md](docs/acceptance-field-runbook.md)
 
-一条命令安装控制面（自动准备口令、试用证书、控制台，并启动）：
+仓库设为公开后，不用安装或登录 Git，一条命令装控制面：
 
 ```sh
-sudo bash install.sh
+curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh
 ```
 
-新机器上，先克隆再安装，仍然是一条命令：
-
-```sh
-git clone git@github.com:freejbgo/SDK.git /opt/shield && sudo bash /opt/shield/install.sh
-```
+支持 Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL/Rocky/AlmaLinux 8 和 9。CentOS 7 不行。节点的安装命令在主控创建节点后出现在页面上。
 
 状态：`./scripts/status.sh`。手工分步、证明网和真网验收见运维指南。
 
