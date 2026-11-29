@@ -305,37 +305,44 @@ install_docker() {
   start_docker_daemon
 }
 
-# Some hosts keep an iptables-legacy FORWARD DROP policy while Docker programs
-# nftables. Same-bridge container traffic (control -> postgres) is then dropped.
-# Accept each docker bridge on the legacy DOCKER-FORWARD chain when that chain exists.
+# Returns 0 when a legacy bridge rule was inserted. The caller restarts control
+# so it can reach postgres. The same script is installed as a docker ExecStartPost
+# so a reboot does not drop the rule.
 repair_docker_bridge_forward() {
-  local changed=0 id br
+  local root="$1" out
   if [[ "$(id -u)" -ne 0 ]]; then
     return 1
   fi
-  if ! command -v iptables-legacy >/dev/null 2>&1 || ! command -v docker >/dev/null 2>&1; then
+  if [[ ! -f "$root/deploy/repair-docker-forward.sh" ]]; then
     return 1
   fi
-  if ! iptables-legacy -S DOCKER-FORWARD >/dev/null 2>&1; then
-    return 1
-  fi
-  while IFS= read -r id; do
-    [[ ${#id} -ge 12 ]] || continue
-    br="br-${id:0:12}"
-    if [[ ! -d "/sys/class/net/${br}" ]]; then
-      continue
-    fi
-    if iptables-legacy -C DOCKER-FORWARD -i "$br" -j ACCEPT >/dev/null 2>&1; then
-      continue
-    fi
-    iptables-legacy -I DOCKER-FORWARD 1 -i "$br" -j ACCEPT
-    changed=1
-  done < <(docker network ls -q)
-  if [[ "$changed" -eq 1 ]]; then
+  out="$(bash "$root/deploy/repair-docker-forward.sh" --once || true)"
+  if [[ "$out" == *changed* ]]; then
     echo "==> 已放行 Docker 网桥互访（iptables-legacy 原先丢弃）"
     return 0
   fi
   return 1
+}
+
+install_docker_forward_hook() {
+  local root="$1"
+  if [[ "$(id -u)" -ne 0 ]]; then
+    return 0
+  fi
+  if ! command -v systemctl >/dev/null 2>&1 || [[ ! -d /run/systemd/system ]]; then
+    return 0
+  fi
+  if ! systemctl cat docker.service >/dev/null 2>&1; then
+    return 0
+  fi
+  mkdir -p /usr/local/sbin /etc/systemd/system/docker.service.d
+  cp "$root/deploy/repair-docker-forward.sh" /usr/local/sbin/shield-repair-docker-forward
+  chmod 755 /usr/local/sbin/shield-repair-docker-forward
+  cat >/etc/systemd/system/docker.service.d/shield-forward.conf <<'EOF'
+[Service]
+ExecStartPost=/usr/local/sbin/shield-repair-docker-forward
+EOF
+  systemctl daemon-reload || true
 }
 
 open_https_firewall() {
@@ -642,6 +649,7 @@ main() {
 
   install_base_packages
   install_docker
+  install_docker_forward_hook "$root"
   open_https_firewall
 
   echo "==> 准备 deploy/.env"
@@ -669,7 +677,7 @@ main() {
     docker compose -f "$root/proof/compose.yaml" up --build -d
   fi
 
-  if repair_docker_bridge_forward; then
+  if repair_docker_bridge_forward "$root"; then
     docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" restart control
   fi
 

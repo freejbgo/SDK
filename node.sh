@@ -5,7 +5,12 @@ set -euo pipefail
 
 GO_VER="1.26.10"
 GOST_VER="3.3.0"
+# https://go.dev/dl/?mode=json&include=all  (go1.26.10)
+GO_AMD64_SHA256="ccfe7ae822d2c2f41f4fe7c956199967a4dac22d0ee0d2b2bfdb440aab3b20c5"
+GO_ARM64_SHA256="3f4227ce7b206a513e794f1393adb473a07b46e94d18bd15d1c684bbb7319797"
+# https://github.com/go-gost/gost/releases/tag/v3.3.0
 GOST_AMD64_SHA256="676fb7f78d267b6ae73df719c0c7f2b565dde7147da935cfafbc1e1da558b6d5"
+GOST_ARM64_SHA256="d03699e3f385d4ff5dad68046712adfcc7515325a064d2ab046e0bece30f8f8f"
 
 CONTROL_URL=""
 NODE_ID=""
@@ -110,8 +115,9 @@ require_supported_os() {
 }
 
 require_args() {
-  if [[ ! "$CONTROL_URL" =~ ^https://[^/[:space:]]+/?$ ]]; then
-    echo "--control-url 必须是 https 地址，且不能带路径。" >&2
+  # Hostname or IPv4, optional :port, optional trailing slash. No path, userinfo, or IPv6.
+  if [[ ! "$CONTROL_URL" =~ ^https://[^]/[:space:]@]+(:[0-9]+)?/?$ ]]; then
+    echo "--control-url 必须是 https 的主机名或 IPv4，可以带端口，不能带路径。" >&2
     exit 1
   fi
   if [[ ! "$NODE_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
@@ -134,17 +140,17 @@ b64_decode() {
 
 write_node_files() {
   local prefix="$1" etc unit pem key
-  etc="${prefix}/etc/shield"
-  mkdir -p "$etc/client-ca" "${prefix}/etc/systemd/system" "${prefix}/var/empty" "${prefix}/usr/local/bin"
-  chmod 755 "$etc/client-ca"
-  printf '%s\n' "$SECRET" >"${etc}/node.secret"
-  chmod 600 "${etc}/node.secret"
   pem="$(b64_decode "$SERVER_CERT_B64")"
   key="$(b64_decode "$SERVER_KEY_B64")"
   if [[ "$pem" != *"BEGIN CERTIFICATE"* || "$key" != *"PRIVATE KEY"* ]]; then
     echo "证书或私钥内容不对。" >&2
     return 1
   fi
+  etc="${prefix}/etc/shield"
+  mkdir -p "$etc/client-ca" "${prefix}/etc/systemd/system" "${prefix}/var/empty" "${prefix}/usr/local/bin"
+  chmod 755 "$etc/client-ca"
+  printf '%s\n' "$SECRET" >"${etc}/node.secret"
+  chmod 600 "${etc}/node.secret"
   printf '%s\n' "$pem" >"${etc}/server.crt"
   printf '%s\n' "$key" >"${etc}/server.key"
   chmod 644 "${etc}/server.crt"
@@ -204,6 +210,14 @@ install_packages() {
   fi
 }
 
+# GOTOOLCHAIN=local so a Go 1.22 binary that auto-switches to 1.26.10
+# is not treated as an already-correct toolchain. That switch cannot be
+# used with GOSUMDB=off.
+go_is_pinned() {
+  command -v go >/dev/null 2>&1 || return 1
+  GOTOOLCHAIN=local go version 2>/dev/null | grep -q "go${GO_VER} "
+}
+
 go_arch() {
   case "$(uname -m)" in
     x86_64) printf 'amd64' ;;
@@ -216,19 +230,26 @@ go_arch() {
 }
 
 install_gost() {
-  local arch url tmp sum
+  local arch url tmp sum expect
   arch="$(go_arch)"
   url="https://github.com/go-gost/gost/releases/download/v${GOST_VER}/gost_${GOST_VER}_linux_${arch}.tar.gz"
   tmp="$(mktemp -d)"
   echo "==> 下载 GOST ${GOST_VER}"
   curl -fsSL --retry 3 "$url" -o "$tmp/gost.tar.gz"
-  if [[ "$arch" == "amd64" ]]; then
-    sum="$(sha256sum "$tmp/gost.tar.gz" | awk '{ print $1 }')"
-    if [[ "$sum" != "$GOST_AMD64_SHA256" ]]; then
-      echo "GOST 校验和不匹配。" >&2
+  sum="$(sha256sum "$tmp/gost.tar.gz" | awk '{ print $1 }')"
+  case "$arch" in
+    amd64) expect="$GOST_AMD64_SHA256" ;;
+    arm64) expect="$GOST_ARM64_SHA256" ;;
+    *)
+      echo "不支持的 GOST 架构。" >&2
       rm -rf "$tmp"
       return 1
-    fi
+      ;;
+  esac
+  if [[ "$sum" != "$expect" ]]; then
+    echo "GOST 校验和不匹配。" >&2
+    rm -rf "$tmp"
+    return 1
   fi
   tar -xzf "$tmp/gost.tar.gz" -C "$tmp"
   if [[ ! -f "$tmp/gost" ]]; then
@@ -253,43 +274,74 @@ source_root() {
   printf ''
 }
 
-build_node_agent() {
-  local root archive tmp goarch gotmp gobin
-  root="$(source_root)"
-  if [[ -z "$root" ]]; then
-    echo "==> 下载节点源码"
-    archive="$(mktemp -d)"
-    curl -fsSL --retry 3 "https://github.com/freejbgo/SDK/archive/refs/heads/main.tar.gz" -o "$archive/src.tar.gz"
-    tar -xzf "$archive/src.tar.gz" -C "$archive"
-    for root in "$archive"/*/; do
-      root="${root%/}"
-      break
-    done
+cleanup_node_build() {
+  if [[ -n "${archive:-}" ]]; then
+    rm -rf "$archive"
   fi
-  if [[ ! -f "$root/node-agent/go.mod" ]]; then
-    echo "源码包里没有 node-agent。" >&2
-    return 1
-  fi
-  goarch="$(go_arch)"
-  if ! command -v go >/dev/null 2>&1 || ! go version | grep -q "go${GO_VER}"; then
-    echo "==> 下载 Go ${GO_VER}（只用于编译，编译后删除）"
-    gotmp="$(mktemp -d)"
-    curl -fsSL --retry 3 "https://go.dev/dl/go${GO_VER}.linux-${goarch}.tar.gz" -o "$gotmp/go.tgz"
-    tar -C "$gotmp" -xzf "$gotmp/go.tgz"
-    gobin="$gotmp/go/bin/go"
-  else
-    gotmp=""
-    gobin="$(command -v go)"
-  fi
-  echo "==> 编译 node-agent"
-  (
-    cd "$root/node-agent"
-    CGO_ENABLED=0 GOPROXY=off GOSUMDB=off "$gobin" build -o /usr/local/bin/node-agent ./cmd/node-agent
-  )
-  chmod 755 /usr/local/bin/node-agent
-  if [[ -n "$gotmp" ]]; then
+  if [[ -n "${gotmp:-}" ]]; then
     rm -rf "$gotmp"
   fi
+}
+
+build_node_agent() {
+  # Subshell so the EXIT trap cannot leak into the caller, and so a failed
+  # download still deletes the temp tree.
+  (
+    set -euo pipefail
+    root=""
+    goarch=""
+    gobin=""
+    sum=""
+    expect=""
+    archive=""
+    gotmp=""
+    trap cleanup_node_build EXIT
+    root="$(source_root)"
+    if [[ -z "$root" ]]; then
+      echo "==> 下载节点源码"
+      archive="$(mktemp -d)"
+      curl -fsSL --retry 3 "https://github.com/freejbgo/SDK/archive/refs/heads/main.tar.gz" -o "$archive/src.tar.gz"
+      tar -xzf "$archive/src.tar.gz" -C "$archive"
+      root=""
+      for root in "$archive"/*/; do
+        root="${root%/}"
+        break
+      done
+    fi
+    if [[ ! -f "$root/node-agent/go.mod" || ! -d "$root/testwait" ]]; then
+      echo "源码包里没有 node-agent。" >&2
+      exit 1
+    fi
+    goarch="$(go_arch)"
+    if ! go_is_pinned; then
+      echo "==> 下载 Go ${GO_VER}（只用于编译，编译后删除）"
+      gotmp="$(mktemp -d)"
+      curl -fsSL --retry 3 "https://go.dev/dl/go${GO_VER}.linux-${goarch}.tar.gz" -o "$gotmp/go.tgz"
+      sum="$(sha256sum "$gotmp/go.tgz" | awk '{ print $1 }')"
+      case "$goarch" in
+        amd64) expect="$GO_AMD64_SHA256" ;;
+        arm64) expect="$GO_ARM64_SHA256" ;;
+        *)
+          echo "不支持的 Go 架构。" >&2
+          exit 1
+          ;;
+      esac
+      if [[ "$sum" != "$expect" ]]; then
+        echo "Go 工具链校验和不匹配。" >&2
+        exit 1
+      fi
+      tar -C "$gotmp" -xzf "$gotmp/go.tgz"
+      gobin="$gotmp/go/bin/go"
+    else
+      gobin="$(command -v go)"
+    fi
+    echo "==> 编译 node-agent"
+    (
+      cd "$root/node-agent"
+      CGO_ENABLED=0 GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local "$gobin" build -o /usr/local/bin/node-agent ./cmd/node-agent
+    )
+    chmod 755 /usr/local/bin/node-agent
+  )
 }
 
 install_trust_anchor() {
@@ -365,6 +417,46 @@ self_test() {
   pem="$(cat "$tmp/etc/shield/server.crt")"
   if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
     echo "self-test: cert" >&2
+    exit 1
+  fi
+  stub="$(mktemp -d)"
+  cat >"$stub/go" <<'EOF'
+#!/bin/sh
+if [ "${GOTOOLCHAIN:-}" = "local" ]; then
+  echo "go version go1.22.2 linux/amd64"
+else
+  echo "go version go1.26.10 linux/amd64"
+fi
+EOF
+  chmod 755 "$stub/go"
+  if PATH="$stub:$PATH" go_is_pinned; then
+    echo "self-test: wrapper go should not count as ${GO_VER}" >&2
+    exit 1
+  fi
+  cat >"$stub/go" <<EOF
+#!/bin/sh
+echo "go version go${GO_VER} linux/amd64"
+EOF
+  chmod 755 "$stub/go"
+  if ! PATH="$stub:$PATH" go_is_pinned; then
+    echo "self-test: real ${GO_VER} should count" >&2
+    exit 1
+  fi
+  rm -rf "$stub"
+  if ( CONTROL_URL='https://[::1]' require_args ); then
+    echo "self-test: ipv6 control url should fail" >&2
+    exit 1
+  fi
+  if ! ( CONTROL_URL='https://203.0.113.10:8443' require_args ); then
+    echo "self-test: ipv4 with port should pass" >&2
+    exit 1
+  fi
+  if SERVER_CERT_B64="$(printf '%s' 'not-a-cert' | base64 -w 0)" write_node_files "$tmp/bad"; then
+    echo "self-test: bad cert should fail" >&2
+    exit 1
+  fi
+  if [[ -e "$tmp/bad/etc/shield/node.secret" ]]; then
+    echo "self-test: secret written for a bad cert" >&2
     exit 1
   fi
   rm -rf "$tmp"
