@@ -30,12 +30,16 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 
 脚本下载源码包，安装 Docker（若还没有），生成 `deploy/.env`，签发试用证书，构建控制台并启动。成功后打印面板地址和运营账号。
 
+云主机往往只有内网地址。脚本先看本机网卡；若不是公网地址，再向 `checkip.amazonaws.com`、`api.ipify.org`、`ifconfig.me` 查询出口公网 IPv4。至少两个结果一致才写入试用证书，并在结束时打印公网面板地址。结果不一致或查不到时，证书只含本机地址，可以设置 `SHIELD_CERT_IPS` 后重新签发。
+
 | 可以 | 不可以 |
 | --- | --- |
-| Ubuntu 22.04、24.04 | CentOS 7 |
-| Debian 12 | |
-| CentOS Stream 9 | |
-| RHEL、Rocky Linux、AlmaLinux 8 和 9 | |
+| Ubuntu 22.04、24.04、26.04 | 更早的 CentOS 7、CentOS 8 |
+| Debian 11、12、13 | |
+| CentOS 7.9、CentOS Stream 9、10 | |
+| RHEL、Rocky Linux、AlmaLinux 8、9 和 10 | |
+
+CentOS 7.9 在 `/etc/os-release` 里的版本号是 7，脚本再用 `/etc/centos-release` 确认是 7.9。这套系统不走 Docker 官方安装脚本：那个脚本会安装仓库里没有的 `docker-model-plugin`。脚本改为安装该仓库还提供的最后一版。
 
 主控用 Docker，不要求你先装 Git。节点安装命令需要 systemd。
 
