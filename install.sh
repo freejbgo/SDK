@@ -23,7 +23,9 @@ usage() {
   RHEL 8/9/10、Rocky Linux 8/9/10、AlmaLinux 8/9/10
 CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 和 CentOS 8 不能用。
 CentOS 7.9 不走 Docker 官方安装脚本：那个脚本会安装仓库里没有的 docker-model-plugin。
-这里改为安装该仓库还提供的最后一版。
+这里改为安装该仓库还提供的最后一版，并打开 extras 软件源。
+官方镜像列表 mirrorlist.centos.org 已经无法解析时，仍指向它的 CentOS 软件源会改到
+vault.centos.org。已经在用其他镜像的不动。
 
 选项:
   --with-proof    同时启动实验室证明网（proof/compose.yaml）
@@ -37,7 +39,8 @@ CentOS 7.9 不走 Docker 官方安装脚本：那个脚本会安装仓库里没�
   SHIELD_REBUILD_CONSOLE=1
                         即使已有 console/dist 也重新构建
   SHIELD_CERT_IPS       额外写入试用证书的 IPv4，逗号分隔。脚本还会写入本机地址；
-                        本机若是内网，再查询出口公网地址并写入
+                        本机若是内网，再向三个来源查询出口公网地址，至少两个一致才写入。
+                        已有证书不会改；要重签先删掉 deploy/certs/proxy.crt 和 proxy.key
   INSTALL_DIR           下载后的安装目录，默认 /opt/shield
   SHIELD_REF            下载的分支，默认 main
   SHIELD_ARCHIVE        覆盖源码包地址（默认 GitHub 公开 tar.gz）

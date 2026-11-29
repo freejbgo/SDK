@@ -27,6 +27,8 @@ usage() {
 
 支持的系统与主控相同：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。
 CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 和 CentOS 8 不能用。需要 systemd。架构：x86_64 或 aarch64。
+CentOS 7.9 上，节点配置不对或主控拒绝时服务会停住，不会反复重连。
+需要 yum 时，仍指向 mirrorlist.centos.org 的软件源会改到 vault.centos.org。
 
 主控若是试用自签证书，脚本会把该证书写入系统信任库后再启动节点。
 EOF

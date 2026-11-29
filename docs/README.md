@@ -14,7 +14,7 @@
 | [../deploy/README.md](../deploy/README.md) | 控制面 compose |
 | [../proof/README.md](../proof/README.md) | 证明网实验室 |
 
-**一条命令安装**（仓库 Public，不用登录 Git）：`curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh`（[operator-guide.md](operator-guide.md)）
+**一条命令安装**（仓库 Public，不用登录 Git）：`curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh`。系统范围、出口公网地址和 CentOS 7.9 见 [operator-guide.md](operator-guide.md)。
 
 **状态一览**：`./scripts/status.sh`
 

@@ -30,7 +30,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 
 脚本下载源码包，安装 Docker（若还没有），生成 `deploy/.env`，签发试用证书，构建控制台并启动。成功后打印面板地址和运营账号。
 
-云主机往往只有内网地址。脚本先看本机网卡；若不是公网地址，再向 `checkip.amazonaws.com`、`api.ipify.org`、`ifconfig.me` 查询出口公网 IPv4。至少两个结果一致才写入试用证书，并在结束时打印公网面板地址。结果不一致或查不到时，证书只含本机地址，可以设置 `SHIELD_CERT_IPS` 后重新签发。
+云主机往往只有内网地址。脚本先看本机网卡；若不是公网地址，再向 `checkip.amazonaws.com`、`api.ipify.org`、`ifconfig.me` 查询出口公网 IPv4。至少两个结果一致才写入试用证书，并在结束时打印公网面板地址。结果不一致或查不到时，证书只含本机地址。要补地址，设置 `SHIELD_CERT_IPS`（逗号分隔的 IPv4），删掉 `deploy/certs/proxy.crt` 和 `deploy/certs/proxy.key`，再执行一次。已有证书不会被覆盖。
 
 | 可以 | 不可以 |
 | --- | --- |
@@ -39,9 +39,14 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 | CentOS 7.9、CentOS Stream 9、10 | |
 | RHEL、Rocky Linux、AlmaLinux 8、9 和 10 | |
 
-CentOS 7.9 在 `/etc/os-release` 里的版本号是 7，脚本再用 `/etc/centos-release` 确认是 7.9。这套系统不走 Docker 官方安装脚本：那个脚本会安装仓库里没有的 `docker-model-plugin`。脚本改为安装该仓库还提供的最后一版。官方镜像列表 `mirrorlist.centos.org` 已经无法解析时，仍指向它的 CentOS 软件源会改到 `vault.centos.org`；已经在用其他镜像的不动。节点配置不对或主控拒绝时，CentOS 7.9 上的服务会停住，安装脚本不会把它报成已启动。
+主控用 Docker，不要求你先装 Git。节点与主控同一份系统名单，需要 systemd，架构是 x86_64 或 aarch64。
 
-主控用 Docker，不要求你先装 Git。节点安装命令需要 systemd。
+CentOS 7.9：
+
+- `/etc/os-release` 里的版本号是 7。脚本再用 `/etc/centos-release` 确认是 7.9。
+- 不使用 Docker 官方安装脚本。那个脚本会安装仓库里没有的 `docker-model-plugin`。这里安装该仓库还提供的最后一版，并打开 extras 软件源（里面有 `container-selinux`）。
+- 官方镜像列表 `mirrorlist.centos.org` 已经无法解析。仍指向它的 CentOS 软件源会改到 `vault.centos.org`。已经在用其他镜像的不动。
+- 节点配置不对或主控拒绝时，服务会停住，不会每几秒再连主控。安装结束时如果服务没有保持运行，脚本会报错。
 
 实验室证明网：同一条命令最后加上 `--with-proof`。
 
@@ -55,7 +60,7 @@ CentOS 7.9 在 `/etc/os-release` 里的版本号是 7，脚本再用 `/etc/cento
 curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ./node.sh --control-url 'https://主控' ...
 ```
 
-节点系统范围与主控相同，并且需要 systemd。装好后等心跳出现，再在主控点信任。真网 A4/A5 建议至少两台节点。
+节点系统范围与主控相同，需要 systemd，架构是 x86_64 或 aarch64。装好后等心跳出现，再在主控点信任。真网 A4/A5 建议至少两台节点。
 
 ### 1. 控制面（手工，与上面等价）
 
