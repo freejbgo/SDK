@@ -12,7 +12,7 @@
 curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh
 ```
 
-支持 Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。更早的 CentOS 7 不行。节点的安装命令在主控创建节点后出现在页面上。
+支持 Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。更早的 CentOS 7 和 CentOS 8 不行。节点的安装命令在主控创建节点后出现在页面上。
 
 状态：`./scripts/status.sh`。手工分步、证明网和真网验收见运维指南。
 

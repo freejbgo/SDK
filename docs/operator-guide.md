@@ -34,7 +34,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 
 | 可以 | 不可以 |
 | --- | --- |
-| Ubuntu 22.04、24.04、26.04 | 更早的 CentOS 7 |
+| Ubuntu 22.04、24.04、26.04 | 更早的 CentOS 7、CentOS 8 |
 | Debian 11、12、13 | |
 | CentOS 7.9、CentOS Stream 9、10 | |
 | RHEL、Rocky Linux、AlmaLinux 8、9 和 10 | |

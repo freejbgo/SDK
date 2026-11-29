@@ -98,7 +98,7 @@ os_supported() {
       ;;
     centos)
       case "$ver" in
-        7|7.*|8|8.*|9|9.*|10|10.*) return 0 ;;
+        7|7.*|9|9.*|10|10.*) return 0 ;;
       esac
       ;;
     rhel|rocky|almalinux)
@@ -112,7 +112,8 @@ os_supported() {
 
 # CentOS 7.9 still reports VERSION_ID=7. Distinguish it from earlier 7.x.
 centos_79_release() {
-  [[ "$1" == *"7.9"* ]]
+  # Match 7.9 as its own version, not 7.90 or 17.9.
+  [[ "$1" =~ (^|[^0-9])7\.9([^0-9]|$) ]]
 }
 
 require_supported_os() {
@@ -441,6 +442,7 @@ debian 13 yes
 debian 10 no
 centos 7 yes
 centos 7.9 yes
+centos 8 no
 centos 9 yes
 centos 10 yes
 centos 6 no
@@ -460,7 +462,8 @@ self_test() {
     echo "self-test: 7.9 release text should pass" >&2
     exit 1
   fi
-  if centos_79_release "CentOS Linux release 7.6.1810 (Core)" || centos_79_release ""; then
+  if centos_79_release "CentOS Linux release 7.6.1810 (Core)" || centos_79_release "" \
+    || centos_79_release "CentOS Linux release 7.90 (Core)" || centos_79_release "release 17.9"; then
     echo "self-test: older CentOS 7 should fail" >&2
     exit 1
   fi
