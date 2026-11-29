@@ -39,7 +39,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 | CentOS 7.9、CentOS Stream 9、10 | |
 | RHEL、Rocky Linux、AlmaLinux 8、9 和 10 | |
 
-CentOS 7.9 在 `/etc/os-release` 里的版本号是 7，脚本再用 `/etc/centos-release` 确认是 7.9。这套系统不走 Docker 官方安装脚本：那个脚本会安装仓库里没有的 `docker-model-plugin`。脚本改为安装该仓库还提供的最后一版。
+CentOS 7.9 在 `/etc/os-release` 里的版本号是 7，脚本再用 `/etc/centos-release` 确认是 7.9。这套系统不走 Docker 官方安装脚本：那个脚本会安装仓库里没有的 `docker-model-plugin`。脚本改为安装该仓库还提供的最后一版。节点配置不对或主控拒绝时，CentOS 7.9 上的服务会停住，不会每几秒再连一次主控。
 
 主控用 Docker，不要求你先装 Git。节点安装命令需要 systemd。
 

@@ -143,7 +143,16 @@ centos_79_release() {
 }
 
 centos_79_host() {
-  [[ "$(os_value ID)" == "centos" ]] && [[ -r /etc/centos-release ]] && centos_79_release "$(< /etc/centos-release)"
+  local ver rel=""
+  [[ "$(os_value ID)" == "centos" ]] || return 1
+  ver="$(os_value VERSION_ID)"
+  [[ "$ver" == "7" || "$ver" == 7.* ]] || return 1
+  if [[ -r /etc/centos-release ]]; then
+    rel="$(< /etc/centos-release)"
+  elif [[ -r /etc/redhat-release ]]; then
+    rel="$(< /etc/redhat-release)"
+  fi
+  centos_79_release "$rel"
 }
 
 # get.docker.com installs docker-model-plugin on every RPM host. The CentOS 7
@@ -455,6 +464,8 @@ install_docker() {
     yum -y install yum-utils
     rm -f /etc/yum.repos.d/docker-ce.repo /etc/yum.repos.d/docker-ce-staging.repo
     yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+    # docker-ce needs container-selinux from the CentOS extras repo.
+    yum-config-manager --enable extras || true
     # shellcheck disable=SC2046
     yum -y install $(centos79_docker_packages)
   else

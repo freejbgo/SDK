@@ -198,6 +198,24 @@ write_node_files() {
 }
 EOF
   chmod 644 "${etc}/node.json"
+  # systemd before 230 ignores RestartPreventExitStatus. Exit 2 is a bad
+  # config or a rejected node; on CentOS 7 that would otherwise reconnect
+  # every few seconds.
+  cat >"${prefix}/usr/local/bin/shield-node-run" <<'EOF'
+#!/bin/bash
+set -u
+bin="${NODE_AGENT_BIN:-/usr/local/bin/node-agent}"
+"$bin" run
+code=$?
+if [[ "$code" -eq 2 ]]; then
+  ver="$(systemctl --version 2>/dev/null | awk 'NR==1 { print $2 }')"
+  if [[ "$ver" =~ ^[0-9]+$ && "$ver" -lt 230 ]]; then
+    exit 0
+  fi
+fi
+exit "$code"
+EOF
+  chmod 755 "${prefix}/usr/local/bin/shield-node-run"
   unit="${prefix}/etc/systemd/system/shield-node-agent.service"
   cat >"$unit" <<'EOF'
 [Unit]
@@ -207,7 +225,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/node-agent run
+ExecStart=/usr/local/bin/shield-node-run
 Environment=GOST_BIN=/usr/local/bin/gost
 Environment=GOST_WORKDIR=/var/empty
 WorkingDirectory=/var/empty
@@ -455,6 +473,22 @@ fedora 42 no
 EOF
 }
 
+# Print the wrapper's exit code. ver is the fake systemd version, agent_code
+# is what the fake node-agent returns.
+shield_node_run_exit() {
+  local root="$1" ver="$2" agent_code="$3" stub rc
+  stub="$(mktemp -d)"
+  printf '#!/bin/sh\necho "systemd %s"\n' "$ver" >"$stub/systemctl"
+  printf '#!/bin/sh\nexit %s\n' "$agent_code" >"$stub/node-agent"
+  chmod 755 "$stub/systemctl" "$stub/node-agent"
+  set +e
+  PATH="$stub:$PATH" NODE_AGENT_BIN="$stub/node-agent" "$root/usr/local/bin/shield-node-run"
+  rc=$?
+  set -e
+  rm -rf "$stub"
+  printf '%s' "$rc"
+}
+
 self_test() {
   local tmp mode secret pem
   check_os_matrix
@@ -490,8 +524,15 @@ self_test() {
     echo "self-test: node.json" >&2
     exit 1
   fi
-  if ! grep -q 'RestartPreventExitStatus=2' "$tmp/etc/systemd/system/shield-node-agent.service"; then
+  if ! grep -q 'RestartPreventExitStatus=2' "$tmp/etc/systemd/system/shield-node-agent.service" \
+    || ! grep -q 'ExecStart=/usr/local/bin/shield-node-run' "$tmp/etc/systemd/system/shield-node-agent.service"; then
     echo "self-test: systemd unit" >&2
+    exit 1
+  fi
+  if [[ "$(shield_node_run_exit "$tmp" 219 2)" != "0" \
+    || "$(shield_node_run_exit "$tmp" 252 2)" != "2" \
+    || "$(shield_node_run_exit "$tmp" 219 1)" != "1" ]]; then
+    echo "self-test: old systemd should not restart exit 2" >&2
     exit 1
   fi
   pem="$(cat "$tmp/etc/shield/server.crt")"
