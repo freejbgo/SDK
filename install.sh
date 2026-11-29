@@ -17,9 +17,9 @@ usage() {
 节点不在这条命令里装。创建节点后，主控页面会给出那一台机器的安装命令。
 
 支持的系统:
-  Ubuntu 22.04、24.04
-  Debian 12
-  CentOS Stream 9、RHEL 8/9、Rocky Linux 8/9、AlmaLinux 8/9
+  Ubuntu 22.04、24.04、26.04
+  Debian 11、12、13
+  CentOS Stream 9、10、RHEL 8/9/10、Rocky Linux 8/9/10、AlmaLinux 8/9/10
 CentOS 7 不能用（Docker 官方安装脚本已不再支持）。
 
 选项:
@@ -101,33 +101,41 @@ os_value() {
   printf '%s' "$line"
 }
 
-require_supported_os() {
-  local id ver
-  if [[ ! -f /etc/os-release ]]; then
-    echo "无法识别 Linux 发行版。支持 Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL/Rocky/AlmaLinux 8 和 9。" >&2
-    exit 1
-  fi
-  id="$(os_value ID)"
-  ver="$(os_value VERSION_ID)"
+os_supported() {
+  local id="$1" ver="$2"
   case "$id" in
     ubuntu)
       case "$ver" in
-        22.04|24.04) return 0 ;;
+        22.04|24.04|26.04) return 0 ;;
       esac
       ;;
     debian)
       case "$ver" in
-        12) return 0 ;;
+        11|12|13) return 0 ;;
       esac
       ;;
     centos|rhel|rocky|almalinux)
       case "$ver" in
-        8|8.*|9|9.*) return 0 ;;
+        8|8.*|9|9.*|10|10.*) return 0 ;;
       esac
       ;;
   esac
+  return 1
+}
+
+require_supported_os() {
+  local id ver
+  if [[ ! -f /etc/os-release ]]; then
+    echo "无法识别 Linux 发行版。支持 Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。" >&2
+    exit 1
+  fi
+  id="$(os_value ID)"
+  ver="$(os_value VERSION_ID)"
+  if os_supported "$id" "$ver"; then
+    return 0
+  fi
   echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
-  echo "可以安装：Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL 8/9、Rocky Linux 8/9、AlmaLinux 8/9。" >&2
+  echo "可以安装：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。" >&2
   echo "CentOS 7 不能用这条命令。" >&2
   exit 1
 }
@@ -558,6 +566,39 @@ fetch_or_reuse() {
   reexec "$dest/install.sh" bash
 }
 
+check_os_matrix() {
+  local id ver ok
+  while IFS=' ' read -r id ver ok; do
+    [[ -n "$id" ]] || continue
+    if os_supported "$id" "$ver"; then
+      if [[ "$ok" != "yes" ]]; then
+        echo "self-test: ${id} ${ver} should be rejected" >&2
+        exit 1
+      fi
+    elif [[ "$ok" != "no" ]]; then
+      echo "self-test: ${id} ${ver} should be accepted" >&2
+      exit 1
+    fi
+  done <<'EOF'
+ubuntu 22.04 yes
+ubuntu 24.04 yes
+ubuntu 26.04 yes
+ubuntu 20.04 no
+debian 11 yes
+debian 12 yes
+debian 13 yes
+debian 10 no
+centos 9 yes
+centos 10 yes
+centos 7 no
+rhel 8.10 yes
+rhel 10.0 yes
+rocky 10 yes
+almalinux 10.1 yes
+fedora 42 no
+EOF
+}
+
 self_test() {
   local origin tmp pw mode san_text
   origin="$(resolve_root)"
@@ -609,6 +650,7 @@ self_test() {
   fi
   rm -rf "$tmp"
   unset SHIELD_ARCHIVE SHIELD_REF
+  check_os_matrix
   require_supported_os
   if [[ "$(archive_url)" != "https://github.com/freejbgo/SDK/archive/refs/heads/main.tar.gz" ]]; then
     echo "self-test: unexpected archive url" >&2

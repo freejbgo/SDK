@@ -32,10 +32,10 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 
 | 可以 | 不可以 |
 | --- | --- |
-| Ubuntu 22.04、24.04 | CentOS 7 |
-| Debian 12 | |
-| CentOS Stream 9 | |
-| RHEL、Rocky Linux、AlmaLinux 8 和 9 | |
+| Ubuntu 22.04、24.04、26.04 | CentOS 7 |
+| Debian 11、12、13 | |
+| CentOS Stream 9、10 | |
+| RHEL、Rocky Linux、AlmaLinux 8、9 和 10 | |
 
 主控用 Docker，不要求你先装 Git。节点安装命令需要 systemd。
 

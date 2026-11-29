@@ -25,7 +25,7 @@ usage() {
 
   curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ./node.sh --control-url 'https://主控' --node-id '...' --secret 'nk_...' --server-cert-b64 '...' --server-key-b64 '...'
 
-支持的系统与主控相同：Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL/Rocky/AlmaLinux 8 和 9。
+支持的系统与主控相同：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。
 CentOS 7 不能用。需要 systemd。架构：x86_64 或 aarch64。
 
 主控若是试用自签证书，脚本会把该证书写入系统信任库后再启动节点。
@@ -79,6 +79,28 @@ os_value() {
   printf '%s' "$line"
 }
 
+os_supported() {
+  local id="$1" ver="$2"
+  case "$id" in
+    ubuntu)
+      case "$ver" in
+        22.04|24.04|26.04) return 0 ;;
+      esac
+      ;;
+    debian)
+      case "$ver" in
+        11|12|13) return 0 ;;
+      esac
+      ;;
+    centos|rhel|rocky|almalinux)
+      case "$ver" in
+        8|8.*|9|9.*|10|10.*) return 0 ;;
+      esac
+      ;;
+  esac
+  return 1
+}
+
 require_supported_os() {
   local id ver
   if [[ "$(uname -s)" != "Linux" ]]; then
@@ -91,25 +113,11 @@ require_supported_os() {
   fi
   id="$(os_value ID)"
   ver="$(os_value VERSION_ID)"
-  case "$id" in
-    ubuntu)
-      case "$ver" in
-        22.04|24.04) return 0 ;;
-      esac
-      ;;
-    debian)
-      case "$ver" in
-        12) return 0 ;;
-      esac
-      ;;
-    centos|rhel|rocky|almalinux)
-      case "$ver" in
-        8|8.*|9|9.*) return 0 ;;
-      esac
-      ;;
-  esac
+  if os_supported "$id" "$ver"; then
+    return 0
+  fi
   echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
-  echo "可以安装：Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL 8/9、Rocky Linux 8/9、AlmaLinux 8/9。" >&2
+  echo "可以安装：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。" >&2
   echo "CentOS 7 不能用这条命令。" >&2
   exit 1
 }
@@ -385,8 +393,42 @@ ensure_control_trust() {
   curl -fsS --max-time 15 "${url}/healthz" >/dev/null
 }
 
+check_os_matrix() {
+  local id ver ok
+  while IFS=' ' read -r id ver ok; do
+    [[ -n "$id" ]] || continue
+    if os_supported "$id" "$ver"; then
+      if [[ "$ok" != "yes" ]]; then
+        echo "self-test: ${id} ${ver} should be rejected" >&2
+        exit 1
+      fi
+    elif [[ "$ok" != "no" ]]; then
+      echo "self-test: ${id} ${ver} should be accepted" >&2
+      exit 1
+    fi
+  done <<'EOF'
+ubuntu 22.04 yes
+ubuntu 24.04 yes
+ubuntu 26.04 yes
+ubuntu 20.04 no
+debian 11 yes
+debian 12 yes
+debian 13 yes
+debian 10 no
+centos 9 yes
+centos 10 yes
+centos 7 no
+rhel 8.10 yes
+rhel 10.0 yes
+rocky 10 yes
+almalinux 10.1 yes
+fedora 42 no
+EOF
+}
+
 self_test() {
   local tmp mode secret pem
+  check_os_matrix
   require_supported_os
   tmp="$(mktemp -d)"
   CONTROL_URL="https://shield.example"
