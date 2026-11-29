@@ -161,6 +161,65 @@ centos79_docker_packages() {
   printf '%s\n' docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 }
 
+# mirrorlist.centos.org no longer resolves. Only repos that still point at it
+# are switched to vault; a custom mirror is left alone.
+centos7_repo_uses_dead_mirror() {
+  grep -q '^mirrorlist=.*mirrorlist\.centos\.org' "$1"
+}
+
+rewrite_centos7_repo_file() {
+  local file="$1"
+  centos7_repo_uses_dead_mirror "$file" || return 1
+  sed -i \
+    -e 's/^mirrorlist=/#mirrorlist=/' \
+    -e 's|^#baseurl=http://mirror.centos.org|baseurl=http://vault.centos.org|' \
+    "$file"
+}
+
+point_centos7_repos_at_vault() {
+  local file announced=0
+  for file in /etc/yum.repos.d/CentOS-*.repo; do
+    [[ -f "$file" ]] || continue
+    if rewrite_centos7_repo_file "$file"; then
+      if [[ "$announced" -eq 0 ]]; then
+        echo "==> CentOS 7 官方镜像列表已经无法解析，改用 vault.centos.org"
+        announced=1
+      fi
+    fi
+  done
+}
+
+check_centos7_repo_rewrite() {
+  local repo custom
+  repo="$(mktemp)"
+  cat >"$repo" <<'EOF'
+[base]
+mirrorlist=http://mirrorlist.centos.org/?release=$releasever&arch=$basearch&repo=os
+#baseurl=http://mirror.centos.org/centos/$releasever/os/$basearch/
+gpgcheck=1
+EOF
+  if ! rewrite_centos7_repo_file "$repo"; then
+    echo "self-test: dead CentOS mirror should be rewritten" >&2
+    exit 1
+  fi
+  if ! grep -q '^#mirrorlist=' "$repo" \
+    || ! grep -F -q "baseurl=http://vault.centos.org/centos/\$releasever/os/\$basearch/" "$repo"; then
+    echo "self-test: vault baseurl missing" >&2
+    exit 1
+  fi
+  if rewrite_centos7_repo_file "$repo"; then
+    echo "self-test: rewritten repo should not change again" >&2
+    exit 1
+  fi
+  custom="$(mktemp)"
+  printf '%s\n' "baseurl=https://mirrors.aliyun.com/centos/\$releasever/os/\$basearch/" >"$custom"
+  if rewrite_centos7_repo_file "$custom"; then
+    echo "self-test: custom CentOS mirror should stay" >&2
+    exit 1
+  fi
+  rm -f "$repo" "$custom"
+}
+
 require_supported_os() {
   local id ver rel=""
   if [[ ! -f /etc/os-release ]]; then
@@ -414,6 +473,7 @@ install_base_packages() {
   elif command -v dnf >/dev/null 2>&1; then
     dnf install -y ca-certificates curl openssl tar gzip
   elif command -v yum >/dev/null 2>&1; then
+    point_centos7_repos_at_vault
     yum install -y ca-certificates curl openssl tar gzip
   else
     echo "无法识别包管理器。请先安装 curl、openssl、tar、gzip。" >&2
@@ -461,6 +521,7 @@ install_docker() {
   echo "==> 安装 Docker"
   if centos_79_host; then
     echo "==> CentOS 7.9 已停止维护。官方安装脚本会要 docker-model-plugin，仓库里没有，改为安装还提供的最后一版。"
+    point_centos7_repos_at_vault
     yum -y install yum-utils
     rm -f /etc/yum.repos.d/docker-ce.repo /etc/yum.repos.d/docker-ce-staging.repo
     yum-config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
@@ -863,6 +924,7 @@ self_test() {
     echo "self-test: older CentOS 7 should fail" >&2
     exit 1
   fi
+  check_centos7_repo_rewrite
   if ! is_public_ipv4 1.1.1.1 || ! is_public_ipv4 172.32.0.1 || ! is_public_ipv4 100.128.0.1; then
     echo "self-test: public ipv4 rejected" >&2
     exit 1
