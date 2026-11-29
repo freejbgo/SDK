@@ -30,7 +30,9 @@ CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 和 Cen
 CentOS 7.9 上，节点配置不对或主控拒绝时服务会停住，不会反复重连。
 需要 yum 时，仍指向 mirrorlist.centos.org 的软件源会改到 vault.centos.org。
 
-主控若是试用自签证书，脚本会把该证书写入系统信任库后再启动节点。
+主控若是试用自签证书，脚本会让节点信任这张证书后再启动。
+这张证书不是 CA。CentOS、RHEL、Rocky、Alma 的系统信任包只收 CA，
+所以节点另外把它放在 /etc/shield/control.crt，启动时用 SSL_CERT_FILE 校验主控。
 EOF
 }
 
@@ -278,6 +280,9 @@ exit "$code"
 EOF
   chmod 755 "${prefix}/usr/local/bin/shield-node-run"
   unit="${prefix}/etc/systemd/system/shield-node-agent.service"
+  # SSL_CERT_FILE is the trial server cert. Go still reads the system
+  # cert directories, so a publicly trusted control plane keeps working
+  # when this file is absent.
   cat >"$unit" <<'EOF'
 [Unit]
 Description=Shield node agent
@@ -289,6 +294,7 @@ Type=simple
 ExecStart=/usr/local/bin/shield-node-run
 Environment=GOST_BIN=/usr/local/bin/gost
 Environment=GOST_WORKDIR=/var/empty
+Environment=SSL_CERT_FILE=/etc/shield/control.crt
 WorkingDirectory=/var/empty
 Restart=on-failure
 RestartPreventExitStatus=2
@@ -457,28 +463,65 @@ build_node_agent() {
   )
 }
 
-install_trust_anchor() {
-  local pem="$1"
-  if [[ -d /usr/local/share/ca-certificates ]] && command -v update-ca-certificates >/dev/null 2>&1; then
-    printf '%s\n' "$pem" >/usr/local/share/ca-certificates/shield-master.crt
-    update-ca-certificates
-    return
-  fi
-  if [[ -d /etc/pki/ca-trust/source/anchors ]] && command -v update-ca-trust >/dev/null 2>&1; then
-    printf '%s\n' "$pem" >/etc/pki/ca-trust/source/anchors/shield-master.crt
-    update-ca-trust extract
-    return
-  fi
-  echo "找不到系统信任库更新命令。" >&2
+# First existing bundle, in the same order Go's crypto/x509 uses.
+system_ca_bundle() {
+  local candidate
+  for candidate in \
+    /etc/ssl/certs/ca-certificates.crt \
+    /etc/pki/tls/certs/ca-bundle.crt \
+    /etc/ssl/ca-bundle.pem \
+    /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem \
+    /etc/ssl/cert.pem
+  do
+    if [[ -s "$candidate" ]]; then
+      printf '%s' "$candidate"
+      return 0
+    fi
+  done
   return 1
 }
 
-ensure_control_trust() {
-  local url hostport host port pem
-  url="${CONTROL_URL%/}"
-  if curl -fsS --max-time 15 "${url}/healthz" >/dev/null 2>&1; then
+# A long base64 line from the PEM. Used to see whether this cert is already
+# in a bundle. openssl x509 and update-ca-certificates keep these lines.
+cert_marker() {
+  awk '/BEGIN CERTIFICATE/{p=1; next} /END CERTIFICATE/{exit} p && length($0)>40 {print; exit}'
+}
+
+append_server_cert() {
+  local bundle="$1" pem="$2" marker
+  [[ -n "$bundle" && -w "$bundle" ]] || return 1
+  marker="$(printf '%s\n' "$pem" | cert_marker)"
+  [[ -n "$marker" ]] || return 1
+  if grep -F -q -- "$marker" "$bundle"; then
     return 0
   fi
+  printf '\n%s\n' "$pem" >>"$bundle"
+}
+
+install_trust_anchor() {
+  local pem="$1" bundle=""
+  # Debian/Ubuntu concatenate every PEM. CentOS/RHEL/Rocky/Alma run
+  # update-ca-trust, whose ca-anchors filter keeps only CA:TRUE certificates.
+  # The trial cert is a server cert (CA:FALSE), so that extract drops it.
+  if [[ -d /usr/local/share/ca-certificates ]] && command -v update-ca-certificates >/dev/null 2>&1; then
+    printf '%s\n' "$pem" >/usr/local/share/ca-certificates/shield-master.crt
+    update-ca-certificates
+  elif [[ -d /etc/pki/ca-trust/source/anchors ]] && command -v update-ca-trust >/dev/null 2>&1; then
+    printf '%s\n' "$pem" >/etc/pki/ca-trust/source/anchors/shield-master.crt
+    update-ca-trust extract
+  else
+    echo "找不到系统信任库更新命令。" >&2
+    return 1
+  fi
+  if bundle="$(system_ca_bundle)"; then
+    append_server_cert "$bundle" "$pem" || true
+  fi
+}
+
+ensure_control_trust() {
+  local url hostport host port pem crt
+  url="${CONTROL_URL%/}"
+  crt="/etc/shield/control.crt"
   hostport="${url#https://}"
   hostport="${hostport%%/*}"
   if [[ "$hostport" == *:* ]]; then
@@ -488,14 +531,32 @@ ensure_control_trust() {
     host="$hostport"
     port="443"
   fi
-  echo "==> 主控证书未被系统信任，写入信任库"
   pem="$(openssl s_client -connect "${host}:${port}" -servername "$host" </dev/null 2>/dev/null | openssl x509 || true)"
   if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
+    if curl -fsS --max-time 15 "${url}/healthz" >/dev/null 2>&1; then
+      return 0
+    fi
     echo "连不上 ${url}，也取不到证书。" >&2
     return 1
   fi
-  install_trust_anchor "$pem"
-  curl -fsS --max-time 15 "${url}/healthz" >/dev/null
+  mkdir -p /etc/shield
+  printf '%s\n' "$pem" >"$crt"
+  chmod 644 "$crt"
+  if command -v restorecon >/dev/null 2>&1; then
+    restorecon "$crt" >/dev/null 2>&1 || true
+  fi
+  if curl -fsS --max-time 15 "${url}/healthz" >/dev/null 2>&1; then
+    return 0
+  fi
+  echo "==> 主控证书未被系统信任，写入节点信任文件"
+  install_trust_anchor "$pem" || true
+  if curl -fsS --max-time 15 "${url}/healthz" >/dev/null 2>&1; then
+    return 0
+  fi
+  if ! curl -fsS --cacert "$crt" --max-time 15 "${url}/healthz" >/dev/null; then
+    echo "写入证书后仍连不上 ${url}。" >&2
+    return 1
+  fi
 }
 
 check_os_matrix() {
@@ -552,7 +613,7 @@ shield_node_run_exit() {
 }
 
 self_test() {
-  local tmp mode secret pem
+  local tmp mode secret pem bundle sample
   check_os_matrix
   if ! centos_79_release "CentOS Linux release 7.9.2009 (Core)"; then
     echo "self-test: 7.9 release text should pass" >&2
@@ -588,8 +649,34 @@ self_test() {
     exit 1
   fi
   if ! grep -q 'RestartPreventExitStatus=2' "$tmp/etc/systemd/system/shield-node-agent.service" \
-    || ! grep -q 'ExecStart=/usr/local/bin/shield-node-run' "$tmp/etc/systemd/system/shield-node-agent.service"; then
+    || ! grep -q 'ExecStart=/usr/local/bin/shield-node-run' "$tmp/etc/systemd/system/shield-node-agent.service" \
+    || ! grep -q 'Environment=SSL_CERT_FILE=/etc/shield/control.crt' "$tmp/etc/systemd/system/shield-node-agent.service"; then
     echo "self-test: systemd unit" >&2
+    exit 1
+  fi
+  bundle="$(mktemp)"
+  printf '%s\n' 'existing' >"$bundle"
+  sample=$'-----BEGIN CERTIFICATE-----\nMIIB\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n-----END CERTIFICATE-----'
+  if ! append_server_cert "$bundle" "$sample"; then
+    echo "self-test: append server cert" >&2
+    exit 1
+  fi
+  if [[ "$(grep -c 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' "$bundle")" -ne 1 ]]; then
+    echo "self-test: server cert was not appended once" >&2
+    exit 1
+  fi
+  if ! append_server_cert "$bundle" "$sample"; then
+    echo "self-test: second append should succeed" >&2
+    exit 1
+  fi
+  if [[ "$(grep -c 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' "$bundle")" -ne 1 ]]; then
+    echo "self-test: server cert appended twice" >&2
+    exit 1
+  fi
+  rm -f "$bundle"
+  bundle="$(system_ca_bundle || true)"
+  if [[ ! -s "$bundle" ]]; then
+    echo "self-test: system CA bundle missing" >&2
     exit 1
   fi
   if [[ "$(shield_node_run_exit "$tmp" 219 2)" != "0" \
