@@ -25,8 +25,8 @@ usage() {
 
   curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ./node.sh --control-url 'https://主控' --node-id '...' --secret 'nk_...' --server-cert-b64 '...' --server-key-b64 '...'
 
-支持的系统与主控相同：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。
-CentOS 7 不能用。需要 systemd。架构：x86_64 或 aarch64。
+支持的系统与主控相同：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。
+CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 不能用。需要 systemd。架构：x86_64 或 aarch64。
 
 主控若是试用自签证书，脚本会把该证书写入系统信任库后再启动节点。
 EOF
@@ -79,6 +79,10 @@ os_value() {
   printf '%s' "$line"
 }
 
+supported_os_text() {
+  printf '%s' "Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10"
+}
+
 os_supported() {
   local id="$1" ver="$2"
   case "$id" in
@@ -92,7 +96,12 @@ os_supported() {
         11|12|13) return 0 ;;
       esac
       ;;
-    centos|rhel|rocky|almalinux)
+    centos)
+      case "$ver" in
+        7|7.*|8|8.*|9|9.*|10|10.*) return 0 ;;
+      esac
+      ;;
+    rhel|rocky|almalinux)
       case "$ver" in
         8|8.*|9|9.*|10|10.*) return 0 ;;
       esac
@@ -101,8 +110,13 @@ os_supported() {
   return 1
 }
 
+# CentOS 7.9 still reports VERSION_ID=7. Distinguish it from earlier 7.x.
+centos_79_release() {
+  [[ "$1" == *"7.9"* ]]
+}
+
 require_supported_os() {
-  local id ver
+  local id ver rel=""
   if [[ "$(uname -s)" != "Linux" ]]; then
     echo "node.sh 只支持 Linux。" >&2
     exit 1
@@ -114,11 +128,21 @@ require_supported_os() {
   id="$(os_value ID)"
   ver="$(os_value VERSION_ID)"
   if os_supported "$id" "$ver"; then
+    if [[ "$id" == "centos" && ( "$ver" == "7" || "$ver" == 7.* ) ]]; then
+      if [[ -r /etc/centos-release ]]; then
+        rel="$(< /etc/centos-release)"
+      elif [[ -r /etc/redhat-release ]]; then
+        rel="$(< /etc/redhat-release)"
+      fi
+      if ! centos_79_release "$rel"; then
+        echo "CentOS 7 只接受 7.9。当前是: ${rel:-未知}" >&2
+        exit 1
+      fi
+    fi
     return 0
   fi
   echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
-  echo "可以安装：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。" >&2
-  echo "CentOS 7 不能用这条命令。" >&2
+  echo "可以安装：$(supported_os_text)。" >&2
   exit 1
 }
 
@@ -415,9 +439,12 @@ debian 11 yes
 debian 12 yes
 debian 13 yes
 debian 10 no
+centos 7 yes
+centos 7.9 yes
 centos 9 yes
 centos 10 yes
-centos 7 no
+centos 6 no
+rhel 7 no
 rhel 8.10 yes
 rhel 10.0 yes
 rocky 10 yes
@@ -429,6 +456,14 @@ EOF
 self_test() {
   local tmp mode secret pem
   check_os_matrix
+  if ! centos_79_release "CentOS Linux release 7.9.2009 (Core)"; then
+    echo "self-test: 7.9 release text should pass" >&2
+    exit 1
+  fi
+  if centos_79_release "CentOS Linux release 7.6.1810 (Core)" || centos_79_release ""; then
+    echo "self-test: older CentOS 7 should fail" >&2
+    exit 1
+  fi
   require_supported_os
   tmp="$(mktemp -d)"
   CONTROL_URL="https://shield.example"

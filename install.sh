@@ -19,8 +19,10 @@ usage() {
 支持的系统:
   Ubuntu 22.04、24.04、26.04
   Debian 11、12、13
-  CentOS Stream 9、10、RHEL 8/9/10、Rocky Linux 8/9/10、AlmaLinux 8/9/10
-CentOS 7 不能用（Docker 官方安装脚本已不再支持）。
+  CentOS 7.9、CentOS Stream 9、10
+  RHEL 8/9/10、Rocky Linux 8/9/10、AlmaLinux 8/9/10
+CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 不能用。
+Docker 在 CentOS 7.9 上会先提示该系统已停止维护，再安装它还提供的最后一版。
 
 选项:
   --with-proof    同时启动实验室证明网（proof/compose.yaml）
@@ -33,7 +35,8 @@ CentOS 7 不能用（Docker 官方安装脚本已不再支持）。
   POSTGRES_PASSWORD     首次写入的数据库密码；省略则随机生成
   SHIELD_REBUILD_CONSOLE=1
                         即使已有 console/dist 也重新构建
-  SHIELD_CERT_IPS       额外写入试用证书的 IPv4，逗号分隔（安装脚本会带上本机地址）
+  SHIELD_CERT_IPS       额外写入试用证书的 IPv4，逗号分隔。脚本还会写入本机地址；
+                        本机若是内网，再查询出口公网地址并写入
   INSTALL_DIR           下载后的安装目录，默认 /opt/shield
   SHIELD_REF            下载的分支，默认 main
   SHIELD_ARCHIVE        覆盖源码包地址（默认 GitHub 公开 tar.gz）
@@ -101,6 +104,10 @@ os_value() {
   printf '%s' "$line"
 }
 
+supported_os_text() {
+  printf '%s' "Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10"
+}
+
 os_supported() {
   local id="$1" ver="$2"
   case "$id" in
@@ -114,7 +121,12 @@ os_supported() {
         11|12|13) return 0 ;;
       esac
       ;;
-    centos|rhel|rocky|almalinux)
+    centos)
+      case "$ver" in
+        7|7.*|8|8.*|9|9.*|10|10.*) return 0 ;;
+      esac
+      ;;
+    rhel|rocky|almalinux)
       case "$ver" in
         8|8.*|9|9.*|10|10.*) return 0 ;;
       esac
@@ -123,20 +135,35 @@ os_supported() {
   return 1
 }
 
+# CentOS 7.9 still reports VERSION_ID=7. Distinguish it from earlier 7.x.
+centos_79_release() {
+  [[ "$1" == *"7.9"* ]]
+}
+
 require_supported_os() {
-  local id ver
+  local id ver rel=""
   if [[ ! -f /etc/os-release ]]; then
-    echo "无法识别 Linux 发行版。支持 Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。" >&2
+    echo "无法识别 Linux 发行版。支持 $(supported_os_text)。" >&2
     exit 1
   fi
   id="$(os_value ID)"
   ver="$(os_value VERSION_ID)"
   if os_supported "$id" "$ver"; then
+    if [[ "$id" == "centos" && ( "$ver" == "7" || "$ver" == 7.* ) ]]; then
+      if [[ -r /etc/centos-release ]]; then
+        rel="$(< /etc/centos-release)"
+      elif [[ -r /etc/redhat-release ]]; then
+        rel="$(< /etc/redhat-release)"
+      fi
+      if ! centos_79_release "$rel"; then
+        echo "CentOS 7 只接受 7.9。当前是: ${rel:-未知}" >&2
+        exit 1
+      fi
+    fi
     return 0
   fi
   echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
-  echo "可以安装：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。" >&2
-  echo "CentOS 7 不能用这条命令。" >&2
+  echo "可以安装：$(supported_os_text)。" >&2
   exit 1
 }
 
@@ -198,6 +225,121 @@ detect_ipv4() {
   if [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
     printf '%s' "$ip"
   fi
+}
+
+octet_ok() {
+  local o="$1"
+  [[ "$o" == "0" || "$o" =~ ^[1-9][0-9]*$ ]] || return 1
+  [[ "$o" -le 255 ]]
+}
+
+# Routable on the public internet. Private, link-local, CGNAT, and documentation
+# ranges are not, so a cloud host that only has an internal address still needs
+# an egress lookup.
+is_public_ipv4() {
+  local ip="$1" a b c d
+  [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
+  a="${BASH_REMATCH[1]}"
+  b="${BASH_REMATCH[2]}"
+  c="${BASH_REMATCH[3]}"
+  d="${BASH_REMATCH[4]}"
+  octet_ok "$a" && octet_ok "$b" && octet_ok "$c" && octet_ok "$d" || return 1
+  if ((10#$a == 0 || 10#$a == 10 || 10#$a == 127 || 10#$a >= 224)); then
+    return 1
+  fi
+  if ((10#$a == 169 && 10#$b == 254)); then
+    return 1
+  fi
+  if ((10#$a == 172 && 10#$b >= 16 && 10#$b <= 31)); then
+    return 1
+  fi
+  if ((10#$a == 192 && 10#$b == 168)); then
+    return 1
+  fi
+  if ((10#$a == 100 && 10#$b >= 64 && 10#$b <= 127)); then
+    return 1
+  fi
+  if ((10#$a == 192 && 10#$b == 0 && 10#$c == 2)); then
+    return 1
+  fi
+  if ((10#$a == 198 && 10#$b == 51 && 10#$c == 100)); then
+    return 1
+  fi
+  if ((10#$a == 203 && 10#$b == 0 && 10#$c == 113)); then
+    return 1
+  fi
+  return 0
+}
+
+# stdin: one address per line. Use it when every answer agrees, or when one
+# address is the majority. Three different answers means the path has more
+# than one egress address, so the caller must not guess.
+pick_egress_vote() {
+  local tally winner="" count=0 distinct=0
+  tally="$(grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}$' | sort | uniq -c | sort -nr || true)"
+  [[ -n "$tally" ]] || return 1
+  winner="$(printf '%s\n' "$tally" | awk 'NR==1 { print $2 }')"
+  count="$(printf '%s\n' "$tally" | awk 'NR==1 { print $1 }')"
+  distinct="$(printf '%s\n' "$tally" | awk 'END { print NR }')"
+  if [[ "$distinct" -gt 1 && "$count" -lt 2 ]]; then
+    return 1
+  fi
+  if ! is_public_ipv4 "$winner"; then
+    return 1
+  fi
+  printf '%s' "$winner"
+}
+
+query_egress_ipv4() {
+  local url ip votes=""
+  for url in \
+    https://checkip.amazonaws.com \
+    https://api.ipify.org \
+    https://ifconfig.me/ip
+  do
+    ip="$(curl -4 -fsS --max-time 8 "$url" 2>/dev/null | tr -d '[:space:]' || true)"
+    if is_public_ipv4 "$ip"; then
+      votes="${votes}${ip}"$'\n'
+    fi
+  done
+  [[ -n "$votes" ]] || return 1
+  printf '%s\n' "$votes" | pick_egress_vote
+}
+
+resolve_panel_ips() {
+  PANEL_LOCAL_IPV4="$(detect_ipv4 || true)"
+  PANEL_PUBLIC_IPV4=""
+  if is_public_ipv4 "$PANEL_LOCAL_IPV4"; then
+    PANEL_PUBLIC_IPV4="$PANEL_LOCAL_IPV4"
+    return 0
+  fi
+  if PANEL_PUBLIC_IPV4="$(query_egress_ipv4)"; then
+    echo "==> 本机地址 ${PANEL_LOCAL_IPV4:-无} 不是公网，出口公网地址是 ${PANEL_PUBLIC_IPV4}"
+    return 0
+  fi
+  echo "==> 没有查到一致的出口公网地址。试用证书只写入本机能看到的地址。" >&2
+  echo "    面板要从公网打开时，设置 SHIELD_CERT_IPS 后重新签发。" >&2
+}
+
+join_cert_ips() {
+  local raw item seen="" out=""
+  raw="${PANEL_LOCAL_IPV4:-},${PANEL_PUBLIC_IPV4:-},${SHIELD_CERT_IPS:-}"
+  local IFS=','
+  for item in $raw; do
+    item="${item//[[:space:]]/}"
+    [[ -n "$item" && "$item" != "127.0.0.1" ]] || continue
+    [[ "$item" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || continue
+    case ",${seen}," in
+      *,"$item",*) continue ;;
+    esac
+    seen="${seen},${item}"
+    if [[ -n "$out" ]]; then
+      out="${out},${item}"
+    else
+      out="$item"
+    fi
+  done
+  printf '%s' "$out"
 }
 
 need_linux() {
@@ -296,6 +438,9 @@ install_docker() {
   if [[ "$(id -u)" -ne 0 ]]; then
     echo "未检测到 Docker Compose v2。请用 sudo bash install.sh。" >&2
     exit 1
+  fi
+  if [[ "$(os_value ID)" == "centos" ]] && [[ -r /etc/centos-release ]] && centos_79_release "$(< /etc/centos-release)"; then
+    echo "==> CentOS 7.9 已停止维护。Docker 官方脚本会警告，并安装它还提供的最后一版。"
   fi
   echo "==> 安装 Docker"
   curl -fsSL https://get.docker.com -o /tmp/shield-get-docker.sh
@@ -418,14 +563,14 @@ write_env() {
 }
 
 ensure_certs() {
-  local root="$1" ip
+  local root="$1" ips
   if [[ -s "$root/deploy/certs/proxy.crt" && -s "$root/deploy/certs/proxy.key" ]]; then
     return
   fi
-  ip="$(detect_ipv4 || true)"
+  ips="$(join_cert_ips)"
   echo "==> 签发试用证书"
-  if [[ -n "$ip" && "$ip" != "127.0.0.1" ]]; then
-    SHIELD_CERT_IPS="$ip" "$root/deploy/gencerts.sh"
+  if [[ -n "$ips" ]]; then
+    SHIELD_CERT_IPS="$ips" "$root/deploy/gencerts.sh"
   else
     "$root/deploy/gencerts.sh"
   fi
@@ -491,14 +636,16 @@ wait_health() {
 }
 
 print_banner() {
-  local root="$1" email="$2" fresh="$3" ip panel_pw
-  ip="$(detect_ipv4 || true)"
+  local root="$1" email="$2" fresh="$3" panel_pw crt san
   echo
   echo "控制面已安装。"
   echo
   echo "  本机面板: https://127.0.0.1/"
-  if [[ -n "$ip" && "$ip" != "127.0.0.1" ]]; then
-    echo "  访问面板: https://${ip}/"
+  if is_public_ipv4 "${PANEL_PUBLIC_IPV4:-}"; then
+    echo "  公网面板: https://${PANEL_PUBLIC_IPV4}/"
+  fi
+  if [[ -n "${PANEL_LOCAL_IPV4:-}" && "$PANEL_LOCAL_IPV4" != "127.0.0.1" && "$PANEL_LOCAL_IPV4" != "${PANEL_PUBLIC_IPV4:-}" ]]; then
+    echo "  内网面板: https://${PANEL_LOCAL_IPV4}/"
   fi
   echo "  运营账号: ${email}"
   if [[ "$fresh" == "1" ]]; then
@@ -508,6 +655,15 @@ print_banner() {
     echo "请马上记下运营密码。它也写在 ${root}/deploy/.env（权限 600）。"
   else
     echo "  运营密码: 沿用已有 ${root}/deploy/.env，本次未改"
+  fi
+  crt="$root/deploy/certs/proxy.crt"
+  if is_public_ipv4 "${PANEL_PUBLIC_IPV4:-}" && [[ -s "$crt" ]]; then
+    san="$(openssl x509 -in "$crt" -noout -ext subjectAltName 2>/dev/null || true)"
+    if [[ "$san" != *"IP Address:${PANEL_PUBLIC_IPV4}"* && "$san" != *"IP:${PANEL_PUBLIC_IPV4}"* ]]; then
+      echo
+      echo "试用证书里没有公网地址 ${PANEL_PUBLIC_IPV4}。"
+      echo "删掉 ${crt} 和 ${root}/deploy/certs/proxy.key 后再执行一次，才会写入。"
+    fi
   fi
   echo
   echo "浏览器会提示证书不受信任：这是试用自签证书。"
@@ -588,9 +744,12 @@ debian 11 yes
 debian 12 yes
 debian 13 yes
 debian 10 no
+centos 7 yes
+centos 7.9 yes
 centos 9 yes
 centos 10 yes
-centos 7 no
+centos 6 no
+rhel 7 no
 rhel 8.10 yes
 rhel 10.0 yes
 rocky 10 yes
@@ -651,6 +810,45 @@ self_test() {
   rm -rf "$tmp"
   unset SHIELD_ARCHIVE SHIELD_REF
   check_os_matrix
+  if ! centos_79_release "CentOS Linux release 7.9.2009 (Core)"; then
+    echo "self-test: 7.9 release text should pass" >&2
+    exit 1
+  fi
+  if centos_79_release "CentOS Linux release 7.6.1810 (Core)" || centos_79_release ""; then
+    echo "self-test: older CentOS 7 should fail" >&2
+    exit 1
+  fi
+  if ! is_public_ipv4 1.1.1.1 || ! is_public_ipv4 172.32.0.1 || ! is_public_ipv4 100.128.0.1; then
+    echo "self-test: public ipv4 rejected" >&2
+    exit 1
+  fi
+  if is_public_ipv4 10.1.2.3 || is_public_ipv4 172.16.0.1 || is_public_ipv4 172.31.255.1 \
+    || is_public_ipv4 192.168.1.1 || is_public_ipv4 100.64.0.1 || is_public_ipv4 127.0.0.1 \
+    || is_public_ipv4 169.254.1.1 || is_public_ipv4 203.0.113.10 || is_public_ipv4 224.0.0.1 \
+    || is_public_ipv4 08.8.8.8; then
+    echo "self-test: non-public ipv4 accepted" >&2
+    exit 1
+  fi
+  PANEL_LOCAL_IPV4=10.0.0.8
+  PANEL_PUBLIC_IPV4=1.2.3.4
+  SHIELD_CERT_IPS='1.2.3.4, 203.0.113.9'
+  if [[ "$(join_cert_ips)" != "10.0.0.8,1.2.3.4,203.0.113.9" ]]; then
+    echo "self-test: cert ip list $(join_cert_ips)" >&2
+    exit 1
+  fi
+  unset PANEL_LOCAL_IPV4 PANEL_PUBLIC_IPV4 SHIELD_CERT_IPS
+  if [[ "$(printf '%s\n' 1.1.1.1 1.1.1.1 8.8.8.8 | pick_egress_vote)" != "1.1.1.1" ]]; then
+    echo "self-test: majority egress vote" >&2
+    exit 1
+  fi
+  if [[ "$(printf '%s\n' 1.1.1.1 | pick_egress_vote)" != "1.1.1.1" ]]; then
+    echo "self-test: single egress vote" >&2
+    exit 1
+  fi
+  if printf '%s\n' 1.1.1.1 8.8.8.8 9.9.9.9 | pick_egress_vote >/dev/null; then
+    echo "self-test: split egress vote should fail" >&2
+    exit 1
+  fi
   require_supported_os
   if [[ "$(archive_url)" != "https://github.com/freejbgo/SDK/archive/refs/heads/main.tar.gz" ]]; then
     echo "self-test: unexpected archive url" >&2
@@ -696,6 +894,7 @@ main() {
 
   echo "==> 准备 deploy/.env"
   write_env "$root"
+  resolve_panel_ips
   email="$PANEL_EMAIL"
   fresh="$FRESH_ENV"
 
