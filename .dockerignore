@@ -1,0 +1,6 @@
+.git
+**/.env
+deploy/certs
+console/node_modules
+console/dist
+**/node_modules

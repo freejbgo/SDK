@@ -20,7 +20,27 @@
 
 ## 部署步骤
 
-### 1. 控制面
+### 一条命令
+
+在仓库根目录：
+
+```sh
+sudo bash install.sh
+```
+
+脚本会安装 Docker（若还没有）、生成 `deploy/.env`（随机口令，已存在则不覆盖）、签发试用证书、构建控制台，并 `docker compose up --build -d`。成功后打印面板地址和运营账号。宿主机重启后控制面会拉起（`restart: unless-stopped`）。
+
+新机器（需能克隆本私有仓库）：
+
+```sh
+git clone git@github.com:freejbgo/SDK.git /opt/shield && sudo bash /opt/shield/install.sh
+```
+
+实验室证明网：`sudo bash install.sh --with-proof`。节点不在这台机器上安装，见下文第 3 步。
+
+试用证书只适合先打开面板。节点和玩家要校验正式证书时，替换 `deploy/certs/proxy.crt` 与 `proxy.key` 后再执行一次 `sudo bash install.sh`。
+
+### 1. 控制面（手工，与上面等价）
 
 ```sh
 cp deploy/.env.example deploy/.env

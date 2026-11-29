@@ -6,16 +6,19 @@
 
 [docs/operator-guide.md](docs/operator-guide.md) · [docs/acceptance-field-runbook.md](docs/acceptance-field-runbook.md)
 
+一条命令安装控制面（自动准备口令、试用证书、控制台，并启动）：
+
 ```sh
-./scripts/status.sh
-cp deploy/.env.example deploy/.env    # 编辑后勿提交
-(cd deploy && ./gencerts.sh)
-docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
-docker compose -f proof/compose.yaml up --build -d
-./scripts/compose-smoke.sh
+sudo bash install.sh
 ```
 
-真网验收：`./scripts/acceptance-field-kit.sh --print-only`
+新机器上，先克隆再安装，仍然是一条命令：
+
+```sh
+git clone git@github.com:freejbgo/SDK.git /opt/shield && sudo bash /opt/shield/install.sh
+```
+
+状态：`./scripts/status.sh`。手工分步、证明网和真网验收见运维指南。
 
 ## 研发
 

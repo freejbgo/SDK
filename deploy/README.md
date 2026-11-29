@@ -6,7 +6,9 @@ Postgres、Redis、control、nginx。**不包含** node-agent（节点装在单�
 
 ## 启动
 
-在仓库根目录：
+一条命令（仓库根目录）：`sudo bash install.sh`。说明见 [operator-guide.md](../docs/operator-guide.md)。
+
+手工启动，在仓库根目录：
 
 ```sh
 cp deploy/.env.example deploy/.env   # 填写 POSTGRES_PASSWORD、OPERATOR_*；勿提交
@@ -26,7 +28,7 @@ docker compose --env-file .env up --build -d
 
 ## 约定
 
-- 仅映射宿主 **443**。
+- 仅映射宿主 **443**。服务 `restart: unless-stopped`，宿主机重启后会拉起。
 - `test.sh` 校验 nginx 配置与镜像版本（无 `:latest`）。
 - 证书由 `gencerts.sh` 生成，勿手工改 `deploy/certs/` 后长期混用旧 CA。
 

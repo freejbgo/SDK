@@ -14,6 +14,8 @@
 | [../deploy/README.md](../deploy/README.md) | 控制面 compose |
 | [../proof/README.md](../proof/README.md) | 证明网实验室 |
 
+**一条命令安装**：`sudo bash install.sh`（[operator-guide.md](operator-guide.md)）
+
 **状态一览**：`./scripts/status.sh`
 
 **规格全书**（含历史 P 行审计）：[施工报告.md](施工报告.md) — 运维通常只需上表链接。

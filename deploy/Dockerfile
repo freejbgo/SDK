@@ -1,7 +1,10 @@
 FROM golang:1.26.10-alpine AS build
 
 WORKDIR /src
-COPY control/go.mod control/go.sum ./
+# go.mod replaces shield/testwait => ../testwait, so the sibling module must be present before download.
+COPY testwait/ ./testwait/
+COPY control/go.mod control/go.sum ./control/
+WORKDIR /src/control
 RUN go mod download
 COPY control/ ./
 RUN CGO_ENABLED=0 go build -o /out/control ./cmd/control
