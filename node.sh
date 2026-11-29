@@ -315,13 +315,15 @@ install_packages() {
   if [[ "$missing" -eq 0 ]]; then
     return
   fi
+  # dnf is checked before yum. A CentOS 7 image that has both would otherwise
+  # skip the vault rewrite and still use the dead mirror list.
+  prepare_centos7_repos
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update -y
     apt-get install -y ca-certificates curl openssl tar gzip coreutils
   elif command -v dnf >/dev/null 2>&1; then
     dnf install -y ca-certificates curl openssl tar gzip coreutils
   elif command -v yum >/dev/null 2>&1; then
-    point_centos7_repos_at_vault
     yum install -y ca-certificates curl openssl tar gzip coreutils
   else
     echo "无法识别包管理器。" >&2
@@ -463,6 +465,15 @@ build_node_agent() {
   )
 }
 
+# CentOS 7.9 may have dnf as well as yum. Rewrite dead mirrors before either runs.
+prepare_centos7_repos() {
+  local ver
+  [[ "$(os_value ID)" == "centos" ]] || return 0
+  ver="$(os_value VERSION_ID)"
+  [[ "$ver" == "7" || "$ver" == 7.* ]] || return 0
+  point_centos7_repos_at_vault
+}
+
 # First existing bundle, in the same order Go's crypto/x509 uses.
 system_ca_bundle() {
   local candidate
@@ -518,10 +529,38 @@ install_trust_anchor() {
   fi
 }
 
-ensure_control_trust() {
-  local url hostport host port pem crt
-  url="${CONTROL_URL%/}"
-  crt="/etc/shield/control.crt"
+# /healthz is the plain text "ok". A portal that returns HTTP 200 is not enough.
+healthz_ok() {
+  local body="$1"
+  body="${body//$'\r'/}"
+  body="${body%$'\n'}"
+  [[ "$body" == "ok" ]]
+}
+
+control_healthz() {
+  local url="$1" cacert="${2:-}" body
+  if [[ -n "$cacert" ]]; then
+    body="$(curl -fsS --cacert "$cacert" --max-time 15 "${url}/healthz" 2>/dev/null || true)"
+  else
+    body="$(curl -fsS --max-time 15 "${url}/healthz" 2>/dev/null || true)"
+  fi
+  healthz_ok "$body"
+}
+
+# openssl s_client has no connect timeout on CentOS 7. Bound the wait so a
+# blackholed control plane cannot stall the install.
+fetch_peer_cert() {
+  local host="$1" port="$2" pem
+  if command -v timeout >/dev/null 2>&1; then
+    pem="$(timeout 20 openssl s_client -connect "${host}:${port}" -servername "$host" </dev/null 2>/dev/null | openssl x509 2>/dev/null || true)"
+  else
+    pem="$(openssl s_client -connect "${host}:${port}" -servername "$host" </dev/null 2>/dev/null | openssl x509 2>/dev/null || true)"
+  fi
+  printf '%s\n' "$pem"
+}
+
+control_host_port() {
+  local url="$1" hostport host port
   hostport="${url#https://}"
   hostport="${hostport%%/*}"
   if [[ "$hostport" == *:* ]]; then
@@ -531,29 +570,55 @@ ensure_control_trust() {
     host="$hostport"
     port="443"
   fi
-  pem="$(openssl s_client -connect "${host}:${port}" -servername "$host" </dev/null 2>/dev/null | openssl x509 || true)"
-  if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
-    if curl -fsS --max-time 15 "${url}/healthz" >/dev/null 2>&1; then
-      return 0
-    fi
-    echo "连不上 ${url}，也取不到证书。" >&2
-    return 1
-  fi
+  printf '%s %s\n' "$host" "$port"
+}
+
+write_control_cert() {
+  local crt="$1" pem="$2"
   mkdir -p /etc/shield
   printf '%s\n' "$pem" >"$crt"
   chmod 644 "$crt"
   if command -v restorecon >/dev/null 2>&1; then
     restorecon "$crt" >/dev/null 2>&1 || true
   fi
-  if curl -fsS --max-time 15 "${url}/healthz" >/dev/null 2>&1; then
+}
+
+# When the system store already answers /healthz, keep an existing pin in
+# step with the live certificate. The first install of a publicly trusted
+# control plane does not create the pin.
+refresh_control_cert() {
+  local url="$1" crt="$2" host port pem
+  read -r host port < <(control_host_port "$url")
+  pem="$(fetch_peer_cert "$host" "$port")"
+  if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
     return 0
   fi
-  echo "==> 主控证书未被系统信任，写入节点信任文件"
+  write_control_cert "$crt" "$pem"
+}
+
+ensure_control_trust() {
+  local url host port pem crt
+  url="${CONTROL_URL%/}"
+  crt="/etc/shield/control.crt"
+  if control_healthz "$url"; then
+    if [[ -s "$crt" ]]; then
+      refresh_control_cert "$url" "$crt" || true
+    fi
+    return 0
+  fi
+  echo "==> 主控证书未被系统信任，读取服务器证书"
+  read -r host port < <(control_host_port "$url")
+  pem="$(fetch_peer_cert "$host" "$port")"
+  if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
+    echo "连不上 ${url}，也取不到证书。" >&2
+    return 1
+  fi
+  write_control_cert "$crt" "$pem"
   install_trust_anchor "$pem" || true
-  if curl -fsS --max-time 15 "${url}/healthz" >/dev/null 2>&1; then
+  if control_healthz "$url"; then
     return 0
   fi
-  if ! curl -fsS --cacert "$crt" --max-time 15 "${url}/healthz" >/dev/null; then
+  if ! control_healthz "$url" "$crt"; then
     echo "写入证书后仍连不上 ${url}。" >&2
     return 1
   fi
@@ -613,7 +678,7 @@ shield_node_run_exit() {
 }
 
 self_test() {
-  local tmp mode secret pem bundle sample
+  local tmp mode secret pem bundle sample host port
   check_os_matrix
   if ! centos_79_release "CentOS Linux release 7.9.2009 (Core)"; then
     echo "self-test: 7.9 release text should pass" >&2
@@ -679,6 +744,21 @@ self_test() {
     echo "self-test: system CA bundle missing" >&2
     exit 1
   fi
+  if ! healthz_ok "ok" || ! healthz_ok $'ok\n' || healthz_ok "ok " || healthz_ok "unavailable"; then
+    echo "self-test: healthz body" >&2
+    exit 1
+  fi
+  read -r host port < <(control_host_port "https://203.0.113.10:8443")
+  if [[ "$host" != "203.0.113.10" || "$port" != "8443" ]]; then
+    echo "self-test: control host with port" >&2
+    exit 1
+  fi
+  read -r host port < <(control_host_port "https://shield.example/")
+  if [[ "$host" != "shield.example" || "$port" != "443" ]]; then
+    echo "self-test: control host without port" >&2
+    exit 1
+  fi
+  prepare_centos7_repos
   if [[ "$(shield_node_run_exit "$tmp" 219 2)" != "0" \
     || "$(shield_node_run_exit "$tmp" 252 2)" != "2" \
     || "$(shield_node_run_exit "$tmp" 219 1)" != "1" ]]; then
