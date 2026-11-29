@@ -20,7 +20,40 @@
 
 ## 部署步骤
 
-### 1. 控制面
+### 一条命令
+
+仓库设为 **Public** 之后，在主控机器上执行（不用安装或登录 Git）：
+
+```sh
+curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh
+```
+
+脚本下载源码包，安装 Docker（若还没有），生成 `deploy/.env`，签发试用证书，构建控制台并启动。成功后打印面板地址和运营账号。
+
+| 可以 | 不可以 |
+| --- | --- |
+| Ubuntu 22.04、24.04 | CentOS 7 |
+| Debian 12 | |
+| CentOS Stream 9 | |
+| RHEL、Rocky Linux、AlmaLinux 8 和 9 | |
+
+主控用 Docker，不要求你先装 Git。节点安装命令需要 systemd。
+
+实验室证明网：同一条命令最后加上 `--with-proof`。
+
+试用证书只适合先打开面板。换成受信任证书后，再执行一次上面的命令。
+
+### 节点一条命令
+
+在主控页面创建节点。页面只显示一次安装命令，到**那台节点机器**上整行粘贴执行。命令形如：
+
+```sh
+curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ./node.sh --control-url 'https://主控' ...
+```
+
+节点系统范围与主控相同，并且需要 systemd。装好后等心跳出现，再在主控点信任。真网 A4/A5 建议至少两台节点。
+
+### 1. 控制面（手工，与上面等价）
 
 ```sh
 cp deploy/.env.example deploy/.env
@@ -41,11 +74,6 @@ docker compose -f proof/compose.yaml up --build -d
 ```
 
 两栈运行后：`./scripts/compose-smoke.sh` · [proof/README.md](../proof/README.md)
-
-### 3. node-agent（生产节点）
-
-在 **独立主机** 安装 node-agent，在控制台登记并信任。  
-真网 **A4/A5** 建议 **≥2 台** 节点；单台可先跑通 A1/A2。
 
 ### 4. HTTP 留档（可选）
 

@@ -1,0 +1,494 @@
+#!/usr/bin/env bash
+# 节点一条命令安装。命令从主控「创建节点」页面复制，不要手写密钥。
+# 不安装、不登录 Git。源码、Go 工具链和 GOST v3.3.0 都用 curl 下载。
+set -euo pipefail
+
+GO_VER="1.26.10"
+GOST_VER="3.3.0"
+# https://go.dev/dl/?mode=json&include=all  (go1.26.10)
+GO_AMD64_SHA256="ccfe7ae822d2c2f41f4fe7c956199967a4dac22d0ee0d2b2bfdb440aab3b20c5"
+GO_ARM64_SHA256="3f4227ce7b206a513e794f1393adb473a07b46e94d18bd15d1c684bbb7319797"
+# https://github.com/go-gost/gost/releases/tag/v3.3.0
+GOST_AMD64_SHA256="676fb7f78d267b6ae73df719c0c7f2b565dde7147da935cfafbc1e1da558b6d5"
+GOST_ARM64_SHA256="d03699e3f385d4ff5dad68046712adfcc7515325a064d2ab046e0bece30f8f8f"
+
+CONTROL_URL=""
+NODE_ID=""
+SECRET=""
+SERVER_CERT_B64=""
+SERVER_KEY_B64=""
+SELF_TEST=0
+
+usage() {
+  cat <<'EOF'
+用法（在主控创建节点后，复制页面上的整行到这台节点机器执行）:
+
+  curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ./node.sh --control-url 'https://主控' --node-id '...' --secret 'nk_...' --server-cert-b64 '...' --server-key-b64 '...'
+
+支持的系统与主控相同：Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL/Rocky/AlmaLinux 8 和 9。
+CentOS 7 不能用。需要 systemd。架构：x86_64 或 aarch64。
+
+主控若是试用自签证书，脚本会把该证书写入系统信任库后再启动节点。
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    --self-test)
+      SELF_TEST=1
+      shift
+      ;;
+    --control-url)
+      CONTROL_URL="${2:-}"
+      shift 2
+      ;;
+    --node-id)
+      NODE_ID="${2:-}"
+      shift 2
+      ;;
+    --secret)
+      SECRET="${2:-}"
+      shift 2
+      ;;
+    --server-cert-b64)
+      SERVER_CERT_B64="${2:-}"
+      shift 2
+      ;;
+    --server-key-b64)
+      SERVER_KEY_B64="${2:-}"
+      shift 2
+      ;;
+    *)
+      echo "未知参数: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+os_value() {
+  local key="$1" line
+  line="$(grep -E "^${key}=" /etc/os-release | head -n 1 || true)"
+  line="${line#"${key}="}"
+  line="${line#\"}"
+  line="${line%\"}"
+  printf '%s' "$line"
+}
+
+require_supported_os() {
+  local id ver
+  if [[ "$(uname -s)" != "Linux" ]]; then
+    echo "node.sh 只支持 Linux。" >&2
+    exit 1
+  fi
+  if [[ ! -f /etc/os-release ]]; then
+    echo "无法识别 Linux 发行版。" >&2
+    exit 1
+  fi
+  id="$(os_value ID)"
+  ver="$(os_value VERSION_ID)"
+  case "$id" in
+    ubuntu)
+      case "$ver" in
+        22.04|24.04) return 0 ;;
+      esac
+      ;;
+    debian)
+      case "$ver" in
+        12) return 0 ;;
+      esac
+      ;;
+    centos|rhel|rocky|almalinux)
+      case "$ver" in
+        8|8.*|9|9.*) return 0 ;;
+      esac
+      ;;
+  esac
+  echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
+  echo "可以安装：Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL 8/9、Rocky Linux 8/9、AlmaLinux 8/9。" >&2
+  echo "CentOS 7 不能用这条命令。" >&2
+  exit 1
+}
+
+require_args() {
+  # Hostname or IPv4, optional :port, optional trailing slash. No path, userinfo, or IPv6.
+  if [[ ! "$CONTROL_URL" =~ ^https://[^]/[:space:]@]+(:[0-9]+)?/?$ ]]; then
+    echo "--control-url 必须是 https 的主机名或 IPv4，可以带端口，不能带路径。" >&2
+    exit 1
+  fi
+  if [[ ! "$NODE_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+    echo "--node-id 不是 UUID。" >&2
+    exit 1
+  fi
+  if [[ ! "$SECRET" =~ ^nk_[0-9a-f]{64}$ ]]; then
+    echo "--secret 格式不对。" >&2
+    exit 1
+  fi
+  if [[ -z "$SERVER_CERT_B64" || -z "$SERVER_KEY_B64" ]]; then
+    echo "需要 --server-cert-b64 和 --server-key-b64。" >&2
+    exit 1
+  fi
+}
+
+b64_decode() {
+  printf '%s' "$1" | base64 -d
+}
+
+write_node_files() {
+  local prefix="$1" etc unit pem key
+  pem="$(b64_decode "$SERVER_CERT_B64")"
+  key="$(b64_decode "$SERVER_KEY_B64")"
+  if [[ "$pem" != *"BEGIN CERTIFICATE"* || "$key" != *"PRIVATE KEY"* ]]; then
+    echo "证书或私钥内容不对。" >&2
+    return 1
+  fi
+  etc="${prefix}/etc/shield"
+  mkdir -p "$etc/client-ca" "${prefix}/etc/systemd/system" "${prefix}/var/empty" "${prefix}/usr/local/bin"
+  chmod 755 "$etc/client-ca"
+  printf '%s\n' "$SECRET" >"${etc}/node.secret"
+  chmod 600 "${etc}/node.secret"
+  printf '%s\n' "$pem" >"${etc}/server.crt"
+  printf '%s\n' "$key" >"${etc}/server.key"
+  chmod 644 "${etc}/server.crt"
+  chmod 600 "${etc}/server.key"
+  local url
+  url="${CONTROL_URL%/}"
+  cat >"${etc}/node.json" <<EOF
+{
+  "controlUrl": "${url}",
+  "nodeId": "${NODE_ID}",
+  "secretFile": "/etc/shield/node.secret"
+}
+EOF
+  chmod 644 "${etc}/node.json"
+  unit="${prefix}/etc/systemd/system/shield-node-agent.service"
+  cat >"$unit" <<'EOF'
+[Unit]
+Description=Shield node agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/node-agent run
+Environment=GOST_BIN=/usr/local/bin/gost
+Environment=GOST_WORKDIR=/var/empty
+WorkingDirectory=/var/empty
+Restart=on-failure
+RestartPreventExitStatus=2
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF
+}
+
+install_packages() {
+  local missing=0 cmd
+  for cmd in curl openssl tar gzip base64; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+      missing=1
+    fi
+  done
+  if [[ "$missing" -eq 0 ]]; then
+    return
+  fi
+  if command -v apt-get >/dev/null 2>&1; then
+    apt-get update -y
+    apt-get install -y ca-certificates curl openssl tar gzip coreutils
+  elif command -v dnf >/dev/null 2>&1; then
+    dnf install -y ca-certificates curl openssl tar gzip coreutils
+  elif command -v yum >/dev/null 2>&1; then
+    yum install -y ca-certificates curl openssl tar gzip coreutils
+  else
+    echo "无法识别包管理器。" >&2
+    exit 1
+  fi
+}
+
+# GOTOOLCHAIN=local so a Go 1.22 binary that auto-switches to 1.26.10
+# is not treated as an already-correct toolchain. That switch cannot be
+# used with GOSUMDB=off.
+go_is_pinned() {
+  command -v go >/dev/null 2>&1 || return 1
+  GOTOOLCHAIN=local go version 2>/dev/null | grep -q "go${GO_VER} "
+}
+
+go_arch() {
+  case "$(uname -m)" in
+    x86_64) printf 'amd64' ;;
+    aarch64|arm64) printf 'arm64' ;;
+    *)
+      echo "不支持的 CPU 架构: $(uname -m)。需要 x86_64 或 aarch64。" >&2
+      return 1
+      ;;
+  esac
+}
+
+install_gost() {
+  local arch url tmp sum expect
+  arch="$(go_arch)"
+  url="https://github.com/go-gost/gost/releases/download/v${GOST_VER}/gost_${GOST_VER}_linux_${arch}.tar.gz"
+  tmp="$(mktemp -d)"
+  echo "==> 下载 GOST ${GOST_VER}"
+  curl -fsSL --retry 3 "$url" -o "$tmp/gost.tar.gz"
+  sum="$(sha256sum "$tmp/gost.tar.gz" | awk '{ print $1 }')"
+  case "$arch" in
+    amd64) expect="$GOST_AMD64_SHA256" ;;
+    arm64) expect="$GOST_ARM64_SHA256" ;;
+    *)
+      echo "不支持的 GOST 架构。" >&2
+      rm -rf "$tmp"
+      return 1
+      ;;
+  esac
+  if [[ "$sum" != "$expect" ]]; then
+    echo "GOST 校验和不匹配。" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  tar -xzf "$tmp/gost.tar.gz" -C "$tmp"
+  if [[ ! -f "$tmp/gost" ]]; then
+    echo "GOST 压缩包里没有 gost。" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  install -m 755 "$tmp/gost" /usr/local/bin/gost
+  rm -rf "$tmp"
+}
+
+source_root() {
+  local src dir
+  src="${BASH_SOURCE[0]}"
+  if [[ -f "$src" ]]; then
+    dir="$(cd "$(dirname "$src")" && pwd)"
+    if [[ -f "$dir/node-agent/go.mod" && -d "$dir/testwait" ]]; then
+      printf '%s' "$dir"
+      return
+    fi
+  fi
+  printf ''
+}
+
+cleanup_node_build() {
+  if [[ -n "${archive:-}" ]]; then
+    rm -rf "$archive"
+  fi
+  if [[ -n "${gotmp:-}" ]]; then
+    rm -rf "$gotmp"
+  fi
+}
+
+build_node_agent() {
+  # Subshell so the EXIT trap cannot leak into the caller, and so a failed
+  # download still deletes the temp tree.
+  (
+    set -euo pipefail
+    root=""
+    goarch=""
+    gobin=""
+    sum=""
+    expect=""
+    archive=""
+    gotmp=""
+    trap cleanup_node_build EXIT
+    root="$(source_root)"
+    if [[ -z "$root" ]]; then
+      echo "==> 下载节点源码"
+      archive="$(mktemp -d)"
+      curl -fsSL --retry 3 "https://github.com/freejbgo/SDK/archive/refs/heads/main.tar.gz" -o "$archive/src.tar.gz"
+      tar -xzf "$archive/src.tar.gz" -C "$archive"
+      root=""
+      for root in "$archive"/*/; do
+        root="${root%/}"
+        break
+      done
+    fi
+    if [[ ! -f "$root/node-agent/go.mod" || ! -d "$root/testwait" ]]; then
+      echo "源码包里没有 node-agent。" >&2
+      exit 1
+    fi
+    goarch="$(go_arch)"
+    if ! go_is_pinned; then
+      echo "==> 下载 Go ${GO_VER}（只用于编译，编译后删除）"
+      gotmp="$(mktemp -d)"
+      curl -fsSL --retry 3 "https://go.dev/dl/go${GO_VER}.linux-${goarch}.tar.gz" -o "$gotmp/go.tgz"
+      sum="$(sha256sum "$gotmp/go.tgz" | awk '{ print $1 }')"
+      case "$goarch" in
+        amd64) expect="$GO_AMD64_SHA256" ;;
+        arm64) expect="$GO_ARM64_SHA256" ;;
+        *)
+          echo "不支持的 Go 架构。" >&2
+          exit 1
+          ;;
+      esac
+      if [[ "$sum" != "$expect" ]]; then
+        echo "Go 工具链校验和不匹配。" >&2
+        exit 1
+      fi
+      tar -C "$gotmp" -xzf "$gotmp/go.tgz"
+      gobin="$gotmp/go/bin/go"
+    else
+      gobin="$(command -v go)"
+    fi
+    echo "==> 编译 node-agent"
+    (
+      cd "$root/node-agent"
+      CGO_ENABLED=0 GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local "$gobin" build -o /usr/local/bin/node-agent ./cmd/node-agent
+    )
+    chmod 755 /usr/local/bin/node-agent
+  )
+}
+
+install_trust_anchor() {
+  local pem="$1"
+  if [[ -d /usr/local/share/ca-certificates ]] && command -v update-ca-certificates >/dev/null 2>&1; then
+    printf '%s\n' "$pem" >/usr/local/share/ca-certificates/shield-master.crt
+    update-ca-certificates
+    return
+  fi
+  if [[ -d /etc/pki/ca-trust/source/anchors ]] && command -v update-ca-trust >/dev/null 2>&1; then
+    printf '%s\n' "$pem" >/etc/pki/ca-trust/source/anchors/shield-master.crt
+    update-ca-trust extract
+    return
+  fi
+  echo "找不到系统信任库更新命令。" >&2
+  return 1
+}
+
+ensure_control_trust() {
+  local url hostport host port pem
+  url="${CONTROL_URL%/}"
+  if curl -fsS --max-time 15 "${url}/healthz" >/dev/null 2>&1; then
+    return 0
+  fi
+  hostport="${url#https://}"
+  hostport="${hostport%%/*}"
+  if [[ "$hostport" == *:* ]]; then
+    host="${hostport%%:*}"
+    port="${hostport##*:}"
+  else
+    host="$hostport"
+    port="443"
+  fi
+  echo "==> 主控证书未被系统信任，写入信任库"
+  pem="$(openssl s_client -connect "${host}:${port}" -servername "$host" </dev/null 2>/dev/null | openssl x509 || true)"
+  if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
+    echo "连不上 ${url}，也取不到证书。" >&2
+    return 1
+  fi
+  install_trust_anchor "$pem"
+  curl -fsS --max-time 15 "${url}/healthz" >/dev/null
+}
+
+self_test() {
+  local tmp mode secret pem
+  require_supported_os
+  tmp="$(mktemp -d)"
+  CONTROL_URL="https://shield.example"
+  NODE_ID="11111111-1111-1111-1111-111111111111"
+  SECRET="nk_$(printf 'ab%.0s' {1..32})"
+  SERVER_CERT_B64="$(printf '%s\n' '-----BEGIN CERTIFICATE-----' 'MIIB' '-----END CERTIFICATE-----' | base64 -w 0 2>/dev/null || printf '%s\n' '-----BEGIN CERTIFICATE-----' 'MIIB' '-----END CERTIFICATE-----' | base64)"
+  SERVER_KEY_B64="$(printf '%s\n' '-----BEGIN PRIVATE KEY-----' 'MIIB' '-----END PRIVATE KEY-----' | base64 -w 0 2>/dev/null || printf '%s\n' '-----BEGIN PRIVATE KEY-----' 'MIIB' '-----END PRIVATE KEY-----' | base64)"
+  require_args
+  write_node_files "$tmp"
+  mode="$(stat -c '%a' "$tmp/etc/shield/node.secret")"
+  if [[ "$mode" != "600" ]]; then
+    echo "self-test: secret mode ${mode}" >&2
+    exit 1
+  fi
+  secret="$(cat "$tmp/etc/shield/node.secret")"
+  if [[ "$secret" != "$SECRET" ]]; then
+    echo "self-test: secret mismatch" >&2
+    exit 1
+  fi
+  if ! grep -q '"controlUrl": "https://shield.example"' "$tmp/etc/shield/node.json"; then
+    echo "self-test: node.json" >&2
+    exit 1
+  fi
+  if ! grep -q 'RestartPreventExitStatus=2' "$tmp/etc/systemd/system/shield-node-agent.service"; then
+    echo "self-test: systemd unit" >&2
+    exit 1
+  fi
+  pem="$(cat "$tmp/etc/shield/server.crt")"
+  if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
+    echo "self-test: cert" >&2
+    exit 1
+  fi
+  stub="$(mktemp -d)"
+  cat >"$stub/go" <<'EOF'
+#!/bin/sh
+if [ "${GOTOOLCHAIN:-}" = "local" ]; then
+  echo "go version go1.22.2 linux/amd64"
+else
+  echo "go version go1.26.10 linux/amd64"
+fi
+EOF
+  chmod 755 "$stub/go"
+  if PATH="$stub:$PATH" go_is_pinned; then
+    echo "self-test: wrapper go should not count as ${GO_VER}" >&2
+    exit 1
+  fi
+  cat >"$stub/go" <<EOF
+#!/bin/sh
+echo "go version go${GO_VER} linux/amd64"
+EOF
+  chmod 755 "$stub/go"
+  if ! PATH="$stub:$PATH" go_is_pinned; then
+    echo "self-test: real ${GO_VER} should count" >&2
+    exit 1
+  fi
+  rm -rf "$stub"
+  if ( CONTROL_URL='https://[::1]' require_args ); then
+    echo "self-test: ipv6 control url should fail" >&2
+    exit 1
+  fi
+  if ! ( CONTROL_URL='https://203.0.113.10:8443' require_args ); then
+    echo "self-test: ipv4 with port should pass" >&2
+    exit 1
+  fi
+  if SERVER_CERT_B64="$(printf '%s' 'not-a-cert' | base64 -w 0)" write_node_files "$tmp/bad"; then
+    echo "self-test: bad cert should fail" >&2
+    exit 1
+  fi
+  if [[ -e "$tmp/bad/etc/shield/node.secret" ]]; then
+    echo "self-test: secret written for a bad cert" >&2
+    exit 1
+  fi
+  rm -rf "$tmp"
+  echo "node.sh self-test ok"
+}
+
+main() {
+  require_supported_os
+  if [[ "$(id -u)" -ne 0 ]]; then
+    echo "请用 root 运行，或在命令前加 sudo。" >&2
+    exit 1
+  fi
+  if ! command -v systemctl >/dev/null 2>&1; then
+    echo "需要 systemd。" >&2
+    exit 1
+  fi
+  require_args
+  install_packages
+  go_arch >/dev/null
+  write_node_files ""
+  install_gost
+  build_node_agent
+  ensure_control_trust
+  systemctl daemon-reload
+  systemctl enable --now shield-node-agent.service
+  echo
+  echo "节点已安装并已启动。"
+  echo "回到主控页面，等这台节点出现心跳后再点信任。"
+}
+
+if [[ "$SELF_TEST" -eq 1 ]]; then
+  self_test
+else
+  main
+fi

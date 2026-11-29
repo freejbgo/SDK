@@ -1,0 +1,692 @@
+#!/usr/bin/env bash
+# 一条命令安装控制面（Postgres、Redis、control、nginx 控制台）。
+# 等价于运维指南里的手工步骤：deploy/.env、试用证书、控制台构建、compose up。
+# 不安装 node-agent（节点在独立主机，向本控面注册）。
+set -euo pipefail
+
+WITH_PROOF=0
+SELF_TEST=0
+
+usage() {
+  cat <<'EOF'
+用法（仓库设为 Public 之后，不用安装或登录 Git）:
+
+  curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh
+
+脚本会自己下载源码包并安装控制面。成功后打印面板地址和运营账号。
+节点不在这条命令里装。创建节点后，主控页面会给出那一台机器的安装命令。
+
+支持的系统:
+  Ubuntu 22.04、24.04
+  Debian 12
+  CentOS Stream 9、RHEL 8/9、Rocky Linux 8/9、AlmaLinux 8/9
+CentOS 7 不能用（Docker 官方安装脚本已不再支持）。
+
+选项:
+  --with-proof    同时启动实验室证明网（proof/compose.yaml）
+  --self-test     不启动服务，只检查口令文件和试用证书
+  --help          显示本说明
+
+环境变量（可选）:
+  OPERATOR_EMAIL        首次写入 deploy/.env 的运营邮箱，默认 admin@example.com
+  OPERATOR_PASSWORD     首次写入的运营密码，8–72 字符；省略则随机生成
+  POSTGRES_PASSWORD     首次写入的数据库密码；省略则随机生成
+  SHIELD_REBUILD_CONSOLE=1
+                        即使已有 console/dist 也重新构建
+  SHIELD_CERT_IPS       额外写入试用证书的 IPv4，逗号分隔（安装脚本会带上本机地址）
+  INSTALL_DIR           下载后的安装目录，默认 /opt/shield
+  SHIELD_REF            下载的分支，默认 main
+  SHIELD_ARCHIVE        覆盖源码包地址（默认 GitHub 公开 tar.gz）
+
+已有 deploy/.env 和 deploy/certs 时不会覆盖口令和证书。
+试用证书不受系统根信任。正式给节点和玩家用时，换成受信任的
+deploy/certs/proxy.crt 与 proxy.key，再执行一次本脚本。
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    --with-proof)
+      WITH_PROOF=1
+      shift
+      ;;
+    --self-test)
+      SELF_TEST=1
+      shift
+      ;;
+    *)
+      echo "未知参数: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ "${SHIELD_WITH_PROOF:-}" == "1" ]]; then
+  WITH_PROOF=1
+fi
+
+script_path() {
+  local src="${BASH_SOURCE[0]}"
+  if [[ "$src" == /dev/fd/* || "$src" == "bash" || "$src" == "-" || ! -e "$src" ]]; then
+    printf ''
+    return
+  fi
+  readlink -f "$src"
+}
+
+resolve_root() {
+  local path dir
+  path="$(script_path)"
+  if [[ -z "$path" ]]; then
+    printf ''
+    return
+  fi
+  dir="$(cd "$(dirname "$path")" && pwd)"
+  if [[ -f "$dir/deploy/compose.yaml" && -f "$dir/deploy/gencerts.sh" ]]; then
+    printf '%s' "$dir"
+  fi
+}
+
+os_value() {
+  local key="$1" line
+  line="$(grep -E "^${key}=" /etc/os-release | head -n 1 || true)"
+  line="${line#"${key}="}"
+  line="${line#\"}"
+  line="${line%\"}"
+  printf '%s' "$line"
+}
+
+require_supported_os() {
+  local id ver
+  if [[ ! -f /etc/os-release ]]; then
+    echo "无法识别 Linux 发行版。支持 Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL/Rocky/AlmaLinux 8 和 9。" >&2
+    exit 1
+  fi
+  id="$(os_value ID)"
+  ver="$(os_value VERSION_ID)"
+  case "$id" in
+    ubuntu)
+      case "$ver" in
+        22.04|24.04) return 0 ;;
+      esac
+      ;;
+    debian)
+      case "$ver" in
+        12) return 0 ;;
+      esac
+      ;;
+    centos|rhel|rocky|almalinux)
+      case "$ver" in
+        8|8.*|9|9.*) return 0 ;;
+      esac
+      ;;
+  esac
+  echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
+  echo "可以安装：Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL 8/9、Rocky Linux 8/9、AlmaLinux 8/9。" >&2
+  echo "CentOS 7 不能用这条命令。" >&2
+  exit 1
+}
+
+archive_url() {
+  local ref
+  if [[ -n "${SHIELD_ARCHIVE:-}" ]]; then
+    printf '%s' "$SHIELD_ARCHIVE"
+    return
+  fi
+  ref="${SHIELD_REF:-main}"
+  printf '%s' "https://github.com/freejbgo/SDK/archive/refs/heads/${ref}.tar.gz"
+}
+
+rand_secret() {
+  openssl rand -hex 16
+}
+
+validate_email() {
+  local email="$1"
+  if [[ ${#email} -lt 3 || ${#email} -gt 254 ]]; then
+    return 1
+  fi
+  [[ "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]]
+}
+
+validate_password() {
+  local pw="$1"
+  if [[ ${#pw} -lt 8 || ${#pw} -gt 72 ]]; then
+    echo "密码长度须为 8–72（当前 ${#pw}）。" >&2
+    return 1
+  fi
+  if [[ "$pw" == change-me* ]]; then
+    echo "请更换示例密码 change-me* 。" >&2
+    return 1
+  fi
+  # Unquoted deploy/.env values; keep the alphabet free of quotes, spaces, and comment markers.
+  if [[ ! "$pw" =~ ^[A-Za-z0-9._@%+-]+$ ]]; then
+    echo "密码仅允许字母、数字和 . _ @ % + - 。省略该环境变量则自动生成。" >&2
+    return 1
+  fi
+}
+
+env_get() {
+  local key="$1" file="$2" line
+  line="$(grep -E "^${key}=" "$file" | tail -n 1 || true)"
+  printf '%s' "${line#"${key}="}"
+}
+
+detect_ipv4() {
+  local ip=""
+  if command -v ip >/dev/null 2>&1; then
+    ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{
+      for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }
+    }' || true)"
+  fi
+  if [[ -z "$ip" ]] && command -v hostname >/dev/null 2>&1; then
+    ip="$(hostname -I 2>/dev/null | awk '{ print $1 }' || true)"
+  fi
+  if [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+    printf '%s' "$ip"
+  fi
+}
+
+need_linux() {
+  if [[ "$(uname -s)" != "Linux" ]]; then
+    echo "install.sh 只支持 Linux。" >&2
+    exit 1
+  fi
+}
+
+maybe_sudo() {
+  local path
+  if [[ "$(id -u)" -eq 0 ]]; then
+    return
+  fi
+  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+    local root="$1"
+    if [[ -w "$root/deploy" ]]; then
+      return
+    fi
+  fi
+  path="$(script_path)"
+  if [[ -z "$path" ]]; then
+    echo "请用 root 运行此脚本。" >&2
+    exit 1
+  fi
+  if ! command -v sudo >/dev/null 2>&1; then
+    echo "请用 root 运行：bash install.sh" >&2
+    exit 1
+  fi
+  echo "==> 需要 root 安装或写入部署文件，改用 sudo 继续"
+  # sudo 的 secure_path 会丢掉当前 PATH，节点已安装的 node/npm 会找不到。
+  reexec "$path" sudo -E env "PATH=${PATH}" bash
+}
+
+install_base_packages() {
+  local missing=0 cmd
+  for cmd in curl openssl tar gzip; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+      missing=1
+    fi
+  done
+  if [[ "$missing" -eq 0 ]]; then
+    return
+  fi
+  if [[ "$(id -u)" -ne 0 ]]; then
+    echo "缺少 curl、openssl、tar 或 gzip。请用 root 运行以便自动安装。" >&2
+    exit 1
+  fi
+  echo "==> 安装 curl、openssl、tar、gzip"
+  if command -v apt-get >/dev/null 2>&1; then
+    apt-get update -y
+    apt-get install -y ca-certificates curl openssl tar gzip
+  elif command -v dnf >/dev/null 2>&1; then
+    dnf install -y ca-certificates curl openssl tar gzip
+  elif command -v yum >/dev/null 2>&1; then
+    yum install -y ca-certificates curl openssl tar gzip
+  else
+    echo "无法识别包管理器。请先安装 curl、openssl、tar、gzip。" >&2
+    exit 1
+  fi
+}
+
+start_docker_daemon() {
+  if docker info >/dev/null 2>&1; then
+    return
+  fi
+  if [[ "$(id -u)" -ne 0 ]]; then
+    echo "Docker 守护进程未运行，且当前用户无权启动。请用 sudo bash install.sh。" >&2
+    exit 1
+  fi
+  if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
+    systemctl enable --now docker
+  elif command -v service >/dev/null 2>&1; then
+    service docker start
+  elif command -v dockerd >/dev/null 2>&1; then
+    mkdir -p /var/log
+    nohup dockerd >/var/log/shield-dockerd.log 2>&1 &
+  fi
+  local attempt=0
+  while [[ "$attempt" -lt 15 ]]; do
+    attempt=$((attempt + 1))
+    if docker info >/dev/null 2>&1; then
+      return
+    fi
+    sleep 2
+  done
+  echo "Docker 守护进程未能启动。" >&2
+  exit 1
+}
+
+install_docker() {
+  if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+    start_docker_daemon
+    return
+  fi
+  if [[ "$(id -u)" -ne 0 ]]; then
+    echo "未检测到 Docker Compose v2。请用 sudo bash install.sh。" >&2
+    exit 1
+  fi
+  echo "==> 安装 Docker"
+  curl -fsSL https://get.docker.com -o /tmp/shield-get-docker.sh
+  sh /tmp/shield-get-docker.sh
+  rm -f /tmp/shield-get-docker.sh
+  if ! docker compose version >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
+      apt-get install -y docker-compose-v2 || apt-get install -y docker-compose-plugin
+    fi
+  fi
+  if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+    echo "Docker 或 docker compose 插件安装失败。" >&2
+    exit 1
+  fi
+  start_docker_daemon
+}
+
+# Returns 0 when a legacy bridge rule was inserted. The caller restarts control
+# so it can reach postgres. The same script is installed as a docker ExecStartPost
+# so a reboot does not drop the rule.
+repair_docker_bridge_forward() {
+  local root="$1" out
+  if [[ "$(id -u)" -ne 0 ]]; then
+    return 1
+  fi
+  if [[ ! -f "$root/deploy/repair-docker-forward.sh" ]]; then
+    return 1
+  fi
+  out="$(bash "$root/deploy/repair-docker-forward.sh" --once || true)"
+  if [[ "$out" == *changed* ]]; then
+    echo "==> 已放行 Docker 网桥互访（iptables-legacy 原先丢弃）"
+    return 0
+  fi
+  return 1
+}
+
+install_docker_forward_hook() {
+  local root="$1"
+  if [[ "$(id -u)" -ne 0 ]]; then
+    return 0
+  fi
+  if ! command -v systemctl >/dev/null 2>&1 || [[ ! -d /run/systemd/system ]]; then
+    return 0
+  fi
+  if ! systemctl cat docker.service >/dev/null 2>&1; then
+    return 0
+  fi
+  mkdir -p /usr/local/sbin /etc/systemd/system/docker.service.d
+  cp "$root/deploy/repair-docker-forward.sh" /usr/local/sbin/shield-repair-docker-forward
+  chmod 755 /usr/local/sbin/shield-repair-docker-forward
+  cat >/etc/systemd/system/docker.service.d/shield-forward.conf <<'EOF'
+[Service]
+ExecStartPost=/usr/local/sbin/shield-repair-docker-forward
+EOF
+  systemctl daemon-reload || true
+}
+
+open_https_firewall() {
+  if [[ "$(id -u)" -ne 0 ]]; then
+    return
+  fi
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q 'Status: active'; then
+    ufw allow 443/tcp || true
+  fi
+  if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+    firewall-cmd --permanent --add-service=https || true
+    firewall-cmd --reload || true
+  fi
+}
+
+write_env() {
+  local root="$1" env_file email pg op tmp old_umask
+  env_file="$root/deploy/.env"
+  FRESH_ENV=0
+  if [[ -f "$env_file" ]]; then
+    email="$(env_get OPERATOR_EMAIL "$env_file")"
+    op="$(env_get OPERATOR_PASSWORD "$env_file")"
+    pg="$(env_get POSTGRES_PASSWORD "$env_file")"
+    if [[ -z "$email" || -z "$op" || -z "$pg" ]]; then
+      echo "deploy/.env 缺少 POSTGRES_PASSWORD、OPERATOR_EMAIL 或 OPERATOR_PASSWORD。" >&2
+      return 1
+    fi
+    PANEL_EMAIL="$email"
+    return
+  fi
+
+  email="${OPERATOR_EMAIL:-admin@example.com}"
+  email="${email,,}"
+  email="$(printf '%s' "$email" | tr -d '[:space:]')"
+  if ! validate_email "$email"; then
+    echo "OPERATOR_EMAIL 无效: ${OPERATOR_EMAIL:-}" >&2
+    return 1
+  fi
+  if [[ -n "${OPERATOR_PASSWORD:-}" ]]; then
+    op="$OPERATOR_PASSWORD"
+  else
+    op="$(rand_secret)"
+  fi
+  validate_password "$op" || return 1
+  if [[ -n "${POSTGRES_PASSWORD:-}" ]]; then
+    pg="$POSTGRES_PASSWORD"
+    validate_password "$pg" || return 1
+  else
+    pg="$(rand_secret)"
+  fi
+
+  old_umask="$(umask)"
+  umask 077
+  tmp="$(mktemp "$root/deploy/.env.XXXXXX")"
+  {
+    printf 'POSTGRES_PASSWORD=%s\n' "$pg"
+    printf 'OPERATOR_EMAIL=%s\n' "$email"
+    printf 'OPERATOR_PASSWORD=%s\n' "$op"
+  } >"$tmp"
+  mv "$tmp" "$env_file"
+  chmod 600 "$env_file"
+  umask "$old_umask"
+  FRESH_ENV=1
+  PANEL_EMAIL="$email"
+}
+
+ensure_certs() {
+  local root="$1" ip
+  if [[ -s "$root/deploy/certs/proxy.crt" && -s "$root/deploy/certs/proxy.key" ]]; then
+    return
+  fi
+  ip="$(detect_ipv4 || true)"
+  echo "==> 签发试用证书"
+  if [[ -n "$ip" && "$ip" != "127.0.0.1" ]]; then
+    SHIELD_CERT_IPS="$ip" "$root/deploy/gencerts.sh"
+  else
+    "$root/deploy/gencerts.sh"
+  fi
+  chmod 600 "$root/deploy/certs/proxy.key"
+  chmod 644 "$root/deploy/certs/proxy.crt"
+}
+
+host_node_ok() {
+  local major
+  command -v node >/dev/null 2>&1 || return 1
+  command -v npm >/dev/null 2>&1 || return 1
+  major="$(node -p 'process.versions.node.split(".")[0]')"
+  [[ "$major" =~ ^[0-9]+$ && "$major" -ge 20 ]]
+}
+
+build_console() {
+  local root="$1"
+  if [[ -f "$root/console/dist/index.html" && "${SHIELD_REBUILD_CONSOLE:-}" != "1" ]]; then
+    return
+  fi
+  echo "==> 构建控制台"
+  if host_node_ok; then
+    (cd "$root/console" && npm ci && npm run build)
+    return
+  fi
+  docker run --rm \
+    -e npm_config_cache=/tmp/npm-cache \
+    -v "$root/console:/src" \
+    -w /src \
+    node:20-bookworm-slim \
+    sh -c 'npm ci && npm run build'
+}
+
+port_443_blocked_by_others() {
+  local root="$1" running
+  if ! bash -c 'echo >/dev/tcp/127.0.0.1/443' 2>/dev/null; then
+    return 1
+  fi
+  running="$(docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" ps --status running --format '{{.Service}}' 2>/dev/null || true)"
+  if printf '%s\n' "$running" | grep -qx proxy; then
+    return 1
+  fi
+  return 0
+}
+
+wait_health() {
+  local root="$1" body crt attempt=0
+  crt="$root/deploy/certs/proxy.crt"
+  echo "==> 等待 /healthz"
+  while [[ "$attempt" -lt 90 ]]; do
+    attempt=$((attempt + 1))
+    if body="$(curl -fsS --cacert "$crt" --max-time 5 https://127.0.0.1/healthz 2>/dev/null)" && [[ "$body" == "ok" ]]; then
+      return 0
+    fi
+    if body="$(curl -fsS --cacert "$crt" --resolve localhost:443:127.0.0.1 --max-time 5 https://localhost/healthz 2>/dev/null)" && [[ "$body" == "ok" ]]; then
+      return 0
+    fi
+    sleep 2
+  done
+  echo "控制面未在预期时间内就绪。最近日志：" >&2
+  docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" logs --tail 80 >&2 || true
+  exit 1
+}
+
+print_banner() {
+  local root="$1" email="$2" fresh="$3" ip panel_pw
+  ip="$(detect_ipv4 || true)"
+  echo
+  echo "控制面已安装。"
+  echo
+  echo "  本机面板: https://127.0.0.1/"
+  if [[ -n "$ip" && "$ip" != "127.0.0.1" ]]; then
+    echo "  访问面板: https://${ip}/"
+  fi
+  echo "  运营账号: ${email}"
+  if [[ "$fresh" == "1" ]]; then
+    panel_pw="$(env_get OPERATOR_PASSWORD "$root/deploy/.env")"
+    echo "  运营密码: ${panel_pw}"
+    echo
+    echo "请马上记下运营密码。它也写在 ${root}/deploy/.env（权限 600）。"
+  else
+    echo "  运营密码: 沿用已有 ${root}/deploy/.env，本次未改"
+  fi
+  echo
+  echo "浏览器会提示证书不受信任：这是试用自签证书。"
+  echo "节点和玩家机器需要系统信任的证书时，替换"
+  echo "  ${root}/deploy/certs/proxy.crt"
+  echo "  ${root}/deploy/certs/proxy.key"
+  echo "然后重新执行: sudo bash install.sh"
+  echo
+  echo "数据库密码只在 deploy/.env。"
+  echo "节点：在本面板创建节点后，页面上有那台机器的一条安装命令。"
+  echo "说明: ${root}/docs/operator-guide.md"
+  if [[ "$WITH_PROOF" -eq 1 ]]; then
+    echo "实验室证明网已按 --with-proof 启动。"
+  fi
+}
+
+fetch_or_reuse() {
+  local dest url tmp src
+  dest="${INSTALL_DIR:-/opt/shield}"
+  if [[ "$dest" != /* ]]; then
+    dest="${PWD}/${dest}"
+  fi
+  if [[ -f "$dest/deploy/compose.yaml" && -f "$dest/install.sh" ]]; then
+    echo "==> 使用已有目录 ${dest}"
+    reexec "$dest/install.sh" bash
+  fi
+  if [[ -e "$dest" ]]; then
+    echo "目录 ${dest} 已存在，但不是安装目录。换一个 INSTALL_DIR，或清空该目录。" >&2
+    exit 1
+  fi
+  install_base_packages
+  url="$(archive_url)"
+  echo "==> 下载源码包"
+  tmp="$(mktemp -d)"
+  if ! curl -fsSL --retry 3 "$url" -o "$tmp/src.tar.gz"; then
+    rm -rf "$tmp"
+    echo "下载失败：${url}" >&2
+    echo "仓库需要是公开的。这条命令不安装、也不登录 Git。" >&2
+    exit 1
+  fi
+  tar -xzf "$tmp/src.tar.gz" -C "$tmp"
+  src=""
+  for src in "$tmp"/*/; do
+    src="${src%/}"
+    break
+  done
+  if [[ -z "$src" || ! -f "$src/install.sh" || ! -f "$src/deploy/compose.yaml" ]]; then
+    rm -rf "$tmp"
+    echo "安装包不完整。" >&2
+    exit 1
+  fi
+  mkdir -p "$(dirname "$dest")"
+  mkdir -p "$dest"
+  cp -a "$src"/. "$dest"/
+  rm -rf "$tmp"
+  reexec "$dest/install.sh" bash
+}
+
+self_test() {
+  local origin tmp pw mode san_text
+  origin="$(resolve_root)"
+  if [[ -z "$origin" ]]; then
+    echo "self-test: install.sh 不在仓库根目录" >&2
+    exit 1
+  fi
+  tmp="$(mktemp -d)"
+  mkdir -p "$tmp/deploy"
+  unset OPERATOR_PASSWORD POSTGRES_PASSWORD
+  OPERATOR_EMAIL="Admin@Example.com"
+  write_env "$tmp"
+  if [[ "$PANEL_EMAIL" != "admin@example.com" || "$FRESH_ENV" != "1" ]]; then
+    echo "self-test: expected generated operator email" >&2
+    exit 1
+  fi
+  mode="$(stat -c '%a' "$tmp/deploy/.env")"
+  if [[ "$mode" != "600" ]]; then
+    echo "self-test: .env mode ${mode}" >&2
+    exit 1
+  fi
+  pw="$(env_get OPERATOR_PASSWORD "$tmp/deploy/.env")"
+  if [[ ${#pw} -ne 32 ]]; then
+    echo "self-test: expected 32-char generated password" >&2
+    exit 1
+  fi
+  write_env "$tmp"
+  if [[ "$FRESH_ENV" != "0" || "$(env_get OPERATOR_PASSWORD "$tmp/deploy/.env")" != "$pw" ]]; then
+    echo "self-test: existing .env was rewritten" >&2
+    exit 1
+  fi
+  rm -f "$tmp/deploy/.env"
+  if OPERATOR_PASSWORD="short" write_env "$tmp"; then
+    echo "self-test: short password should fail" >&2
+    exit 1
+  fi
+
+  cp "$origin/deploy/gencerts.sh" "$tmp/gencerts.sh"
+  chmod +x "$tmp/gencerts.sh"
+  if SHIELD_CERT_IPS='203.0.113.10;x' "$tmp/gencerts.sh"; then
+    echo "self-test: bad SAN should fail" >&2
+    exit 1
+  fi
+  SHIELD_CERT_IPS='203.0.113.10,127.0.0.1' "$tmp/gencerts.sh" >/dev/null
+  san_text="$(openssl x509 -in "$tmp/certs/proxy.crt" -noout -ext subjectAltName)"
+  if [[ "$san_text" != *"localhost"* || "$san_text" != *"127.0.0.1"* || "$san_text" != *"203.0.113.10"* ]]; then
+    echo "self-test: SAN missing: ${san_text}" >&2
+    exit 1
+  fi
+  rm -rf "$tmp"
+  unset SHIELD_ARCHIVE SHIELD_REF
+  require_supported_os
+  if [[ "$(archive_url)" != "https://github.com/freejbgo/SDK/archive/refs/heads/main.tar.gz" ]]; then
+    echo "self-test: unexpected archive url" >&2
+    exit 1
+  fi
+  echo "install.sh self-test ok"
+}
+
+reexec() {
+  local path="$1"
+  shift
+  if [[ "$WITH_PROOF" -eq 1 ]]; then
+    exec "$@" "$path" --with-proof
+  fi
+  exec "$@" "$path"
+}
+
+main() {
+  local root email fresh=0
+  need_linux
+  require_supported_os
+  root="$(resolve_root)"
+  if [[ -z "$root" ]]; then
+    if [[ "$(id -u)" -ne 0 ]]; then
+      local path
+      path="$(script_path)"
+      if [[ -z "$path" ]]; then
+        echo "请先把 install.sh 保存成文件再执行，不要用管道直接喂给 bash。" >&2
+        exit 1
+      fi
+      echo "==> 需要 root，改用 sudo 继续"
+      reexec "$path" sudo -E env "PATH=${PATH}" bash
+    fi
+    fetch_or_reuse
+  fi
+  maybe_sudo "$root"
+  cd "$root"
+
+  install_base_packages
+  install_docker
+  install_docker_forward_hook "$root"
+  open_https_firewall
+
+  echo "==> 准备 deploy/.env"
+  write_env "$root"
+  email="$PANEL_EMAIL"
+  fresh="$FRESH_ENV"
+
+  ensure_certs "$root"
+  build_console "$root"
+
+  if port_443_blocked_by_others "$root"; then
+    echo "宿主机 443 已被其他程序占用。控制面只发布 443，请先停掉占用进程。" >&2
+    exit 1
+  fi
+
+  echo "==> 启动控制面"
+  docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" up --build -d
+
+  if [[ "$WITH_PROOF" -eq 1 ]]; then
+    if [[ ! -s "$root/proof/certs/ca.crt" ]]; then
+      echo "==> 签发证明网证书"
+      (cd "$root/proof" && ./gencerts.sh)
+    fi
+    echo "==> 启动证明网"
+    docker compose -f "$root/proof/compose.yaml" up --build -d
+  fi
+
+  if repair_docker_bridge_forward "$root"; then
+    docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" restart control
+  fi
+
+  wait_health "$root"
+  print_banner "$root" "$email" "$fresh"
+}
+
+if [[ "$SELF_TEST" -eq 1 ]]; then
+  self_test
+else
+  main
+fi

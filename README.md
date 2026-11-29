@@ -6,16 +6,15 @@
 
 [docs/operator-guide.md](docs/operator-guide.md) · [docs/acceptance-field-runbook.md](docs/acceptance-field-runbook.md)
 
+仓库设为公开后，不用安装或登录 Git，一条命令装控制面：
+
 ```sh
-./scripts/status.sh
-cp deploy/.env.example deploy/.env    # 编辑后勿提交
-(cd deploy && ./gencerts.sh)
-docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
-docker compose -f proof/compose.yaml up --build -d
-./scripts/compose-smoke.sh
+curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh
 ```
 
-真网验收：`./scripts/acceptance-field-kit.sh --print-only`
+支持 Ubuntu 22.04/24.04、Debian 12、CentOS Stream 9、RHEL/Rocky/AlmaLinux 8 和 9。CentOS 7 不行。节点的安装命令在主控创建节点后出现在页面上。
+
+状态：`./scripts/status.sh`。手工分步、证明网和真网验收见运维指南。
 
 ## 研发
 
