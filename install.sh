@@ -179,6 +179,13 @@ rewrite_centos7_repo_file() {
     "$file"
 }
 
+# CentOS 7.9 may have dnf as well as yum. Rewrite dead mirrors before either runs.
+prepare_centos7_repos() {
+  [[ "$(os_value ID)" == "centos" ]] || return 0
+  centos_79_host || return 0
+  point_centos7_repos_at_vault
+}
+
 point_centos7_repos_at_vault() {
   local file announced=0
   for file in /etc/yum.repos.d/CentOS-*.repo; do
@@ -470,13 +477,15 @@ install_base_packages() {
     exit 1
   fi
   echo "==> 安装 curl、openssl、tar、gzip"
+  # dnf is checked before yum. A CentOS 7 image that has both would otherwise
+  # skip the vault rewrite and still use the dead mirror list.
+  prepare_centos7_repos
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update -y
     apt-get install -y ca-certificates curl openssl tar gzip
   elif command -v dnf >/dev/null 2>&1; then
     dnf install -y ca-certificates curl openssl tar gzip
   elif command -v yum >/dev/null 2>&1; then
-    point_centos7_repos_at_vault
     yum install -y ca-certificates curl openssl tar gzip
   else
     echo "无法识别包管理器。请先安装 curl、openssl、tar、gzip。" >&2
@@ -928,6 +937,7 @@ self_test() {
     exit 1
   fi
   check_centos7_repo_rewrite
+  prepare_centos7_repos
   if ! is_public_ipv4 1.1.1.1 || ! is_public_ipv4 172.32.0.1 || ! is_public_ipv4 100.128.0.1; then
     echo "self-test: public ipv4 rejected" >&2
     exit 1
