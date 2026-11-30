@@ -197,13 +197,30 @@ function shellSingleQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`
 }
 
+/** Node install always uses https, even when the panel is opened on HTTP :80 (CDN origin). */
+function controlInstallUrl(): string {
+  const { hostname, port, protocol } = window.location
+  let httpsPort = port
+  if (protocol === 'http:') {
+    if (!httpsPort || httpsPort === '80') {
+      httpsPort = ''
+    }
+  } else if (protocol === 'https:' && httpsPort === '443') {
+    httpsPort = ''
+  }
+  if (httpsPort) {
+    return `https://${hostname}:${httpsPort}`
+  }
+  return `https://${hostname}`
+}
+
 function buildInstallCommand(out: { id: string; secret: string; serverCertPem: string; serverKeyPem: string }): string {
   const cert = btoa(out.serverCertPem)
   const key = btoa(out.serverKeyPem)
   const run = [
     './node.sh',
     '--control-url',
-    shellSingleQuote(window.location.origin),
+    shellSingleQuote(controlInstallUrl()),
     '--node-id',
     shellSingleQuote(out.id),
     '--secret',
