@@ -62,7 +62,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 节点系统范围与主控相同，需要 systemd，架构是 x86_64 或 aarch64。装好后等心跳出现，再在主控点信任。真网 A4/A5 建议至少两台节点。
 
-试用证书是一张服务器证书，没有 CA 标记。CentOS、RHEL、Rocky、Alma 的系统信任包只收录 CA，这张证书进不去。节点安装时把它写到 `/etc/shield/control.crt`，服务用 `SSL_CERT_FILE` 校验主控。主控换成受信任证书后，再执行一次节点命令。连不上主控时，脚本会写明是没有 IPv4、超时、连接被拒绝、证书不受信任，还是 `/healthz` 正文不是 ok。节点只通过 IPv4 连接主控。
+试用证书是一张服务器证书，没有 CA 标记。CentOS、RHEL、Rocky、Alma 的系统信任包只收录 CA，这张证书进不去。节点安装时把它写到 `/etc/shield/control.crt`，服务用 `SSL_CERT_FILE` 校验主控。主控换成受信任证书后，再执行一次节点命令。连不上主控时，脚本会写明是没有解析到 IPv4、超时、连接被拒绝、证书不受信任，还是 `/healthz` 正文不是 ok。节点只通过 IPv4 连接主控。
 
 ### 1. 控制面（手工，与上面等价）
 

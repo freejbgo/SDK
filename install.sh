@@ -718,7 +718,10 @@ write_env() {
 ensure_certs() {
   local root="$1" ips
   if [[ -s "$root/deploy/certs/proxy.crt" && -s "$root/deploy/certs/proxy.key" ]]; then
-    return
+    if ! validate_extra_cert_ips; then
+      echo "已有试用证书，本次没有重新签发。要换地址，先删掉 ${root}/deploy/certs/proxy.crt 和 proxy.key。" >&2
+    fi
+    return 0
   fi
   validate_extra_cert_ips
   ips="$(join_cert_ips)"
@@ -1045,6 +1048,20 @@ self_test() {
     exit 1
   fi
   rm -f "$bad_env"
+  warn_root="$(mktemp -d)"
+  mkdir -p "$warn_root/deploy/certs"
+  printf 'x\n' >"$warn_root/deploy/certs/proxy.crt"
+  printf 'x\n' >"$warn_root/deploy/certs/proxy.key"
+  if ! SHIELD_CERT_IPS=999.1.2.3 ensure_certs "$warn_root" >"$warn_root/out" 2>&1; then
+    echo "self-test: existing certs should survive a bad SHIELD_CERT_IPS" >&2
+    exit 1
+  fi
+  if ! grep -F '「999.1.2.3」不能写入试用证书：第 1 段是 999，超过 255。' "$warn_root/out" >/dev/null \
+    || ! grep -F '已有试用证书，本次没有重新签发。' "$warn_root/out" >/dev/null; then
+    echo "self-test: existing cert warning: $(cat "$warn_root/out")" >&2
+    exit 1
+  fi
+  rm -rf "$warn_root"
   unset PANEL_LOCAL_IPV4 PANEL_PUBLIC_IPV4 SHIELD_CERT_IPS
   if [[ "$(printf '%s\n' 1.1.1.1 1.1.1.1 8.8.8.8 | pick_egress_vote)" != "1.1.1.1" ]]; then
     echo "self-test: majority egress vote" >&2

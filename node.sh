@@ -33,7 +33,7 @@ CentOS 7.9 上，节点配置不对或主控拒绝时服务会停住，不会反
 主控若是试用自签证书，脚本会让节点信任这张证书后再启动。
 这张证书不是 CA。CentOS、RHEL、Rocky、Alma 的系统信任包只收 CA，
 所以节点另外把它放在 /etc/shield/control.crt，启动时用 SSL_CERT_FILE 校验主控。
-连不上主控时会写明原因：没有 IPv4、连接被拒绝、超时、证书不受信任，或 /healthz 正文不是 ok。
+连不上主控时会写明原因：没有解析到 IPv4、连接被拒绝、超时、证书不受信任，或 /healthz 正文不是 ok。
 主控只监听 IPv4。主机名上的 IPv6 地址不会用来连接。
 EOF
 }
@@ -596,7 +596,12 @@ ipv4_connect_host() {
     return 1
   fi
   if command -v getent >/dev/null 2>&1; then
-    ip="$(getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 { print $1; exit }' || true)"
+    # Bound DNS. openssl's own timeout does not cover a getent call that runs first.
+    if command -v timeout >/dev/null 2>&1; then
+      ip="$(timeout 15 getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 { print $1; exit }' || true)"
+    else
+      ip="$(getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 { print $1; exit }' || true)"
+    fi
   fi
   if valid_ipv4 "$ip"; then
     printf '%s' "$ip"
@@ -657,7 +662,7 @@ control_healthz() {
   case "$rc" in
     6)
       HEALTHZ_KIND=unreachable
-      HEALTHZ_FAIL="主控 ${url} 没有可用的 IPv4 地址。控制面只监听 IPv4。"
+      HEALTHZ_FAIL="无法解析主控 ${url} 的 IPv4 地址。控制面只监听 IPv4。"
       ;;
     7)
       HEALTHZ_KIND=unreachable
@@ -709,7 +714,7 @@ fetch_peer_cert() {
     if [[ -n "$reason" && "$host" != *[!0-9.]* ]]; then
       note_peer_failure "$quiet" "主控地址 ${host} 不是可用的 IPv4：${reason}。没有读取证书。"
     else
-      note_peer_failure "$quiet" "主控主机名 ${host} 没有 IPv4 地址。控制面只监听 IPv4，没有读取证书。"
+      note_peer_failure "$quiet" "主控主机名 ${host} 没有解析到 IPv4 地址。控制面只监听 IPv4，没有读取证书。"
     fi
     return 1
   fi
@@ -1029,6 +1034,9 @@ EOF
   cat >"$dial/timeout" <<'EOF'
 #!/bin/sh
 shift
+if [ "$1" = getent ]; then
+  exec "$@"
+fi
 printf '%s\n' "$*" >>"$DIAL_LOG"
 exit 124
 EOF
@@ -1057,7 +1065,7 @@ EOF
     echo "self-test: hostname without A record should fail" >&2
     exit 1
   fi
-  if ! grep -F '主控主机名 no-a.example 没有 IPv4 地址。控制面只监听 IPv4，没有读取证书。' "$tmp/peer.err" >/dev/null; then
+  if ! grep -F '主控主机名 no-a.example 没有解析到 IPv4 地址。控制面只监听 IPv4，没有读取证书。' "$tmp/peer.err" >/dev/null; then
     echo "self-test: missing A reason: $(cat "$tmp/peer.err")" >&2
     exit 1
   fi
@@ -1104,7 +1112,7 @@ EOF
   fi
   if [[ "$HEALTHZ_KIND" != unreachable ]] \
     || ! grep -F -- '-4' "$CURL_LOG" >/dev/null \
-    || [[ "$HEALTHZ_FAIL" != "主控 https://shield.example 没有可用的 IPv4 地址。控制面只监听 IPv4。 curl: (6) Could not resolve host: shield.example" ]]; then
+    || [[ "$HEALTHZ_FAIL" != "无法解析主控 https://shield.example 的 IPv4 地址。控制面只监听 IPv4。 curl: (6) Could not resolve host: shield.example" ]]; then
     echo "self-test: healthz ipv4 reason: ${HEALTHZ_FAIL}" >&2
     exit 1
   fi
