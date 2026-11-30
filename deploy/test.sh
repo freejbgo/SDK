@@ -30,6 +30,7 @@ for locale in zh-Hans.json zh-Hant.json en.json; do
   fi
 done
 (cd ../console && node check-locales.mjs)
+(cd ../console && node check-control-install-url.mjs)
 
 if ! grep -q '/usr/share/shield/console' nginx.conf; then
   echo "nginx.conf: expected console static root mount path"
@@ -51,8 +52,8 @@ if ! grep -q 'proxy_set_header X-Forwarded-For $remote_addr;' nginx.conf; then
 fi
 
 proxy_pass_count="$(grep -c '^[[:space:]]*proxy_pass http://127.0.0.1:8080;$' nginx.conf || true)"
-if [ "$proxy_pass_count" -ne 2 ]; then
-  echo "nginx.conf: expected two proxy_pass http://127.0.0.1:8080; lines, got ${proxy_pass_count}"
+if [ "$proxy_pass_count" -ne 4 ]; then
+  echo "nginx.conf: expected four proxy_pass http://127.0.0.1:8080; lines, got ${proxy_pass_count}"
   exit 1
 fi
 if grep -q 'proxy_pass http://127.0.0.1:8080/' nginx.conf; then
@@ -70,11 +71,19 @@ for img in 'postgres:16' 'redis:7' 'nginx:1.27'; do
     exit 1
   fi
 done
+if ! grep -qF '"80:80"' compose.yaml; then
+  echo "compose.yaml: expected host publish 80:80"
+  exit 1
+fi
 if ! grep -qF '"443:443"' compose.yaml; then
   echo "compose.yaml: expected host publish 443:443"
   exit 1
 fi
 
+if ! grep -q 'listen 80;' nginx.conf; then
+  echo "nginx.conf: expected listen 80"
+  exit 1
+fi
 if ! grep -q 'listen 443 ssl;' nginx.conf; then
   echo "nginx.conf: expected listen 443 ssl"
   exit 1
@@ -83,8 +92,8 @@ if grep -E 'listen[[:space:]]+\[::\]:443' nginx.conf; then
   echo "nginx.conf: must not listen on [::]:443"
   exit 1
 fi
-if grep -E 'listen[[:space:]]+80' nginx.conf; then
-  echo "nginx.conf: must not listen on port 80"
+if grep -E 'listen[[:space:]]+\[::\]:80' nginx.conf; then
+  echo "nginx.conf: must not listen on [::]:80"
   exit 1
 fi
 if grep -E 'listen[[:space:]]+0\.0\.0\.0:443' nginx.conf; then
@@ -100,9 +109,15 @@ for svc in postgres redis proxy control; do
   fi
 done
 
+body="$(curl -fsS "http://127.0.0.1/healthz")"
+if [ "$body" != "ok" ]; then
+  echo "host http /healthz expected ok, got: $body"
+  exit 1
+fi
+
 body="$(curl -fsS --cacert certs/proxy.crt "https://127.0.0.1/healthz")"
 if [ "$body" != "ok" ]; then
-  echo "host /healthz expected ok, got: $body"
+  echo "host https /healthz expected ok, got: $body"
   exit 1
 fi
 
@@ -137,7 +152,12 @@ if [ "$body" != "ok" ]; then
   exit 1
 fi
 
-for port in 80 8080 5432 6379; do
+if ! bash -c "echo > /dev/tcp/127.0.0.1/80" 2>/dev/null; then
+  echo "host port 80 should be open for CDN origin"
+  exit 1
+fi
+
+for port in 8080 5432 6379; do
   if bash -c "echo > /dev/tcp/127.0.0.1/${port}" 2>/dev/null; then
     echo "host port ${port} should be closed on the host"
     exit 1

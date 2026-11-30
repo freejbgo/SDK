@@ -104,6 +104,7 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import { controlInstallUrl } from '../controlInstallUrl'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -203,7 +204,13 @@ function buildInstallCommand(out: { id: string; secret: string; serverCertPem: s
   const run = [
     './node.sh',
     '--control-url',
-    shellSingleQuote(window.location.origin),
+    shellSingleQuote(
+      controlInstallUrl({
+        hostname: window.location.hostname,
+        port: window.location.port,
+        protocol: window.location.protocol,
+      }),
+    ),
     '--node-id',
     shellSingleQuote(out.id),
     '--secret',

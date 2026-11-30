@@ -28,7 +28,7 @@ docker compose --env-file .env up --build -d
 
 ## 约定
 
-- 仅映射宿主 **443**。服务 `restart: unless-stopped`，宿主机重启后会拉起。
+- 映射宿主 **80**（HTTP，CDN 回源）与 **443**（HTTPS + 试用证书）。服务 `restart: unless-stopped`，宿主机重启后会拉起。
 - `test.sh` 校验 nginx 配置与镜像版本（无 `:latest`）。
 - 证书由 `gencerts.sh` 生成，勿手工改 `deploy/certs/` 后长期混用旧 CA。
 

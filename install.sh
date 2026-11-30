@@ -651,14 +651,16 @@ EOF
   systemctl daemon-reload || true
 }
 
-open_https_firewall() {
+open_panel_firewall() {
   if [[ "$(id -u)" -ne 0 ]]; then
     return
   fi
   if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q 'Status: active'; then
+    ufw allow 80/tcp || true
     ufw allow 443/tcp || true
   fi
   if command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
+    firewall-cmd --permanent --add-service=http || true
     firewall-cmd --permanent --add-service=https || true
     firewall-cmd --reload || true
   fi
@@ -761,9 +763,10 @@ build_console() {
     sh -c 'npm ci && npm run build'
 }
 
-port_443_blocked_by_others() {
-  local root="$1" running
-  if ! bash -c 'echo >/dev/tcp/127.0.0.1/443' 2>/dev/null; then
+host_port_taken_by_others() {
+  local root="$1" port running
+  port="$2"
+  if ! bash -c "echo >/dev/tcp/127.0.0.1/${port}" 2>/dev/null; then
     return 1
   fi
   running="$(docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" ps --status running --format '{{.Service}}' 2>/dev/null || true)"
@@ -779,6 +782,9 @@ wait_health() {
   echo "==> 等待 /healthz"
   while [[ "$attempt" -lt 90 ]]; do
     attempt=$((attempt + 1))
+    if body="$(curl -fsS --max-time 5 http://127.0.0.1/healthz 2>/dev/null)" && [[ "$body" == "ok" ]]; then
+      return 0
+    fi
     if body="$(curl -fsS --cacert "$crt" --max-time 5 https://127.0.0.1/healthz 2>/dev/null)" && [[ "$body" == "ok" ]]; then
       return 0
     fi
@@ -830,7 +836,13 @@ print_banner() {
     echo "删掉 ${crt} 和 ${root}/deploy/certs/proxy.key 后再执行一次，才会写入。"
   fi
   echo
-  echo "浏览器会提示证书不受信任：这是试用自签证书。"
+  echo "源站已发布 80（HTTP，给 CDN 回源）和 443（HTTPS + 试用证书，直连调试）。"
+  echo "生产建议：域名解析到 CDN，CDN 对外 HTTPS，回源到本机公网 IP 的 80。"
+  echo "面板可用 http://公网 IP（80）或 https://域名|IP（CDN 或 443）。"
+  echo "创建节点时，安装命令里的 --control-url 固定为 https://当前主机（默认 443），不会写成 http://。"
+  echo "经 CDN 时节点校验 CDN 证书；不经 CDN 时连 443 试用证，由 node.sh 建立信任。"
+  echo
+  echo "不经 CDN 直连源站时，浏览器会提示试用证书不受信任。"
   echo "节点和玩家机器需要系统信任的证书时，替换"
   echo "  ${root}/deploy/certs/proxy.crt"
   echo "  ${root}/deploy/certs/proxy.key"
@@ -1116,7 +1128,7 @@ main() {
   install_base_packages
   install_docker
   install_docker_forward_hook "$root"
-  open_https_firewall
+  open_panel_firewall
 
   echo "==> 准备 deploy/.env"
   write_env "$root"
@@ -1127,8 +1139,12 @@ main() {
   ensure_certs "$root"
   build_console "$root"
 
-  if port_443_blocked_by_others "$root"; then
-    echo "宿主机 443 已被其他程序占用。控制面只发布 443，请先停掉占用进程。" >&2
+  if host_port_taken_by_others "$root" 80; then
+    echo "宿主机 80 已被其他程序占用。控制面需要 80 供 CDN 回源，请先停掉占用进程。" >&2
+    exit 1
+  fi
+  if host_port_taken_by_others "$root" 443; then
+    echo "宿主机 443 已被其他程序占用。控制面需要 443，请先停掉占用进程。" >&2
     exit 1
   fi
 
