@@ -30,7 +30,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 
 脚本下载源码包，安装 Docker（若还没有），生成 `deploy/.env`，签发试用证书，构建控制台并启动。成功后打印面板地址和运营账号。
 
-云主机往往只有内网地址。脚本先看本机网卡；若不是公网地址，再向 `checkip.amazonaws.com`、`api.ipify.org`、`ifconfig.me` 查询出口公网 IPv4。至少两个结果一致才写入试用证书，并在结束时打印公网面板地址。结果不一致或查不到时，证书只含本机地址。要补地址，设置 `SHIELD_CERT_IPS`（逗号分隔的 IPv4），删掉 `deploy/certs/proxy.crt` 和 `deploy/certs/proxy.key`，再执行一次。已有证书不会被覆盖。
+云主机往往只有内网地址。脚本先看本机网卡；若不是公网地址，再向 `checkip.amazonaws.com`、`api.ipify.org`、`ifconfig.me` 查询出口公网 IPv4。至少两个结果一致才写入试用证书，并在结束时打印公网面板地址。结果不一致或查不到时，证书只含本机地址。要补地址，设置 `SHIELD_CERT_IPS`（逗号分隔的 IPv4），删掉 `deploy/certs/proxy.crt` 和 `deploy/certs/proxy.key`，再执行一次。已有证书不会被覆盖。地址无效时，脚本会指出是哪一个、哪一段不对，并停止签发。
 
 | 可以 | 不可以 |
 | --- | --- |
@@ -62,7 +62,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 节点系统范围与主控相同，需要 systemd，架构是 x86_64 或 aarch64。装好后等心跳出现，再在主控点信任。真网 A4/A5 建议至少两台节点。
 
-试用证书是一张服务器证书，没有 CA 标记。CentOS、RHEL、Rocky、Alma 的系统信任包只收录 CA，这张证书进不去。节点安装时把它写到 `/etc/shield/control.crt`，服务用 `SSL_CERT_FILE` 校验主控。主控换成受信任证书后，再执行一次节点命令。
+试用证书是一张服务器证书，没有 CA 标记。CentOS、RHEL、Rocky、Alma 的系统信任包只收录 CA，这张证书进不去。节点安装时把它写到 `/etc/shield/control.crt`，服务用 `SSL_CERT_FILE` 校验主控。主控换成受信任证书后，再执行一次节点命令。连不上主控时，脚本会写明是没有解析到 IPv4、超时、连接被拒绝、证书不受信任，还是 `/healthz` 正文不是 ok。节点只通过 IPv4 连接主控。
 
 ### 1. 控制面（手工，与上面等价）
 

@@ -33,6 +33,8 @@ CentOS 7.9 上，节点配置不对或主控拒绝时服务会停住，不会反
 主控若是试用自签证书，脚本会让节点信任这张证书后再启动。
 这张证书不是 CA。CentOS、RHEL、Rocky、Alma 的系统信任包只收 CA，
 所以节点另外把它放在 /etc/shield/control.crt，启动时用 SSL_CERT_FILE 校验主控。
+连不上主控时会写明原因：没有解析到 IPv4、连接被拒绝、超时、证书不受信任，或 /healthz 正文不是 ok。
+主控只监听 IPv4。主机名上的 IPv6 地址不会用来连接。
 EOF
 }
 
@@ -537,26 +539,211 @@ healthz_ok() {
   [[ "$body" == "ok" ]]
 }
 
-control_healthz() {
-  local url="$1" cacert="${2:-}" body
-  if [[ -n "$cacert" ]]; then
-    body="$(curl -fsS --cacert "$cacert" --max-time 15 "${url}/healthz" 2>/dev/null || true)"
-  else
-    body="$(curl -fsS --max-time 15 "${url}/healthz" 2>/dev/null || true)"
+# Prints why ip is not a usable IPv4 literal. Empty output means it is.
+ipv4_reject_reason() {
+  local ip="$1" rest o n=0
+  if [[ "$ip" =~ [^0-9.] ]]; then
+    printf '%s' "含有数字和点以外的字符"
+    return 0
   fi
-  healthz_ok "$body"
+  rest="$ip"
+  while [[ -n "$rest" ]]; do
+    if [[ "$rest" == *.* ]]; then
+      o="${rest%%.*}"
+      rest="${rest#*.}"
+    else
+      o="$rest"
+      rest=""
+    fi
+    n=$((n + 1))
+    if [[ -z "$o" ]]; then
+      printf '%s' "第 ${n} 段是空的"
+      return 0
+    fi
+    if [[ "$o" =~ ^0[0-9]+$ ]]; then
+      printf '%s' "第 ${n} 段是 ${o}，不能有前导 0"
+      return 0
+    fi
+    if [[ ! "$o" =~ ^[0-9]+$ ]]; then
+      printf '%s' "第 ${n} 段「${o}」不是数字"
+      return 0
+    fi
+    if [[ ${#o} -gt 3 || "$o" -gt 255 ]]; then
+      printf '%s' "第 ${n} 段是 ${o}，超过 255"
+      return 0
+    fi
+  done
+  if [[ "$n" -ne 4 ]]; then
+    printf '%s' "有 ${n} 段，IPv4 须是四段"
+    return 0
+  fi
 }
 
-# openssl s_client has no connect timeout on CentOS 7. Bound the wait so a
-# blackholed control plane cannot stall the install.
-fetch_peer_cert() {
-  local host="$1" port="$2" pem
-  if command -v timeout >/dev/null 2>&1; then
-    pem="$(timeout 20 openssl s_client -connect "${host}:${port}" -servername "$host" </dev/null 2>/dev/null | openssl x509 2>/dev/null || true)"
-  else
-    pem="$(openssl s_client -connect "${host}:${port}" -servername "$host" </dev/null 2>/dev/null | openssl x509 2>/dev/null || true)"
+valid_ipv4() {
+  [[ -z "$(ipv4_reject_reason "$1")" ]]
+}
+
+# The control plane listens on IPv4 only. A dotted literal that is not a real
+# address must not be sent to DNS.
+ipv4_connect_host() {
+  local host="$1" ip="" reason
+  if valid_ipv4 "$host"; then
+    printf '%s' "$host"
+    return 0
   fi
-  printf '%s\n' "$pem"
+  reason="$(ipv4_reject_reason "$host")"
+  if [[ -n "$reason" && "$host" != *[!0-9.]* ]]; then
+    return 1
+  fi
+  if command -v getent >/dev/null 2>&1; then
+    # Bound DNS. openssl's own timeout does not cover a getent call that runs first.
+    if command -v timeout >/dev/null 2>&1; then
+      ip="$(timeout 15 getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 { print $1; exit }' || true)"
+    else
+      ip="$(getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 { print $1; exit }' || true)"
+    fi
+  fi
+  if valid_ipv4 "$ip"; then
+    printf '%s' "$ip"
+    return 0
+  fi
+  return 1
+}
+
+peer_target() {
+  local host="$1" connect="$2" port="$3"
+  if [[ "$host" == "$connect" ]]; then
+    printf '%s' "${connect}:${port}"
+  else
+    printf '%s' "${host}（IPv4 ${connect}:${port}）"
+  fi
+}
+
+healthz_body_text() {
+  local text="$1"
+  text="${text//$'\r'/}"
+  text="${text//$'\n'/ }"
+  text="${text#"${text%%[![:space:]]*}"}"
+  text="${text%"${text##*[![:space:]]}"}"
+  if [[ ${#text} -gt 80 ]]; then
+    text="${text:0:80}..."
+  fi
+  if [[ -z "$text" ]]; then
+    text="空"
+  fi
+  printf '%s' "$text"
+}
+
+# Sets HEALTHZ_KIND and HEALTHZ_FAIL. kind is untrusted only when TLS reached
+# the control plane and the certificate was rejected.
+control_healthz() {
+  local url="$1" cacert="${2:-}" bodyfile errfile code body detail rc
+  HEALTHZ_KIND=""
+  HEALTHZ_FAIL=""
+  bodyfile="$(mktemp)"
+  errfile="$(mktemp)"
+  if [[ -n "$cacert" ]]; then
+    code="$(curl -4 -sS --cacert "$cacert" --max-time 15 -o "$bodyfile" -w '%{http_code}' "${url}/healthz" 2>"$errfile")" && rc=0 || rc=$?
+  else
+    code="$(curl -4 -sS --max-time 15 -o "$bodyfile" -w '%{http_code}' "${url}/healthz" 2>"$errfile")" && rc=0 || rc=$?
+  fi
+  body="$(cat "$bodyfile" 2>/dev/null || true)"
+  detail="$(grep -m1 '^curl:' "$errfile" || true)"
+  if [[ -z "$detail" ]]; then
+    detail="$(awk 'NF { line=$0 } END { print line }' "$errfile")"
+  fi
+  if [[ ${#detail} -gt 200 ]]; then
+    detail="${detail:0:200}..."
+  fi
+  rm -f "$bodyfile" "$errfile"
+  if [[ "$rc" -eq 0 && "$code" == "200" ]] && healthz_ok "$body"; then
+    return 0
+  fi
+  case "$rc" in
+    6)
+      HEALTHZ_KIND=unreachable
+      HEALTHZ_FAIL="无法解析主控 ${url} 的 IPv4 地址。控制面只监听 IPv4。"
+      ;;
+    7)
+      HEALTHZ_KIND=unreachable
+      HEALTHZ_FAIL="连接主控 ${url} 的 IPv4 地址被拒绝。"
+      ;;
+    28)
+      HEALTHZ_KIND=unreachable
+      HEALTHZ_FAIL="在 15 秒内没有连上主控 ${url} 的 IPv4 地址。"
+      ;;
+    51|60)
+      HEALTHZ_KIND=untrusted
+      HEALTHZ_FAIL="系统不信任主控 ${url} 的证书。"
+      ;;
+    0)
+      HEALTHZ_KIND=body
+      if [[ "$code" == "200" ]]; then
+        HEALTHZ_FAIL="主控 ${url}/healthz 返回了「$(healthz_body_text "$body")」，不是 ok。"
+      else
+        HEALTHZ_FAIL="主控 ${url}/healthz 返回 HTTP ${code:-未知}，正文是「$(healthz_body_text "$body")」，不是 ok。"
+      fi
+      ;;
+    *)
+      HEALTHZ_KIND=unreachable
+      HEALTHZ_FAIL="访问主控 ${url}/healthz 失败。"
+      ;;
+  esac
+  if [[ -n "$detail" ]]; then
+    HEALTHZ_FAIL="${HEALTHZ_FAIL} ${detail}"
+  elif [[ "$rc" -ne 0 ]]; then
+    HEALTHZ_FAIL="${HEALTHZ_FAIL} curl 退出码 ${rc}。"
+  fi
+  return 1
+}
+
+note_peer_failure() {
+  local quiet="$1" text="$2"
+  if [[ "$quiet" != quiet ]]; then
+    echo "$text" >&2
+  fi
+}
+
+# openssl s_client has no connect timeout on CentOS 7 and follows getaddrinfo
+# order. Dial the IPv4 address. The third argument "quiet" keeps a best-effort
+# refresh from printing.
+fetch_peer_cert() {
+  local host="$1" port="$2" quiet="${3:-}" connect reason raw err rc pem detail target
+  if ! connect="$(ipv4_connect_host "$host")"; then
+    reason="$(ipv4_reject_reason "$host")"
+    if [[ -n "$reason" && "$host" != *[!0-9.]* ]]; then
+      note_peer_failure "$quiet" "主控地址 ${host} 不是可用的 IPv4：${reason}。没有读取证书。"
+    else
+      note_peer_failure "$quiet" "主控主机名 ${host} 没有解析到 IPv4 地址。控制面只监听 IPv4，没有读取证书。"
+    fi
+    return 1
+  fi
+  raw="$(mktemp)"
+  err="$(mktemp)"
+  target="$(peer_target "$host" "$connect" "$port")"
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 20 openssl s_client -connect "${connect}:${port}" -servername "$host" </dev/null >"$raw" 2>"$err" && rc=0 || rc=$?
+  else
+    openssl s_client -connect "${connect}:${port}" -servername "$host" </dev/null >"$raw" 2>"$err" && rc=0 || rc=$?
+  fi
+  pem="$(openssl x509 <"$raw" 2>/dev/null || true)"
+  detail="$(awk 'NF { line=$0 } END { print line }' "$err")"
+  if [[ ${#detail} -gt 200 ]]; then
+    detail="${detail:0:200}..."
+  fi
+  rm -f "$raw" "$err"
+  if [[ "$pem" == *"BEGIN CERTIFICATE"* ]]; then
+    printf '%s\n' "$pem"
+    return 0
+  fi
+  if [[ "$rc" -eq 124 ]]; then
+    note_peer_failure "$quiet" "在 20 秒内连不上 ${target}，没有读到服务器证书。"
+  elif [[ -n "$detail" ]]; then
+    note_peer_failure "$quiet" "读取${target}的服务器证书失败：${detail}"
+  else
+    note_peer_failure "$quiet" "读取${target}的服务器证书失败，openssl 退出码 ${rc}。"
+  fi
+  return 1
 }
 
 control_host_port() {
@@ -589,7 +776,7 @@ write_control_cert() {
 refresh_control_cert() {
   local url="$1" crt="$2" host port pem
   read -r host port < <(control_host_port "$url")
-  pem="$(fetch_peer_cert "$host" "$port")"
+  pem="$(fetch_peer_cert "$host" "$port" quiet)" || return 0
   if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
     return 0
   fi
@@ -606,11 +793,14 @@ ensure_control_trust() {
     fi
     return 0
   fi
-  echo "==> 主控证书未被系统信任，读取服务器证书"
+  if [[ "$HEALTHZ_KIND" != untrusted ]]; then
+    echo "$HEALTHZ_FAIL" >&2
+    return 1
+  fi
+  echo "==> ${HEALTHZ_FAIL}"
+  echo "==> 读取服务器证书，写到 ${crt}"
   read -r host port < <(control_host_port "$url")
-  pem="$(fetch_peer_cert "$host" "$port")"
-  if [[ "$pem" != *"BEGIN CERTIFICATE"* ]]; then
-    echo "连不上 ${url}，也取不到证书。" >&2
+  if ! pem="$(fetch_peer_cert "$host" "$port")"; then
     return 1
   fi
   write_control_cert "$crt" "$pem"
@@ -618,10 +808,11 @@ ensure_control_trust() {
   if control_healthz "$url"; then
     return 0
   fi
-  if ! control_healthz "$url" "$crt"; then
-    echo "写入证书后仍连不上 ${url}。" >&2
-    return 1
+  if control_healthz "$url" "$crt"; then
+    return 0
   fi
+  echo "证书已写到 ${crt}，主控仍然不可用。${HEALTHZ_FAIL}" >&2
+  return 1
 }
 
 check_os_matrix() {
@@ -810,6 +1001,170 @@ EOF
     echo "self-test: secret written for a bad cert" >&2
     exit 1
   fi
+  if [[ "$(ipv4_connect_host 203.0.113.10)" != "203.0.113.10" ]]; then
+    echo "self-test: literal connect host" >&2
+    exit 1
+  fi
+  if fetch_peer_cert 999.1.2.3 443 >"$tmp/peer.out" 2>"$tmp/peer.err"; then
+    echo "self-test: malformed control address should fail" >&2
+    exit 1
+  fi
+  if [[ -s "$tmp/peer.out" ]] \
+    || ! grep -F '主控地址 999.1.2.3 不是可用的 IPv4：第 1 段是 999，超过 255。没有读取证书。' "$tmp/peer.err" >/dev/null; then
+    echo "self-test: malformed address reason: $(cat "$tmp/peer.err")" >&2
+    exit 1
+  fi
+  if fetch_peer_cert 999.1.2.3 443 quiet >"$tmp/peer.out" 2>"$tmp/peer.err"; then
+    echo "self-test: quiet cert read should still fail" >&2
+    exit 1
+  fi
+  if [[ -s "$tmp/peer.out" || -s "$tmp/peer.err" ]]; then
+    echo "self-test: quiet cert read printed $(cat "$tmp/peer.err")" >&2
+    exit 1
+  fi
+  dial="$(mktemp -d)"
+  cat >"$dial/getent" <<'EOF'
+#!/bin/sh
+if [ "$1" = ahostsv4 ] && [ "$2" = shield.example ]; then
+  echo "198.51.100.8 STREAM shield.example"
+  exit 0
+fi
+exit 2
+EOF
+  cat >"$dial/timeout" <<'EOF'
+#!/bin/sh
+shift
+if [ "$1" = getent ]; then
+  exec "$@"
+fi
+printf '%s\n' "$*" >>"$DIAL_LOG"
+exit 124
+EOF
+  cat >"$dial/openssl" <<'EOF'
+#!/bin/sh
+exit 1
+EOF
+  chmod 755 "$dial/getent" "$dial/timeout" "$dial/openssl"
+  DIAL_LOG="$dial/log"
+  if PATH="$dial:$PATH" DIAL_LOG="$DIAL_LOG" fetch_peer_cert shield.example 8443 >"$tmp/peer.out" 2>"$tmp/peer.err"; then
+    echo "self-test: timed-out cert read should fail" >&2
+    exit 1
+  fi
+  if ! grep -F '在 20 秒内连不上 shield.example（IPv4 198.51.100.8:8443），没有读到服务器证书。' "$tmp/peer.err" >/dev/null \
+    || ! grep -F -- '-connect 198.51.100.8:8443' "$DIAL_LOG" >/dev/null \
+    || ! grep -F -- '-servername shield.example' "$DIAL_LOG" >/dev/null; then
+    echo "self-test: ipv4 dial reason: $(cat "$tmp/peer.err") log=$(cat "$DIAL_LOG" 2>/dev/null)" >&2
+    exit 1
+  fi
+  cat >"$dial/getent" <<'EOF'
+#!/bin/sh
+exit 2
+EOF
+  chmod 755 "$dial/getent"
+  if PATH="$dial:$PATH" fetch_peer_cert no-a.example 443 >"$tmp/peer.out" 2>"$tmp/peer.err"; then
+    echo "self-test: hostname without A record should fail" >&2
+    exit 1
+  fi
+  if ! grep -F '主控主机名 no-a.example 没有解析到 IPv4 地址。控制面只监听 IPv4，没有读取证书。' "$tmp/peer.err" >/dev/null; then
+    echo "self-test: missing A reason: $(cat "$tmp/peer.err")" >&2
+    exit 1
+  fi
+  cat >"$dial/timeout" <<'EOF'
+#!/bin/sh
+shift
+exec "$@"
+EOF
+  cat >"$dial/openssl" <<'EOF'
+#!/bin/sh
+if [ "$1" = x509 ]; then
+  exit 1
+fi
+echo "connect: Connection refused" >&2
+exit 1
+EOF
+  cat >"$dial/getent" <<'EOF'
+#!/bin/sh
+echo "203.0.113.10 STREAM shield.example"
+exit 0
+EOF
+  chmod 755 "$dial/timeout" "$dial/openssl" "$dial/getent"
+  if PATH="$dial:$PATH" fetch_peer_cert shield.example 443 >"$tmp/peer.out" 2>"$tmp/peer.err"; then
+    echo "self-test: refused cert read should fail" >&2
+    exit 1
+  fi
+  if ! grep -F '读取shield.example（IPv4 203.0.113.10:443）的服务器证书失败：connect: Connection refused' "$tmp/peer.err" >/dev/null; then
+    echo "self-test: refused reason: $(cat "$tmp/peer.err")" >&2
+    exit 1
+  fi
+  rm -rf "$dial"
+  curlstub="$(mktemp -d)"
+  cat >"$curlstub/curl" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >>"$CURL_LOG"
+echo "curl: (6) Could not resolve host: shield.example" >&2
+exit 6
+EOF
+  chmod 755 "$curlstub/curl"
+  CURL_LOG="$curlstub/log"
+  if PATH="$curlstub:$PATH" CURL_LOG="$CURL_LOG" control_healthz "https://shield.example"; then
+    echo "self-test: unresolved healthz should fail" >&2
+    exit 1
+  fi
+  if [[ "$HEALTHZ_KIND" != unreachable ]] \
+    || ! grep -F -- '-4' "$CURL_LOG" >/dev/null \
+    || [[ "$HEALTHZ_FAIL" != "无法解析主控 https://shield.example 的 IPv4 地址。控制面只监听 IPv4。 curl: (6) Could not resolve host: shield.example" ]]; then
+    echo "self-test: healthz ipv4 reason: ${HEALTHZ_FAIL}" >&2
+    exit 1
+  fi
+  : >"$CURL_LOG"
+  if PATH="$curlstub:$PATH" CURL_LOG="$CURL_LOG" control_healthz "https://shield.example" "$tmp/pin.crt"; then
+    echo "self-test: pinned healthz should fail in this stub" >&2
+    exit 1
+  fi
+  if ! grep -F -- '--cacert' "$CURL_LOG" >/dev/null || ! grep -F -- '-4' "$CURL_LOG" >/dev/null; then
+    echo "self-test: pinned healthz did not force IPv4: $(cat "$CURL_LOG")" >&2
+    exit 1
+  fi
+  cat >"$curlstub/curl" <<'EOF'
+#!/bin/sh
+echo "curl: (60) SSL certificate problem: self signed certificate" >&2
+printf '%s' "000"
+exit 60
+EOF
+  chmod 755 "$curlstub/curl"
+  if PATH="$curlstub:$PATH" control_healthz "https://203.0.113.10"; then
+    echo "self-test: untrusted healthz should fail" >&2
+    exit 1
+  fi
+  if [[ "$HEALTHZ_KIND" != untrusted ]] \
+    || [[ "$HEALTHZ_FAIL" != "系统不信任主控 https://203.0.113.10 的证书。 curl: (60) SSL certificate problem: self signed certificate" ]]; then
+    echo "self-test: untrusted reason: ${HEALTHZ_FAIL}" >&2
+    exit 1
+  fi
+  cat >"$curlstub/curl" <<'EOF'
+#!/bin/sh
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out=$2; shift 2 ;;
+    *) shift ;;
+  esac
+done
+printf '%s' "unavailable" >"$out"
+printf '%s' "503"
+exit 0
+EOF
+  chmod 755 "$curlstub/curl"
+  if PATH="$curlstub:$PATH" control_healthz "https://203.0.113.10"; then
+    echo "self-test: bad healthz body should fail" >&2
+    exit 1
+  fi
+  if [[ "$HEALTHZ_KIND" != body ]] \
+    || [[ "$HEALTHZ_FAIL" != "主控 https://203.0.113.10/healthz 返回 HTTP 503，正文是「unavailable」，不是 ok。" ]]; then
+    echo "self-test: healthz body reason: ${HEALTHZ_FAIL}" >&2
+    exit 1
+  fi
+  rm -rf "$curlstub"
   rm -rf "$tmp"
   echo "node.sh self-test ok"
 }

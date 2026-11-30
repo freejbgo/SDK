@@ -40,7 +40,8 @@ vault.centos.org。已经在用其他镜像的不动。
                         即使已有 console/dist 也重新构建
   SHIELD_CERT_IPS       额外写入试用证书的 IPv4，逗号分隔。脚本还会写入本机地址；
                         本机若是内网，再向三个来源查询出口公网地址，至少两个一致才写入。
-                        已有证书不会改；要重签先删掉 deploy/certs/proxy.crt 和 proxy.key
+                        已有证书不会改；要重签先删掉 deploy/certs/proxy.crt 和 proxy.key。
+                        无效地址会指出是哪一个、哪一段不对，并停止签发。
   INSTALL_DIR           下载后的安装目录，默认 /opt/shield
   SHIELD_REF            下载的分支，默认 main
   SHIELD_ARCHIVE        覆盖源码包地址（默认 GitHub 公开 tar.gz）
@@ -312,28 +313,62 @@ detect_ipv4() {
   if [[ -z "$ip" ]] && command -v hostname >/dev/null 2>&1; then
     ip="$(hostname -I 2>/dev/null | awk '{ print $1 }' || true)"
   fi
-  if [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+  if valid_ipv4 "$ip"; then
     printf '%s' "$ip"
   fi
 }
 
-octet_ok() {
-  local o="$1"
-  [[ "$o" == "0" || "$o" =~ ^[1-9][0-9]*$ ]] || return 1
-  [[ "$o" -le 255 ]]
+# Prints why ip cannot be written into a certificate. Empty output means it can.
+ipv4_reject_reason() {
+  local ip="$1" rest o n=0
+  if [[ "$ip" =~ [^0-9.] ]]; then
+    printf '%s' "含有数字和点以外的字符"
+    return 0
+  fi
+  rest="$ip"
+  while [[ -n "$rest" ]]; do
+    if [[ "$rest" == *.* ]]; then
+      o="${rest%%.*}"
+      rest="${rest#*.}"
+    else
+      o="$rest"
+      rest=""
+    fi
+    n=$((n + 1))
+    if [[ -z "$o" ]]; then
+      printf '%s' "第 ${n} 段是空的"
+      return 0
+    fi
+    if [[ "$o" =~ ^0[0-9]+$ ]]; then
+      printf '%s' "第 ${n} 段是 ${o}，不能有前导 0"
+      return 0
+    fi
+    if [[ ! "$o" =~ ^[0-9]+$ ]]; then
+      printf '%s' "第 ${n} 段「${o}」不是数字"
+      return 0
+    fi
+    if [[ ${#o} -gt 3 || "$o" -gt 255 ]]; then
+      printf '%s' "第 ${n} 段是 ${o}，超过 255"
+      return 0
+    fi
+  done
+  if [[ "$n" -ne 4 ]]; then
+    printf '%s' "有 ${n} 段，IPv4 须是四段"
+    return 0
+  fi
+}
+
+valid_ipv4() {
+  [[ -z "$(ipv4_reject_reason "$1")" ]]
 }
 
 # Routable on the public internet. Private, link-local, CGNAT, and documentation
 # ranges are not, so a cloud host that only has an internal address still needs
 # an egress lookup.
 is_public_ipv4() {
-  local ip="$1" a b c d
-  [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
-  a="${BASH_REMATCH[1]}"
-  b="${BASH_REMATCH[2]}"
-  c="${BASH_REMATCH[3]}"
-  d="${BASH_REMATCH[4]}"
-  octet_ok "$a" && octet_ok "$b" && octet_ok "$c" && octet_ok "$d" || return 1
+  local ip="$1" a b c
+  valid_ipv4 "$ip" || return 1
+  IFS=. read -r a b c _ <<<"$ip"
   if ((10#$a == 0 || 10#$a == 10 || 10#$a == 127 || 10#$a >= 224)); then
     return 1
   fi
@@ -416,7 +451,7 @@ join_cert_ips() {
   for item in $raw; do
     item="${item//[[:space:]]/}"
     [[ -n "$item" && "$item" != "127.0.0.1" ]] || continue
-    [[ "$item" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || continue
+    valid_ipv4 "$item" || continue
     case ",${seen}," in
       *,"$item",*) continue ;;
     esac
@@ -428,6 +463,24 @@ join_cert_ips() {
     fi
   done
   printf '%s' "$out"
+}
+
+# Stop before OpenSSL when a requested address cannot be a certificate SAN.
+validate_extra_cert_ips() {
+  local raw item reason bad=0
+  raw="${SHIELD_CERT_IPS:-}"
+  [[ -n "$raw" ]] || return 0
+  local IFS=','
+  for item in $raw; do
+    item="${item//[[:space:]]/}"
+    [[ -n "$item" ]] || continue
+    reason="$(ipv4_reject_reason "$item")"
+    if [[ -n "$reason" ]]; then
+      echo "SHIELD_CERT_IPS 里的「${item}」不能写入试用证书：${reason}。" >&2
+      bad=1
+    fi
+  done
+  [[ "$bad" -eq 0 ]]
 }
 
 need_linux() {
@@ -665,8 +718,12 @@ write_env() {
 ensure_certs() {
   local root="$1" ips
   if [[ -s "$root/deploy/certs/proxy.crt" && -s "$root/deploy/certs/proxy.key" ]]; then
-    return
+    if ! validate_extra_cert_ips; then
+      echo "已有试用证书，本次没有重新签发。要换地址，先删掉 ${root}/deploy/certs/proxy.crt 和 proxy.key。" >&2
+    fi
+    return 0
   fi
+  validate_extra_cert_ips
   ips="$(join_cert_ips)"
   echo "==> 签发试用证书"
   if [[ -n "$ips" ]]; then
@@ -867,7 +924,7 @@ EOF
 }
 
 self_test() {
-  local origin tmp pw mode san_text
+  local origin tmp pw mode san_text bad_env
   origin="$(resolve_root)"
   if [[ -z "$origin" ]]; then
     echo "self-test: install.sh 不在仓库根目录" >&2
@@ -905,8 +962,26 @@ self_test() {
 
   cp "$origin/deploy/gencerts.sh" "$tmp/gencerts.sh"
   chmod +x "$tmp/gencerts.sh"
-  if SHIELD_CERT_IPS='203.0.113.10;x' "$tmp/gencerts.sh"; then
+  if SHIELD_CERT_IPS='203.0.113.10;x' "$tmp/gencerts.sh" >"$tmp/bad-san.txt" 2>&1; then
     echo "self-test: bad SAN should fail" >&2
+    exit 1
+  fi
+  if ! grep -F '「203.0.113.10;x」' "$tmp/bad-san.txt" | grep -F '数字和点以外的字符' >/dev/null; then
+    echo "self-test: bad SAN reason: $(cat "$tmp/bad-san.txt")" >&2
+    exit 1
+  fi
+  if SHIELD_CERT_IPS='999.1.2.3,08.8.8.8,1.2.3' "$tmp/gencerts.sh" >"$tmp/bad-octet.txt" 2>&1; then
+    echo "self-test: bad cert octets should fail" >&2
+    exit 1
+  fi
+  if ! grep -F '「999.1.2.3」不能写入试用证书：第 1 段是 999，超过 255。' "$tmp/bad-octet.txt" >/dev/null \
+    || ! grep -F '「08.8.8.8」不能写入试用证书：第 1 段是 08，不能有前导 0。' "$tmp/bad-octet.txt" >/dev/null \
+    || ! grep -F '「1.2.3」不能写入试用证书：有 3 段，IPv4 须是四段。' "$tmp/bad-octet.txt" >/dev/null; then
+    echo "self-test: cert octet reason: $(cat "$tmp/bad-octet.txt")" >&2
+    exit 1
+  fi
+  if [[ -e "$tmp/certs/proxy.crt" ]]; then
+    echo "self-test: invalid IP still wrote a certificate" >&2
     exit 1
   fi
   SHIELD_CERT_IPS='203.0.113.10,127.0.0.1' "$tmp/gencerts.sh" >/dev/null
@@ -956,6 +1031,37 @@ self_test() {
     echo "self-test: cert ip list $(join_cert_ips)" >&2
     exit 1
   fi
+  PANEL_LOCAL_IPV4=999.1.2.3
+  SHIELD_CERT_IPS=10.1.1.1
+  if [[ "$(join_cert_ips)" != "1.2.3.4,10.1.1.1" ]]; then
+    echo "self-test: invalid local ip leaked into SAN list: $(join_cert_ips)" >&2
+    exit 1
+  fi
+  bad_env="$(mktemp)"
+  if SHIELD_CERT_IPS='999.1.2.3, 08.8.8.8' validate_extra_cert_ips >"$bad_env" 2>&1; then
+    echo "self-test: invalid SHIELD_CERT_IPS should fail" >&2
+    exit 1
+  fi
+  if ! grep -F '「999.1.2.3」不能写入试用证书：第 1 段是 999，超过 255。' "$bad_env" >/dev/null \
+    || ! grep -F '「08.8.8.8」不能写入试用证书：第 1 段是 08，不能有前导 0。' "$bad_env" >/dev/null; then
+    echo "self-test: SHIELD_CERT_IPS reason: $(cat "$bad_env")" >&2
+    exit 1
+  fi
+  rm -f "$bad_env"
+  warn_root="$(mktemp -d)"
+  mkdir -p "$warn_root/deploy/certs"
+  printf 'x\n' >"$warn_root/deploy/certs/proxy.crt"
+  printf 'x\n' >"$warn_root/deploy/certs/proxy.key"
+  if ! SHIELD_CERT_IPS=999.1.2.3 ensure_certs "$warn_root" >"$warn_root/out" 2>&1; then
+    echo "self-test: existing certs should survive a bad SHIELD_CERT_IPS" >&2
+    exit 1
+  fi
+  if ! grep -F '「999.1.2.3」不能写入试用证书：第 1 段是 999，超过 255。' "$warn_root/out" >/dev/null \
+    || ! grep -F '已有试用证书，本次没有重新签发。' "$warn_root/out" >/dev/null; then
+    echo "self-test: existing cert warning: $(cat "$warn_root/out")" >&2
+    exit 1
+  fi
+  rm -rf "$warn_root"
   unset PANEL_LOCAL_IPV4 PANEL_PUBLIC_IPV4 SHIELD_CERT_IPS
   if [[ "$(printf '%s\n' 1.1.1.1 1.1.1.1 8.8.8.8 | pick_egress_vote)" != "1.1.1.1" ]]; then
     echo "self-test: majority egress vote" >&2
