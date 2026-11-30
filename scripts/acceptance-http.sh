@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# §15 HTTP helpers against live deploy compose (443). Does not replace A2/A5/A6/A8 manual steps.
+# §15 HTTP helpers against live deploy compose (default https://127.0.0.1:443; origin also listens on :80). Does not replace A2/A5/A6/A8 manual steps.
 # Optional: SHIELD_INSTANCE_ID + SHIELD_INSTANCE_KEY for A1 session curls.
 # Set ACCEPTANCE_EXPECT_REGISTER_403=1 after operator disables registration (A7 gate).
 # Set ACCEPTANCE_P907_QUOTA=1 with device_limit=1 (or concurrency_limit=1) for v2 P907 archive.
