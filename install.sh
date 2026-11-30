@@ -838,8 +838,9 @@ print_banner() {
   echo
   echo "源站已发布 80（HTTP，给 CDN 回源）和 443（HTTPS + 试用证书，直连调试）。"
   echo "生产建议：域名解析到 CDN，CDN 对外 HTTPS，回源到本机公网 IP 的 80。"
-  echo "请始终用 https://你的域名 打开面板并创建节点，安装命令会带上该域名。"
-  echo "节点连的是 CDN 证书，不要求源站 443 是 Let's Encrypt。"
+  echo "面板可用 http://公网 IP（80）或 https://域名|IP（CDN 或 443）。"
+  echo "创建节点时，安装命令里的 --control-url 固定为 https://当前主机（默认 443），不会写成 http://。"
+  echo "经 CDN 时节点校验 CDN 证书；不经 CDN 时连 443 试用证，由 node.sh 建立信任。"
   echo
   echo "不经 CDN 直连源站时，浏览器会提示试用证书不受信任。"
   echo "节点和玩家机器需要系统信任的证书时，替换"
