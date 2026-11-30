@@ -784,9 +784,16 @@ refresh_control_cert() {
 }
 
 ensure_control_trust() {
-  local url host port pem crt
+  local url host port pem crt reason
   url="${CONTROL_URL%/}"
   crt="/etc/shield/control.crt"
+  read -r host port < <(control_host_port "$url")
+  # curl reports an out-of-range literal as "Could not resolve host".
+  reason="$(ipv4_reject_reason "$host")"
+  if [[ -n "$reason" && "$host" != *[!0-9.]* ]]; then
+    echo "主控地址 ${host} 不是可用的 IPv4：${reason}。" >&2
+    return 1
+  fi
   if control_healthz "$url"; then
     if [[ -s "$crt" ]]; then
       refresh_control_cert "$url" "$crt" || true
@@ -1003,6 +1010,15 @@ EOF
   fi
   if [[ "$(ipv4_connect_host 203.0.113.10)" != "203.0.113.10" ]]; then
     echo "self-test: literal connect host" >&2
+    exit 1
+  fi
+  if CONTROL_URL='https://999.1.2.3' ensure_control_trust >"$tmp/peer.out" 2>"$tmp/peer.err"; then
+    echo "self-test: bad control address should fail before dialing" >&2
+    exit 1
+  fi
+  if [[ -s "$tmp/peer.out" ]] \
+    || ! grep -F '主控地址 999.1.2.3 不是可用的 IPv4：第 1 段是 999，超过 255。' "$tmp/peer.err" >/dev/null; then
+    echo "self-test: bad control address reason: $(cat "$tmp/peer.err")" >&2
     exit 1
   fi
   if fetch_peer_cert 999.1.2.3 443 >"$tmp/peer.out" 2>"$tmp/peer.err"; then
