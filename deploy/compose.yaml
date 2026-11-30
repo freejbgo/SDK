@@ -1,5 +1,5 @@
 # Deploy control-plane stack (§15). Keep in sync with:
-#   deploy/test.sh (image pins, 443:443 publish, nginx P18–P24 checks)
+#   deploy/test.sh (image pins, 80:80 and 443:443 publish, nginx P18–P24 checks)
 #   deploy/nginx.conf and docs/acceptance-A1-A8.md
 services:
   postgres:
@@ -37,6 +37,7 @@ services:
       redis:
         condition: service_healthy
     ports:
+      - "80:80"
       - "443:443"
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
@@ -45,7 +46,7 @@ services:
       - ./certs/proxy.crt:/etc/shield/proxy.crt:ro
       - ./certs/proxy.key:/etc/shield/proxy.key:ro
     healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/443'"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/80 && echo > /dev/tcp/127.0.0.1/443'"]
       interval: 5s
       timeout: 5s
       retries: 10
