@@ -34,16 +34,16 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 
 | 可以 | 不可以 |
 | --- | --- |
-| Ubuntu 22.04、24.04、26.04 | 更早的 CentOS 7、CentOS 8 |
+| Ubuntu 22.04、24.04、26.04 | CentOS 8 |
 | Debian 11、12、13 | |
-| CentOS 7.9、CentOS Stream 9、10 | |
+| CentOS 7（7.0–7.9）、CentOS Stream 9、10 | |
 | RHEL、Rocky Linux、AlmaLinux 8、9 和 10 | |
 
 主控用 Docker，不要求你先装 Git。节点与主控同一份系统名单，需要 systemd，架构是 x86_64 或 aarch64。
 
-CentOS 7.9：
+CentOS 7：
 
-- `/etc/os-release` 里的版本号是 7。脚本再用 `/etc/centos-release` 确认是 7.9。
+- 7.0 到 7.9 都可以。`/etc/os-release` 里的版本号是 7。
 - 不使用 Docker 官方安装脚本。那个脚本会安装仓库里没有的 `docker-model-plugin`。这里安装该仓库还提供的最后一版，并打开 extras 软件源（里面有 `container-selinux`）。
 - 官方镜像列表 `mirrorlist.centos.org` 已经无法解析。仍指向它的 CentOS 软件源会改到 `vault.centos.org`。已经在用其他镜像的不动。
 - 节点配置不对或主控拒绝时，服务会停住，不会每几秒再连主控。安装结束时如果服务没有保持运行，脚本会报错。

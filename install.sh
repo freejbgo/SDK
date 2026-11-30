@@ -19,10 +19,10 @@ usage() {
 支持的系统:
   Ubuntu 22.04、24.04、26.04
   Debian 11、12、13
-  CentOS 7.9、CentOS Stream 9、10
+  CentOS 7（7.0–7.9）、CentOS Stream 9、10
   RHEL 8/9/10、Rocky Linux 8/9/10、AlmaLinux 8/9/10
-CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 和 CentOS 8 不能用。
-CentOS 7.9 不走 Docker 官方安装脚本：那个脚本会安装仓库里没有的 docker-model-plugin。
+CentOS 7 在 /etc/os-release 里的版本号是 7，7.0 到 7.9 都可以。CentOS 8 不能用。
+CentOS 7 不走 Docker 官方安装脚本：那个脚本会安装仓库里没有的 docker-model-plugin。
 这里改为安装该仓库还提供的最后一版，并打开 extras 软件源。
 官方镜像列表 mirrorlist.centos.org 已经无法解析时，仍指向它的 CentOS 软件源会改到
 vault.centos.org。已经在用其他镜像的不动。
@@ -110,7 +110,7 @@ os_value() {
 }
 
 supported_os_text() {
-  printf '%s' "Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10"
+  printf '%s' "Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7（7.0–7.9）、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10"
 }
 
 os_supported() {
@@ -140,28 +140,17 @@ os_supported() {
   return 1
 }
 
-# CentOS 7.9 still reports VERSION_ID=7. Distinguish it from earlier 7.x.
-centos_79_release() {
-  # Match 7.9 as its own version, not 7.90 or 17.9.
-  [[ "$1" =~ (^|[^0-9])7\.9([^0-9]|$) ]]
-}
-
-centos_79_host() {
-  local ver rel=""
+# CentOS 7.0 through 7.9 all report VERSION_ID=7. CentOS 8 is a different ID version.
+centos7_host() {
+  local ver
   [[ "$(os_value ID)" == "centos" ]] || return 1
   ver="$(os_value VERSION_ID)"
-  [[ "$ver" == "7" || "$ver" == 7.* ]] || return 1
-  if [[ -r /etc/centos-release ]]; then
-    rel="$(< /etc/centos-release)"
-  elif [[ -r /etc/redhat-release ]]; then
-    rel="$(< /etc/redhat-release)"
-  fi
-  centos_79_release "$rel"
+  [[ "$ver" == "7" || "$ver" == 7.* ]]
 }
 
 # get.docker.com installs docker-model-plugin on every RPM host. The CentOS 7
 # repository never published that package, so the convenience script fails there.
-centos79_docker_packages() {
+centos7_docker_packages() {
   printf '%s\n' docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 }
 
@@ -180,10 +169,9 @@ rewrite_centos7_repo_file() {
     "$file"
 }
 
-# CentOS 7.9 may have dnf as well as yum. Rewrite dead mirrors before either runs.
+# CentOS 7 may have dnf as well as yum. Rewrite dead mirrors before either runs.
 prepare_centos7_repos() {
-  [[ "$(os_value ID)" == "centos" ]] || return 0
-  centos_79_host || return 0
+  centos7_host || return 0
   point_centos7_repos_at_vault
 }
 
@@ -232,7 +220,7 @@ EOF
 }
 
 require_supported_os() {
-  local id ver rel=""
+  local id ver
   if [[ ! -f /etc/os-release ]]; then
     echo "无法识别 Linux 发行版。支持 $(supported_os_text)。" >&2
     exit 1
@@ -240,17 +228,6 @@ require_supported_os() {
   id="$(os_value ID)"
   ver="$(os_value VERSION_ID)"
   if os_supported "$id" "$ver"; then
-    if [[ "$id" == "centos" && ( "$ver" == "7" || "$ver" == 7.* ) ]]; then
-      if [[ -r /etc/centos-release ]]; then
-        rel="$(< /etc/centos-release)"
-      elif [[ -r /etc/redhat-release ]]; then
-        rel="$(< /etc/redhat-release)"
-      fi
-      if ! centos_79_release "$rel"; then
-        echo "CentOS 7 只接受 7.9。当前是: ${rel:-未知}" >&2
-        exit 1
-      fi
-    fi
     return 0
   fi
   echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
@@ -584,8 +561,8 @@ install_docker() {
     exit 1
   fi
   echo "==> 安装 Docker"
-  if centos_79_host; then
-    echo "==> CentOS 7.9 已停止维护。官方安装脚本会要 docker-model-plugin，仓库里没有，改为安装还提供的最后一版。"
+  if centos7_host; then
+    echo "==> CentOS 7 已停止维护。官方安装脚本会要 docker-model-plugin，仓库里没有，改为安装还提供的最后一版。"
     point_centos7_repos_at_vault
     yum -y install yum-utils
     rm -f /etc/yum.repos.d/docker-ce.repo /etc/yum.repos.d/docker-ce-staging.repo
@@ -593,7 +570,7 @@ install_docker() {
     # docker-ce needs container-selinux from the CentOS extras repo.
     yum-config-manager --enable extras || true
     # shellcheck disable=SC2046
-    yum -y install $(centos79_docker_packages)
+    yum -y install $(centos7_docker_packages)
   else
     curl -fsSL https://get.docker.com -o /tmp/shield-get-docker.sh
     sh /tmp/shield-get-docker.sh
@@ -909,6 +886,8 @@ debian 12 yes
 debian 13 yes
 debian 10 no
 centos 7 yes
+centos 7.0 yes
+centos 7.6 yes
 centos 7.9 yes
 centos 8 no
 centos 9 yes
@@ -994,23 +973,14 @@ self_test() {
     echo "self-test: cert ip match" >&2
     exit 1
   fi
-  if printf '%s\n' "$(centos79_docker_packages)" | grep -qx docker-model-plugin \
-    || ! printf '%s\n' "$(centos79_docker_packages)" | grep -qx docker-compose-plugin; then
-    echo "self-test: CentOS 7.9 docker package list" >&2
+  if printf '%s\n' "$(centos7_docker_packages)" | grep -qx docker-model-plugin \
+    || ! printf '%s\n' "$(centos7_docker_packages)" | grep -qx docker-compose-plugin; then
+    echo "self-test: CentOS 7 docker package list" >&2
     exit 1
   fi
   rm -rf "$tmp"
   unset SHIELD_ARCHIVE SHIELD_REF
   check_os_matrix
-  if ! centos_79_release "CentOS Linux release 7.9.2009 (Core)"; then
-    echo "self-test: 7.9 release text should pass" >&2
-    exit 1
-  fi
-  if centos_79_release "CentOS Linux release 7.6.1810 (Core)" || centos_79_release "" \
-    || centos_79_release "CentOS Linux release 7.90 (Core)" || centos_79_release "release 17.9"; then
-    echo "self-test: older CentOS 7 should fail" >&2
-    exit 1
-  fi
   check_centos7_repo_rewrite
   prepare_centos7_repos
   if ! is_public_ipv4 1.1.1.1 || ! is_public_ipv4 172.32.0.1 || ! is_public_ipv4 100.128.0.1; then

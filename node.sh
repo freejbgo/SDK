@@ -25,9 +25,9 @@ usage() {
 
   curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ./node.sh --control-url 'https://主控' --node-id '...' --secret 'nk_...' --server-cert-b64 '...' --server-key-b64 '...'
 
-支持的系统与主控相同：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。
-CentOS 7.9 在 /etc/os-release 里的版本号是 7。更早的 CentOS 7 和 CentOS 8 不能用。需要 systemd。架构：x86_64 或 aarch64。
-CentOS 7.9 上，节点配置不对或主控拒绝时服务会停住，不会反复重连。
+支持的系统与主控相同：Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7（7.0–7.9）、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10。
+CentOS 7 在 /etc/os-release 里的版本号是 7，7.0 到 7.9 都可以。CentOS 8 不能用。需要 systemd。架构：x86_64 或 aarch64。
+CentOS 7 上，节点配置不对或主控拒绝时服务会停住，不会反复重连。
 需要 yum 时，仍指向 mirrorlist.centos.org 的软件源会改到 vault.centos.org。
 
 主控若是试用自签证书，脚本会让节点信任这张证书后再启动。
@@ -86,7 +86,7 @@ os_value() {
 }
 
 supported_os_text() {
-  printf '%s' "Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7.9、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10"
+  printf '%s' "Ubuntu 22.04/24.04/26.04、Debian 11/12/13、CentOS 7（7.0–7.9）、CentOS Stream 9/10、RHEL/Rocky/AlmaLinux 8、9 和 10"
 }
 
 os_supported() {
@@ -114,12 +114,6 @@ os_supported() {
       ;;
   esac
   return 1
-}
-
-# CentOS 7.9 still reports VERSION_ID=7. Distinguish it from earlier 7.x.
-centos_79_release() {
-  # Match 7.9 as its own version, not 7.90 or 17.9.
-  [[ "$1" =~ (^|[^0-9])7\.9([^0-9]|$) ]]
 }
 
 # mirrorlist.centos.org no longer resolves. Only repos that still point at it
@@ -182,7 +176,7 @@ EOF
 }
 
 require_supported_os() {
-  local id ver rel=""
+  local id ver
   if [[ "$(uname -s)" != "Linux" ]]; then
     echo "node.sh 只支持 Linux。" >&2
     exit 1
@@ -194,17 +188,6 @@ require_supported_os() {
   id="$(os_value ID)"
   ver="$(os_value VERSION_ID)"
   if os_supported "$id" "$ver"; then
-    if [[ "$id" == "centos" && ( "$ver" == "7" || "$ver" == 7.* ) ]]; then
-      if [[ -r /etc/centos-release ]]; then
-        rel="$(< /etc/centos-release)"
-      elif [[ -r /etc/redhat-release ]]; then
-        rel="$(< /etc/redhat-release)"
-      fi
-      if ! centos_79_release "$rel"; then
-        echo "CentOS 7 只接受 7.9。当前是: ${rel:-未知}" >&2
-        exit 1
-      fi
-    fi
     return 0
   fi
   echo "当前系统 ${id:-unknown} ${ver:-} 不在支持范围内。" >&2
@@ -467,7 +450,7 @@ build_node_agent() {
   )
 }
 
-# CentOS 7.9 may have dnf as well as yum. Rewrite dead mirrors before either runs.
+# CentOS 7 may have dnf as well as yum. Rewrite dead mirrors before either runs.
 prepare_centos7_repos() {
   local ver
   [[ "$(os_value ID)" == "centos" ]] || return 0
@@ -845,6 +828,8 @@ debian 12 yes
 debian 13 yes
 debian 10 no
 centos 7 yes
+centos 7.0 yes
+centos 7.6 yes
 centos 7.9 yes
 centos 8 no
 centos 9 yes
@@ -878,15 +863,6 @@ shield_node_run_exit() {
 self_test() {
   local tmp mode secret pem bundle sample host port
   check_os_matrix
-  if ! centos_79_release "CentOS Linux release 7.9.2009 (Core)"; then
-    echo "self-test: 7.9 release text should pass" >&2
-    exit 1
-  fi
-  if centos_79_release "CentOS Linux release 7.6.1810 (Core)" || centos_79_release "" \
-    || centos_79_release "CentOS Linux release 7.90 (Core)" || centos_79_release "release 17.9"; then
-    echo "self-test: older CentOS 7 should fail" >&2
-    exit 1
-  fi
   check_centos7_repo_rewrite
   require_supported_os
   tmp="$(mktemp -d)"
