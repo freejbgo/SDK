@@ -79,6 +79,27 @@ func TestSDKPackageCustomerInfoAndDownload(t *testing.T) {
 	}
 }
 
+func TestSDKPackageOperatorDownload(t *testing.T) {
+	dir := t.TempDir()
+	writeTestSDKPackage(t, dir)
+
+	_, srvURL, opToken := setupOperatorHTTPServer(t)
+
+	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/sdk/package", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+opToken)
+	resp, err := controlTestHTTPClient.Do(req)
+	if err != nil {
+		t.Fatalf("download: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("download status: %d", resp.StatusCode)
+	}
+}
+
 func TestSDKPackageUnauthenticatedForbidden(t *testing.T) {
 	dir := t.TempDir()
 	writeTestSDKPackage(t, dir)

@@ -24,7 +24,8 @@ FROM alpine:3.20
 RUN apk add --no-cache ca-certificates
 
 COPY --from=build /out/control /usr/local/bin/control
-COPY --from=sdkpack /src/deploy/sdk/ /usr/share/shield/sdk/
+# Builtin copy: compose may bind-mount deploy/sdk over /usr/share/shield/sdk; entrypoint seeds empty mounts from here.
+COPY --from=sdkpack /src/deploy/sdk/ /usr/share/shield/sdk-builtin/
 
 ENV SDK_PACKAGE_PATH=/usr/share/shield/sdk/shield-sdk.zip
 

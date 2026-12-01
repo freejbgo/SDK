@@ -72,10 +72,16 @@ services:
       OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
     volumes:
       - shield-ca:/var/lib/shield
-      - ./sdk:/usr/share/shield/sdk:ro
+      - ./sdk:/usr/share/shield/sdk
     # Image ENTRYPOINT is the control binary. `command` only replaces CMD, so the
     # migrate-then-serve shell must be the entrypoint or control treats it as args.
-    entrypoint: ["/bin/sh", "-c", "control migrate && exec control serve"]
+    # Seed empty host deploy/sdk from image builtin so first compose up works without a prior pack-sdk on host.
+    entrypoint:
+      [
+        "/bin/sh",
+        "-c",
+        "mkdir -p /usr/share/shield/sdk && if [ ! -s /usr/share/shield/sdk/shield-sdk.zip ] && [ -f /usr/share/shield/sdk-builtin/shield-sdk.zip ]; then cp -a /usr/share/shield/sdk-builtin/. /usr/share/shield/sdk/; fi; control migrate && exec control serve",
+      ]
 
 networks:
   internal:
