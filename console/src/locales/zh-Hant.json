@@ -58,7 +58,24 @@
   },
   "nav": {
     "logout": "登出",
-    "changePassword": "修改密碼"
+    "changePassword": "修改密碼",
+    "sdkDownload": "下載 SDK"
+  },
+  "sdkDownload": {
+    "title": "SDK 全平台接入包",
+    "intro": "統一壓縮包內含各平台目錄與接入文檔。登入後可下載；分發給遊戲開發自行整合。",
+    "version": "版本",
+    "size": "大小",
+    "sha256": "SHA-256",
+    "download": "下載 shield-sdk.zip",
+    "downloading": "下載中…",
+    "unavailable": "SDK 包尚未就緒，請聯繫營運方執行發版打包。",
+    "sessionUrlHint": "構建時 SessionURL 請使用",
+    "instanceHint": "實例 UUID（金盾單參或連結期 InstanceID）",
+    "platforms": "包內平台目錄",
+    "platformList": "windows、android、ios、flutter、unity、harmonyos（見包內 README）",
+    "backCustomer": "返回實例列表",
+    "backOperator": "返回節點管理"
   },
   "nodes": {
     "name": "名稱",

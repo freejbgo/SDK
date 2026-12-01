@@ -2,6 +2,9 @@
   <AppShell>
     <main id="shield-instances-page" class="page">
       <h1>{{ title }}</h1>
+      <p>
+        <RouterLink to="/sdk">{{ t('nav.sdkDownload') }}</RouterLink>
+      </p>
       <form class="create" @submit.prevent="onCreate">
         <label>
           <span>{{ t('instances.name') }}</span>

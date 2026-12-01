@@ -58,7 +58,24 @@
   },
   "nav": {
     "logout": "Sign out",
-    "changePassword": "Change password"
+    "changePassword": "Change password",
+    "sdkDownload": "Download SDK"
+  },
+  "sdkDownload": {
+    "title": "Unified SDK package",
+    "intro": "One zip with per-platform folders and integration docs. Sign in to download and share with game developers.",
+    "version": "Version",
+    "size": "Size",
+    "sha256": "SHA-256",
+    "download": "Download shield-sdk.zip",
+    "downloading": "Downloading…",
+    "unavailable": "SDK package is not ready yet. Ask the operator to run the release pack script.",
+    "sessionUrlHint": "Use this SessionURL at link time",
+    "instanceHint": "Instance UUID (clink link-time InstanceID)",
+    "platforms": "Platforms in the zip",
+    "platformList": "windows, android, ios, flutter, unity, harmonyos (see README inside)",
+    "backCustomer": "Back to instances",
+    "backOperator": "Back to nodes"
   },
   "nodes": {
     "name": "Name",

@@ -133,10 +133,13 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 
 | SDK | 说明 |
 | --- | --- |
+| 控制台下载 | 登录后顶部 **「下载 SDK」** 或实例详情页：统一下载 `shield-sdk.zip`（客户与运营均可） |
 | `Shield_*` | Windows/Android/iOS demo：`demo/windows` 等 |
 | 金盾 clink | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
 | 鸿蒙 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) |
 | 矩阵 | [platform-integration.md](platform-integration.md) |
+
+安装脚本会执行 `scripts/pack-sdk.sh`，产物挂载到控制面供下载。发版前可在各平台构建 DLL/AAR 后放入 `sdk-release/` 对应目录后重新打包。
 
 游戏 **只连本机**；密钥与源站不进客户端 UI。
 

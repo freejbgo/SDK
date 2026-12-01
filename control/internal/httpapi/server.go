@@ -30,6 +30,8 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("POST /v1/auth/logout", handleLogout(rdb))
 	mux.HandleFunc("POST /v1/auth/password", handleChangePassword(pool, rdb))
 	mux.HandleFunc("GET /v1/auth/session", handleSessionWhoami(rdb))
+	mux.HandleFunc("GET /v1/sdk/package/info", handleGetSDKPackageInfo(rdb))
+	mux.HandleFunc("GET /v1/sdk/package", handleGetSDKPackage(rdb))
 	mux.HandleFunc("GET /v1/branding", handleGetBranding(pool))
 	mux.HandleFunc("GET /v1/branding/logo", handleGetBrandingLogo(pool))
 	mux.HandleFunc("GET /v1/branding/favicon", handleGetBrandingFavicon(pool))

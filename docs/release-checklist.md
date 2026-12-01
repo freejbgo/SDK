@@ -7,6 +7,7 @@
 ## 默认发版前
 
 ```sh
+./scripts/pack-sdk.sh
 ./scripts/no-docker-gate.sh
 ```
 
