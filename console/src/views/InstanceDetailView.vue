@@ -5,6 +5,11 @@
         <RouterLink to="/instances">{{ t('instances.backToList') }}</RouterLink>
       </p>
       <h1>{{ instance?.name ?? '…' }}</h1>
+      <p v-if="instance">
+        <RouterLink :to="{ name: 'sdk-download', query: { instanceId: instance.id } }">
+          {{ t('nav.sdkDownload') }}
+        </RouterLink>
+      </p>
       <section class="keys">
         <h2>{{ t('instances.keysHeading') }}</h2>
         <button type="button" :disabled="creatingKey || instance?.status !== 'active'" @click="onCreateKey">

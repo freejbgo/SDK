@@ -23,6 +23,14 @@ if [ ! -f ../console/dist/index.html ]; then
   (cd ../console && npm ci && npm run build)
 fi
 
+if [ ! -f sdk/shield-sdk.zip ]; then
+  (cd .. && ./scripts/pack-sdk.sh)
+fi
+if ! grep -q '/usr/share/shield/sdk' compose.yaml; then
+  echo "compose.yaml: expected control SDK volume mount"
+  exit 1
+fi
+
 for locale in zh-Hans.json zh-Hant.json en.json; do
   if [ ! -f "../console/src/locales/${locale}" ]; then
     echo "missing console/src/locales/${locale}"

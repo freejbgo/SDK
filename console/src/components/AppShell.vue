@@ -21,6 +21,7 @@ onMounted(() => {
   <div class="shell">
     <header class="top">
       <LocaleSwitcher />
+      <RouterLink class="link" to="/sdk">{{ t('nav.sdkDownload') }}</RouterLink>
       <RouterLink class="link" to="/account/password">{{ t('nav.changePassword') }}</RouterLink>
       <button type="button" class="logout" @click="logout">{{ logoutLabel }}</button>
     </header>

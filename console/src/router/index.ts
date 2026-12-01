@@ -8,6 +8,7 @@ import OperatorSettingsView from '../views/OperatorSettingsView.vue'
 import OperatorInstancesView from '../views/OperatorInstancesView.vue'
 import OperatorNodesView from '../views/OperatorNodesView.vue'
 import RegisterView from '../views/RegisterView.vue'
+import SdkDownloadView from '../views/SdkDownloadView.vue'
 import UnknownView from '../views/UnknownView.vue'
 
 export const router = createRouter({
@@ -19,6 +20,7 @@ export const router = createRouter({
     { path: '/instances', name: 'instances', component: InstancesView },
     { path: '/instances/:id', name: 'instance-detail', component: InstanceDetailView },
     { path: '/account/password', name: 'change-password', component: ChangePasswordView },
+    { path: '/sdk', name: 'sdk-download', component: SdkDownloadView },
     { path: '/operator/nodes', name: 'operator-nodes', component: OperatorNodesView },
     { path: '/operator/instances', name: 'operator-instances', component: OperatorInstancesView },
     { path: '/operator/settings', name: 'operator-settings', component: OperatorSettingsView },

@@ -745,6 +745,17 @@ host_node_ok() {
   [[ "$major" =~ ^[0-9]+$ && "$major" -ge 20 ]]
 }
 
+pack_sdk() {
+  local root="$1"
+  echo "==> 打包 SDK 分发 zip"
+  if [[ -x "$root/scripts/pack-sdk.sh" ]]; then
+    "$root/scripts/pack-sdk.sh"
+    return
+  fi
+  echo "缺少 scripts/pack-sdk.sh" >&2
+  exit 1
+}
+
 build_console() {
   local root="$1"
   if [[ -f "$root/console/dist/index.html" && "${SHIELD_REBUILD_CONSOLE:-}" != "1" ]]; then
@@ -1138,6 +1149,7 @@ main() {
 
   ensure_certs "$root"
   build_console "$root"
+  pack_sdk "$root"
 
   if host_port_taken_by_others "$root" 80; then
     echo "宿主机 80 已被其他程序占用。控制面需要 80 供 CDN 回源，请先停掉占用进程。" >&2

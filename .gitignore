@@ -5,4 +5,6 @@
 proof/certs/
 node_modules/
 dist/
+deploy/sdk/shield-sdk.zip
+deploy/sdk/shield-sdk.json
 .DS_Store

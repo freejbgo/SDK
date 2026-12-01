@@ -67,10 +67,12 @@ services:
       REDIS_URL: redis://redis:6379/0
       HTTP_ADDR: 127.0.0.1:8080
       CA_DIR: /var/lib/shield
+      SDK_PACKAGE_PATH: /usr/share/shield/sdk/shield-sdk.zip
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
       OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
     volumes:
       - shield-ca:/var/lib/shield
+      - ./sdk:/usr/share/shield/sdk:ro
     # Image ENTRYPOINT is the control binary. `command` only replaces CMD, so the
     # migrate-then-serve shell must be the entrypoint or control treats it as args.
     entrypoint: ["/bin/sh", "-c", "control migrate && exec control serve"]

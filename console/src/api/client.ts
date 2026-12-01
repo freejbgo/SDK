@@ -568,6 +568,47 @@ export async function uploadOperatorLogo(file: File): Promise<void> {
   }
 }
 
+export type SdkPackageInfo = {
+  version: string
+  filename: string
+  sha256: string
+  sizeBytes: number
+}
+
+export async function fetchSdkPackageInfo(): Promise<SdkPackageInfo> {
+  const resp = await apiFetch('/v1/sdk/package/info', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('sdk_not_found')
+  }
+  if (!resp.ok) {
+    throw new Error('sdk_info_failed')
+  }
+  return (await resp.json()) as SdkPackageInfo
+}
+
+export async function downloadSdkPackage(): Promise<Blob> {
+  const resp = await apiFetch('/v1/sdk/package', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('sdk_not_found')
+  }
+  if (!resp.ok) {
+    throw new Error('sdk_download_failed')
+  }
+  return resp.blob()
+}
+
 export async function uploadOperatorFavicon(file: File): Promise<void> {
   const form = new FormData()
   form.append('file', file)
