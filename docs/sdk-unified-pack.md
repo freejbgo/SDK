@@ -81,4 +81,4 @@ flowchart TB
 
 ## 与 PR #631 的关系
 
-#631 含：**CI 四端合并**、`stage-sdk-engine-bindings` 引擎目录、`fetch-sdk-release-zip.sh` + install **合并重打包**。
+#631 含：**CI 四端合并**、`stage-sdk-engine-bindings` 引擎目录、`fetch-sdk-release-zip.sh` + install **默认只下载**（可选 `SHIELD_SDK_REPACK_PC=1` 重编 PC 库）。
