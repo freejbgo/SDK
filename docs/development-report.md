@@ -31,7 +31,7 @@
 | 多租户 | `operator` / `customer` 两套 UI；开放注册开关 | 客户管理、套餐、续费、工单、用量账单 |
 | 节点 | 全局共享池；信任 + 心跳 + 端口交集调度 | 线路分组、独享、权重、地域策略 |
 | 配额 | 创建实例时复制「试用默认」；续期/提配额无运营 UI | 套餐绑定、到期自动停、后台一键转正 |
-| SDK | 控制台下载 zip；#631 起主控可编 Win/Linux；**目标**为 CI 四端合一 zip（见 §9） | 装完即下全平台库，无需手工发移动包 |
+| SDK | CI 全平台 `shield-sdk.zip` → `install.sh` → 控制台下载（见 §9） | 装完即下全平台库，无需手工发移动包 |
 | 主控网络 | **仅 IPv4** 对外（80/443）；无 IPv6 面板 | 视产品而定 |
 
 **结论**：当前系统是 **游戏 SDK 隧道的可部署技术底座 + 简化运营台**，不是可直接对标 CDNFly 卖套餐的成品。差距主要在 **运营产品层（客户/套餐/节点组）** 与 **节点地址模型（多 IP）**，而非单点 bug。
@@ -102,7 +102,7 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 
 ### 3.3 API 变更
 
-**创建节点** `POST /v1/operator/nodes`（增订字段，与旧字段兼容）：
+**创建节点** `POST /v1/operator/nodes`（绿场增订字段；过渡期可同步写 `dial_addr` 首条 v4）：
 
 ```json
 {
@@ -157,7 +157,7 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 | O-2 | **实例运营**：续期、改设备/并发/带宽、代停用/启用 | 仅客户自封；续期靠改库 |
 | O-3 | **套餐语义**：全局默认 + 按客户默认 + 按实例覆盖 | 仅全局「试用默认」 |
 | O-4 | **节点组**：公共池 / 独享组；实例绑定组；引导与心跳按组过滤 | 全局共享 |
-| O-5 | **SDK 安装即下载（全平台一个 zip）** | **#631**：CI 合并 zip + `install` 默认下载 + `verify-sdk-zip-contents.sh`；Actions 关闭时可 `SHIELD_SDK_SKIP_FETCH=1` 使用已有 zip（§9、[sdk-release-ops.md](sdk-release-ops.md) §0） |
+| O-5 | **SDK 安装即下载（全平台一个 zip）** | **已合 main**：CI 合并 zip + `install` 下载/校验/默认重链 PC；离线见 [sdk-release-ops.md](sdk-release-ops.md) §3 |
 
 ### P1（接近商用体验）
 
@@ -325,7 +325,7 @@ install.sh 或本地
 
 ### 9.4 InstanceID / SessionURL
 
-- **SessionURL**：全站一份，打包时写入（主控 URL）。  
+- **SessionURL**：全站一份；`install.sh` 默认重链 Win/Linux 库（`SHIELD_PANEL_PUBLIC_URL` / IP）。  
 - **InstanceID**：clink 单参 DLL 常按实例链入；**shield.dll** 运行时传 UUID。下载页继续提示实例 UUID。
 
 ### 9.5 验收
@@ -344,7 +344,7 @@ install.sh 或本地
 4. **重启**：`network_mode: service:proxy` 时须 `restart proxy control` 一起。  
 5. **邮件验证** 开关可保存，注册接口仍为 **501**（无发信器）。  
 6. **clink `libclink.dll`**：除 SessionURL 外，常需按实例 `-ldflags InstanceID=`；`shield.dll` 可运行时传 instance+key。  
-7. **`main` 分支 CI**：曾因 `proof/tcpaccept` 使用已弃用 `Temporary()` 失败；已在 #631 分支修复，合并后 `main` 应恢复绿。
+7. **`main` 分支 CI**：`proof/tcpaccept` staticcheck 与 race 超时已在 #631 修复；发版前建议本地跑 `scripts/no-docker-gate.sh`。
 
 ---
 
