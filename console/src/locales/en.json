@@ -121,6 +121,11 @@
     "freeze": "Freeze",
     "unfreeze": "Unfreeze",
     "delete": "Delete",
+    "resetPassword": "Reset password",
+    "promptNewPassword": "New password for {email} (min 8 chars):",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "resetPasswordDone": "Password updated; customer sessions were signed out.",
+    "resetPasswordFailed": "Could not reset password.",
     "deleteConfirm": "Delete customer {email} and all their instances?",
     "empty": "No customers yet.",
     "newInstanceDefaults": "New instance defaults",
@@ -189,7 +194,8 @@
         "unfreeze": "Unfreeze customer",
         "delete": "Delete customer",
         "clear_defaults": "Clear customer defaults",
-        "set_defaults": "Set customer defaults"
+        "set_defaults": "Set customer defaults",
+        "reset_password": "Reset customer password"
       },
       "instance": {
         "update": "Update instance",

@@ -121,6 +121,11 @@
     "freeze": "冻结",
     "unfreeze": "解冻",
     "delete": "删除",
+    "resetPassword": "重置密码",
+    "promptNewPassword": "为 {email} 设置新密码（至少 8 位）：",
+    "passwordTooShort": "密码至少 8 位。",
+    "resetPasswordDone": "密码已更新，该客户已退出全部会话。",
+    "resetPasswordFailed": "重置密码失败。",
     "deleteConfirm": "确定删除客户 {email}？其全部实例将一并删除。",
     "empty": "暂无注册客户。",
     "newInstanceDefaults": "新建实例默认",
@@ -189,7 +194,8 @@
         "unfreeze": "解冻客户",
         "delete": "删除客户",
         "clear_defaults": "清除客户默认套餐",
-        "set_defaults": "设置客户默认套餐"
+        "set_defaults": "设置客户默认套餐",
+        "reset_password": "重置客户密码"
       },
       "instance": {
         "update": "修改实例",

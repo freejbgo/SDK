@@ -60,6 +60,13 @@
               <button
                 type="button"
                 :disabled="busyId === c.id"
+                @click="onResetPassword(c.id, c.email)"
+              >
+                {{ t('customers.resetPassword') }}
+              </button>
+              <button
+                type="button"
+                :disabled="busyId === c.id"
                 @click="onDelete(c.id, c.email)"
               >
                 {{ t('customers.delete') }}
@@ -84,6 +91,7 @@ import {
   listOperatorCustomers,
   patchOperatorCustomerNewInstanceDefaults,
   patchOperatorCustomerStatus,
+  resetOperatorCustomerPassword,
   type OperatorCustomer,
 } from '../api/client'
 import { readToken } from '../auth/session'
@@ -226,6 +234,26 @@ async function onUnfreeze(id: string) {
   try {
     await patchOperatorCustomerStatus(id, 'active')
     await reload()
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function onResetPassword(id: string, email: string) {
+  const pw = window.prompt(t('customers.promptNewPassword', { email }))
+  if (pw === null) {
+    return
+  }
+  if (pw.length < 8) {
+    window.alert(t('customers.passwordTooShort'))
+    return
+  }
+  busyId.value = id
+  try {
+    await resetOperatorCustomerPassword(id, pw)
+    window.alert(t('customers.resetPasswordDone'))
+  } catch {
+    window.alert(t('customers.resetPasswordFailed'))
   } finally {
     busyId.value = ''
   }
