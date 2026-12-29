@@ -1,4 +1,6 @@
--- Greenfield: dial/egress live in child tables only (no dual-write).
+-- Greenfield schema step 2: dial/egress in child tables only.
+-- Not an in-place upgrade from old deployments: use empty DB + recreate nodes via API.
+-- (No copy from legacy dial_addr* columns.)
 
 CREATE TABLE node_dial_addresses (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -20,20 +22,8 @@ CREATE TABLE node_egress_addresses (
 
 CREATE INDEX node_egress_addresses_node_idx ON node_egress_addresses (node_id, sort_order);
 
-INSERT INTO node_dial_addresses (node_id, addr, sort_order)
-SELECT id, dial_addr, 0 FROM access_nodes;
-
-INSERT INTO node_dial_addresses (node_id, addr, sort_order)
-SELECT id, dial_addr6, 1 FROM access_nodes WHERE dial_addr6 IS NOT NULL;
-
-INSERT INTO node_egress_addresses (node_id, addr, sort_order)
-SELECT id, egress_ip, 0 FROM access_nodes;
-
-INSERT INTO node_egress_addresses (node_id, addr, sort_order)
-SELECT id, egress_ip6, 1 FROM access_nodes WHERE egress_ip6 IS NOT NULL;
-
 ALTER TABLE access_nodes
-  DROP COLUMN dial_addr,
-  DROP COLUMN egress_ip,
-  DROP COLUMN dial_addr6,
-  DROP COLUMN egress_ip6;
+  DROP COLUMN IF EXISTS dial_addr,
+  DROP COLUMN IF EXISTS egress_ip,
+  DROP COLUMN IF EXISTS dial_addr6,
+  DROP COLUMN IF EXISTS egress_ip6;
