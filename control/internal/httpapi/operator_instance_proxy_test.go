@@ -14,7 +14,7 @@ func TestOperatorCreateAndDeleteInstance(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "op-proxy@example.com")
 	_ = custToken
 
-	raw, _ := getOperatorCustomers(t, srvURL, opToken)
+	raw, _ := getOperatorCustomers(t, srvURL, opToken, "")
 	var list struct {
 		Items []struct {
 			ID    string `json:"id"`

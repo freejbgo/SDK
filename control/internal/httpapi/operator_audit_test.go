@@ -33,7 +33,7 @@ func TestOperatorAuditRecordsCustomerFreeze(t *testing.T) {
 	email := "o7-audit@example.com"
 	_ = registerCustomer(t, srvURL, email)
 
-	raw, status := getOperatorCustomers(t, srvURL, opToken)
+	raw, status := getOperatorCustomers(t, srvURL, opToken, "")
 	if status != http.StatusOK {
 		t.Fatalf("list status: %d", status)
 	}

@@ -478,8 +478,15 @@ export type OperatorCustomer = {
   newInstanceDefaults: NewInstanceDefaults
 }
 
-export async function listOperatorCustomers(): Promise<{ items: OperatorCustomer[] }> {
-  const resp = await apiFetch('/v1/operator/customers', { headers: authHeaders() })
+export async function listOperatorCustomers(
+  cursor?: string,
+): Promise<{ items: OperatorCustomer[]; nextCursor: string }> {
+  const q = new URLSearchParams()
+  if (cursor) {
+    q.set('cursor', cursor)
+  }
+  const suffix = q.toString() ? `?${q.toString()}` : ''
+  const resp = await apiFetch(`/v1/operator/customers${suffix}`, { headers: authHeaders() })
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
@@ -489,7 +496,21 @@ export async function listOperatorCustomers(): Promise<{ items: OperatorCustomer
   if (!resp.ok) {
     throw new Error('list_customers_failed')
   }
-  return (await resp.json()) as { items: OperatorCustomer[] }
+  return (await resp.json()) as { items: OperatorCustomer[]; nextCursor: string }
+}
+
+export async function listAllOperatorCustomers(): Promise<OperatorCustomer[]> {
+  const all: OperatorCustomer[] = []
+  let cursor: string | undefined
+  for (;;) {
+    const data = await listOperatorCustomers(cursor)
+    all.push(...data.items)
+    if (!data.nextCursor) {
+      break
+    }
+    cursor = data.nextCursor
+  }
+  return all
 }
 
 export async function patchOperatorCustomerNewInstanceDefaults(

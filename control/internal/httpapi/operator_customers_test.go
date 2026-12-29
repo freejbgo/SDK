@@ -6,13 +6,18 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/google/uuid"
 )
 
-func getOperatorCustomers(t *testing.T, srvURL, token string) ([]byte, int) {
-	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/operator/customers", nil)
+func getOperatorCustomers(t *testing.T, srvURL, token, cursor string) ([]byte, int) {
+	listURL := srvURL + "/v1/operator/customers"
+	if cursor != "" {
+		listURL += "?cursor=" + url.QueryEscape(cursor)
+	}
+	req, err := http.NewRequest(http.MethodGet, listURL, nil)
 	if err != nil {
 		t.Fatalf("request: %v", err)
 	}
@@ -35,7 +40,7 @@ func TestGetOperatorCustomersListsCustomers(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "o1-list@example.com")
 	_ = createCustomerInstanceID(t, srvURL, custToken, "inst-a")
 
-	raw, status := getOperatorCustomers(t, srvURL, opToken)
+	raw, status := getOperatorCustomers(t, srvURL, opToken, "")
 	if status != http.StatusOK {
 		t.Fatalf("status: %d body=%s", status, raw)
 	}
@@ -69,7 +74,7 @@ func TestPatchOperatorCustomerFreezesLogin(t *testing.T) {
 	email := "o1-freeze@example.com"
 	_ = registerCustomer(t, srvURL, email)
 
-	raw, status := getOperatorCustomers(t, srvURL, opToken)
+	raw, status := getOperatorCustomers(t, srvURL, opToken, "")
 	if status != http.StatusOK {
 		t.Fatalf("list status: %d", status)
 	}
@@ -128,7 +133,7 @@ func TestDeleteOperatorCustomerRemovesInstances(t *testing.T) {
 	custToken := registerCustomer(t, srvURL, "o1-del@example.com")
 	instanceID := createCustomerInstanceID(t, srvURL, custToken, "to-delete")
 
-	raw, _ := getOperatorCustomers(t, srvURL, opToken)
+	raw, _ := getOperatorCustomers(t, srvURL, opToken, "")
 	var list struct {
 		Items []struct {
 			ID    string `json:"id"`

@@ -12,7 +12,7 @@ func TestOperatorImpersonateCustomer(t *testing.T) {
 	enableRegistration(t, pool, context.Background())
 	_ = registerCustomer(t, srvURL, "impersonate@example.com")
 
-	raw, status := getOperatorCustomers(t, srvURL, opToken)
+	raw, status := getOperatorCustomers(t, srvURL, opToken, "")
 	if status != http.StatusOK {
 		t.Fatalf("list status: %d", status)
 	}

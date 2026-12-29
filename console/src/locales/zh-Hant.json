@@ -172,6 +172,7 @@
     "resetPasswordFailed": "重設密碼失敗。",
     "deleteConfirm": "確定刪除客戶 {email}？其全部實例將一併刪除。",
     "empty": "暫無註冊客戶。",
+    "loadMore": "下一頁",
     "newInstanceDefaults": "新建實例預設",
     "defaultsGlobal": "跟隨全域試用設定",
     "defaultsCustom": "{days} 天 · 設備 {devices} · 並發 {concurrency} · 頻寬 {bandwidth} Mbps",

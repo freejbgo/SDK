@@ -149,7 +149,7 @@ import {
   disableOperatorInstance,
   enableOperatorInstance,
   fetchBranding,
-  listOperatorCustomers,
+  listAllOperatorCustomers,
   listOperatorNodeGroups,
   listOperatorInstances,
   type OperatorCustomer,
@@ -367,12 +367,12 @@ onMounted(async () => {
     title.value = 'Instances'
   }
   try {
-    const [groupData, customerData] = await Promise.all([
+    const [groupData, customerItems] = await Promise.all([
       listOperatorNodeGroups(),
-      listOperatorCustomers(),
+      listAllOperatorCustomers(),
     ])
     groups.value = groupData.items
-    customers.value = customerData.items
+    customers.value = customerItems
     await reload()
   } catch {
     items.value = []

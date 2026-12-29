@@ -29,7 +29,7 @@ func TestCustomerNewInstanceDefaultsAppliedOnCreate(t *testing.T) {
 	enableRegistration(t, pool, ctx)
 
 	custToken := registerCustomer(t, srvURL, "o3-defaults@example.com")
-	raw, status := getOperatorCustomers(t, srvURL, opToken)
+	raw, status := getOperatorCustomers(t, srvURL, opToken, "")
 	if status != http.StatusOK {
 		t.Fatalf("list: %d", status)
 	}
@@ -82,7 +82,7 @@ func TestCustomerClearNewInstanceDefaults(t *testing.T) {
 	enableRegistration(t, pool, ctx)
 	custToken := registerCustomer(t, srvURL, "o3-clear@example.com")
 
-	raw, _ := getOperatorCustomers(t, srvURL, opToken)
+	raw, _ := getOperatorCustomers(t, srvURL, opToken, "")
 	var list struct {
 		Items []struct {
 			ID string `json:"id"`

@@ -91,6 +91,15 @@
         </tbody>
       </table>
       <p v-else class="hint">{{ t('customers.empty') }}</p>
+      <button
+        v-if="nextCursor"
+        type="button"
+        :disabled="loadingMore"
+        class="load-more"
+        @click="onLoadMore"
+      >
+        {{ t('customers.loadMore') }}
+      </button>
     </main>
   </AppShell>
 </template>
@@ -119,6 +128,8 @@ const router = useRouter()
 
 const title = ref('')
 const customers = ref<OperatorCustomer[]>([])
+const nextCursor = ref('')
+const loadingMore = ref(false)
 const busyId = ref('')
 
 function hasCustomDefaults(c: OperatorCustomer): boolean {
@@ -144,9 +155,31 @@ function defaultsLabel(c: OperatorCustomer): string {
   })
 }
 
+async function loadCustomers(reset: boolean) {
+  const data = await listOperatorCustomers(reset ? undefined : nextCursor.value || undefined)
+  if (reset) {
+    customers.value = data.items
+  } else {
+    customers.value = [...customers.value, ...data.items]
+  }
+  nextCursor.value = data.nextCursor
+}
+
 async function reload() {
-  const data = await listOperatorCustomers()
-  customers.value = data.items
+  nextCursor.value = ''
+  await loadCustomers(true)
+}
+
+async function onLoadMore() {
+  if (loadingMore.value || !nextCursor.value) {
+    return
+  }
+  loadingMore.value = true
+  try {
+    await loadCustomers(false)
+  } finally {
+    loadingMore.value = false
+  }
 }
 
 async function onEditDefaults(c: OperatorCustomer) {
@@ -267,9 +300,11 @@ onMounted(async () => {
     title.value = 'Customers'
   }
   try {
-    await reload()
+    nextCursor.value = ''
+    await loadCustomers(true)
   } catch {
     customers.value = []
+    nextCursor.value = ''
   }
 })
 
@@ -343,6 +378,9 @@ async function onDelete(id: string, email: string) {
 }
 .hint {
   color: #666;
+  margin-top: 1rem;
+}
+.load-more {
   margin-top: 1rem;
 }
 </style>
