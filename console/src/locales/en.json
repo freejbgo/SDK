@@ -94,6 +94,10 @@
     "changePassword": "Change password",
     "sdkDownload": "Download SDK"
   },
+  "impersonation": {
+    "banner": "Viewing as customer {email}. Actions use their account.",
+    "exit": "Back to operator"
+  },
   "sdkDownload": {
     "title": "Unified SDK package",
     "intro": "One zip with binaries and step-by-step integration docs. Sign in to download for your game developers.",
@@ -181,7 +185,9 @@
     "promptBandwidth": "Bandwidth (Mbps)",
     "createInstance": "New instance",
     "createInstancePrompt": "Instance name for this customer",
-    "createInstanceFailed": "Could not create instance (name may be taken)."
+    "createInstanceFailed": "Could not create instance (name may be taken).",
+    "impersonate": "View as customer",
+    "impersonateFailed": "Could not sign in as this customer (they may be frozen)."
   },
   "operatorInstances": {
     "backToNodes": "Back to nodes",
@@ -248,7 +254,8 @@
         "delete": "Delete customer",
         "clear_defaults": "Clear customer defaults",
         "set_defaults": "Set customer defaults",
-        "reset_password": "Reset customer password"
+        "reset_password": "Reset customer password",
+        "impersonate": "View as customer"
       },
       "instance": {
         "update": "Update instance",

@@ -27,6 +27,14 @@
             <td>{{ defaultsLabel(c) }}</td>
             <td>
               <button
+                v-if="c.status === 'active'"
+                type="button"
+                :disabled="busyId === c.id"
+                @click="onImpersonate(c)"
+              >
+                {{ t('customers.impersonate') }}
+              </button>
+              <button
                 type="button"
                 :disabled="busyId === c.id"
                 @click="onCreateInstance(c)"
@@ -96,13 +104,14 @@ import {
   createOperatorCustomerInstance,
   deleteOperatorCustomer,
   fetchBranding,
+  impersonateOperatorCustomer,
   listOperatorCustomers,
   patchOperatorCustomerNewInstanceDefaults,
   patchOperatorCustomerStatus,
   resetOperatorCustomerPassword,
   type OperatorCustomer,
 } from '../api/client'
-import { readToken } from '../auth/session'
+import { beginImpersonation, readRole, readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 
 const { t } = useI18n()
@@ -190,6 +199,27 @@ async function onEditDefaults(c: OperatorCustomer) {
       bandwidthMbps,
     })
     await reload()
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function onImpersonate(c: OperatorCustomer) {
+  if (busyId.value) {
+    return
+  }
+  const operatorToken = readToken()
+  const operatorRole = readRole()
+  if (!operatorToken || operatorRole !== 'operator') {
+    return
+  }
+  busyId.value = c.id
+  try {
+    const out = await impersonateOperatorCustomer(c.id)
+    beginImpersonation(operatorToken, operatorRole, out.token, out.email)
+    await router.push('/instances')
+  } catch {
+    window.alert(t('customers.impersonateFailed'))
   } finally {
     busyId.value = ''
   }
