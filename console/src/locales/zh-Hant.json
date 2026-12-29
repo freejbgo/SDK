@@ -63,7 +63,8 @@
   },
   "sdkDownload": {
     "title": "SDK 全平台接入包",
-    "intro": "統一壓縮包內含各平台目錄與接入文檔。登入後可下載；分發給遊戲開發自行整合。",
+    "intro": "統一壓縮包內含各平台庫與分步對接文檔。登入後可下載，分發給遊戲開發按文檔整合。",
+    "introDoc": "解壓後請先閱讀 docs/sdk-integration-guide.md（含 Windows/Android/iOS/Flutter/Unity/鴻蒙 逐步說明與排錯）。",
     "version": "版本",
     "size": "大小",
     "sha256": "SHA-256",

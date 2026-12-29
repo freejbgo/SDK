@@ -27,7 +27,9 @@ else
   cp -r "$root/sdk-release/." "$staging/"
 fi
 mkdir -p "$staging/docs"
+cp "$root/docs/sdk-integration-guide.md" "$staging/docs/sdk-integration-guide.md"
 cp "$root/docs/platform-integration.md" "$staging/docs/platform-integration.md"
+cp "$root/docs/mobile-unity-uniapp.md" "$staging/docs/mobile-unity-uniapp.md"
 cp "$root/docs/sdk-core-v2-clink.md" "$staging/docs/sdk-core-v2-clink.md"
 if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
   "$root/scripts/stage-sdk-engine-bindings.sh" "$staging"

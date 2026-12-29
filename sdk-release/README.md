@@ -14,22 +14,18 @@
 | `unity/` | `ShieldTunnel.cs`、iOS 桥与 `Plugins/**`（含预置 AAR/xcframework） |
 | `harmonyos/` | DevEco `clink_entry` 工程与 NAPI 说明（含 `entry/libs/shield-mobile.aar`） |
 | `cocos/` | Cocos 接入说明（README） |
-| `docs/` | `platform-integration.md`、`mobile-unity-uniapp.md`（含 uni-app）、`sdk-core-v2-clink.md` |
+| `docs/` | **`sdk-integration-guide.md`（请先读）**、platform-integration、mobile-unity-uniapp、sdk-core-v2-clink |
 
 控制台点下载应拿到**上述全部目录**；无需再去 GitHub 手编或单独索要移动库。
 
-## 接入要点
+## 对接文档（给游戏开发）
 
-1. 在控制面创建**实例**并取得 **Instance Key**（密钥只用于客户端，勿写入对外 UI）。
-2. 构建 SDK 时注入（链接期 `-ldflags`）：
- - `SessionURL` = `https://<你的主控域名>/v1/session`
- - `InstanceID` = 实例 UUID（clink 单参 `clinkStart` 模式需要）
-3. 游戏进程只连接 **`127.0.0.1`** + SDK 返回的本地端口，不要在安装包中暴露源站地址。
+**请从 [`docs/sdk-integration-guide.md`](docs/sdk-integration-guide.md) 开始**：含接入前清单、各平台逐步说明（Windows / Android / iOS / Flutter / Unity / 鸿蒙 / uni-app / Cocos）、返回值、转发规则对应关系与常见问题。
 
-## 返回值（按约定）
+## 接入要点（摘要）
 
-- **150**：隧道已就绪 
-- **0**：网络或隧道失败 
-- **170**：密钥/实例无效 
+1. 向运营索取：**SessionURL**、**实例 UUID**、**实例密钥**、转发规则说明。  
+2. 游戏只连 **`127.0.0.1` + SDK 本地端口**；源站不出现在客户端。  
+3. 返回值：**150** 成功、**0** 网络/隧道失败、**170** 密钥/实例无效。
 
-详细 API 见 `docs/platform-integration.md` 与 `docs/sdk-core-v2-clink.md`。
+API 选型与 clink 兼容见对接指南第 3 节及 `docs/sdk-core-v2-clink.md`。
