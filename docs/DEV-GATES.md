@@ -14,6 +14,8 @@
 
 Shell：`./scripts/shellcheck.sh`（本地需 [shellcheck](https://github.com/koalaman/shellcheck)；GitHub **CI** 每 PR/main 跑）
 
+GitHub Actions（免费额度）：**PR** 只跑 `control` 测试 + 控制台构建（约数分钟）；**合并 `main` 后** 跑完整 `./proof/step6.sh`。发布前本地仍建议 `./scripts/no-docker-gate.sh`。
+
 GitHub **Phase C race**（约 7–10 分钟）：`pull_request` 仅在改动 `sdk-core` / `node-agent` / `testwait` 或 `phase-c*` / `go.work` 时自动跑（**不**含仅改 `control`/`proof` 的 PR）；每周日定时与 `workflow_dispatch` 仍跑全量。图解与说明：[ci-and-race.md](ci-and-race.md)。本地：`./scripts/phase-c-race.sh`
 
 验收与部署见 [operator-guide.md](operator-guide.md)。
