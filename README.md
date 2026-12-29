@@ -68,7 +68,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 ### 4. 控制台下载 SDK
 
-登录后顶栏 **「下载 SDK」**：统一下载 `shield-sdk.zip`。`install.sh` 会在 Docker 中自动编译 **Windows DLL + Linux libclink.so** 并写入当前主控的 `SessionURL`。Android AAR / iOS xcframework 需在打包时通过 `SHIELD_SDK_ANDROID_AAR`、`SHIELD_SDK_IOS_XCFRAMEWORK` 注入，见 [docs/operator-guide.md](docs/operator-guide.md)。
+登录后顶栏 **「下载 SDK」**：统一下载 `shield-sdk.zip`（**目标为全平台一个包**：Windows、Android、iOS、Linux）。`install.sh` / CI 工作流 `sdk-release` 负责合并产物，见 [docs/sdk-unified-pack.md](docs/sdk-unified-pack.md) 与 [docs/development-report.md](docs/development-report.md)。
 
 ### 5. 验收与排错
 
