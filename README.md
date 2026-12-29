@@ -68,7 +68,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 ### 4. 控制台下载 SDK
 
-登录后顶栏 **「下载 SDK」**：统一下载 `shield-sdk.zip`（**目标为全平台一个包**：Windows、Android、iOS、Linux）。`install.sh` / CI 工作流 `sdk-release` 负责合并产物，见 [docs/sdk-unified-pack.md](docs/sdk-unified-pack.md) 与 [docs/development-report.md](docs/development-report.md)。
+登录后顶栏 **「下载 SDK」**：统一下载 `shield-sdk.zip`（**全平台一个包**）。发版与装主控步骤见 [docs/sdk-release-ops.md](docs/sdk-release-ops.md)；规格见 [docs/sdk-unified-pack.md](docs/sdk-unified-pack.md)；客户对接见包内 [docs/sdk-integration-guide.md](docs/sdk-integration-guide.md)。
 
 ### 5. 验收与排错
 

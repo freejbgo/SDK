@@ -128,20 +128,23 @@ dependencies {
 
 ### 5.3 Kotlin 示例（Shield 双参）
 
-gomobile 包名以 AAR 为准，常见为 `mobile.Mobile` / `mobile.Shield`：
+与包内 Flutter 示例目录旁路的 Android demo 一致（`import mobile.Shield`）：
 
 ```kotlin
-import mobile.Mobile
+import mobile.Shield
+
+private val shield = Shield()
 
 fun startShield(instanceId: String, key: String): Int {
-    val shield = Mobile.shield() // 或 Mobile.newShield()，以 AAR 生成为准
     val code = shield.init(instanceId, key)
     if (code != 150) return code
-  val port = shield.localPort(0)
-  // TcpSocket.connect(InetAddress.getByName("127.0.0.1"), port)
+    val port = shield.localPort(0)
+    // 后台线程：Socket 连接 InetSocketAddress("127.0.0.1", port)
     return 150
 }
 ```
+
+完整可运行示例见仓库 `demo/android`；包内可参考 `flutter/shield_clink/example/android` 的依赖配置。
 
 **Clink 单参**：`shield.clinkInit(key)`；需 AAR 构建时带 `InstanceID` 链接参数。
 

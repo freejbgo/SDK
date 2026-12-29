@@ -31,7 +31,7 @@ curl -fsSL .../install.sh | bash
 ## 3. 控制台验收
 
 1. 登录 → **下载 SDK** → 确认大小为 **数十 MB 级**（非几 KB）。  
-2. 解压核对：`docs/sdk-integration-guide.md`、`ios/ShieldMobile.xcframework`。  
+2. 解压核对：`./scripts/verify-sdk-zip-contents.sh deploy/sdk/shield-sdk.zip`（或手工看 `docs/sdk-integration-guide.md`、`ios/ShieldMobile.xcframework`）。  
 3. 将 zip 分给游戏开发；密钥与实例 UUID 在控制台单独索取。
 
 ## 4. 客户开发

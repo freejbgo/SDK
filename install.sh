@@ -777,6 +777,10 @@ pack_sdk() {
       meta_tmp="$root/deploy/sdk/shield-sdk.json"
       if [[ -n "${SHIELD_SDK_METADATA_URL:-}" ]] && curl -fsSL "${SHIELD_SDK_METADATA_URL}" -o "$meta_tmp" 2>/dev/null; then
         echo "    已下载 shield-sdk.json 元数据"
+      elif [[ -n "${SHIELD_SDK_RELEASE_TAG:-}" ]] \
+        && curl -fsSL "https://github.com/freejbgo/SDK/releases/download/${SHIELD_SDK_RELEASE_TAG}/shield-sdk.json" \
+          -o "$meta_tmp" 2>/dev/null; then
+        echo "    已下载 Release 元数据 shield-sdk.json"
       elif [[ -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
         SHIELD_SDK_VERSION="${SHIELD_SDK_RELEASE_TAG:-${SHIELD_REF:-main}}" \
           "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$meta_tmp"
@@ -806,6 +810,12 @@ pack_sdk() {
         else
           echo "    SHIELD_SDK_REPACK_PC=1 但未推断 SessionURL，跳过 PC 重编" >&2
         fi
+      fi
+      if [[ -x "$root/scripts/verify-sdk-zip-contents.sh" ]]; then
+        "$root/scripts/verify-sdk-zip-contents.sh" "$zip_path" || {
+          echo "下载的 SDK 包未通过完整性检查（缺全平台产物或体积过小）" >&2
+          exit 1
+        }
       fi
       echo "==> SDK 已就位：$zip_path（客户从控制台下载同一文件）"
       return 0

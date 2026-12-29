@@ -124,6 +124,8 @@ jobs:
           version="${GITHUB_SHA:0:12}"
           SHIELD_SDK_VERSION="$version" \
             ./scripts/write-shield-sdk-json.sh deploy/sdk/shield-sdk.zip deploy/sdk/shield-sdk.json
+          chmod +x scripts/verify-sdk-zip-contents.sh
+          ./scripts/verify-sdk-zip-contents.sh deploy/sdk/shield-sdk.zip
 
       - uses: actions/upload-artifact@v4
         with:
