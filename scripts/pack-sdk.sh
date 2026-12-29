@@ -15,7 +15,17 @@ staging="$(mktemp -d)"
 cleanup() { rm -rf "$staging"; }
 trap cleanup EXIT HUP INT TERM
 
-cp -r "$root/sdk-release/." "$staging/"
+if [ -n "${SHIELD_SDK_MERGE_ZIP:-}" ] && [ -f "${SHIELD_SDK_MERGE_ZIP}" ]; then
+  if ! command -v unzip >/dev/null 2>&1; then
+    echo "pack-sdk: unzip required for SHIELD_SDK_MERGE_ZIP" >&2
+    exit 1
+  fi
+  unzip -q -o "${SHIELD_SDK_MERGE_ZIP}" -d "$staging"
+  export SHIELD_SDK_SKIP_MOBILE="${SHIELD_SDK_SKIP_MOBILE:-1}"
+  echo "pack-sdk: merging mobile libs from ${SHIELD_SDK_MERGE_ZIP} (rebuild PC libs only)" >&2
+else
+  cp -r "$root/sdk-release/." "$staging/"
+fi
 mkdir -p "$staging/docs"
 cp "$root/docs/platform-integration.md" "$staging/docs/platform-integration.md"
 cp "$root/docs/sdk-core-v2-clink.md" "$staging/docs/sdk-core-v2-clink.md"

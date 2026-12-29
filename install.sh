@@ -45,6 +45,9 @@ vault.centos.org。已经在用其他镜像的不动。
   INSTALL_DIR           下载后的安装目录，默认 /opt/shield
   SHIELD_REF            下载的分支，默认 main
   SHIELD_ARCHIVE        覆盖源码包地址（默认 GitHub 公开 tar.gz）
+  SHIELD_SDK_PREFETCH_URL  预编译全平台 shield-sdk.zip 直链（含 iOS/Android，由 CI 产出）
+  SHIELD_SDK_RELEASE_TAG   与上一项二选一：GitHub Release 标签，如 v1.0.0
+  SHIELD_SDK_SKIP_FETCH=1  跳过拉取 Release 包，仅本机 Docker 编 Win/Linux（不含 iOS）
 
 已有 deploy/.env 和 deploy/certs 时不会覆盖口令和证书。
 试用证书不受系统根信任。正式给节点和玩家用时，换成受信任的
@@ -762,8 +765,8 @@ sdk_session_url_for_pack() {
 }
 
 pack_sdk() {
-  local root="$1" session_url cid
-  echo "==> 打包 SDK 分发 zip（含 Windows/Linux 库）"
+  local root="$1" session_url cid prefetch
+  echo "==> 打包 SDK 分发 zip（目标：全平台一个 zip；iOS 须来自 CI/Release）"
   mkdir -p "$root/deploy/sdk"
   session_url=""
   if session_url="$(sdk_session_url_for_pack)"; then
@@ -776,7 +779,33 @@ pack_sdk() {
     echo "缺少 scripts/pack-sdk.sh" >&2
     exit 1
   fi
+  prefetch="$root/deploy/sdk/shield-sdk-prefetch.zip"
+  if [[ "${SHIELD_SDK_SKIP_FETCH:-}" != "1" && -x "$root/scripts/fetch-sdk-release-zip.sh" ]] \
+    && "$root/scripts/fetch-sdk-release-zip.sh" "$prefetch"; then
+    echo "==> 已拉取 CI/Release 全平台包；主控仅重编 Windows/Linux 并注入 SessionURL"
+    export SHIELD_SDK_MERGE_ZIP="$prefetch"
+    export SHIELD_SDK_SKIP_MOBILE=1
+  else
+    echo "    未获取到含 iOS 的 Release 包，将本机编译（通常仅有 Win/Linux + 引擎目录）" >&2
+    echo "    运营可设置 SHIELD_SDK_PREFETCH_URL 或发布 GitHub Release 后重跑 install.sh" >&2
+    unset SHIELD_SDK_MERGE_ZIP SHIELD_SDK_SKIP_MOBILE
+  fi
   if command -v docker >/dev/null 2>&1; then
+    if [[ -n "${SHIELD_SDK_MERGE_ZIP:-}" ]]; then
+      echo "==> Docker 合并打包（保留移动库 + 重编 PC 库）"
+      docker run --rm -v "$root:/src" -w /src \
+        -e "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL:-}" \
+        -e "SHIELD_SDK_MERGE_ZIP=/src/deploy/sdk/shield-sdk-prefetch.zip" \
+        -e "SHIELD_SDK_SKIP_MOBILE=1" \
+        golang:1.26.12-alpine sh -ce '
+          apk add --no-cache zip unzip build-base mingw-w64-gcc
+          chmod +x scripts/pack-sdk.sh scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh
+          export GOTOOLCHAIN=go1.26.12 CGO_ENABLED=1
+          (cd sdk-core && go mod download)
+          ./scripts/pack-sdk.sh
+        '
+      return
+    fi
     echo "==> 在 Docker 中编译 SDK 并打包"
     docker build -f "$root/deploy/Dockerfile" --target sdkpack \
       --build-arg "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL:-}" \

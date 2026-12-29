@@ -67,6 +67,17 @@ flowchart TB
 - 控制台显示 zip 大小通常为 **数十 MB 级**（含 AAR/xcframework 时更大）。  
 - 客户在主控下载后，Android/iOS 工程无需再向运营索取单独库文件。
 
+## 不能在主控「一起编译」时怎么办？（运营视角）
+
+| 场景 | 做法 |
+| --- | --- |
+| **正常上线** | GitHub Actions `sdk-release.yml` 在 ubuntu + macos 分别编好 Android/iOS，**合并成一个 zip**，挂到 **GitHub Release**（或提供直链）。 |
+| **装主控 `install.sh`** | 默认先 `scripts/fetch-sdk-release-zip.sh` 拉 Release 全包，再 **只在本机 Docker 重编 Windows/Linux** 并注入你的 `SessionURL`（`SHIELD_SDK_MERGE_ZIP` 合并模式）；移动库 **保留 CI 产物**，无需 Mac。 |
+| 没有 Release 包 | 回退本机 Docker：仅有 Win/Linux + 引擎目录；控制台可能缺 AAR/xcframework，需发布 Release 或设置 `SHIELD_SDK_PREFETCH_URL` 后重装/重打包。 |
+| 私有部署无外网 | 运营在能跑 macOS CI 的环境打出 zip，设 `SHIELD_SDK_PREFETCH_URL=file://或内网 HTTPS` 再装主控。 |
+
+**InstanceID** 仍按实例在客户端传入或按实例单独链入移动库（全站一份 zip 无法写死所有实例）。
+
 ## 与 PR #631 的关系
 
-#631 实现的是 **流水线中的 linux+windows 子集** 与 install 时 Docker `sdkpack`。下一步是把 **Android job + macOS job + 合并打包** 接进 CI，并让 install/镜像 **默认消费合并后的全包**（本文档为规格，实施时先改施工报告再合代码）。
+#631 含：**CI 四端合并**、`stage-sdk-engine-bindings` 引擎目录、`fetch-sdk-release-zip.sh` + install **合并重打包**。
