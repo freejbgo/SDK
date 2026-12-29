@@ -74,6 +74,7 @@ services:
       OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
     volumes:
       - shield-ca:/var/lib/shield
+      - ./backups:/var/lib/shield/backups
       - ./sdk:/usr/share/shield/sdk
     # Image ENTRYPOINT is the control binary. `command` only replaces CMD, so the
     # migrate-then-serve shell must be the entrypoint or control treats it as args.

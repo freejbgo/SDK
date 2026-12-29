@@ -919,7 +919,7 @@ func TestRegisterEmailVerificationRequired(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if errBody.Error.Code != "email_verification_unavailable" {
+	if errBody.Error.Code != "mail_unavailable" {
 		t.Fatalf("code: %q", errBody.Error.Code)
 	}
 
@@ -1121,7 +1121,7 @@ func TestRegisterEmailVerificationBeforeEmailTaken(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if errBody.Error.Code != "email_verification_unavailable" {
+	if errBody.Error.Code != "mail_unavailable" {
 		t.Fatalf("code: %q", errBody.Error.Code)
 	}
 

@@ -38,6 +38,10 @@ func operatorSettingsBody(timezone string, overrides map[string]interface{}) []b
 		"smtpFrom":                  "",
 		"consolePublicUrl":          "",
 		"operatorNotifyEmail":       "",
+		"backupEnabled":             false,
+		"backupDirectory":           "",
+		"backupTimeLocal":           "03:00",
+		"backupRetentionDays":       7,
 	}
 	for k, v := range overrides {
 		body[k] = v

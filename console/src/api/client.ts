@@ -102,6 +102,18 @@ export async function login(email: string, password: string): Promise<AuthResult
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email, password }),
   })
+  if (resp.status === 403) {
+    try {
+      const err = (await resp.json()) as { error?: { code?: string } }
+      if (err.error?.code === 'email_not_verified') {
+        throw new Error('email_not_verified')
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'email_not_verified') {
+        throw e
+      }
+    }
+  }
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
@@ -111,16 +123,45 @@ export async function login(email: string, password: string): Promise<AuthResult
   return (await resp.json()) as AuthResult
 }
 
-export async function register(email: string, password: string): Promise<AuthResult> {
+export type RegisterResult = AuthResult | { pendingVerification: true }
+
+export async function register(email: string, password: string): Promise<RegisterResult> {
   const resp = await apiFetch('/v1/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ email, password }),
   })
+  if (resp.status === 503) {
+    throw new Error('mail_unavailable')
+  }
+  if (resp.status === 204) {
+    return { pendingVerification: true }
+  }
   if (!resp.ok) {
-    throw new Error('register failed')
+    throw new Error('register_failed')
   }
   return (await resp.json()) as AuthResult
+}
+
+export async function postVerifyEmail(token: string): Promise<void> {
+  const resp = await apiFetch('/v1/auth/verify-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  })
+  if (resp.status === 400) {
+    throw new Error('invalid_token')
+  }
+  if (resp.status !== 204) {
+    throw new Error('verify_failed')
+  }
+}
+
+export async function postOperatorBackupRun(): Promise<void> {
+  const resp = await apiFetch('/v1/operator/backup/run', { method: 'POST' })
+  if (resp.status !== 204) {
+    throw new Error('backup_failed')
+  }
 }
 
 export async function logout(token: string): Promise<void> {
@@ -946,6 +987,11 @@ export type OperatorSettings = {
   smtpFrom: string
   consolePublicUrl: string
   operatorNotifyEmail: string
+  backupEnabled: boolean
+  backupDirectory: string
+  backupTimeLocal: string
+  backupRetentionDays: number
+  backupLastSuccessAt?: string
 }
 
 export async function postForgotPassword(email: string): Promise<void> {

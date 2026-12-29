@@ -41,7 +41,7 @@
         </label>
         <section class="field">
           <label class="checkbox">
-            <input v-model="settings.emailVerificationRequired" type="checkbox" disabled />
+            <input v-model="settings.emailVerificationRequired" type="checkbox" />
             <span>{{ t('settings.emailVerification') }}</span>
           </label>
           <p class="hint">{{ t('settings.emailVerificationHint') }}</p>
@@ -101,6 +101,32 @@
           <input v-model="settings.alertWebhookUrl" type="url" :placeholder="t('settings.alertWebhookPlaceholder')" />
         </label>
         <p class="hint">{{ t('settings.alertWebhookHint') }}</p>
+        <h2 class="section">{{ t('settings.backupHeading') }}</h2>
+        <label class="checkbox">
+          <input v-model="settings.backupEnabled" type="checkbox" />
+          <span>{{ t('settings.backupEnabled') }}</span>
+        </label>
+        <p class="hint">{{ t('settings.backupHint') }}</p>
+        <label>
+          <span>{{ t('settings.backupDirectory') }}</span>
+          <input v-model="settings.backupDirectory" type="text" placeholder="/var/lib/shield/backups" />
+        </label>
+        <label>
+          <span>{{ t('settings.backupTimeLocal') }}</span>
+          <input v-model="settings.backupTimeLocal" type="time" required />
+        </label>
+        <p class="hint">{{ t('settings.backupTimeHint') }}</p>
+        <label>
+          <span>{{ t('settings.backupRetentionDays') }}</span>
+          <input v-model.number="settings.backupRetentionDays" type="number" min="1" max="90" required />
+        </label>
+        <p v-if="settings.backupLastSuccessAt" class="hint">
+          {{ t('settings.backupLastSuccess') }}: {{ settings.backupLastSuccessAt }}
+        </p>
+        <button type="button" :disabled="backupRunning" @click="onBackupNow">
+          {{ t('settings.backupRunNow') }}
+        </button>
+        <p v-if="backupError" class="error">{{ backupError }}</p>
         <label>
           <span>{{ t('settings.logoUpload') }}</span>
           <input type="file" accept="image/png" @change="onLogoSelected" />
@@ -145,6 +171,7 @@ import { RouterLink, useRouter } from 'vue-router'
 import {
   fetchBranding,
   getOperatorSettings,
+  postOperatorBackupRun,
   updateOperatorSettings,
   uploadOperatorLogo,
   uploadOperatorFavicon,
@@ -165,7 +192,24 @@ const logoError = ref(false)
 const faviconError = ref(false)
 const cdnPublicUrl = ref('')
 const cdnCopied = ref(false)
+const backupRunning = ref(false)
+const backupError = ref('')
 let logoVersion = 0
+
+async function onBackupNow() {
+  backupError.value = ''
+  backupRunning.value = true
+  try {
+    await postOperatorBackupRun()
+    if (settings.value) {
+      settings.value = await getOperatorSettings()
+    }
+  } catch {
+    backupError.value = t('settings.backupRunFailed')
+  } finally {
+    backupRunning.value = false
+  }
+}
 
 const installEnvSnippet = computed(() => {
   const raw = cdnPublicUrl.value.trim()

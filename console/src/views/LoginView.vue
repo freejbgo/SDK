@@ -16,6 +16,7 @@ const email = ref('')
 const password = ref('')
 const submitting = ref(false)
 const loginError = ref(false)
+const emailNotVerified = ref(false)
 const branding = ref<Branding | null>(null)
 
 onMounted(async () => {
@@ -40,6 +41,7 @@ async function onSubmit() {
   }
   submitting.value = true
   loginError.value = false
+  emailNotVerified.value = false
   try {
     const out = await login(email.value, password.value)
     saveSession(out.token, out.role)
@@ -48,8 +50,12 @@ async function onSubmit() {
     } else {
       await router.push('/instances')
     }
-  } catch {
-    loginError.value = true
+  } catch (e) {
+    if (e instanceof Error && e.message === 'email_not_verified') {
+      emailNotVerified.value = true
+    } else {
+      loginError.value = true
+    }
   } finally {
     submitting.value = false
   }
@@ -81,7 +87,8 @@ async function onSubmit() {
         />
       </label>
       <button type="submit" :disabled="submitting">{{ t('login.submit') }}</button>
-      <p v-if="loginError" class="error">{{ t('login.errorInvalid') }}</p>
+      <p v-if="emailNotVerified" class="error">{{ t('login.errorEmailNotVerified') }}</p>
+      <p v-else-if="loginError" class="error">{{ t('login.errorInvalid') }}</p>
       <p class="forgot">
         <RouterLink to="/forgot-password">{{ t('login.forgotPassword') }}</RouterLink>
       </p>
