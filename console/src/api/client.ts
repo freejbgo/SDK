@@ -385,6 +385,73 @@ export type OperatorNodeCreateResult = {
   serverKeyPem: string
 }
 
+export type OperatorCustomer = {
+  id: string
+  email: string
+  status: 'active' | 'frozen'
+  createdAt: string
+  instanceCount: number
+}
+
+export async function listOperatorCustomers(): Promise<{ items: OperatorCustomer[] }> {
+  const resp = await apiFetch('/v1/operator/customers', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('list_customers_failed')
+  }
+  return (await resp.json()) as { items: OperatorCustomer[] }
+}
+
+export async function patchOperatorCustomerStatus(
+  customerID: string,
+  status: 'active' | 'frozen',
+): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/customers/${encodeURIComponent(customerID)}`, {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ status }),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204) {
+    throw new Error('patch_customer_failed')
+  }
+}
+
+export async function deleteOperatorCustomer(customerID: string): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/customers/${encodeURIComponent(customerID)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204) {
+    throw new Error('delete_customer_failed')
+  }
+}
+
 export async function listOperatorNodes(): Promise<{ items: OperatorNode[] }> {
   const resp = await apiFetch('/v1/operator/nodes', { headers: authHeaders() })
   if (resp.status === 401) {

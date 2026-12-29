@@ -100,6 +100,22 @@
     "trust": "Trust",
     "trustWaitHeartbeat": "Wait for a heartbeat first"
   },
+  "customers": {
+    "nav": "Customers",
+    "backToNodes": "Back to nodes",
+    "email": "Email",
+    "status": "Status",
+    "statusActive": "Active",
+    "statusFrozen": "Frozen",
+    "instanceCount": "Instances",
+    "createdAt": "Registered",
+    "actions": "Actions",
+    "freeze": "Freeze",
+    "unfreeze": "Unfreeze",
+    "delete": "Delete",
+    "deleteConfirm": "Delete customer {email} and all their instances?",
+    "empty": "No customers yet."
+  },
   "operatorInstances": {
     "backToNodes": "Back to nodes",
     "viewInstances": "All instances",

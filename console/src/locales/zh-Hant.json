@@ -100,6 +100,22 @@
     "trust": "信任",
     "trustWaitHeartbeat": "先等待心跳"
   },
+  "customers": {
+    "nav": "客戶管理",
+    "backToNodes": "返回節點列表",
+    "email": "信箱",
+    "status": "狀態",
+    "statusActive": "正常",
+    "statusFrozen": "已凍結",
+    "instanceCount": "實例數",
+    "createdAt": "註冊時間",
+    "actions": "操作",
+    "freeze": "凍結",
+    "unfreeze": "解凍",
+    "delete": "刪除",
+    "deleteConfirm": "確定刪除客戶 {email}？其全部實例將一併刪除。",
+    "empty": "暫無註冊客戶。"
+  },
   "operatorInstances": {
     "backToNodes": "返回節點列表",
     "viewInstances": "全部實例",
