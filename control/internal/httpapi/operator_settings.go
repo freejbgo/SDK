@@ -28,7 +28,7 @@ type operatorSettingsRequest struct {
 	TrialBandwidthMbps        int    `json:"trialBandwidthMbps"`
 	AlertWebhookURL           string `json:"alertWebhookUrl"`
 	MailEnabled               bool   `json:"mailEnabled"`
-	SmtpFrom                  string `json:"smtpFrom"`
+	SMTPFrom                  string `json:"smtpFrom"`
 	ConsolePublicURL          string `json:"consolePublicUrl"`
 	OperatorNotifyEmail       string `json:"operatorNotifyEmail"`
 	BackupEnabled             bool   `json:"backupEnabled"`
@@ -101,7 +101,7 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			&req.TrialBandwidthMbps,
 			&req.AlertWebhookURL,
 			&req.MailEnabled,
-			&req.SmtpFrom,
+			&req.SMTPFrom,
 			&req.ConsolePublicURL,
 			&req.OperatorNotifyEmail,
 			&req.BackupEnabled,
@@ -193,7 +193,7 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			req.TrialBandwidthMbps,
 			req.AlertWebhookURL,
 			req.MailEnabled,
-			req.SmtpFrom,
+			req.SMTPFrom,
 			req.ConsolePublicURL,
 			req.OperatorNotifyEmail,
 			req.BackupEnabled,
