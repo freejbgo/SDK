@@ -32,7 +32,8 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
 			return
 		}
-		if _, ok := requireOperator(w, r, rdb); !ok {
+		sess, ok := requireOperator(w, r, rdb)
+		if !ok {
 			return
 		}
 		instanceID, ok := parsePathUUID(w, r, "id")
@@ -156,6 +157,8 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			}
 		}
 
+		writeOperatorAudit(ctx, pool, sess.UserID, "instance.update", "instance", instanceID.String(), body)
+
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(instanceFromRow(instanceID, name, newStatus, deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, newExpire))
@@ -168,7 +171,8 @@ func handlePostOperatorInstanceDisable(pool *pgxpool.Pool, rdb *redis.Client) ht
 			http.NotFound(w, r)
 			return
 		}
-		if _, ok := requireOperator(w, r, rdb); !ok {
+		sess, ok := requireOperator(w, r, rdb)
+		if !ok {
 			return
 		}
 		instanceID, ok := parsePathUUID(w, r, "id")
@@ -190,11 +194,16 @@ func handlePostOperatorInstanceDisable(pool *pgxpool.Pool, rdb *redis.Client) ht
 			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
 			return
 		}
+		if status == "disabled" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		_, err = pool.Exec(ctx, `UPDATE instances SET status = 'disabled' WHERE id = $1`, instanceID)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+		writeOperatorAudit(ctx, pool, sess.UserID, "instance.disable", "instance", instanceID.String(), nil)
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
@@ -205,7 +214,8 @@ func handlePostOperatorInstanceEnable(pool *pgxpool.Pool, rdb *redis.Client) htt
 			http.NotFound(w, r)
 			return
 		}
-		if _, ok := requireOperator(w, r, rdb); !ok {
+		sess, ok := requireOperator(w, r, rdb)
+		if !ok {
 			return
 		}
 		instanceID, ok := parsePathUUID(w, r, "id")
@@ -239,6 +249,7 @@ func handlePostOperatorInstanceEnable(pool *pgxpool.Pool, rdb *redis.Client) htt
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+		writeOperatorAudit(ctx, pool, sess.UserID, "instance.enable", "instance", instanceID.String(), nil)
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
