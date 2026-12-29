@@ -658,6 +658,61 @@ export type OperatorInstance = {
   rules: OperatorInstanceRule[]
 }
 
+export type OperatorUsageSummary = {
+  instanceCount: number
+  activeSessions: number
+  bandwidthMeasured: boolean
+}
+
+export type OperatorUsageRow = {
+  instanceId: string
+  customerEmail: string
+  instanceName: string
+  status: string
+  activeSessions: number
+  deviceLimit: number
+  concurrencyLimit: number
+  bandwidthMbps: number
+  bandwidthUsedMbps: number | null
+}
+
+export async function fetchOperatorUsage(): Promise<{
+  summary: OperatorUsageSummary
+  items: OperatorUsageRow[]
+}> {
+  const resp = await apiFetch('/v1/operator/usage', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('operator_usage_failed')
+  }
+  return (await resp.json()) as { summary: OperatorUsageSummary; items: OperatorUsageRow[] }
+}
+
+export async function downloadOperatorUsageCsv(): Promise<void> {
+  const resp = await apiFetch('/v1/operator/usage/export.csv', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('operator_usage_export_failed')
+  }
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'shield-usage.csv'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 export async function listOperatorInstances(): Promise<{ items: OperatorInstance[] }> {
   const resp = await apiFetch('/v1/operator/instances', { headers: authHeaders() })
   if (resp.status === 401) {

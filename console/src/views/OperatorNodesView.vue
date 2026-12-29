@@ -8,6 +8,8 @@
         <RouterLink to="/operator/instances">{{ t('operatorInstances.viewInstances') }}</RouterLink>
         ·
         <RouterLink to="/operator/settings">{{ t('settings.nav') }}</RouterLink>
+        ·
+        <RouterLink to="/operator/usage">{{ t('usage.nav') }}</RouterLink>
       </p>
       <form class="create-inline" @submit.prevent="onCreateGroup">
         <label>
