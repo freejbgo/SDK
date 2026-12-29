@@ -7,7 +7,7 @@
 | 步骤 | 动作 |
 | --- | --- |
 | 合并 | `main` 含 `sdk-release.yml` |
-| 触发 | 推送 `main`，或打 `v*`（推荐） |
+| 触发 | **打 `v*`** 或 Actions 里 **workflow_dispatch**（推送 `main` 不跑全平台编包，省 Actions 额度） |
 | 产物 | Actions → **SDK unified pack** → `shield-sdk-unified` |
 | Release | 打 `v*` 标签（如 `v0.1.0`）触发上传 `shield-sdk.zip` + `shield-sdk.json`（`version` 字段 = 标签名） |
 
