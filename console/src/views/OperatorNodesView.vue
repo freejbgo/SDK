@@ -10,6 +10,8 @@
         <RouterLink to="/operator/settings">{{ t('settings.nav') }}</RouterLink>
         ·
         <RouterLink to="/operator/usage">{{ t('usage.nav') }}</RouterLink>
+        ·
+        <RouterLink to="/operator/audit">{{ t('audit.nav') }}</RouterLink>
       </p>
       <form class="create-inline" @submit.prevent="onCreateGroup">
         <label>

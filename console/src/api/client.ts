@@ -676,6 +676,32 @@ export type OperatorUsageRow = {
   bandwidthUsedMbps: number | null
 }
 
+export type OperatorAuditEvent = {
+  id: string
+  actorUserId: string
+  action: string
+  targetType: string
+  targetId: string
+  detail: unknown
+  createdAt: string
+}
+
+export async function fetchOperatorAudit(limit = 100): Promise<{ items: OperatorAuditEvent[] }> {
+  const resp = await apiFetch(`/v1/operator/audit?limit=${encodeURIComponent(String(limit))}`, {
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('operator_audit_failed')
+  }
+  return (await resp.json()) as { items: OperatorAuditEvent[] }
+}
+
 export async function fetchOperatorUsage(): Promise<{
   summary: OperatorUsageSummary
   items: OperatorUsageRow[]

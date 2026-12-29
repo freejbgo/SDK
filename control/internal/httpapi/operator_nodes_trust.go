@@ -17,7 +17,8 @@ func handlePostOperatorNodeTrust(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			http.NotFound(w, r)
 			return
 		}
-		if _, ok := requireOperator(w, r, rdb); !ok {
+		sess, ok := requireOperator(w, r, rdb)
+		if !ok {
 			return
 		}
 
@@ -78,6 +79,8 @@ func handlePostOperatorNodeTrust(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+
+		writeOperatorAudit(ctx, pool, sess.UserID, "node.trust", "node", nodeID.String(), nil)
 
 		w.WriteHeader(http.StatusNoContent)
 	}

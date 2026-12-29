@@ -38,6 +38,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("GET /v1/operator/customers", handleGetOperatorCustomers(pool, rdb))
 	mux.HandleFunc("PATCH /v1/operator/customers/{id}", handlePatchOperatorCustomer(pool, rdb))
 	mux.HandleFunc("DELETE /v1/operator/customers/{id}", handleDeleteOperatorCustomer(pool, rdb))
+	mux.HandleFunc("GET /v1/operator/audit", handleGetOperatorAudit(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/usage", handleGetOperatorUsage(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/usage/export.csv", handleGetOperatorUsageExport(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/instances", handleGetOperatorInstances(pool, rdb))

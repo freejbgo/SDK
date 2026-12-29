@@ -160,6 +160,33 @@
     "cancel": "Cancel",
     "nodeGroup": "Dedicated group"
   },
+  "audit": {
+    "nav": "Audit log",
+    "backToNodes": "Back to nodes",
+    "time": "Time",
+    "action": "Action",
+    "target": "Target",
+    "detail": "Detail",
+    "empty": "No audit events yet.",
+    "loadFailed": "Could not load audit log.",
+    "actions": {
+      "customer": {
+        "freeze": "Freeze customer",
+        "unfreeze": "Unfreeze customer",
+        "delete": "Delete customer",
+        "clear_defaults": "Clear customer defaults",
+        "set_defaults": "Set customer defaults"
+      },
+      "instance": {
+        "update": "Update instance",
+        "disable": "Disable instance",
+        "enable": "Enable instance"
+      },
+      "node": {
+        "trust": "Trust node"
+      }
+    }
+  },
   "usage": {
     "nav": "Usage",
     "backToNodes": "Back to nodes",

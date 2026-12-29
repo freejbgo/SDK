@@ -93,7 +93,8 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			http.NotFound(w, r)
 			return
 		}
-		if _, ok := requireOperator(w, r, rdb); !ok {
+		sess, ok := requireOperator(w, r, rdb)
+		if !ok {
 			return
 		}
 		if !isJSONContentType(r.Header.Get("Content-Type")) {
@@ -200,6 +201,21 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			return
 		}
 
+		switch {
+		case hasClear:
+			writeOperatorAudit(ctx, pool, sess.UserID, "customer.clear_defaults", "customer", customerID.String(), nil)
+		case hasStatus:
+			var status string
+			_ = json.Unmarshal(statusMsg, &status)
+			action := "customer.unfreeze"
+			if strings.TrimSpace(status) == "frozen" {
+				action = "customer.freeze"
+			}
+			writeOperatorAudit(ctx, pool, sess.UserID, action, "customer", customerID.String(), map[string]string{"status": strings.TrimSpace(status)})
+		case hasDefaults:
+			writeOperatorAudit(ctx, pool, sess.UserID, "customer.set_defaults", "customer", customerID.String(), raw["newInstanceDefaults"])
+		}
+
 		w.WriteHeader(http.StatusNoContent)
 	}
 }
@@ -210,7 +226,8 @@ func handleDeleteOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 			http.NotFound(w, r)
 			return
 		}
-		if _, ok := requireOperator(w, r, rdb); !ok {
+		sess, ok := requireOperator(w, r, rdb)
+		if !ok {
 			return
 		}
 
@@ -268,6 +285,8 @@ func handleDeleteOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 				}
 			}
 		}
+
+		writeOperatorAudit(ctx, pool, sess.UserID, "customer.delete", "customer", customerID.String(), map[string]int{"instanceCount": len(instanceIDs)})
 
 		w.WriteHeader(http.StatusNoContent)
 	}

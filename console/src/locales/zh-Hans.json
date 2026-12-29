@@ -160,6 +160,33 @@
     "cancel": "取消",
     "nodeGroup": "独享组"
   },
+  "audit": {
+    "nav": "审计日志",
+    "backToNodes": "返回节点",
+    "time": "时间",
+    "action": "操作",
+    "target": "对象",
+    "detail": "详情",
+    "empty": "暂无审计记录。",
+    "loadFailed": "加载审计日志失败。",
+    "actions": {
+      "customer": {
+        "freeze": "冻结客户",
+        "unfreeze": "解冻客户",
+        "delete": "删除客户",
+        "clear_defaults": "清除客户默认套餐",
+        "set_defaults": "设置客户默认套餐"
+      },
+      "instance": {
+        "update": "修改实例",
+        "disable": "停用实例",
+        "enable": "启用实例"
+      },
+      "node": {
+        "trust": "信任节点"
+      }
+    }
+  },
   "usage": {
     "nav": "用量",
     "backToNodes": "返回节点",
