@@ -14,7 +14,7 @@
 | --- | --- |
 | 这是不是 CDNFly 同级成品？ | **不是**。隧道 + 实例 + 全局节点池已可用；缺客户运营、套餐、节点组、用量账单。 |
 | 后台是不是只有管理员模式？ | **基本是**。有 `customer` 自助台，但运营侧**没有**冻结/删除客户、续期改配额等。**不能**按客户分配独享节点。 |
-| 下载 SDK 为什么只有 6 KiB README？ | 主控镜像曾只打**文档模板**未编库。#631 起 `pack-sdk` 编 Win/Linux，CI 合并 Android/iOS，并拷贝 **Flutter/Unity/鸿蒙/Cocos**。 |
+| 下载 SDK 为什么只有 6 KiB README？ | 曾用空模板或未拉 Release。#631 起：**CI 打全平台 zip** → `install.sh` **下载**到主控；无 Release 则安装失败。 |
 | Android/iOS 之外还有哪些？ | **Flutter、Unity、鸿蒙 Next、uni-app（文档）、Cocos（文档）**、Windows PC、Linux 冒烟库；见 **§9.0**。 |
 | 移动库要不要单独发给客户？ | **产品上是不要**。一个 `shield-sdk.zip` 内含原生库 + 各引擎目录，且 AAR/xcframework **自动写入**插件路径。 |
 | 节点多公网 IP / v6？ | 主控 **仅 IPv4**；节点 **至少一条 IPv4**，可有 **多条 v4 + 多条 v6**；**禁止纯 v6 节点**。现库仍 **1v4+1v6/节点**，需 **§3 N1** 实现。 |
@@ -303,7 +303,7 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 
 | 阶段 | 行为 |
 | --- | --- |
-| **#631（当前分支）** | `install.sh` → Docker `sdkpack` → `pack-sdk.sh`：编 **Win+Linux**，拷贝 **Flutter/Unity/鸿蒙/Cocos**；`SHIELD_SDK_SESSION_URL` 自动推断主控 URL |
+| **#631（当前分支）** | `install.sh` **默认下载** Release 全包；可选 `SHIELD_SDK_REPACK_PC=1` 仅改 PC 库；`pack-sdk`/引擎目录用于 CI 与开发本地包 |
 | **CI `sdk-release.yml`** | ubuntu：win+linux+android；macos：ios；合并后打 zip，artifact 名 `shield-sdk-unified` |
 | **`stage-sdk-engine-bindings.sh`** | 打包时拷贝引擎目录；在二进制就绪后 **wire**：把 AAR/xcframework 同步进 Flutter example、Unity Plugins、鸿蒙 `entry/libs` |
 | **合并 main 后** | control 镜像应改为消费 **CI 全包**（或同版本 Release）；客户下载不应再看到 6 KiB 空包 |
@@ -395,7 +395,8 @@ flowchart LR
 | PR [#631](https://github.com/freejbgo/SDK/pull/631) | **进行中** | Win/Linux 自动编译；Go 1.26.12；`sdk-release.yml`；引擎目录一键打包；staticcheck 修复 |
 | PR [#632](https://github.com/freejbgo/SDK/pull/632) | **可关闭** | 报告已并入 #631 分支；避免双 PR 维护 |
 | `scripts/stage-sdk-engine-bindings.sh` | **已合入 #631** | Flutter/Unity/鸿蒙/Cocos + wire 移动库 |
-| `install.sh` sdkpack | **已合入 #631** | 装主控触发打包；SessionURL 推断 |
+| `docs/sdk-release-ops.md` | **已合入 #631** | 运营发版 + install + 控制台验收 checklist |
+| `install.sh` 下载 Release | **已合入 #631** | 生产默认不本地编 iOS |
 | N1 多拨号 IP | **未开始** | §3 方案；需施工报告 + 迁移 `node_dial_addresses` |
 | O-1 ~ O-4 运营台 | **未开始** | §4 清单 |
 | install 拉 Release 全包 | **未开始** | 合并 #631 后优先：无手编移动库的运营路径 |
@@ -417,6 +418,7 @@ flowchart LR
 | 和 CDNFly 差距、还缺什么 | §1、§4、§5 |
 | 主控 IPv4、节点多 IP、v4+v6、禁止纯 v6 | §2、§3 |
 | 一键打包全部引擎 | §9.0、§9.6、[sdk-unified-pack.md](sdk-unified-pack.md) |
+| 运营发版与装主控步骤 | [sdk-release-ops.md](sdk-release-ops.md) |
 
 ---
 

@@ -47,7 +47,8 @@ jobs:
           staging="$(mktemp -d)"
           cp -r sdk-release/. "$staging/"
           mkdir -p "$staging/docs"
-          cp docs/platform-integration.md docs/sdk-core-v2-clink.md "$staging/docs/"
+          cp docs/sdk-integration-guide.md docs/platform-integration.md \
+            docs/mobile-unity-uniapp.md docs/sdk-core-v2-clink.md "$staging/docs/"
           chmod +x scripts/stage-sdk-engine-bindings.sh
           ./scripts/stage-sdk-engine-bindings.sh "$staging"
           ./scripts/build-sdk-release-binaries.sh "$staging"
@@ -105,9 +106,11 @@ jobs:
 
       - name: Merge iOS xcframework + wire engines
         run: |
-          mkdir -p staging/ios
+          mkdir -p staging/ios staging/docs
           cp -a ios-in/ShieldMobile.xcframework staging/ios/
-          chmod +x scripts/pack-sdk.sh scripts/stage-sdk-engine-bindings.sh
+          cp docs/sdk-integration-guide.md docs/platform-integration.md \
+            docs/mobile-unity-uniapp.md docs/sdk-core-v2-clink.md staging/docs/
+          chmod +x scripts/pack-sdk.sh scripts/stage-sdk-engine-bindings.sh scripts/write-shield-sdk-json.sh
           ./scripts/stage-sdk-engine-bindings.sh staging wire
 
       - name: pack-sdk.zip + metadata
@@ -117,13 +120,10 @@ jobs:
             cd staging
             zip -r -q "$GITHUB_WORKSPACE/deploy/sdk/shield-sdk.zip" .
           )
-          sha256sum deploy/sdk/shield-sdk.zip | awk '{print $1}' > deploy/sdk/sha.txt
-          size="$(wc -c <deploy/sdk/shield-sdk.zip | tr -d ' ')"
-          sha="$(cat deploy/sdk/sha.txt)"
+          chmod +x scripts/write-shield-sdk-json.sh
           version="${GITHUB_SHA:0:12}"
-          printf '%s\n' \
-            "{\"version\":\"${version}\",\"filename\":\"shield-sdk.zip\",\"sha256\":\"${sha}\",\"sizeBytes\":${size}}" \
-            >deploy/sdk/shield-sdk.json
+          SHIELD_SDK_VERSION="$version" \
+            ./scripts/write-shield-sdk-json.sh deploy/sdk/shield-sdk.zip deploy/sdk/shield-sdk.json
 
       - uses: actions/upload-artifact@v4
         with:

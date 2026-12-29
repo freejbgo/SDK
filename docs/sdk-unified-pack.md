@@ -54,7 +54,7 @@ flowchart TB
 
 1. **`sdk-release` 工作流**（见 `.github/workflows/sdk-release.yml`）：每次 `main` 更新或打 tag 时，并行构建四端 → `pack-sdk.sh` → 上传 artifact / Release。  
 2. **control 镜像**：`docker build` 时 sdkpack 阶段使用 **CI 产出的完整 zip**（或同 commit 的 artifact），而不是仅有 README 的模板。  
-3. **`install.sh`**：优先从 Release/artifact 拉取与 `SHIELD_REF` 一致的 `shield-sdk.zip`；仅在开发/离线时回退「本地 Docker 编 win+linux」（并在 UI 标明缺少移动库直到发版包可用）。
+3. **`install.sh`**：默认从 GitHub **Release** 下载全平台 `shield-sdk.zip`；无包则安装失败。开发可 `SHIELD_SDK_LOCAL_PACK=1`。详见 [sdk-release-ops.md](sdk-release-ops.md)。
 
 ## SessionURL / InstanceID
 
