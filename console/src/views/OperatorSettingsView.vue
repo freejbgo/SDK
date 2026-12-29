@@ -89,12 +89,32 @@
         <p v-if="faviconError" class="error">{{ t('settings.faviconUploadFailed') }}</p>
         <button type="submit" :disabled="saving">{{ t('settings.save') }}</button>
       </form>
+
+      <section class="cdn-wizard">
+        <h2 class="section">{{ t('settings.cdnWizardHeading') }}</h2>
+        <p class="hint">{{ t('settings.cdnWizardIntro') }}</p>
+        <ul class="cdn-steps">
+          <li>{{ t('settings.cdnStep1') }}</li>
+          <li>{{ t('settings.cdnStep2') }}</li>
+          <li>{{ t('settings.cdnStep3') }}</li>
+          <li>{{ t('settings.cdnStep4') }}</li>
+        </ul>
+        <label>
+          <span>{{ t('settings.cdnPublicUrl') }}</span>
+          <input v-model="cdnPublicUrl" type="url" :placeholder="t('settings.cdnPublicUrlPlaceholder')" />
+        </label>
+        <p class="hint">{{ t('settings.cdnSessionHint') }}</p>
+        <pre v-if="installEnvSnippet" class="env-snippet">{{ installEnvSnippet }}</pre>
+        <button v-if="installEnvSnippet" type="button" @click="copyInstallEnv">
+          {{ cdnCopied ? t('settings.cdnCopied') : t('settings.cdnCopyEnv') }}
+        </button>
+      </section>
     </main>
   </AppShell>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import {
@@ -118,7 +138,45 @@ const saving = ref(false)
 const logoSrc = ref('')
 const logoError = ref(false)
 const faviconError = ref(false)
+const cdnPublicUrl = ref('')
+const cdnCopied = ref(false)
 let logoVersion = 0
+
+const installEnvSnippet = computed(() => {
+  const raw = cdnPublicUrl.value.trim()
+  if (!raw) {
+    return ''
+  }
+  let url = raw
+  if (!/^https?:\/\//i.test(url)) {
+    url = `https://${url}`
+  }
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return ''
+    }
+    const normalized = parsed.protocol === 'https:' ? parsed.origin : `https://${parsed.host}`
+    return [
+      `export SHIELD_PANEL_PUBLIC_URL=${normalized}`,
+      '# Re-run install (or redeploy SDK zip) so PC libraries get this SessionURL:',
+      `sudo SHIELD_PANEL_PUBLIC_URL=${normalized} bash install.sh`,
+    ].join('\n')
+  } catch {
+    return ''
+  }
+})
+
+async function copyInstallEnv() {
+  if (!installEnvSnippet.value) {
+    return
+  }
+  await navigator.clipboard.writeText(installEnvSnippet.value)
+  cdnCopied.value = true
+  window.setTimeout(() => {
+    cdnCopied.value = false
+  }, 2000)
+}
 
 function applyBrandingTitles(branding: Awaited<ReturnType<typeof fetchBranding>>) {
   title.value = branding.operatorConsoleTitle ?? branding.productName
@@ -253,5 +311,25 @@ async function onFaviconSelected(ev: Event) {
 }
 .error {
   color: #842029;
+}
+.cdn-wizard {
+  margin-top: 2.5rem;
+  max-width: 36rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.cdn-steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: #333;
+}
+.env-snippet {
+  margin: 0;
+  padding: 0.75rem;
+  background: #f5f5f5;
+  border: 1px solid #ccc;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 </style>

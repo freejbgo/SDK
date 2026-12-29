@@ -177,7 +177,7 @@ CREATE TABLE node_egress_addresses (
 | O-7 | 审计日志：运营改配额、信任节点、冻客户 |
 | O-8 | 告警：节点离线、实例即将到期（邮件/Webhook） |
 | O-9 | 密码重置 / 运营代改密 |
-| O-10 | CDN 域名向导：`SHIELD_SDK_SESSION_URL`、证书 SAN 与文档一致 |
+| O-10 | CDN 域名向导：`SHIELD_PANEL_PUBLIC_URL`、运营台安装提示 | **#642** 运营设置页向导 |
 
 ### P2（可选）
 

@@ -185,6 +185,17 @@
     "logoUpload": "Logo（PNG）",
     "logoUploadFailed": "Logo 上傳失敗",
     "faviconUpload": "Favicon（PNG 或 ICO）",
-    "faviconUploadFailed": "Favicon 上傳失敗"
+    "faviconUploadFailed": "Favicon 上傳失敗",
+    "cdnWizardHeading": "CDN 與公網域名（安裝）",
+    "cdnWizardIntro": "玩家與 PC SDK 應使用 CDN 的 HTTPS 域名；源站保持 80 埠 HTTP。詳見 docs/operator-guide.md「CDN 回源」。",
+    "cdnStep1": "將 API/控制台域名解析到 CDN，憑證配在 CDN 上。",
+    "cdnStep2": "CDN 回源：HTTP 到主控公網 IP:80；勿快取 POST /v1/node/heartbeat。",
+    "cdnStep3": "節點安裝命令裡 --control-url 仍為 https://（與營運瀏覽器存取主機一致）。",
+    "cdnStep4": "安裝/重裝時設定 SHIELD_PANEL_PUBLIC_URL，使 PC SDK SessionURL 與 CDN 域名一致。",
+    "cdnPublicUrl": "對外面板位址（CDN）",
+    "cdnPublicUrlPlaceholder": "https://api.yourgame.com",
+    "cdnSessionHint": "用於 install.sh 或重新拉取 SDK；需全量 shield-sdk.zip（v* 發行或 install 下載）。",
+    "cdnCopyEnv": "複製環境變數",
+    "cdnCopied": "已複製"
   }
 }
