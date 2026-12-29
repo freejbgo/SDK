@@ -3,6 +3,8 @@
     <main id="shield-operator-nodes-page" class="page">
       <h1>{{ title }}</h1>
       <p>
+        <RouterLink to="/operator/customers">{{ t('customers.nav') }}</RouterLink>
+        ·
         <RouterLink to="/operator/instances">{{ t('operatorInstances.viewInstances') }}</RouterLink>
         ·
         <RouterLink to="/operator/settings">{{ t('settings.nav') }}</RouterLink>
