@@ -107,3 +107,17 @@ func WebhookURL(ctx context.Context, pool *pgxpool.Pool) (string, error) {
 	err := pool.QueryRow(ctx, `SELECT alert_webhook_url FROM system_settings WHERE id = 1`).Scan(&url)
 	return url, err
 }
+
+type NotifyMailSettings struct {
+	Enabled bool
+	From    string
+	To      string
+}
+
+func NotifyMail(ctx context.Context, pool *pgxpool.Pool) (NotifyMailSettings, error) {
+	var s NotifyMailSettings
+	err := pool.QueryRow(ctx, `
+		SELECT mail_enabled, smtp_from, operator_notify_email FROM system_settings WHERE id = 1
+	`).Scan(&s.Enabled, &s.From, &s.To)
+	return s, err
+}

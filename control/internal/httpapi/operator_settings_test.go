@@ -34,6 +34,10 @@ func operatorSettingsBody(timezone string, overrides map[string]interface{}) []b
 		"trialConcurrency":          100,
 		"trialBandwidthMbps":        10,
 		"alertWebhookUrl":           "",
+		"mailEnabled":               false,
+		"smtpFrom":                  "",
+		"consolePublicUrl":          "",
+		"operatorNotifyEmail":       "",
 	}
 	for k, v := range overrides {
 		body[k] = v

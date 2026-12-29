@@ -63,7 +63,35 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !alertWebhookURLOK(req.AlertWebhookURL) {
 		return false
 	}
+	if !optionalEmailOK(req.OperatorNotifyEmail) {
+		return false
+	}
+	if !optionalEmailOK(req.SmtpFrom) {
+		return false
+	}
+	if !consolePublicURLOK(req.ConsolePublicURL) {
+		return false
+	}
 	return true
+}
+
+func optionalEmailOK(raw string) bool {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return true
+	}
+	return strings.Contains(s, "@") && len(s) <= 254
+}
+
+func consolePublicURLOK(raw string) bool {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return true
+	}
+	if len(s) > 2048 {
+		return false
+	}
+	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
 }
 
 func alertWebhookURLOK(raw string) bool {

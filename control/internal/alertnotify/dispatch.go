@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	"shield/control/internal/mail"
 )
 
 const dedupeTTL = time.Hour
@@ -34,11 +35,6 @@ func Start(ctx context.Context, pool *pgxpool.Pool, rdb *redis.Client) {
 
 // DispatchOnce posts new alerts to the webhook (deduped in Redis).
 func DispatchOnce(ctx context.Context, pool *pgxpool.Pool, rdb *redis.Client) error {
-	url, err := WebhookURL(ctx, pool)
-	if err != nil || strings.TrimSpace(url) == "" {
-		return err
-	}
-	url = strings.TrimSpace(url)
 	items, err := List(ctx, pool)
 	if err != nil || len(items) == 0 {
 		return err
@@ -55,12 +51,33 @@ func DispatchOnce(ctx context.Context, pool *pgxpool.Pool, rdb *redis.Client) er
 	if len(pending) == 0 {
 		return nil
 	}
-	return postWebhook(ctx, url, map[string]any{
+	payload := map[string]any{
 		"source":    "shield-control",
 		"sentAt":    time.Now().UTC().Format(time.RFC3339Nano),
 		"itemCount": len(pending),
 		"items":     pending,
-	})
+	}
+	if url, err := WebhookURL(ctx, pool); err == nil && strings.TrimSpace(url) != "" {
+		_ = postWebhook(ctx, strings.TrimSpace(url), payload)
+	}
+	mailCfg, err := NotifyMail(ctx, pool)
+	if err == nil && mailCfg.Enabled && mail.Configured() && strings.TrimSpace(mailCfg.To) != "" {
+		_ = mail.Send(ctx, mailCfg.From, strings.TrimSpace(mailCfg.To), "Shield alerts", formatAlertsText(pending))
+	}
+	return nil
+}
+
+func formatAlertsText(items []Alert) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Shield: %d alert(s)\n\n", len(items))
+	for _, a := range items {
+		fmt.Fprintf(&b, "- [%s] %s", a.Kind, a.Summary)
+		if a.CustomerEmail != "" {
+			fmt.Fprintf(&b, " (%s)", a.CustomerEmail)
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
 }
 
 func dedupeKey(a Alert) string {

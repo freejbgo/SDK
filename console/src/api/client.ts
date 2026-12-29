@@ -942,6 +942,38 @@ export type OperatorSettings = {
   trialConcurrency: number
   trialBandwidthMbps: number
   alertWebhookUrl: string
+  mailEnabled: boolean
+  smtpFrom: string
+  consolePublicUrl: string
+  operatorNotifyEmail: string
+}
+
+export async function postForgotPassword(email: string): Promise<void> {
+  const resp = await apiFetch('/v1/auth/forgot-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  })
+  if (resp.status === 503) {
+    throw new Error('mail_unavailable')
+  }
+  if (resp.status !== 204) {
+    throw new Error('forgot_password_failed')
+  }
+}
+
+export async function postResetPasswordWithToken(token: string, newPassword: string): Promise<void> {
+  const resp = await apiFetch('/v1/auth/reset-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, newPassword }),
+  })
+  if (resp.status === 400) {
+    throw new Error('invalid_token')
+  }
+  if (resp.status !== 204) {
+    throw new Error('reset_password_failed')
+  }
 }
 
 export async function getOperatorSettings(): Promise<OperatorSettings> {

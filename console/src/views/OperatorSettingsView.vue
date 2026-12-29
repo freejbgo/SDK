@@ -76,6 +76,26 @@
           <input v-model.number="settings.trialBandwidthMbps" type="number" required min="1" step="1" />
         </label>
         <p class="hint">{{ t('settings.trialDefaultsHint') }}</p>
+        <h2 class="section">{{ t('settings.mailHeading') }}</h2>
+        <label class="checkbox">
+          <input v-model="settings.mailEnabled" type="checkbox" />
+          <span>{{ t('settings.mailEnabled') }}</span>
+        </label>
+        <p class="hint">{{ t('settings.mailEnvHint') }}</p>
+        <label>
+          <span>{{ t('settings.smtpFrom') }}</span>
+          <input v-model="settings.smtpFrom" type="email" :placeholder="t('settings.smtpFromPlaceholder')" />
+        </label>
+        <label>
+          <span>{{ t('settings.consolePublicUrl') }}</span>
+          <input v-model="settings.consolePublicUrl" type="url" :placeholder="t('settings.consolePublicUrlPlaceholder')" />
+        </label>
+        <p class="hint">{{ t('settings.consolePublicUrlHint') }}</p>
+        <label>
+          <span>{{ t('settings.operatorNotifyEmail') }}</span>
+          <input v-model="settings.operatorNotifyEmail" type="email" :placeholder="t('settings.operatorNotifyEmailPlaceholder')" />
+        </label>
+        <p class="hint">{{ t('settings.operatorNotifyEmailHint') }}</p>
         <label>
           <span>{{ t('settings.alertWebhookUrl') }}</span>
           <input v-model="settings.alertWebhookUrl" type="url" :placeholder="t('settings.alertWebhookPlaceholder')" />

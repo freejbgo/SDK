@@ -3,7 +3,26 @@
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
-    "errorInvalid": "Invalid email or password"
+    "errorInvalid": "Invalid email or password",
+    "forgotPassword": "Forgot password?"
+  },
+  "forgotPassword": {
+    "title": "Reset password",
+    "email": "Email",
+    "submit": "Send reset link",
+    "sentHint": "If that account exists, we sent a link (check spam).",
+    "failed": "Could not send reset email.",
+    "mailUnavailable": "Password reset email is not configured on this server.",
+    "backLogin": "Back to sign in"
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "newPassword": "New password",
+    "submit": "Save password",
+    "missingToken": "Reset link is missing or invalid. Request a new link from sign in.",
+    "invalidToken": "This reset link expired or was already used.",
+    "failed": "Could not reset password.",
+    "backLogin": "Back to sign in"
   },
   "register": {
     "email": "Email",
@@ -255,6 +274,17 @@
     "logoUploadFailed": "Logo upload failed",
     "faviconUpload": "Favicon (PNG or ICO)",
     "faviconUploadFailed": "Favicon upload failed",
+    "mailHeading": "Mail (SMTP)",
+    "mailEnabled": "Enable outbound mail",
+    "mailEnvHint": "Set SHIELD_SMTP_HOST, SHIELD_SMTP_PORT, SHIELD_SMTP_USER, SHIELD_SMTP_PASSWORD on the control host (optional SHIELD_SMTP_FROM).",
+    "smtpFrom": "From address (optional override)",
+    "smtpFromPlaceholder": "noreply@yourgame.com",
+    "consolePublicUrl": "Console public URL",
+    "consolePublicUrlPlaceholder": "https://api.yourgame.com",
+    "consolePublicUrlHint": "Used in password-reset links (/reset-password?token=…). Usually your CDN HTTPS URL.",
+    "operatorNotifyEmail": "Operator alert email",
+    "operatorNotifyEmailPlaceholder": "ops@yourgame.com",
+    "operatorNotifyEmailHint": "Optional. Same new alerts as the webhook, when mail is enabled.",
     "alertWebhookUrl": "Alert webhook URL",
     "alertWebhookPlaceholder": "https://hooks.example.com/shield-alerts",
     "alertWebhookHint": "Optional. JSON POST when new node-offline or instance-expiring alerts appear.",

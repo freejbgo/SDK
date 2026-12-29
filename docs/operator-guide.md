@@ -130,6 +130,24 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 
 按序打开 [acceptance-index.md](acceptance-index.md) 中 A1–A8 手册。留档目录：`docs/acceptance-records/`（勿提交密钥）。
 
+### 邮件（SMTP，可选）
+
+运营台 **设置 → 邮件** 可开启发信，用于：
+
+- 客户 **忘记密码**（登录页链接 → 邮件内 `/reset-password?token=…`）
+- **告警邮件**（与 Webhook 相同的新增节点离线 / 实例即将到期事件）
+
+在 control 容器/进程环境配置（示例）：
+
+| 变量 | 说明 |
+| --- | --- |
+| `SHIELD_SMTP_HOST` | SMTP 主机 |
+| `SHIELD_SMTP_PORT` | 端口（常用 587） |
+| `SHIELD_SMTP_USER` / `SHIELD_SMTP_PASSWORD` | 认证 |
+| `SHIELD_SMTP_FROM` | 默认发件人（可被运营台 `smtpFrom` 覆盖） |
+
+运营台还需填写 **控制台公网 URL**（通常与 CDN HTTPS 一致）和可选 **运营告警邮箱**。未配置 SMTP 时，忘密接口返回 503，控制台会提示未启用。
+
 ## 集成速查
 
 | SDK | 说明 |

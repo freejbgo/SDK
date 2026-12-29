@@ -3,7 +3,26 @@
     "email": "電郵",
     "password": "密碼",
     "submit": "登入",
-    "errorInvalid": "電郵或密碼錯誤"
+    "errorInvalid": "電郵或密碼錯誤",
+    "forgotPassword": "忘記密碼？"
+  },
+  "forgotPassword": {
+    "title": "重設密碼",
+    "email": "電郵",
+    "submit": "寄送重設連結",
+    "sentHint": "若該帳號存在，我們已寄出郵件（請檢查垃圾信件）。",
+    "failed": "無法寄送重設郵件。",
+    "mailUnavailable": "伺服器未設定郵件，暫無法自助重設密碼。",
+    "backLogin": "返回登入"
+  },
+  "resetPassword": {
+    "title": "設定新密碼",
+    "newPassword": "新密碼",
+    "submit": "儲存密碼",
+    "missingToken": "重設連結無效，請從登入頁重新申請。",
+    "invalidToken": "連結已過期或已使用。",
+    "failed": "重設失敗。",
+    "backLogin": "返回登入"
   },
   "register": {
     "email": "電郵",
@@ -255,6 +274,17 @@
     "logoUploadFailed": "Logo 上傳失敗",
     "faviconUpload": "Favicon（PNG 或 ICO）",
     "faviconUploadFailed": "Favicon 上傳失敗",
+    "mailHeading": "郵件（SMTP）",
+    "mailEnabled": "啟用寄信",
+    "mailEnvHint": "在 control 主機設定環境變數 SHIELD_SMTP_HOST、SHIELD_SMTP_PORT、SHIELD_SMTP_USER、SHIELD_SMTP_PASSWORD（可選 SHIELD_SMTP_FROM）。",
+    "smtpFrom": "寄件人（可選，覆寫環境變數）",
+    "smtpFromPlaceholder": "noreply@yourgame.com",
+    "consolePublicUrl": "控制台公網 URL",
+    "consolePublicUrlPlaceholder": "https://api.yourgame.com",
+    "consolePublicUrlHint": "用於密碼重設連結（/reset-password?token=…），通常與 CDN HTTPS 一致。",
+    "operatorNotifyEmail": "營運告警信箱",
+    "operatorNotifyEmailPlaceholder": "ops@yourgame.com",
+    "operatorNotifyEmailHint": "可選。與 Webhook 相同的新增節點離線／實例即將到期告警。",
     "alertWebhookUrl": "告警 Webhook URL",
     "alertWebhookPlaceholder": "https://hooks.example.com/shield-alerts",
     "alertWebhookHint": "可選。出現節點離線或實例即將到期等新告警時 POST JSON。",
