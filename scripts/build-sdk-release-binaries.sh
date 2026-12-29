@@ -12,7 +12,7 @@ fi
 
 mkdir -p "$dest/windows" "$dest/linux-x64" "$dest/android" "$dest/ios"
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 export CGO_ENABLED=1
 
 ldflags=""

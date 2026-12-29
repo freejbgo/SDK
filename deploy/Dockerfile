@@ -1,4 +1,4 @@
-FROM golang:1.26.10-alpine AS build
+FROM golang:1.26.12-alpine AS build
 
 WORKDIR /src
 # go.mod replaces shield/testwait => ../testwait, so the sibling module must be present before download.
@@ -9,7 +9,7 @@ RUN go mod download
 COPY control/ ./
 RUN CGO_ENABLED=0 go build -o /out/control ./cmd/control
 
-FROM golang:1.26.10-alpine AS sdkpack
+FROM golang:1.26.12-alpine AS sdkpack
 
 ARG SHIELD_SDK_SESSION_URL=
 ENV SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL}

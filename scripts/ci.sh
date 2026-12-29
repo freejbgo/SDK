@@ -14,7 +14,7 @@
 # GitHub Actions: ci.yml → proof/step6.sh; optional phase-c-race.yml (workflow_dispatch).
 set -euo pipefail
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"

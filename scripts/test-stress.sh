@@ -3,7 +3,7 @@
 # Does not run vet/staticcheck/govulncheck or shell syntax gates — run scripts/ci.sh first.
 set -euo pipefail
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
