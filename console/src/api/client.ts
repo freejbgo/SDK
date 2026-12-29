@@ -503,6 +503,35 @@ export async function patchOperatorCustomerStatus(
   }
 }
 
+export async function resetOperatorCustomerPassword(
+  customerID: string,
+  newPassword: string,
+): Promise<void> {
+  const resp = await apiFetch(
+    `/v1/operator/customers/${encodeURIComponent(customerID)}/password`,
+    {
+      method: 'POST',
+      headers: {
+        ...authHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ newPassword }),
+    },
+  )
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204) {
+    throw new Error('reset_customer_password_failed')
+  }
+}
+
 export async function deleteOperatorCustomer(customerID: string): Promise<void> {
   const resp = await apiFetch(`/v1/operator/customers/${encodeURIComponent(customerID)}`, {
     method: 'DELETE',
