@@ -160,6 +160,24 @@
     "cancel": "取消",
     "nodeGroup": "独享组"
   },
+  "usage": {
+    "nav": "用量",
+    "backToNodes": "返回节点",
+    "summaryInstances": "共 {n} 个实例",
+    "summarySessions": "活跃会话 {n}（bootstrap 证书）",
+    "bandwidthPlaceholder": "暂未采集实际带宽；仅显示配额 Mbps。",
+    "exportCsv": "导出 CSV",
+    "customerEmail": "客户邮箱",
+    "instanceName": "实例",
+    "status": "状态",
+    "activeSessions": "活跃会话",
+    "deviceLimit": "设备上限",
+    "concurrencyLimit": "并发上限",
+    "bandwidthMbps": "带宽配额 (Mbps)",
+    "empty": "暂无实例。",
+    "loadFailed": "加载用量失败。",
+    "exportFailed": "导出失败。"
+  },
   "settings": {
     "nav": "系统设置",
     "emailVerification": "邮箱验证码",

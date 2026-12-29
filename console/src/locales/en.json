@@ -160,6 +160,24 @@
     "cancel": "Cancel",
     "nodeGroup": "Dedicated group"
   },
+  "usage": {
+    "nav": "Usage",
+    "backToNodes": "Back to nodes",
+    "summaryInstances": "{n} instances",
+    "summarySessions": "{n} active sessions (bootstrap certs)",
+    "bandwidthPlaceholder": "Bandwidth usage is not measured yet; quotas show configured Mbps only.",
+    "exportCsv": "Export CSV",
+    "customerEmail": "Customer email",
+    "instanceName": "Instance",
+    "status": "Status",
+    "activeSessions": "Active sessions",
+    "deviceLimit": "Device limit",
+    "concurrencyLimit": "Concurrency limit",
+    "bandwidthMbps": "Bandwidth cap (Mbps)",
+    "empty": "No instances yet.",
+    "loadFailed": "Could not load usage.",
+    "exportFailed": "Export failed."
+  },
   "settings": {
     "nav": "Settings",
     "emailVerification": "Email verification",
