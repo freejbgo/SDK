@@ -47,7 +47,7 @@ func handleGetInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -131,7 +131,7 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -221,7 +221,7 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -369,7 +369,7 @@ func handleDeleteInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}

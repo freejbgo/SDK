@@ -34,7 +34,7 @@ func handleGetInstanceKeys(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -113,7 +113,7 @@ func handlePostInstanceKeys(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -191,7 +191,7 @@ func handleRevokeInstanceKey(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
