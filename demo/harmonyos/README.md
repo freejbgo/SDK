@@ -10,14 +10,14 @@
 | **Stage 模型 + ArkTS** | UI 用 ArkTS；隧道生命周期在 Native 模块。 |
 | 兼容 Android 的方舟运行时（若贵司仍双包） | 可直接嵌入 [demo/android](../android/README.md) 的 `shield-mobile.aar` + Kotlin 桥，步骤同 Android demo。 |
 
-最低系统版本以华为应用市场与贵司 SDK 定为 **API 12+**（与金盾「多平台」对标口径一致）。
+最低系统版本以华为应用市场与贵司 SDK 定为 **API 12+**（与多平台口径一致）。
 
 ## 产物
 
 ```bash
 cd sdk-core
 export LDFLAGS='-X shield/sdk-core.SessionURL=https://<控面>/v1/session'
-# 金盾单参（链接期 InstanceID）：
+# clink 单参（链接期 InstanceID）：
 export LDFLAGS="$LDFLAGS -X shield/sdk-core.InstanceID=<实例 UUID>"
 ./bind_android.sh
 # → 产出 shield-mobile.aar（与 Android 共用 mobile 包）
@@ -38,8 +38,8 @@ export LDFLAGS="$LDFLAGS -X shield/sdk-core.InstanceID=<实例 UUID>"
 import shield from 'libshield.so'
 const ret: number = shield.clinkInit(appKey)
 if (ret === 150) {
-  const port: number = shield.localPort()
-  // 游戏 socket 连 127.0.0.1:port
+ const port: number = shield.localPort()
+ // 游戏 socket 连 127.0.0.1:port
 }
 ```
 
@@ -55,7 +55,7 @@ if (ret === 150) {
 
 ## 返回值
 
-与金盾 / Flutter 相同：**150** 成功、**0** 网络失败、**170** 密钥无效；金盾单参缺链接期 `InstanceID` 可能 **2**。
+与/ Flutter 相同：**150** 成功、**0** 网络失败、**170** 密钥无效；clink 单参缺链接期 `InstanceID` 可能 **2**。
 
 ## §15 验收
 

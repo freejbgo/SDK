@@ -9,7 +9,7 @@ A4、A5 要求停 **node-agent** 且在外层 **勿自动拉起**（仅停 gost�
 ```sh
 # 一次性停服并禁止开机/故障拉起（按你的 unit 名调整）
 sudo systemctl stop shield-node-agent.service
-sudo systemctl mask shield-node-agent.service   # 防止 start/enable 被拉起
+sudo systemctl mask shield-node-agent.service # 防止 start/enable 被拉起
 
 # 确认已停
 systemctl is-active shield-node-agent.service || true

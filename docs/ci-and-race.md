@@ -20,21 +20,21 @@ go test -race -short ./sdk-core/...
 
 ```mermaid
 flowchart TD
-  subgraph every_pr [每个 PR / push main]
-    CI[CI workflow]
-    CI --> Step6[proof/step6.sh]
-    CI --> SC[scripts/shellcheck.sh]
-  end
+ subgraph every_pr [每个 PR / push main]
+ CI[CI workflow]
+ CI --> Step6[proof/step6.sh]
+ CI --> SC[scripts/shellcheck.sh]
+ end
 
-  subgraph race_job [Phase C race workflow 约 7–10 分钟]
-    PCR[scripts/phase-c-race.sh]
-    PCR --> RaceGo["go test -race 全工作区包"]
-  end
+ subgraph race_job [Phase C race workflow 约 7–10 分钟]
+ PCR[scripts/phase-c-race.sh]
+ PCR --> RaceGo["go test -race 全工作区包"]
+ end
 
-  PR[pull_request] --> every_pr
-  PR -->|"仅改 sdk-core / node-agent / testwait / phase-c* / go.work"| race_job
-  Cron["schedule: 每周日 02:00 UTC"] --> race_job
-  Dispatch[workflow_dispatch 手动] --> race_job
+ PR[pull_request] --> every_pr
+ PR -->|"仅改 sdk-core / node-agent / testwait / phase-c* / go.work"| race_job
+ Cron["schedule: 每周日 02:00 UTC"] --> race_job
+ Dispatch[workflow_dispatch 手动] --> race_job
 ```
 
 | 触发 | 跑什么 | 不跑什么 |

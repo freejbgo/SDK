@@ -17,7 +17,7 @@
 控制面栈（§15 多数项依赖此环境）：
 
 ```sh
-cp deploy/.env.example deploy/.env   # 编辑密码后勿提交
+cp deploy/.env.example deploy/.env # 编辑密码后勿提交
 docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
 ./deploy/test.sh
 ```
@@ -82,8 +82,8 @@ export ACCEPTANCE_P907_QUOTA=1
 ```sh
 # 将 INSTANCE_ID、KEY、CA 换成你的测试值；错误密钥时 KEY 故意写错
 curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" \
-  -H 'Content-Type: application/json' \
-  -d '{"instanceId":"INSTANCE_ID","key":"KEY","platform":"windows","sdkVersion":"0.0.0"}'
+ -H 'Content-Type: application/json' \
+ -d '{"instanceId":"INSTANCE_ID","key":"KEY","platform":"windows","sdkVersion":"0.0.0"}'
 ```
 
 ### A2 — 本机地址与源站对端
@@ -120,9 +120,9 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 ```sh
 # 正确密钥；将 INSTANCE_ID / KEY 换成测试值
 curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" \
-  -H 'Content-Type: application/json' \
-  -d '{"instanceId":"INSTANCE_ID","key":"KEY","platform":"windows","sdkVersion":"0.0.0"}' \
-  | tee "docs/acceptance-records/A4-$(date +%Y%m%d-%H%M%S)-CST.json"
+ -H 'Content-Type: application/json' \
+ -d '{"instanceId":"INSTANCE_ID","key":"KEY","platform":"windows","sdkVersion":"0.0.0"}' \
+ | tee "docs/acceptance-records/A4-$(date +%Y%m%d-%H%M%S)-CST.json"
 ```
 
 对照 JSON 里 `accessPoints`（或 `code`）判断被停节点 `host` 是否在 **>90s** 后消失；**≤90s** 仍可出现。
@@ -186,9 +186,9 @@ Windows / Android / iOS（**iOS 真机**）各保留 A1、A2 同等证据。构�
 
 ```sh
 curl -sS -o /tmp/reg-body.txt -w '%{http_code}\n' --cacert deploy/certs/proxy.crt \
-  -X POST "https://127.0.0.1/v1/auth/register" \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"new@example.com","password":"long-enough-password"}'
+ -X POST "https://127.0.0.1/v1/auth/register" \
+ -H 'Content-Type: application/json' \
+ -d '{"email":"new@example.com","password":"long-enough-password"}'
 cat /tmp/reg-body.txt
 ```
 
@@ -210,5 +210,5 @@ cat /tmp/reg-body.txt
 
 ## 与 clinkdll（脚注）
 
-- A1 以 **`shield.dll` / `Shield_*`** 为准。金盾 `clinkdll` 见 [release-checklist.md](release-checklist.md) / [sdk-core-v2-clink.md](sdk-core-v2-clink.md)，**不**替代本表 A1 行。
+- A1 以 **`shield.dll` / `Shield_*`** 为准。`clinkdll` 见 [release-checklist.md](release-checklist.md) / [sdk-core-v2-clink.md](sdk-core-v2-clink.md)，**不**替代本表 A1 行。
 - **P907** 配额切断、**P908** 拓扑、**P909** 控制台表头：不计入 A1–A8 通过标准；可选另存 `acceptance-records/v2-P907-session.txt` 等。

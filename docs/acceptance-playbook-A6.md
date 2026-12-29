@@ -45,7 +45,7 @@ dotnet run
 | --- | --- |
 | `./scripts/no-docker-gate.sh` | Go + console + `phase-c` + step6（含 `shielddll`；P900+ 含 `clinkdll` 冒烟，非 Windows UI） |
 | `./proof/step6.sh` 内 `shielddll` | 交叉编译 c-shared 链是否断裂 |
-| `./proof/step6.sh` 内 `clinkdll` | 金盾符号 CI 冒烟；**不替代** A6 三端 `Shield_*` 演示留档 |
+| `./proof/step6.sh` 内 `clinkdll` | clink 符号 CI 冒烟；**不替代** A6 三端 `Shield_*` 演示留档 |
 | 各 demo README | 平台完整 A6 必做 |
 
 ## 记录表回填

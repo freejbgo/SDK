@@ -1,6 +1,6 @@
 # clink_example（P916）
 
-金盾同款 **`Clink.start(key)`** 最小 Flutter 壳。依赖父目录 [shield_clink](../) 插件。
+clink **`Clink.start(key)`** 最小 Flutter 壳。依赖父目录 [shield_clink](../) 插件。
 
 ## 平台工程（P919）
 
@@ -30,15 +30,15 @@ implementation(files("libs/shield-mobile.aar"))
 ```bash
 cd demo/flutter/shield_clink/example
 flutter pub get
-flutter test    # 无 AAR 时仅测 UI 壳
-flutter run     # 需 libs/shield-mobile.aar 与 LDFLAGS 产物
+flutter test # 无 AAR 时仅测 UI 壳
+flutter run # 需 libs/shield-mobile.aar 与 LDFLAGS 产物
 ```
 
 真机需能访问控制面 HTTPS。§15 可选留档：`docs/acceptance-records/A6-flutter-*.txt`。
 
 ## 代码结构
 
-- [lib/main.dart](lib/main.dart) — 仅 `runApp`，不在此 await 盾启动（与金盾官网片段不同）。
+- [lib/main.dart](lib/main.dart) — 仅 `runApp`，不在此 await 盾启动（与常见示例不同）。
 - [lib/shield_session.dart](lib/shield_session.dart) — 推荐封装 `ShieldSession.bind(key)`。
 
 若需升级 Flutter 大版本：在 example 目录 `flutter create . --no-overwrite` 并复核 `.metadata`。

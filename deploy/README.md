@@ -11,7 +11,7 @@ Postgres、Redis、control、nginx。**不包含** node-agent（节点装在单�
 手工启动，在仓库根目录：
 
 ```sh
-cp deploy/.env.example deploy/.env   # 填写 POSTGRES_PASSWORD、OPERATOR_*；勿提交
+cp deploy/.env.example deploy/.env # 填写 POSTGRES_PASSWORD、OPERATOR_*；勿提交
 (cd deploy && ./gencerts.sh)
 docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
 (cd deploy && ./test.sh)

@@ -4,7 +4,7 @@
 
 | 你是谁 | 从这里开始 |
 | --- | --- |
-| **运维 / 集成** | [operator-guide.md](operator-guide.md) → [acceptance-field-runbook.md](acceptance-field-runbook.md) |
+| **运维 / 集成** | [../README.md](../README.md) 安装部署 → [operator-guide.md](operator-guide.md) → [acceptance-field-runbook.md](acceptance-field-runbook.md) |
 | **研发 / PR** | [DEV-GATES.md](DEV-GATES.md) → [release-checklist.md](release-checklist.md) → [ci-and-race.md](ci-and-race.md) |
 | **游戏接入** | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) → [platform-integration.md](platform-integration.md) |
 | **§15 真网表** | [acceptance-index.md](acceptance-index.md) → [acceptance-A1-A8.md](acceptance-A1-A8.md) |

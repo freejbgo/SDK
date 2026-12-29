@@ -1,9 +1,9 @@
-# 金盾 v5.4 C API 兼容（clinkdll）
+# clink C API 兼容（clinkdll）
 
 仓库同时支持：
 
 - **`shielddll`** — 导出 `Shield_Init` / `Shield_Stop` / `Shield_State` / `Shield_LocalPort`（多端 demo 默认）。
-- **`clinkdll`** — 金盾同名符号（`clinkStart`、`dunGetRunState` 等），便于老游戏只改链接库与 `InstanceID` 注入。
+- **`clinkdll`** — clink 兼容符号（`clinkStart`、`dunGetRunState` 等），便于老游戏只改链接库与 `InstanceID` 注入。
 
 头文件对照：`sdk-core/third_party/clink/ClinkAPI.reference.h`（参考；以 `go build -buildmode=c-shared` 生成的 `.h` 为准）。
 
@@ -11,7 +11,7 @@
 
 ```bash
 cd sdk-core
-CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cmd/clinkdll   # Linux 冒烟
+CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cmd/clinkdll # Linux 冒烟
 # Windows：同上，输出 libclink.dll + libclink.h
 ```
 
@@ -28,7 +28,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 
 ## 符号与行为
 
-| 金盾 | 当前行为 |
+| clink 符号 | 当前行为 |
 | --- | --- |
 | `clinkStart(key)` | `ClinkInit(key)` |
 | `clinkStop()` | `Stop()` |
@@ -38,7 +38,7 @@ CGO_ENABLED=1 go build -tags clinkcompat -buildmode=c-shared -o libclink.so ./cm
 | `dunGetClientIP` / IPv6 | PROXY v1 玩家地址（TCP4/TCP6） |
 | UDP 端口 API | 规则含 UDP 时监听并转发 |
 
-## 已知与金盾不完全一致
+## 已知与 clink 参考实现不完全一致
 
 | 项 | 说明 |
 | --- | --- |

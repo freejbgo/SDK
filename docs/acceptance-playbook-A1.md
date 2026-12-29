@@ -2,7 +2,7 @@
 
 A1 证明：**正确 bootstrap 密钥** 时 SDK 返回 **150** 并开始本机监听；**错误密钥** 返回 **170** 且**进程不退出**（PID 不变）。记录表：[acceptance-A1-A8.md](acceptance-A1-A8.md#a1--init-150--170)。
 
-金盾 `clinkStart` / Flutter `Clink.start` / Unity `ClinkStart` 与 `Shield_Init` **码表相同**（150 / 0 / 170 / 单参时可能 **2**）。§15 主档仍以 **`Shield_*` 或原生 demo 界面码** 为准；clink 可另存 `A6-*` 前缀。
+`clinkStart` / Flutter `Clink.start` / Unity `ClinkStart` 与 `Shield_Init` **码表相同**（150 / 0 / 170 / 单参时可能 **2**）。§15 主档仍以 **`Shield_*` 或原生 demo 界面码** 为准；clink 可另存 `A6-*` 前缀。
 
 ## 前置
 
@@ -11,7 +11,7 @@ A1 证明：**正确 bootstrap 密钥** 时 SDK 返回 **150** 并开始本机�
 | 控制面 | HTTPS **443** 可达；实例 `active` 且未过期。 |
 | 规则与节点 | 至少一条规则在 trusted 节点上 **listen_ports** 就绪（否则 SDK 可能 **0** 而非 170）。 |
 | 密钥 | 控制台下发的**明文** bootstrap key（非 prefix）；错误档用故意写错的字符串。 |
-| SDK 构建 | `SessionURL` 在链接期 `-ldflags -X shield/sdk-core.SessionURL=…/v1/session`；金盾单参另需链接期 `InstanceID`。 |
+| SDK 构建 | `SessionURL` 在链接期 `-ldflags -X shield/sdk-core.SessionURL=…/v1/session`；clink 单参另需链接期 `InstanceID`。 |
 | 记录目录 | `docs/acceptance-records/`（gitignore，勿提交密钥原文到公开仓）。 |
 
 ## 步骤 1 — HTTP 对照（推荐先做）
@@ -21,8 +21,8 @@ A1 证明：**正确 bootstrap 密钥** 时 SDK 返回 **150** 并开始本机�
 ```sh
 export SHIELD_INSTANCE_ID='<uuid>'
 export SHIELD_INSTANCE_KEY='<plain-key>'
-export SHIELD_CA='deploy/certs/proxy.crt'    # 或生产 CA
-export SHIELD_BASE_URL='https://127.0.0.1'  # 或真网控面
+export SHIELD_CA='deploy/certs/proxy.crt' # 或生产 CA
+export SHIELD_BASE_URL='https://127.0.0.1' # 或真网控面
 ./scripts/acceptance-http.sh
 ```
 
@@ -39,8 +39,8 @@ export SHIELD_BASE_URL='https://127.0.0.1'  # 或真网控面
 
 1. 按 [demo/windows/README.md](../demo/windows/README.md) 构建 `shield.dll`，`SessionURL` 指向控面。
 2. 运行 WPF **ShieldDemo**：
-   - 填**正确** instance + key → 界面 **150**
-   - 改错 key 再 Init → **170**
+ - 填**正确** instance + key → 界面 **150**
+ - 改错 key 再 Init → **170**
 3. **PID 不变**：任务管理器记下 demo 进程 PID，两次 Init 后 PID 相同。
 4. 留档：`A1-windows-150.txt`、`A1-windows-170.txt`（截图含码与 PID 更佳）。
 
@@ -52,7 +52,7 @@ export SHIELD_BASE_URL='https://127.0.0.1'  # 或真网控面
 - **170**：错误 key；进程/Activity 未崩。
 - 文件命名：`A6-android-A1.txt`、`A6-ios-A1.txt` 或并入 A6 表。
 
-## 步骤 4 — Flutter / Unity（可选，金盾 / 多端）
+## 步骤 4 — Flutter / Unity（可选，/ 多端）
 
 | 平台 | 操作 | 留档 |
 | --- | --- | --- |
@@ -64,8 +64,8 @@ export SHIELD_BASE_URL='https://127.0.0.1'  # 或真网控面
 | 现象 | 排查 |
 | --- | --- |
 | 正确 key 却 **0** | 无就绪节点/规则、时钟、证书、`SessionURL` 非 HTTPS、5s 隧道预算耗尽。 |
-| 正确 key 却 **170** | 实例停用/过期、key  revoked、哈希不匹配。 |
-| **170** 后进程退出 | 违反金盾对标；检查是否 demo 外裹了一层 `Environment.Exit`。 |
+| 正确 key 却 **170** | 实例停用/过期、key revoked、哈希不匹配。 |
+| **170** 后进程退出 | 违反接入对标；检查是否 demo 外裹了一层 `Environment.Exit`。 |
 | HTTP 150 但 SDK 170 | `SessionURL`/CA 与 curl 不一致；或 SDK 链的是旧 `SessionURL`。 |
 | 单参 clink 返回 **2** | 未链入 `InstanceID`（重新 bind AAR/xcframework/dll）。 |
 

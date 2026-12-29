@@ -22,7 +22,7 @@ cp -R ShieldMobile.xcframework ../demo/ios/
 
 Record device results for §15 acceptance (150 and 170 paths) outside this repo step.
 
-## Unity / uni-app / 金盾 clink
+## Unity / uni-app / clink 兼容
 
 - 官方薄绑定说明：[docs/mobile-unity-uniapp.md](../../docs/mobile-unity-uniapp.md)
-- 本 Demo 默认 `Init`；金盾单参 `ClinkInit` 与端口映射 API 见上，链接期须注入 `InstanceID`。
+- 本 Demo 默认 `Init`；clink 单参 `ClinkInit` 与端口映射 API 见上，链接期须注入 `InstanceID`。

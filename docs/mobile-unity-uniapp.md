@@ -7,7 +7,7 @@ Android 与 iOS **共用** `sdk-core/mobile` 的 gomobile 导出（与施工报�
 | 路径 | 何时用 | 产物 |
 | --- | --- | --- |
 | **Shield_**（推荐移动新集成） | 双参数实例 + 密钥；与现有 Kotlin/Swift 示例一致 | `shield-mobile.aar` / `ShieldMobile.xcframework` |
-| **clink\***（金盾兼容） | 单参数 `key` + 链接期 `InstanceID`；与 Windows `libclink.dll` 语义对齐 | Windows 用 `clinkdll`；**移动仍走 gomobile `ClinkInit`**，不要与 `shielddll` 同进程混载 |
+| **clink\***（clink 兼容） | 单参数 `key` + 链接期 `InstanceID`；与 Windows `libclink.dll` 语义对齐 | Windows 用 `clinkdll`；**移动仍走 gomobile `ClinkInit`**，不要与 `shielddll` 同进程混载 |
 
 同一进程 **不要** 同时初始化两套符号。
 
@@ -16,7 +16,7 @@ Android 与 iOS **共用** `sdk-core/mobile` 的 gomobile 导出（与施工报�
 ```bash
 cd sdk-core
 # Android
-./bind_android.sh    # 需要 ANDROID_HOME
+./bind_android.sh # 需要 ANDROID_HOME
 # iOS（macOS）
 ./bind_ios.sh
 ```
@@ -25,7 +25,7 @@ cd sdk-core
 
 ```bash
 LDFLAGS='-X shield/sdk-core.SessionURL=https://YOUR-CONTROL/v1/session'
-# 金盾单参 clinkStart：
+# clink 单参 clinkStart：
 LDFLAGS="$LDFLAGS -X shield/sdk-core.InstanceID=YOUR-INSTANCE-UUID"
 ```
 
@@ -40,7 +40,7 @@ LDFLAGS="$LDFLAGS -X shield/sdk-core.InstanceID=YOUR-INSTANCE-UUID"
 | `SetAutoChangeLocalPort` | 须在 `Init` / `ClinkInit` **前**调用 |
 | `ResolveListenPort` | TCP 实听端口（P902 映射） |
 | `ResolveUDPListenPort` | UDP 实听端口（P904） |
-| `ClinkInit(key)` | 金盾 `clinkStart`；`InstanceID` 在链接期注入 |
+| `ClinkInit(key)` | `clinkStart`；`InstanceID` 在链接期注入 |
 
 `Shield_*` 仍用 `Init(instance, key)`；端口用 `LocalPort(index)` 与上表解析方法组合。
 
@@ -64,4 +64,4 @@ LDFLAGS="$LDFLAGS -X shield/sdk-core.InstanceID=YOUR-INSTANCE-UUID"
 - P906 **不**替代 §15 A6 真机留档；仅补齐官方薄绑定说明。
 - `go test ./sdk-core/mobile/...` 与既有 `engine` 测试须保持通过。
 
-更多金盾 C 符号差异见 [sdk-core-v2-clink.md](sdk-core-v2-clink.md)。**Flutter / 鸿蒙 / 全平台**见 [platform-integration.md](platform-integration.md) · [demo/harmonyos](../demo/harmonyos/README.md)。
+更多clink C 符号差异见 [sdk-core-v2-clink.md](sdk-core-v2-clink.md)。**Flutter / 鸿蒙 / 全平台**见 [platform-integration.md](platform-integration.md) · [demo/harmonyos](../demo/harmonyos/README.md)。
