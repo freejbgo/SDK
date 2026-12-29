@@ -14,13 +14,13 @@ func TestPostOperatorNodeAccepts64CodePointName(t *testing.T) {
 	ctx := context.Background()
 
 	name := strings.Repeat("测", 64)
-	body, err := json.Marshal(map[string]string{
-		"name":     name,
-		"host":     "node-p294.example",
-		"dialAddr": "203.0.113.30",
-		"egressIp": "203.0.113.31",
-		"region":   "cn",
-		"isp":      "",
+	body, err := json.Marshal(map[string]any{
+		"name":      name,
+		"host":      "node-p294.example",
+		"dialAddrs": []string{"203.0.113.30"},
+		"egressIps": []string{"203.0.113.31"},
+		"region":    "cn",
+		"isp":       "",
 	})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -59,13 +59,13 @@ func TestPostOperatorNodeRejects65CodePointName(t *testing.T) {
 	}
 
 	name := strings.Repeat("测", 65)
-	body, err := json.Marshal(map[string]string{
-		"name":     name,
-		"host":     "node-p295.example",
-		"dialAddr": "203.0.113.40",
-		"egressIp": "203.0.113.41",
-		"region":   "cn",
-		"isp":      "",
+	body, err := json.Marshal(map[string]any{
+		"name":      name,
+		"host":      "node-p295.example",
+		"dialAddrs": []string{"203.0.113.40"},
+		"egressIps": []string{"203.0.113.41"},
+		"region":    "cn",
+		"isp":       "",
 	})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)

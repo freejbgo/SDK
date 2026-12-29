@@ -21,8 +21,8 @@ func TestPostOperatorNodeRejectsEmptyName(t *testing.T) {
 	body := []byte(`{
 		"name":"",
 		"host":"node-p296.example",
-		"dialAddr":"203.0.113.50",
-		"egressIp":"203.0.113.51",
+		"dialAddrs":["203.0.113.50"],
+		"egressIps":["203.0.113.51"],
 		"region":"cn",
 		"isp":""
 	}`)

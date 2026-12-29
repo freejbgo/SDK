@@ -3,28 +3,55 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	"shield/control/internal/nodedial"
 )
 
 type operatorNodeJSON struct {
-	ID                string  `json:"id"`
-	Name              string  `json:"name"`
-	Host              string  `json:"host"`
-	DialAddr          string  `json:"dialAddr"`
-	EgressIP          string  `json:"egressIp"`
-	DialAddr6         *string `json:"dialAddr6"`
-	EgressIP6         *string `json:"egressIp6"`
-	Region            string  `json:"region"`
-	ISP               string  `json:"isp"`
-	SpkiSha256        *string `json:"spkiSha256"`
-	Trusted           bool    `json:"trusted"`
-	GostOk            bool    `json:"gostOk"`
-	LastHeartbeatAt   *string `json:"lastHeartbeatAt"`
-	ListenPorts       []int   `json:"listenPorts"`
+	ID              string   `json:"id"`
+	Name            string   `json:"name"`
+	Host            string   `json:"host"`
+	DialAddrs       []string `json:"dialAddrs"`
+	EgressIPs       []string `json:"egressIps"`
+	DialAddrs6      []string `json:"dialAddrs6"`
+	EgressIPs6      []string `json:"egressIps6"`
+	Region          string   `json:"region"`
+	ISP             string   `json:"isp"`
+	SpkiSha256      *string  `json:"spkiSha256"`
+	Trusted         bool     `json:"trusted"`
+	GostOk          bool     `json:"gostOk"`
+	LastHeartbeatAt *string  `json:"lastHeartbeatAt"`
+	ListenPorts     []int    `json:"listenPorts"`
+}
+
+func splitNodeAddressJSON(dialRows, egressRows []string) (dialV4, dialV6, egressV4, egressV6 []string) {
+	dialV4 = []string{}
+	dialV6 = []string{}
+	egressV4 = []string{}
+	egressV6 = []string{}
+	for i, d := range dialRows {
+		parsed, err := netip.ParseAddr(d)
+		if err != nil {
+			continue
+		}
+		var eg string
+		if i < len(egressRows) {
+			eg = egressRows[i]
+		}
+		if parsed.Is4() {
+			dialV4 = append(dialV4, d)
+			egressV4 = append(egressV4, eg)
+		} else if parsed.Is6() {
+			dialV6 = append(dialV6, d)
+			egressV6 = append(egressV6, eg)
+		}
+	}
+	return dialV4, dialV6, egressV4, egressV6
 }
 
 func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
@@ -39,10 +66,7 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 
 		ctx := r.Context()
 		rows, err := pool.Query(ctx, `
-			SELECT id, name, host, host(dial_addr), host(egress_ip),
-				CASE WHEN dial_addr6 IS NULL THEN NULL::text ELSE host(dial_addr6) END,
-				CASE WHEN egress_ip6 IS NULL THEN NULL::text ELSE host(egress_ip6) END,
-				region, isp, spki_sha256, trusted, gost_ok,
+			SELECT id, name, host, region, isp, spki_sha256, trusted, gost_ok,
 				last_heartbeat_at, listen_ports
 			FROM access_nodes
 			ORDER BY created_at ASC, id ASC
@@ -53,59 +77,69 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 		}
 		defer rows.Close()
 
-		items := make([]operatorNodeJSON, 0)
+		type nodeRow struct {
+			id              uuid.UUID
+			name            string
+			host            string
+			region          string
+			isp             string
+			spkiSha256      *string
+			trusted         bool
+			gostOk          bool
+			lastHeartbeatAt *time.Time
+			listenPorts     []int32
+		}
+		var nodeRows []nodeRow
+		var nodeIDs []uuid.UUID
 		for rows.Next() {
-			var (
-				id              uuid.UUID
-				name            string
-				host            string
-				dialAddr        string
-				egressIP        string
-				dialAddr6       *string
-				egressIP6       *string
-				region          string
-				isp             string
-				spkiSha256      *string
-				trusted         bool
-				gostOk          bool
-				lastHeartbeatAt *time.Time
-				listenPorts     []int32
-			)
-			if err := rows.Scan(&id, &name, &host, &dialAddr, &egressIP,
-				&dialAddr6, &egressIP6, &region, &isp, &spkiSha256, &trusted, &gostOk,
-				&lastHeartbeatAt, &listenPorts); err != nil {
+			var nr nodeRow
+			if err := rows.Scan(&nr.id, &nr.name, &nr.host, &nr.region, &nr.isp, &nr.spkiSha256,
+				&nr.trusted, &nr.gostOk, &nr.lastHeartbeatAt, &nr.listenPorts); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
-			ports := make([]int, 0, len(listenPorts))
-			for _, p := range listenPorts {
-				ports = append(ports, int(p))
-			}
-			var lastHB *string
-			if lastHeartbeatAt != nil {
-				s := lastHeartbeatAt.UTC().Format(time.RFC3339Nano)
-				lastHB = &s
-			}
-			items = append(items, operatorNodeJSON{
-				ID:              id.String(),
-				Name:            name,
-				Host:            host,
-				DialAddr:        dialAddr,
-				EgressIP:        egressIP,
-				DialAddr6:       dialAddr6,
-				EgressIP6:       egressIP6,
-				Region:          region,
-				ISP:             isp,
-				SpkiSha256:      spkiSha256,
-				Trusted:         trusted,
-				GostOk:          gostOk,
-				LastHeartbeatAt: lastHB,
-				ListenPorts:     ports,
-			})
+			nodeRows = append(nodeRows, nr)
+			nodeIDs = append(nodeIDs, nr.id)
 		}
 		if err := rows.Err(); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
+		}
+
+		dials, egress, err := nodedial.AddressesForNodes(ctx, pool, nodeIDs)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		items := make([]operatorNodeJSON, 0, len(nodeRows))
+		for _, nr := range nodeRows {
+			d4, d6, e4, e6 := splitNodeAddressJSON(dials[nr.id], egress[nr.id])
+			ports := make([]int, 0, len(nr.listenPorts))
+			for _, p := range nr.listenPorts {
+				ports = append(ports, int(p))
+			}
+			var lastHB *string
+			if nr.lastHeartbeatAt != nil {
+				s := nr.lastHeartbeatAt.UTC().Format(time.RFC3339Nano)
+				lastHB = &s
+			}
+			items = append(items, operatorNodeJSON{
+				ID:              nr.id.String(),
+				Name:            nr.name,
+				Host:            nr.host,
+				DialAddrs:       d4,
+				EgressIPs:       e4,
+				DialAddrs6:      d6,
+				EgressIPs6:      e6,
+				Region:          nr.region,
+				ISP:             nr.isp,
+				SpkiSha256:      nr.spkiSha256,
+				Trusted:         nr.trusted,
+				GostOk:          nr.gostOk,
+				LastHeartbeatAt: lastHB,
+				ListenPorts:     ports,
+			})
 		}
 
 		w.Header().Set("Content-Type", "application/json")

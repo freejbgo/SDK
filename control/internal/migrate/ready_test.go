@@ -47,7 +47,7 @@ func TestRequireAppliedRejectsMissingRow(t *testing.T) {
 	}
 }
 
-func TestRequireAppliedRejectsExtraVersion(t *testing.T) {
+func TestRequireAppliedRejectsMissingLatestVersion(t *testing.T) {
 	url := testDatabaseURL(t)
 	ctx := context.Background()
 	if err := migrate.Up(ctx, url); err != nil {
@@ -59,13 +59,13 @@ func TestRequireAppliedRejectsExtraVersion(t *testing.T) {
 	}
 	defer conn.Close(ctx)
 
-	if _, err := conn.Exec(ctx, "INSERT INTO schema_migrations (version) VALUES (2)"); err != nil {
-		t.Fatalf("insert version: %v", err)
+	if _, err := conn.Exec(ctx, "DELETE FROM schema_migrations WHERE version = 2"); err != nil {
+		t.Fatalf("delete version 2: %v", err)
 	}
 	if err := migrate.RequireApplied(ctx, conn); err == nil {
-		t.Fatal("expected error when schema_migrations has extra row")
+		t.Fatal("expected error when latest migration is not recorded")
 	}
-	if _, err := conn.Exec(ctx, "DELETE FROM schema_migrations WHERE version = 2"); err != nil {
-		t.Fatalf("cleanup version: %v", err)
+	if err := migrate.Up(ctx, url); err != nil {
+		t.Fatalf("restore migrate: %v", err)
 	}
 }

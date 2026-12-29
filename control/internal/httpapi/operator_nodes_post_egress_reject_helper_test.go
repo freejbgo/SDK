@@ -22,7 +22,7 @@ func rejectOperatorNodeEgressIP(t *testing.T, egressIP, nodeName, host string, d
 	body := fmt.Appendf(nil, `{
 		"name":%q,
 		"host":%q,
-		"dialAddr":"203.0.113.%d",
+		"dialAddrs":["203.0.113.%d"],
 		"egressIp":%q,
 		"region":"cn",
 		"isp":""

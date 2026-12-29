@@ -34,8 +34,8 @@ func TestGetOperatorNodesFreshNodeFields(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p365",
 		"host":"node-p365.example",
-		"dialAddr":"203.0.113.104",
-		"egressIp":"203.0.113.105",
+		"dialAddrs":["203.0.113.104"],
+		"egressIps":["203.0.113.105"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -67,8 +67,8 @@ func TestGetOperatorNodesFreshNodeFields(t *testing.T) {
 			SpkiSha256      json.RawMessage `json:"spkiSha256"`
 			LastHeartbeatAt json.RawMessage `json:"lastHeartbeatAt"`
 			ListenPorts     []int           `json:"listenPorts"`
-			DialAddr6       json.RawMessage `json:"dialAddr6"`
-			EgressIP6       json.RawMessage `json:"egressIp6"`
+			DialAddrs6      []string `json:"dialAddrs6"`
+			EgressIPs6      []string `json:"egressIps6"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
@@ -137,18 +137,18 @@ func TestGetOperatorNodesDialAddrText(t *testing.T) {
 	var list struct {
 		Items []struct {
 			Name     string `json:"name"`
-			DialAddr string `json:"dialAddr"`
+			DialAddrs []string `json:"dialAddrs"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if item.Name == "node-p367" && item.DialAddr == "203.0.113.10" {
+		if item.Name == "node-p367" && len(item.DialAddrs) == 1 && item.DialAddrs[0] == "203.0.113.10" {
 			return
 		}
 	}
-	t.Fatalf("dialAddr not found in %s", raw)
+	t.Fatalf("dialAddrs not found in %s", raw)
 }
 
 func TestGetOperatorNodesEgressIPText(t *testing.T) {
@@ -163,18 +163,18 @@ func TestGetOperatorNodesEgressIPText(t *testing.T) {
 	var list struct {
 		Items []struct {
 			Name     string `json:"name"`
-			EgressIP string `json:"egressIp"`
+			EgressIPs []string `json:"egressIps"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if item.Name == "node-p368" && item.EgressIP == "203.0.113.10" {
+		if item.Name == "node-p368" && len(item.EgressIPs) == 1 && item.EgressIPs[0] == "203.0.113.10" {
 			return
 		}
 	}
-	t.Fatalf("egressIp not found in %s", raw)
+	t.Fatalf("egressIps not found in %s", raw)
 }
 
 func TestGetOperatorNodesIPv6DialAddrText(t *testing.T) {
@@ -190,18 +190,18 @@ func TestGetOperatorNodesIPv6DialAddrText(t *testing.T) {
 	var list struct {
 		Items []struct {
 			Name     string `json:"name"`
-			DialAddr string `json:"dialAddr"`
+			DialAddrs6 []string `json:"dialAddrs6"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if item.Name == "node-p369" && item.DialAddr == "2001:db8::1" {
+		if item.Name == "node-p369" && len(item.DialAddrs6) == 1 && item.DialAddrs6[0] == "2001:db8::1" {
 			return
 		}
 	}
-	t.Fatalf("dialAddr not found in %s", raw)
+	t.Fatalf("dialAddrs6 not found in %s", raw)
 }
 
 func TestGetOperatorNodesIPv6EgressIPText(t *testing.T) {
@@ -216,28 +216,28 @@ func TestGetOperatorNodesIPv6EgressIPText(t *testing.T) {
 	var list struct {
 		Items []struct {
 			Name     string `json:"name"`
-			EgressIP string `json:"egressIp"`
+			EgressIPs []string `json:"egressIps"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if item.Name == "node-p370" && item.EgressIP == "2001:db8::1" {
+		if item.Name == "node-p370" && len(item.EgressIPs) == 1 && item.EgressIPs[0] == "2001:db8::1" {
 			return
 		}
 	}
-	t.Fatalf("egressIp not found in %s", raw)
+	t.Fatalf("egressIps not found in %s", raw)
 }
 
-func TestGetOperatorNodesIncludesNullSecondPairFieldsP437(t *testing.T) {
+func TestGetOperatorNodesIncludesEmptySecondPairArraysP437(t *testing.T) {
 	_, srvURL, token := setupOperatorHTTPServerWithCA(t)
 
 	body := []byte(`{
 		"name":"node-p437",
 		"host":"node-p437.example",
-		"dialAddr":"203.0.113.160",
-		"egressIp":"203.0.113.161",
+		"dialAddrs":["203.0.113.160"],
+		"egressIps":["203.0.113.161"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -258,15 +258,16 @@ func TestGetOperatorNodesIncludesNullSecondPairFieldsP437(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if _, ok := item["dialAddr6"]; !ok {
+		d6, ok := item["dialAddrs6"]
+		if !ok {
 			continue
 		}
-		if string(item["dialAddr6"]) != "null" || string(item["egressIp6"]) != "null" {
-			t.Fatalf("second pair fields: dialAddr6=%s egressIp6=%s", item["dialAddr6"], item["egressIp6"])
+		if string(d6) != "[]" || string(item["egressIps6"]) != "[]" {
+			t.Fatalf("second pair fields: dialAddrs6=%s egressIps6=%s", d6, item["egressIps6"])
 		}
 		return
 	}
-	t.Fatalf("node with dialAddr6 key not found in %s", raw)
+	t.Fatalf("node with dialAddrs6 key not found in %s", raw)
 }
 
 func TestGetOperatorNodesIPv6DialAddr6TextP438(t *testing.T) {
@@ -282,18 +283,18 @@ func TestGetOperatorNodesIPv6DialAddr6TextP438(t *testing.T) {
 	var list struct {
 		Items []struct {
 			Name      string `json:"name"`
-			DialAddr6 string `json:"dialAddr6"`
+			DialAddrs6 []string `json:"dialAddrs6"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if item.Name == "node-p438" && item.DialAddr6 == "2001:db8::1" {
+		if item.Name == "node-p438" && len(item.DialAddrs6) == 1 && item.DialAddrs6[0] == "2001:db8::1" {
 			return
 		}
 	}
-	t.Fatalf("dialAddr6 not found in %s", raw)
+	t.Fatalf("dialAddrs6 not found in %s", raw)
 }
 
 func TestGetOperatorNodesIPv6EgressIP6TextP439(t *testing.T) {
@@ -309,18 +310,18 @@ func TestGetOperatorNodesIPv6EgressIP6TextP439(t *testing.T) {
 	var list struct {
 		Items []struct {
 			Name      string `json:"name"`
-			EgressIP6 string `json:"egressIp6"`
+			EgressIPs6 []string `json:"egressIps6"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if item.Name == "node-p439" && item.EgressIP6 == "2001:db8::2" {
+		if item.Name == "node-p439" && len(item.EgressIPs6) == 1 && item.EgressIPs6[0] == "2001:db8::2" {
 			return
 		}
 	}
-	t.Fatalf("egressIp6 not found in %s", raw)
+	t.Fatalf("egressIps6 not found in %s", raw)
 }
 
 func TestGetOperatorNodesIPv4DialAddr6TextP440(t *testing.T) {
@@ -336,18 +337,18 @@ func TestGetOperatorNodesIPv4DialAddr6TextP440(t *testing.T) {
 	var list struct {
 		Items []struct {
 			Name      string `json:"name"`
-			DialAddr6 string `json:"dialAddr6"`
+			DialAddrs []string `json:"dialAddrs"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if item.Name == "node-p440" && item.DialAddr6 == "203.0.113.20" {
+		if item.Name == "node-p440" && len(item.DialAddrs) == 1 && item.DialAddrs[0] == "203.0.113.20" {
 			return
 		}
 	}
-	t.Fatalf("dialAddr6 not found in %s", raw)
+	t.Fatalf("dialAddrs not found in %s", raw)
 }
 
 func TestGetOperatorNodesIPv4EgressIP6TextP441(t *testing.T) {
@@ -363,16 +364,16 @@ func TestGetOperatorNodesIPv4EgressIP6TextP441(t *testing.T) {
 	var list struct {
 		Items []struct {
 			Name      string `json:"name"`
-			EgressIP6 string `json:"egressIp6"`
+			EgressIPs []string `json:"egressIps"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
 	for _, item := range list.Items {
-		if item.Name == "node-p441" && item.EgressIP6 == "203.0.113.21" {
+		if item.Name == "node-p441" && len(item.EgressIPs) == 1 && item.EgressIPs[0] == "203.0.113.21" {
 			return
 		}
 	}
-	t.Fatalf("egressIp6 not found in %s", raw)
+	t.Fatalf("egressIps not found in %s", raw)
 }

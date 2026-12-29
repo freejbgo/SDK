@@ -18,8 +18,8 @@ func createOperatorNodeWithSecret(t *testing.T, srvURL, token, name, host string
 	body := []byte(`{
 		"name":"` + name + `",
 		"host":"` + host + `",
-		"dialAddr":"203.0.113.180",
-		"egressIp":"203.0.113.181",
+		"dialAddrs":["203.0.113.180"],
+		"egressIps":["203.0.113.181"],
 		"region":"cn",
 		"isp":""
 	}`)

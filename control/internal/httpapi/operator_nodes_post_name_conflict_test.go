@@ -23,8 +23,8 @@ func TestPostOperatorNodeNameConflictReturnsNameTaken(t *testing.T) {
 	body := []byte(`{
 		"name":"early-name",
 		"host":"early-b.example",
-		"dialAddr":"203.0.113.16",
-		"egressIp":"203.0.113.17",
+		"dialAddrs":["203.0.113.16"],
+		"egressIps":["203.0.113.17"],
 		"region":"cn",
 		"isp":""
 	}`)

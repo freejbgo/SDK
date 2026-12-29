@@ -67,10 +67,10 @@
         <tbody>
           <tr v-for="node in nodes" :key="node.id">
             <td>{{ node.name }}</td>
-            <td>{{ node.dialAddr }}</td>
-            <td>{{ node.egressIp }}</td>
-            <td>{{ node.dialAddr6 ?? '' }}</td>
-            <td>{{ node.egressIp6 ?? '' }}</td>
+            <td>{{ node.dialAddrs.join(', ') }}</td>
+            <td>{{ node.egressIps.join(', ') }}</td>
+            <td>{{ node.dialAddrs6.join(', ') }}</td>
+            <td>{{ node.egressIps6.join(', ') }}</td>
             <td>{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
             <td>{{ node.lastHeartbeatAt ?? '' }}</td>
             <td>
@@ -138,14 +138,14 @@ function buildCreateBody(): CreateOperatorNodeBody | null {
   const body: CreateOperatorNodeBody = {
     name: form.name.trim(),
     host: form.host.trim(),
-    dialAddr: form.dialAddr.trim(),
-    egressIp: form.egressIp.trim(),
+    dialAddrs: [form.dialAddr.trim()],
+    egressIps: [form.egressIp.trim()],
     region: form.region.trim(),
     isp: form.isp.trim(),
   }
   if (hasD6 && hasE6) {
-    body.dialAddr6 = d6
-    body.egressIp6 = e6
+    body.dialAddrs6 = [d6]
+    body.egressIps6 = [e6]
   }
   return body
 }

@@ -119,10 +119,10 @@ func TestSessionClientCertSinglePEMDualAccessPointP581(t *testing.T) {
 	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p581",
 		"host":"node-p581.example",
-		"dialAddr":"203.0.113.10",
-		"egressIp":"203.0.113.11",
-		"dialAddr6":"2001:db8::1",
-		"egressIp6":"203.0.113.21",
+		"dialAddrs":["203.0.113.10"],
+		"egressIps":["203.0.113.11"],
+		"dialAddrs6":["2001:db8::1"],
+		"egressIps6":["203.0.113.21"],
 		"region":"cn",
 		"isp":""
 	}`))

@@ -354,10 +354,10 @@ export type OperatorNode = {
   id: string
   name: string
   host: string
-  dialAddr: string
-  egressIp: string
-  dialAddr6: string | null
-  egressIp6: string | null
+  dialAddrs: string[]
+  egressIps: string[]
+  dialAddrs6: string[]
+  egressIps6: string[]
   region: string
   isp: string
   spkiSha256: string | null
@@ -370,12 +370,12 @@ export type OperatorNode = {
 export type CreateOperatorNodeBody = {
   name: string
   host: string
-  dialAddr: string
-  egressIp: string
+  dialAddrs: string[]
+  egressIps: string[]
   region: string
   isp?: string
-  dialAddr6?: string
-  egressIp6?: string
+  dialAddrs6?: string[]
+  egressIps6?: string[]
 }
 
 export type OperatorNodeCreateResult = {
@@ -400,17 +400,17 @@ export async function listOperatorNodes(): Promise<{ items: OperatorNode[] }> {
 }
 
 export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<OperatorNodeCreateResult> {
-  const payload: Record<string, string> = {
+  const payload: Record<string, unknown> = {
     name: body.name,
     host: body.host,
-    dialAddr: body.dialAddr,
-    egressIp: body.egressIp,
+    dialAddrs: body.dialAddrs,
+    egressIps: body.egressIps,
     region: body.region,
     isp: body.isp ?? '',
   }
-  if (body.dialAddr6 !== undefined && body.egressIp6 !== undefined) {
-    payload.dialAddr6 = body.dialAddr6
-    payload.egressIp6 = body.egressIp6
+  if (body.dialAddrs6 !== undefined && body.egressIps6 !== undefined) {
+    payload.dialAddrs6 = body.dialAddrs6
+    payload.egressIps6 = body.egressIps6
   }
   const resp = await apiFetch('/v1/operator/nodes', {
     method: 'POST',

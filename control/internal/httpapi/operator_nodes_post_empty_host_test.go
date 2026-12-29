@@ -21,8 +21,8 @@ func TestPostOperatorNodeRejectsEmptyHost(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p314",
 		"host":"",
-		"dialAddr":"203.0.113.230",
-		"egressIp":"203.0.113.231",
+		"dialAddrs":["203.0.113.230"],
+		"egressIps":["203.0.113.231"],
 		"region":"cn",
 		"isp":""
 	}`)
