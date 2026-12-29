@@ -1,10 +1,9 @@
 <template>
   <AppShell>
     <main id="shield-operator-alerts-page" class="page">
-      <h1>{{ title }}</h1>
-      <p>
-        <RouterLink to="/operator/nodes">{{ t('alerts.backToNodes') }}</RouterLink>
-      </p>
+      <header class="page-header">
+        <h1>{{ title }}</h1>
+      </header>
       <p v-if="thresholds" class="hint">{{ t('alerts.thresholdsHint') }}</p>
       <p class="actions">
         <button type="button" :disabled="testingWebhook || !webhookConfigured" @click="onWebhookTest">
@@ -12,7 +11,8 @@
         </button>
         <span v-if="!webhookConfigured" class="hint">{{ t('alerts.webhookNotConfigured') }}</span>
       </p>
-      <table v-if="alerts.length" class="list">
+      <div v-if="alerts.length" class="table-wrap">
+      <table class="list">
         <thead>
           <tr>
             <th>{{ t('alerts.kind') }}</th>
@@ -28,6 +28,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
       <p v-else-if="!loading" class="hint">{{ t('alerts.empty') }}</p>
       <p v-if="error" class="error">{{ error }}</p>
     </main>
@@ -37,7 +38,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import {
   fetchBranding,
   fetchOperatorAlerts,
@@ -123,23 +124,3 @@ async function onWebhookTest() {
   }
 }
 </script>
-
-<style scoped>
-.list {
-  width: 100%;
-  border-collapse: collapse;
-}
-.list th,
-.list td {
-  border: 1px solid var(--border, #ccc);
-  padding: 0.35rem 0.5rem;
-  text-align: left;
-}
-.hint {
-  color: var(--muted, #666);
-  font-size: 0.9rem;
-}
-.error {
-  color: var(--danger, #b00);
-}
-</style>

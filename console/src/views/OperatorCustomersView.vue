@@ -1,13 +1,11 @@
 <template>
   <AppShell>
     <main id="shield-operator-customers-page" class="page">
-      <h1>{{ title }}</h1>
-      <p>
-        <RouterLink to="/operator/nodes">{{ t('customers.backToNodes') }}</RouterLink>
-        ·
-        <RouterLink to="/operator/instances">{{ t('operatorInstances.viewInstances') }}</RouterLink>
-      </p>
-      <table v-if="customers.length" class="list">
+      <header class="page-header">
+        <h1>{{ title }}</h1>
+      </header>
+      <div v-if="customers.length" class="table-wrap">
+      <table class="list">
         <thead>
           <tr>
             <th>{{ t('customers.email') }}</th>
@@ -90,6 +88,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
       <p v-else class="hint">{{ t('customers.empty') }}</p>
       <button
         v-if="nextCursor"
@@ -361,26 +360,3 @@ async function onDelete(id: string, email: string) {
   }
 }
 </script>
-
-<style scoped>
-.page {
-  padding: 1rem 2rem 2rem;
-  font-family: system-ui, sans-serif;
-}
-.list {
-  border-collapse: collapse;
-  margin-top: 1rem;
-}
-.list th,
-.list td {
-  border: 1px solid #ccc;
-  padding: 0.5rem;
-}
-.hint {
-  color: #666;
-  margin-top: 1rem;
-}
-.load-more {
-  margin-top: 1rem;
-}
-</style>

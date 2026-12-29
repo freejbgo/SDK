@@ -1,11 +1,11 @@
 <template>
   <AppShell>
     <main id="shield-operator-audit-page" class="page">
-      <h1>{{ title }}</h1>
-      <p>
-        <RouterLink to="/operator/nodes">{{ t('audit.backToNodes') }}</RouterLink>
-      </p>
-      <table v-if="events.length" class="list">
+      <header class="page-header">
+        <h1>{{ title }}</h1>
+      </header>
+      <div v-if="events.length" class="table-wrap">
+      <table class="list">
         <thead>
           <tr>
             <th>{{ t('audit.time') }}</th>
@@ -23,6 +23,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
       <p v-else-if="!loading" class="hint">{{ t('audit.empty') }}</p>
       <p v-if="error" class="error">{{ error }}</p>
     </main>
@@ -32,7 +33,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { fetchBranding, fetchOperatorAudit, type OperatorAuditEvent } from '../api/client'
 import AppShell from '../components/AppShell.vue'
 
@@ -101,29 +102,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-.list {
-  width: 100%;
-  border-collapse: collapse;
-}
-.list th,
-.list td {
-  border: 1px solid var(--border, #ccc);
-  padding: 0.35rem 0.5rem;
-  text-align: left;
-  vertical-align: top;
-}
-.detail {
-  font-family: ui-monospace, monospace;
-  font-size: 0.85rem;
-  max-width: 28rem;
-  word-break: break-all;
-}
-.hint {
-  color: var(--muted, #666);
-}
-.error {
-  color: var(--danger, #b00);
-}
-</style>

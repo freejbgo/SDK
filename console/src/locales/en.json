@@ -92,7 +92,11 @@
   "nav": {
     "logout": "Sign out",
     "changePassword": "Change password",
-    "sdkDownload": "Download SDK"
+    "sdkDownload": "Download SDK",
+    "nodes": "Nodes",
+    "myInstances": "My instances",
+    "operatorSection": "Operator",
+    "customerSection": "Console"
   },
   "impersonation": {
     "banner": "Viewing as customer {email}. Actions use their account.",

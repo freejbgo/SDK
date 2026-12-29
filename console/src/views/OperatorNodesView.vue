@@ -1,20 +1,11 @@
 <template>
   <AppShell>
     <main id="shield-operator-nodes-page" class="page">
-      <h1>{{ title }}</h1>
-      <p>
-        <RouterLink to="/operator/customers">{{ t('customers.nav') }}</RouterLink>
-        ·
-        <RouterLink to="/operator/instances">{{ t('operatorInstances.viewInstances') }}</RouterLink>
-        ·
-        <RouterLink to="/operator/settings">{{ t('settings.nav') }}</RouterLink>
-        ·
-        <RouterLink to="/operator/usage">{{ t('usage.nav') }}</RouterLink>
-        ·
-        <RouterLink to="/operator/audit">{{ t('audit.nav') }}</RouterLink>
-        ·
-        <RouterLink to="/operator/alerts">{{ t('alerts.nav') }}</RouterLink>
-      </p>
+      <header class="page-header">
+        <h1>{{ title }}</h1>
+      </header>
+      <section class="panel">
+        <h2 class="panel-title">{{ t('nodes.create') }}</h2>
       <form class="create-inline" @submit.prevent="onCreateGroup">
         <label>
           <span>{{ t('nodeGroups.newName') }}</span>
@@ -77,7 +68,9 @@
         <button type="button" @click="copyInstall">{{ t('nodes.copyInstall') }}</button>
         <p v-if="copied" class="hint">{{ t('nodes.copied') }}</p>
       </div>
-      <table v-if="nodes.length" class="list">
+      </section>
+      <div v-if="nodes.length" class="table-wrap">
+      <table class="list">
         <thead>
           <tr>
             <th>{{ t('nodes.name') }}</th>
@@ -114,6 +107,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
     </main>
   </AppShell>
 </template>
@@ -329,62 +323,3 @@ async function onTrust(nodeID: string) {
 }
 </script>
 
-<style scoped>
-.page {
-  padding: 1rem 2rem 2rem;
-  font-family: system-ui, sans-serif;
-}
-.create-inline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: flex-end;
-  margin-bottom: 1rem;
-}
-.create-inline label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.create {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 28rem;
-  margin-bottom: 1.5rem;
-}
-.create label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.revealed {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  background: #fff3cd;
-}
-.pem {
-  white-space: pre-wrap;
-  word-break: break-all;
-  margin: 0.5rem 0 1rem;
-  font-size: 0.85rem;
-}
-.list {
-  border-collapse: collapse;
-  margin-top: 2rem;
-}
-.list th,
-.list td {
-  border: 1px solid #ccc;
-  padding: 0.5rem;
-}
-.hint {
-  display: block;
-  font-size: 0.85rem;
-  color: #666;
-  margin-top: 0.25rem;
-}
-.error {
-  color: #b00;
-  font-size: 0.9rem;
-}
-</style>

@@ -1,14 +1,13 @@
 <template>
   <AppShell>
     <main id="shield-sdk-download-page" class="page">
-      <p>
-        <RouterLink v-if="isOperator" to="/operator/nodes">{{ t('sdkDownload.backOperator') }}</RouterLink>
-        <RouterLink v-else to="/instances">{{ t('sdkDownload.backCustomer') }}</RouterLink>
-      </p>
-      <h1>{{ t('sdkDownload.title') }}</h1>
+      <header class="page-header">
+        <h1>{{ t('sdkDownload.title') }}</h1>
+      </header>
+      <section class="panel sdk-meta">
       <p class="intro">{{ t('sdkDownload.intro') }}</p>
       <p class="intro hint">{{ t('sdkDownload.introDoc') }}</p>
-      <section v-if="info" class="meta">
+      <div v-if="info" class="meta">
         <p>
           <strong>{{ t('sdkDownload.version') }}:</strong> {{ info.version }}
         </p>
@@ -31,8 +30,9 @@
         <button type="button" :disabled="downloading" @click="onDownload">
           {{ downloading ? t('sdkDownload.downloading') : t('sdkDownload.download') }}
         </button>
-      </section>
+      </div>
       <p v-else-if="loadFailed" class="error">{{ t('sdkDownload.unavailable') }}</p>
+      </section>
     </main>
   </AppShell>
 </template>
@@ -40,9 +40,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { downloadSdkPackage, fetchSdkPackageInfo, type SdkPackageInfo } from '../api/client'
-import { readRole, readToken } from '../auth/session'
+import { readToken } from '../auth/session'
 import { controlInstallUrl } from '../controlInstallUrl'
 import AppShell from '../components/AppShell.vue'
 
@@ -54,7 +54,6 @@ const info = ref<SdkPackageInfo | null>(null)
 const loadFailed = ref(false)
 const downloading = ref(false)
 
-const isOperator = computed(() => readRole() === 'operator')
 const instanceId = computed(() => {
   const q = route.query.instanceId
   return typeof q === 'string' && q.length > 0 ? q : ''
@@ -101,28 +100,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-.page {
-  max-width: 42rem;
-  padding: 1rem;
-  font-family: system-ui, sans-serif;
-}
-.intro {
-  color: #444;
-}
-.meta .sha {
-  word-break: break-all;
-  font-size: 0.9rem;
-}
-.hint code {
-  font-size: 0.9rem;
-}
-.error {
-  color: #a00;
-}
-button {
-  margin-top: 1rem;
-  cursor: pointer;
-}
-</style>

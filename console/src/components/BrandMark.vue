@@ -26,16 +26,3 @@ function onLogoError() {
   </div>
 </template>
 
-<style scoped>
-.brand-mark {
-  margin-bottom: 0.75rem;
-}
-.logo {
-  max-height: 4rem;
-}
-.product-name {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-</style>
