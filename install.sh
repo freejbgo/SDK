@@ -875,9 +875,12 @@ pack_sdk() {
     fi
   fi
 
-  echo "未获取全平台 SDK 包（新发版系统须先有 CI Release）。" >&2
-  echo "请打 v* 标签发布 shield-sdk.zip，或设 SHIELD_SDK_PREFETCH_URL / SHIELD_SDK_RELEASE_TAG，" >&2
-  echo "或将全量 zip 放入 deploy/sdk/ 后 SHIELD_SDK_SKIP_FETCH=1 重跑 install。" >&2
+  echo "未获取全平台 SDK 包（新发版系统须先有 CI Release 全量 zip）。" >&2
+  echo "1) 在 GitHub 启用 Actions，打并推送 v* 标签（如 v0.1.0）触发「SDK unified pack」；" >&2
+  echo "   或 Actions 页手动 workflow_dispatch 该工作流，再用产物 / Release。" >&2
+  echo "2) 装主控时设 SHIELD_SDK_RELEASE_TAG=v0.1.0，或 SHIELD_SDK_PREFETCH_URL=全量 zip 直链。" >&2
+  echo "3) 或将 CI 全量 zip 放入 deploy/sdk/ 后 SHIELD_SDK_SKIP_FETCH=1 重跑 install。" >&2
+  echo "步骤见仓库 docs/sdk-release-ops.md。" >&2
   exit 1
 }
 
