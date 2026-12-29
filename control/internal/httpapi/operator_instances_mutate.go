@@ -18,6 +18,8 @@ type patchOperatorInstanceBody struct {
 	DeviceLimit       *int    `json:"deviceLimit"`
 	ConcurrencyLimit  *int    `json:"concurrencyLimit"`
 	BandwidthMbps     *int    `json:"bandwidthMbps"`
+	NodeGroupID       *string `json:"nodeGroupId"`
+	ClearNodeGroup    *bool   `json:"clearNodeGroup"`
 }
 
 func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
@@ -48,7 +50,13 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if body.ExpireAt == nil && body.DeviceLimit == nil && body.ConcurrencyLimit == nil && body.BandwidthMbps == nil {
+		hasQuota := body.ExpireAt != nil || body.DeviceLimit != nil || body.ConcurrencyLimit != nil || body.BandwidthMbps != nil
+		hasGroup := (body.ClearNodeGroup != nil && *body.ClearNodeGroup) || body.NodeGroupID != nil
+		if !hasQuota && !hasGroup {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if body.ClearNodeGroup != nil && *body.ClearNodeGroup && body.NodeGroupID != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -115,18 +123,37 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			newStatus = "active"
 		}
 
-		_, err = pool.Exec(ctx, `
-			UPDATE instances SET
-				expire_at = $2,
-				device_limit = $3,
-				concurrency_limit = $4,
-				bandwidth_mbps = $5,
-				status = $6
-			WHERE id = $1
-		`, instanceID, newExpire, deviceLimit, concurrencyLimit, bandwidthMbps, newStatus)
-		if err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
-			return
+		if hasGroup {
+			if body.ClearNodeGroup != nil && *body.ClearNodeGroup {
+				_, err = pool.Exec(ctx, `UPDATE instances SET node_group_id = NULL WHERE id = $1`, instanceID)
+			} else if body.NodeGroupID != nil {
+				groupID, parseErr := uuid.Parse(strings.TrimSpace(*body.NodeGroupID))
+				if parseErr != nil || !validateDedicatedNodeGroup(ctx, pool, groupID) {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				_, err = pool.Exec(ctx, `UPDATE instances SET node_group_id = $2 WHERE id = $1`, instanceID, groupID)
+			}
+			if err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+		}
+
+		if hasQuota {
+			_, err = pool.Exec(ctx, `
+				UPDATE instances SET
+					expire_at = $2,
+					device_limit = $3,
+					concurrency_limit = $4,
+					bandwidth_mbps = $5,
+					status = $6
+				WHERE id = $1
+			`, instanceID, newExpire, deviceLimit, concurrencyLimit, bandwidthMbps, newStatus)
+			if err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")

@@ -26,7 +26,7 @@ func trySessionBootstrap150(ctx context.Context, pool *pgxpool.Pool, r *http.Req
 		return nil, nil
 	}
 
-	nodes, err := loadSessionQualifiedNodes(ctx, pool)
+	nodes, err := loadSessionQualifiedNodes(ctx, pool, instanceID)
 	if err != nil {
 		return nil, err
 	}

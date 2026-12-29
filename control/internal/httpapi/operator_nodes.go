@@ -15,6 +15,7 @@ import (
 	"shield/control/internal/ca"
 	"shield/control/internal/nodecredential"
 	"shield/control/internal/nodehost"
+	"shield/control/internal/nodegroup"
 	"shield/control/internal/nodedial"
 )
 
@@ -41,6 +42,7 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			ISP         string   `json:"isp"`
 			DialAddrs6  []string `json:"dialAddrs6"`
 			EgressIPs6  []string `json:"egressIps6"`
+			NodeGroupID string   `json:"nodeGroupId"`
 		}
 		dec := json.NewDecoder(limitRequestBody(w, r.Body))
 		dec.DisallowUnknownFields()
@@ -72,6 +74,19 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			return
 		}
 		ctx := r.Context()
+		nodeGroupID := nodegroup.PublicGroupID
+		if raw := strings.TrimSpace(body.NodeGroupID); raw != "" {
+			resolved, err := resolveNodeGroupID(ctx, pool, raw)
+			if err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			if !validateDedicatedNodeGroup(ctx, pool, resolved) {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			nodeGroupID = resolved
+		}
 		host, err := nodehost.Normalize(ctx, pool, body.Host)
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
@@ -136,10 +151,10 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 				return
 			}
 			err = tx.QueryRow(ctx, `
-				INSERT INTO access_nodes (name, host, region, isp, secret_hash)
-				VALUES ($1, $2, $3, $4, $5)
+				INSERT INTO access_nodes (name, host, region, isp, secret_hash, node_group_id)
+				VALUES ($1, $2, $3, $4, $5, $6)
 				RETURNING id
-			`, name, host, region, isp, hash).Scan(&nodeID)
+			`, name, host, region, isp, hash, nodeGroupID).Scan(&nodeID)
 			if err != nil {
 				_ = tx.Rollback(ctx)
 				var pgErr *pgconn.PgError
