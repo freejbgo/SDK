@@ -160,6 +160,20 @@
     "cancel": "取消",
     "nodeGroup": "獨享組"
   },
+  "alerts": {
+    "nav": "告警",
+    "backToNodes": "返回節點",
+    "thresholdsHint": "已信任節點超過 5 分鐘無心跳；7 天內到期的活躍實例。郵件/Webhook 推送尚未設定。",
+    "kind": "類型",
+    "detail": "說明",
+    "when": "時間",
+    "empty": "目前無告警。",
+    "loadFailed": "載入告警失敗。",
+    "kinds": {
+      "node_offline": "節點離線",
+      "instance_expiring": "實例即將到期"
+    }
+  },
   "audit": {
     "nav": "稽核日誌",
     "backToNodes": "返回節點",

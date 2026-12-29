@@ -10,6 +10,7 @@ import OperatorCustomersView from '../views/OperatorCustomersView.vue'
 import OperatorNodesView from '../views/OperatorNodesView.vue'
 import OperatorUsageView from '../views/OperatorUsageView.vue'
 import OperatorAuditView from '../views/OperatorAuditView.vue'
+import OperatorAlertsView from '../views/OperatorAlertsView.vue'
 import RegisterView from '../views/RegisterView.vue'
 import SdkDownloadView from '../views/SdkDownloadView.vue'
 import UnknownView from '../views/UnknownView.vue'
@@ -30,6 +31,7 @@ export const router = createRouter({
     { path: '/operator/settings', name: 'operator-settings', component: OperatorSettingsView },
     { path: '/operator/usage', name: 'operator-usage', component: OperatorUsageView },
     { path: '/operator/audit', name: 'operator-audit', component: OperatorAuditView },
+    { path: '/operator/alerts', name: 'operator-alerts', component: OperatorAlertsView },
     { path: '/operator/:pathMatch(.*)*', name: 'operator-other', component: UnknownView },
     { path: '/:pathMatch(.*)*', name: 'unknown', component: UnknownView },
   ],
