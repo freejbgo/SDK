@@ -1,6 +1,6 @@
 # Unified shield-sdk.zip: Windows + Linux + Android (ubuntu) + iOS (macos), then pack-sdk.
 # Produces the same zip install.sh / control image should ship. iOS cannot build on Linux.
-# Repo may disable Actions during feature work; re-enable before tagging v* for Release (see docs/sdk-release-ops.md §0).
+# Repo may disable Actions during feature work; re-enable before tagging v* for Release (see docs/sdk-release-ops.md §1).
 name: SDK unified pack
 
 on:
