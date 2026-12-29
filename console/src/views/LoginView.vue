@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { fetchBranding, login, type Branding } from '../api/client'
 import { saveSession } from '../auth/session'
 import BrandMark from '../components/BrandMark.vue'
@@ -82,6 +82,9 @@ async function onSubmit() {
       </label>
       <button type="submit" :disabled="submitting">{{ t('login.submit') }}</button>
       <p v-if="loginError" class="error">{{ t('login.errorInvalid') }}</p>
+      <p class="forgot">
+        <RouterLink to="/forgot-password">{{ t('login.forgotPassword') }}</RouterLink>
+      </p>
     </form>
     <SiteFooter />
   </main>
