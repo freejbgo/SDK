@@ -27,6 +27,7 @@ type operatorNodeJSON struct {
 	GostOk          bool     `json:"gostOk"`
 	LastHeartbeatAt *string  `json:"lastHeartbeatAt"`
 	ListenPorts     []int    `json:"listenPorts"`
+	NodeGroupName   string   `json:"nodeGroupName"`
 }
 
 func splitNodeAddressJSON(dialRows, egressRows []string) (dialV4, dialV6, egressV4, egressV6 []string) {
@@ -66,10 +67,11 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 
 		ctx := r.Context()
 		rows, err := pool.Query(ctx, `
-			SELECT id, name, host, region, isp, spki_sha256, trusted, gost_ok,
-				last_heartbeat_at, listen_ports
-			FROM access_nodes
-			ORDER BY created_at ASC, id ASC
+			SELECT n.id, n.name, n.host, n.region, n.isp, n.spki_sha256, n.trusted, n.gost_ok,
+				n.last_heartbeat_at, n.listen_ports, g.name
+			FROM access_nodes n
+			INNER JOIN node_groups g ON g.id = n.node_group_id
+			ORDER BY n.created_at ASC, n.id ASC
 		`)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
@@ -83,6 +85,7 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 			host            string
 			region          string
 			isp             string
+			nodeGroupName   string
 			spkiSha256      *string
 			trusted         bool
 			gostOk          bool
@@ -94,7 +97,7 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 		for rows.Next() {
 			var nr nodeRow
 			if err := rows.Scan(&nr.id, &nr.name, &nr.host, &nr.region, &nr.isp, &nr.spkiSha256,
-				&nr.trusted, &nr.gostOk, &nr.lastHeartbeatAt, &nr.listenPorts); err != nil {
+				&nr.trusted, &nr.gostOk, &nr.lastHeartbeatAt, &nr.listenPorts, &nr.nodeGroupName); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
@@ -139,6 +142,7 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 				GostOk:          nr.gostOk,
 				LastHeartbeatAt: lastHB,
 				ListenPorts:     ports,
+				NodeGroupName:   nr.nodeGroupName,
 			})
 		}
 

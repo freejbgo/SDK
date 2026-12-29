@@ -98,7 +98,15 @@
     "lastHeartbeat": "Last heartbeat",
     "actions": "Actions",
     "trust": "Trust",
-    "trustWaitHeartbeat": "Wait for a heartbeat first"
+    "trustWaitHeartbeat": "Wait for a heartbeat first",
+    "nodeGroup": "Node group"
+  },
+  "nodeGroups": {
+    "newName": "Dedicated group name",
+    "create": "Create group",
+    "publicPool": "Public pool",
+    "publicOnly": "Public pool only",
+    "sharedPlusDedicated": "Public + dedicated"
   },
   "customers": {
     "nav": "Customers",
@@ -149,7 +157,8 @@
     "enable": "Enable",
     "editTitle": "Edit {name}",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "nodeGroup": "Dedicated group"
   },
   "settings": {
     "nav": "Settings",

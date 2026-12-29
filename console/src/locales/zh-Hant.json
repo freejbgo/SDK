@@ -98,7 +98,15 @@
     "lastHeartbeat": "最近心跳",
     "actions": "操作",
     "trust": "信任",
-    "trustWaitHeartbeat": "先等待心跳"
+    "trustWaitHeartbeat": "先等待心跳",
+    "nodeGroup": "節點組"
+  },
+  "nodeGroups": {
+    "newName": "獨享組名稱",
+    "create": "建立組",
+    "publicPool": "公共池",
+    "publicOnly": "僅公共池",
+    "sharedPlusDedicated": "公共 + 獨享"
   },
   "customers": {
     "nav": "客戶管理",
@@ -149,7 +157,8 @@
     "enable": "代啟用",
     "editTitle": "編輯 {name}",
     "save": "儲存",
-    "cancel": "取消"
+    "cancel": "取消",
+    "nodeGroup": "獨享組"
   },
   "settings": {
     "nav": "系統設定",

@@ -9,6 +9,13 @@
         ·
         <RouterLink to="/operator/settings">{{ t('settings.nav') }}</RouterLink>
       </p>
+      <form class="create-inline" @submit.prevent="onCreateGroup">
+        <label>
+          <span>{{ t('nodeGroups.newName') }}</span>
+          <input v-model="newGroupName" type="text" maxlength="64" required />
+        </label>
+        <button type="submit" :disabled="creatingGroup">{{ t('nodeGroups.create') }}</button>
+      </form>
       <form class="create" @submit.prevent="onCreate">
         <label>
           <span>{{ t('nodes.name') }}</span>
@@ -42,6 +49,15 @@
           <span>{{ t('nodes.egressIp6') }}</span>
           <input v-model="form.egressIp6" type="text" />
         </label>
+        <label>
+          <span>{{ t('nodes.nodeGroup') }}</span>
+          <select v-model="form.nodeGroupId">
+            <option value="">{{ t('nodeGroups.publicPool') }}</option>
+            <option v-for="g in dedicatedGroups" :key="g.id" :value="g.id">
+              {{ g.name }}
+            </option>
+          </select>
+        </label>
         <button type="submit" :disabled="creating">{{ t('nodes.create') }}</button>
       </form>
       <div v-if="installCommand" class="revealed">
@@ -57,6 +73,7 @@
         <thead>
           <tr>
             <th>{{ t('nodes.name') }}</th>
+            <th>{{ t('nodes.nodeGroup') }}</th>
             <th>{{ t('nodes.dialAddr') }}</th>
             <th>{{ t('nodes.egressIp') }}</th>
             <th>{{ t('nodes.dialAddr6') }}</th>
@@ -69,6 +86,7 @@
         <tbody>
           <tr v-for="node in nodes" :key="node.id">
             <td>{{ node.name }}</td>
+            <td>{{ node.nodeGroupName }}</td>
             <td>{{ node.dialAddrs.join(', ') }}</td>
             <td>{{ node.egressIps.join(', ') }}</td>
             <td>{{ node.dialAddrs6.join(', ') }}</td>
@@ -93,14 +111,17 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
   createOperatorNode,
+  createOperatorNodeGroup,
   fetchBranding,
+  listOperatorNodeGroups,
   listOperatorNodes,
   trustOperatorNode,
+  type OperatorNodeGroup,
   type CreateOperatorNodeBody,
   type OperatorNode,
 } from '../api/client'
@@ -117,6 +138,10 @@ const installCommand = ref('')
 const copied = ref(false)
 const nodes = ref<OperatorNode[]>([])
 const trustingId = ref('')
+const creatingGroup = ref(false)
+const newGroupName = ref('')
+const groups = ref<OperatorNodeGroup[]>([])
+const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 
 const form = reactive({
   name: '',
@@ -127,6 +152,7 @@ const form = reactive({
   isp: '',
   dialAddr6: '',
   egressIp6: '',
+  nodeGroupId: '',
 })
 
 function buildCreateBody(): CreateOperatorNodeBody | null {
@@ -149,7 +175,33 @@ function buildCreateBody(): CreateOperatorNodeBody | null {
     body.dialAddrs6 = [d6]
     body.egressIps6 = [e6]
   }
+  if (form.nodeGroupId) {
+    body.nodeGroupId = form.nodeGroupId
+  }
   return body
+}
+
+async function reloadGroups() {
+  const data = await listOperatorNodeGroups()
+  groups.value = data.items
+}
+
+async function onCreateGroup() {
+  if (creatingGroup.value) {
+    return
+  }
+  const name = newGroupName.value.trim()
+  if (!name) {
+    return
+  }
+  creatingGroup.value = true
+  try {
+    await createOperatorNodeGroup(name)
+    newGroupName.value = ''
+    await reloadGroups()
+  } finally {
+    creatingGroup.value = false
+  }
 }
 
 async function reloadNodes() {
@@ -170,6 +222,7 @@ onMounted(async () => {
     title.value = 'Nodes'
   }
   try {
+    await reloadGroups()
     await reloadNodes()
   } catch {
     nodes.value = []
@@ -251,6 +304,18 @@ async function onTrust(nodeID: string) {
 .page {
   padding: 1rem 2rem 2rem;
   font-family: system-ui, sans-serif;
+}
+.create-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+.create-inline label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 .create {
   display: grid;
