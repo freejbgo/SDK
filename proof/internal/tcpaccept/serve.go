@@ -30,8 +30,11 @@ func AcceptLoop(ln net.Listener, handle func(net.Conn, io.Writer), log io.Writer
 	for {
 		conn, err := ln.Accept()
 		if err != nil {
+			if errors.Is(err, net.ErrClosed) {
+				return nil
+			}
 			var ne net.Error
-			if errors.As(err, &ne) && ne.Temporary() {
+			if errors.As(err, &ne) && ne.Timeout() {
 				continue
 			}
 			return err
