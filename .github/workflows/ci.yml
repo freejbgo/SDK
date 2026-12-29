@@ -5,10 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   go:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 90 }}
+    env:
+      NODE_OPTIONS: --experimental-strip-types
     steps:
       - uses: actions/checkout@v4
 
@@ -35,7 +41,22 @@ jobs:
       - name: Shell script lint
         run: ./scripts/shellcheck.sh
 
-      - name: Step 6 gate (scripts/ci.sh + devhttp + console; compose skipped without Docker stack)
+      - name: PR gate (control + console; saves Actions minutes)
+        if: github.event_name == 'pull_request'
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
+          go test ./control/... -count=1 -short
+          go vet ./control/...
+          staticcheck ./control/...
+          (cd control && govulncheck ./...)
+          (cd console && node check-locales.mjs)
+          (cd console && npm ci && npm run build)
+          (cd console && npm run check-control-install-url)
+
+      - name: Main gate (full step 6)
+        if: github.event_name != 'pull_request'
         env:
           CGO_ENABLED: "1"
         run: ./proof/step6.sh
