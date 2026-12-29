@@ -25,11 +25,8 @@ fi
 
 mkdir -p "$(dirname "$dest")"
 tmp="$(mktemp "${dest}.XXXXXX")"
-cleanup() { rm -f "$tmp"; }
-trap cleanup EXIT HUP INT TERM
+trap 'rm -f "$tmp"' EXIT HUP INT TERM
 
-ok=0
-# shellcheck disable=SC2034
 for url in $urls; do
   [ -z "$url" ] && continue
   if curl -fsSL --connect-timeout 15 --max-time 600 -o "$tmp" "$url" 2>/dev/null; then
@@ -37,16 +34,14 @@ for url in $urls; do
       if unzip -l "$tmp" 2>/dev/null | grep -q 'ios/ShieldMobile.xcframework'; then
         mv "$tmp" "$dest"
         echo "fetch-sdk-release-zip: saved $dest from $url"
-        ok=1
-        trap - EXIT
+        trap - EXIT HUP INT TERM
         exit 0
       fi
       echo "fetch-sdk-release-zip: skip $url (zip missing ios/ShieldMobile.xcframework)" >&2
     else
       mv "$tmp" "$dest"
       echo "fetch-sdk-release-zip: saved $dest from $url (unzip not available to verify)"
-      ok=1
-      trap - EXIT
+      trap - EXIT HUP INT TERM
       exit 0
     fi
   fi
