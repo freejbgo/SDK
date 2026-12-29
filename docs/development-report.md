@@ -403,7 +403,7 @@ flowchart LR
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
 | 全平台 SDK zip（#631） | **已合并 main** | `sdk-release.yml`、`install.sh`、绿场 `deploy/sdk`、无镜像内置包 |
-| 首发 Release `v*` | **待运营** | Actions 打开后打标签；装主控下载全量 zip |
+| 首发 Release `v*` | **待运营** | Actions 打开后打 `v*`（**不**随每次推 main 编包）；装主控设 `SHIELD_SDK_RELEASE_TAG` 或 prefetch |
 | N1 多拨号 IP | **已合并**（#633） | `002` 建子表 + 删列；API `dialAddrs[]`；重装后录多 IP |
 | O-1 客户管理 | **已合并**（#637） | `/operator/customers` |
 | O-2 实例运营 | **已合并**（#637） | PATCH 配额/续期 + 代停启 |
