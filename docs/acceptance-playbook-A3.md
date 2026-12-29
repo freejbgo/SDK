@@ -17,12 +17,12 @@ A3 证明：**客户源站主机名与源站 IP** 不出现在游戏安装包、
 仓库根：
 
 ```sh
-export ORIGIN_HOST='origin-9f3c.example'   # 生产换成规则里的 originHost
-export ORIGIN_IP='<源站 IPv4 或留空>'      # 可选第二针
+export ORIGIN_HOST='origin-9f3c.example' # 生产换成规则里的 originHost
+export ORIGIN_IP='<源站 IPv4 或留空>' # 可选第二针
 ./scripts/acceptance-http.sh a3 \
-  path/to/bootstrap.json \
-  path/to/sdk-stderr.log \
-  path/to/install-tree/
+ path/to/bootstrap.json \
+ path/to/sdk-stderr.log \
+ path/to/install-tree/
 ```
 
 - 每个 PATH 若是**目录**，脚本仍会 `grep -F` 该路径字符串本身；**目录内递归**请用手动 `grep -rF`（见下）。
@@ -83,7 +83,7 @@ strings path/to/libshield.so | grep -F "$NEEDLE" || true
 | Android / iOS | 勿把 origin 写进 `strings.xml`/Info.plist；只配 `SessionURL` + 实例凭证。 |
 | Flutter | `shield_clink` 插件与 AAR/xcframework **不含** origin；查 `build/app/outputs`。 |
 | Unity / Cocos | 脚本层只连 `127.0.0.1`；查玩家包内 `Data/Managed` 与原生插件目录。 |
-| clink / 金盾单参 | 与 `Shield_*` 相同原则：`accessPoints` 可见，**源站主机名不可见于客户端**。 |
+| clink / clink 单参 | 与 `Shield_*` 相同原则：`accessPoints` 可见，**源站主机名不可见于客户端**。 |
 
 ## 常见不通过
 

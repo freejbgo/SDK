@@ -1,6 +1,6 @@
 # Cocos Creator 接入（P918）
 
-金盾将 Cocos 归入「其他平台」；本仓库 **不** 维护专用 Cocos 插件包，沿用与 **Unity 相同** 的约定：**只在原生层** 调用 gomobile `mobile.Shield` / `ClinkInit`，脚本侧拿返回码与 `127.0.0.1` 端口。
+Cocos 归入「其他平台」；本仓库 **不** 维护专用 Cocos 插件包，沿用与 **Unity 相同** 的约定：**只在原生层** 调用 gomobile `mobile.Shield` / `ClinkInit`，脚本侧拿返回码与 `127.0.0.1` 端口。
 
 ## 推荐架构
 
@@ -10,7 +10,7 @@
 | **iOS**（11+） | `ShieldMobile.xcframework` | 同上，或 ObjC++ 薄封装 |
 | **HarmonyOS 等** | 未覆盖 | 需自研原生桥 |
 
-与 [demo/unity](../unity/README.md) 相同：构建 AAR/xcframework 时必须 `LDFLAGS` 注入 `SessionURL` 与 `InstanceID`（金盾单参 `clinkInit`）。
+与 [demo/unity](../unity/README.md) 相同：构建 AAR/xcframework 时必须 `LDFLAGS` 注入 `SessionURL` 与 `InstanceID`（clink 单参 `clinkInit`）。
 
 ## 调用顺序（clink）
 
@@ -24,19 +24,19 @@
 ```typescript
 // 假设已在原生注册 cocos.shield.clinkStart
 const code = native.reflection.callStaticMethod(
-  'com/your/pkg/ShieldBridge',
-  'clinkStart',
-  '(Ljava/lang/String;)I',
-  bootstrapKey,
+ 'com/your/pkg/ShieldBridge',
+ 'clinkStart',
+ '(Ljava/lang/String;)I',
+ bootstrapKey,
 );
 if (code === 150) {
-  const port = native.reflection.callStaticMethod(
-    'com/your/pkg/ShieldBridge',
-    'localPort',
-    '(I)I',
-    0,
-  );
-  // net.connect('127.0.0.1', port)
+ const port = native.reflection.callStaticMethod(
+ 'com/your/pkg/ShieldBridge',
+ 'localPort',
+ '(I)I',
+ 0,
+ );
+ // net.connect('127.0.0.1', port)
 }
 ```
 

@@ -19,17 +19,17 @@ export LDFLAGS='-X shield/sdk-core.SessionURL=https://控面/v1/session -X shiel
 
 ```
 Assets/
-  Plugins/Android/libs/shield-mobile.aar
-  Plugins/iOS/
-    ShieldMobile.xcframework/
-    ShieldUnityBridge.mm   # P918：__Internal → MobileShield
-  Scripts/Shield/
-    ShieldTunnel.cs
+ Plugins/Android/libs/shield-mobile.aar
+ Plugins/iOS/
+ ShieldMobile.xcframework/
+ ShieldUnityBridge.mm # P918：__Internal → MobileShield
+ Scripts/Shield/
+ ShieldTunnel.cs
 ```
 
 **iOS**：将 [Plugins/iOS/ShieldUnityBridge.mm](Plugins/iOS/ShieldUnityBridge.mm) 加入 Xcode/Unity iOS 工程，并 Embed `ShieldMobile.xcframework`。`ShieldTunnel.cs` 通过 `DllImport("__Internal")` 调用桥接函数。
 
-## C# 用法（金盾单参）
+## C# 用法（clink 单参）
 
 将 [Runtime/ShieldTunnel.cs](Runtime/ShieldTunnel.cs) 拷入工程。典型流程：
 
@@ -39,7 +39,7 @@ Assets/
 
 双参：`ShieldTunnel.Init(instanceId, key)`。
 
-## 与金盾 / Flutter 文档差异
+## 与/ Flutter 文档差异
 
 - 不要求在 Unity 的 `Awake` 里照搬官网 Flutter `main()` 片段；可在登录成功后再调 `ClinkStart`。
 - Editor 下脚本返回桩码 **-1**，真机或 Android/iOS Build 才链 AAR/xcframework。

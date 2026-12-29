@@ -26,22 +26,22 @@ func (Shield) LocalPort(index int) int {
 	return sdkcore.LocalPort(index)
 }
 
-// SetAutoChangeLocalPort enables local listen port auto-change before Init (金盾 dunSetAutoChangePort).
+// SetAutoChangeLocalPort enables local listen port auto-change before Init (dunSetAutoChangePort).
 func (Shield) SetAutoChangeLocalPort(enabled bool) {
 	sdkcore.SetAutoChangeLocalPort(enabled)
 }
 
-// ResolveListenPort maps configured TCP client port to actual loopback port (金盾 dunGetCurrentTCPPort).
+// ResolveListenPort maps configured TCP client port to actual loopback port (dunGetCurrentTCPPort).
 func (Shield) ResolveListenPort(ip string, port int) int {
 	return sdkcore.ResolveListenPort(ip, port)
 }
 
-// ResolveUDPListenPort maps configured UDP client port to actual loopback port (金盾 dunGetCurrentUDPPort).
+// ResolveUDPListenPort maps configured UDP client port to actual loopback port (dunGetCurrentUDPPort).
 func (Shield) ResolveUDPListenPort(ip string, port int) int {
 	return sdkcore.ResolveUDPListenPort(ip, port)
 }
 
-// ClinkInit starts with compile-time InstanceID (金盾 clinkStart). Requires AAR/xcframework link -X InstanceID=….
+// ClinkInit starts with compile-time InstanceID (clinkStart). Requires AAR/xcframework link -X InstanceID=….
 func (Shield) ClinkInit(key string) int {
 	return sdkcore.ClinkInit(key)
 }

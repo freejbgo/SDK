@@ -31,15 +31,15 @@
 ```sh
 export SHIELD_INSTANCE_ID='…'
 export SHIELD_INSTANCE_KEY='…'
-export SHIELD_CA='/path/to/proxy.crt'          # 非 compose 时换成生产 CA
+export SHIELD_CA='/path/to/proxy.crt' # 非 compose 时换成生产 CA
 export SHIELD_BASE_URL='https://control.example'
-export STOPPED_NODE_HOST='node-a.example'      # 可选：脚本在 index 里标注 host 是否出现
+export STOPPED_NODE_HOST='node-a.example' # 可选：脚本在 index 里标注 host 是否出现
 ./scripts/acceptance-a4-sample.sh
 ```
 
 3. 打开 `docs/acceptance-records/A4-sample-*.index.txt` 与各 `t*s.json`：
-   - **t ≤ 90**：`STOPPED_NODE_HOST` 仍可出现在 `accessPoints`（或 `code` 仍为 150 且含该 host）。
-   - **t > 90**：该 host 不再出现。
+ - **t ≤ 90**：`STOPPED_NODE_HOST` 仍可出现在 `accessPoints`（或 `code` 仍为 150 且含该 host）。
+ - **t > 90**：该 host 不再出现。
 4. 将 index + 关键 JSON 片段粘贴进 [acceptance-A1-A8.md](acceptance-A1-A8.md) A4 表。
 
 单次手工采样（不用脚本）仍可用该文档中的 `curl | tee` 示例，在 89s / 90s / 91s 各执行一次。

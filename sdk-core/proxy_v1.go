@@ -9,7 +9,7 @@ import (
 )
 
 // parseProxyV1TCP4Source parses a HAProxy PROXY protocol v1 TCP4 line and returns the
-// source IPv4 in big-endian uint32 form (金盾 dunGetClientIP). ok is false for
+// source IPv4 in big-endian uint32 form (dunGetClientIP). ok is false for
 // non-TCP4 lines, UNKNOWN, or malformed input.
 func parseProxyV1TCP4Source(line string) (uint32, bool) {
 	addr, ok := parseProxyV1ClientAddr(line)

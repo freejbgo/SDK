@@ -14,9 +14,9 @@
 
 ## 0. 前提（真网前）
 
-1. 按 [operator-guide.md](operator-guide.md) 起 **deploy** + **proof** compose。  
-2. **两台节点** 已安装 node-agent、控面里 **已信任**。  
-3. 有 **活跃实例** 与 **实例密钥**（HTTP 留档用）。  
+1. 按 [operator-guide.md](operator-guide.md) 起 **deploy** + **proof** compose。 
+2. **两台节点** 已安装 node-agent、控面里 **已信任**。 
+3. 有 **活跃实例** 与 **实例密钥**（HTTP 留档用）。 
 4. 本机已装 Docker、能访问控面 **HTTPS（默认 443）**。
 
 状态：`./scripts/status.sh`
@@ -38,7 +38,7 @@
 ```sh
 export SHIELD_INSTANCE_ID='…'
 export SHIELD_INSTANCE_KEY='…'
-export SHIELD_CA='deploy/certs/proxy.crt'   # 默认即可
+export SHIELD_CA='deploy/certs/proxy.crt' # 默认即可
 
 # 双栈冒烟 + 常规 A1 类 HTTP 留档
 ./scripts/acceptance-field-kit.sh --all-local

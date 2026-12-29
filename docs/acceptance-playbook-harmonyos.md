@@ -22,7 +22,7 @@
 ## A2
 
 1. 成功 150 后记录界面 **`127.0.0.1:<port>`**，**无**源站主机名。
-2. 游戏或 demo  socket 只连该 loopback 地址（可用 `netstat`/hilog 佐证）。
+2. 游戏或 demo socket 只连该 loopback 地址（可用 `netstat`/hilog 佐证）。
 3. 源站日志 `peer <节点 egress>`：同 [acceptance-playbook-A2.md](acceptance-playbook-A2.md)。
 
 ## A3

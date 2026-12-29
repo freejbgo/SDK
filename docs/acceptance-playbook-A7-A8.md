@@ -17,7 +17,7 @@
 ### HTTP（可与 [acceptance-http.sh](../scripts/acceptance-http.sh) 合并留档）
 
 ```sh
-export SHIELD_CA='deploy/certs/proxy.crt'   # 生产换 CA
+export SHIELD_CA='deploy/certs/proxy.crt' # 生产换 CA
 export SHIELD_BASE_URL='https://127.0.0.1'
 export ACCEPTANCE_EXPECT_REGISTER_403=1
 ./scripts/acceptance-http.sh
@@ -29,9 +29,9 @@ export ACCEPTANCE_EXPECT_REGISTER_403=1
 
 ```sh
 curl -sS -o /tmp/reg-body.txt -w 'http_code=%{http_code}\n' --cacert "$SHIELD_CA" \
-  -X POST "$SHIELD_BASE_URL/v1/auth/register" \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"probe-'$(date +%s)'@example.com","password":"long-enough-password-91"}'
+ -X POST "$SHIELD_BASE_URL/v1/auth/register" \
+ -H 'Content-Type: application/json' \
+ -d '{"email":"probe-'$(date +%s)'@example.com","password":"long-enough-password-91"}'
 cat /tmp/reg-body.txt
 ```
 
@@ -61,9 +61,9 @@ cat /tmp/reg-body.txt
 ```sh
 OP_TOKEN='<运营 JWT>'
 curl -sS --cacert "$SHIELD_CA" -X PUT "$SHIELD_BASE_URL/v1/operator/settings" \
-  -H "Authorization: Bearer $OP_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d @- <<'EOF'
+ -H "Authorization: Bearer $OP_TOKEN" \
+ -H 'Content-Type: application/json' \
+ -d @- <<'EOF'
 {"productName":"验收产品名","browserTitle":"验收浏览器标题","customerConsoleTitle":"验收客户后台","operatorConsoleTitle":"验收运营后台","footer":"","showVersion":true,"timezone":"Asia/Shanghai","pageSize":20,"registrationEnabled":false,"emailVerificationRequired":false,"trialDays":7,"trialDeviceLimit":10,"trialConcurrency":100,"trialBandwidthMbps":10}
 EOF
 ```

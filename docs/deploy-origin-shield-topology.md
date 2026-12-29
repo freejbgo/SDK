@@ -38,7 +38,7 @@ node-agent **只**管理本机 `nodePort` 上的 `forward+tls`。回源盾机上
 
 1. 按 [`proof/compose-origin-shield.example.yaml`](../proof/compose-origin-shield.example.yaml) 起栈（或与生产等价的防火墙分区）。
 2. 确认 `origin` 日志里 `peer` 为 **回源盾机** 地址，而非接入节点 `egress_ip`（若你在源站只授权回源盾机网段）。
-3. 客户端仍只连 `127.0.0.1` + `Shield_LocalPort` / 金盾 `dunGetCurrentTCPPort`，与 A2 一致。
+3. 客户端仍只连 `127.0.0.1` + `Shield_LocalPort` / `dunGetCurrentTCPPort`，与 A2 一致。
 
 ## 常见误区
 

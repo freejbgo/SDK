@@ -43,6 +43,6 @@
 | [DEV-GATES.md](DEV-GATES.md) | P950 加固收口速查 |
 | [ci-and-race.md](ci-and-race.md) | CI 与 `go test -race` 何时跑 |
 | [platform-integration.md](platform-integration.md) | 全平台矩阵 |
-| [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | 金盾 `clinkdll` |
+| [sdk-core-v2-clink.md](sdk-core-v2-clink.md) | `clinkdll` |
 
-§15 **A1–A8** 以真网 **`Shield_*`** 为主档；金盾 `clink` / 多端 demo 留档用 `acceptance-records/v2-*` 或 `A6-*`，**不与 A 表混填「通过」列**。产品向 CDN/DNS/OSS **不做**；新能力须先增订施工报告。
+§15 **A1–A8** 以真网 **`Shield_*`** 为主档；`clink` / 多端 demo 留档用 `acceptance-records/v2-*` 或 `A6-*`，**不与 A 表混填「通过」列**。产品向 CDN/DNS/OSS **不做**；新能力须先增订施工报告。

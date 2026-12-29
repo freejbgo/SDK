@@ -17,11 +17,11 @@
 
 ```cpp
 // napi_value Init(napi_env env, napi_value exports) {
-//   napi_property_descriptor desc[] = {
-//     { "clinkInit", nullptr, NapiClinkInit, ... },
-//     { "localPort", nullptr, NapiLocalPort, ... },
-//   };
-//   napi_define_properties(env, exports, ...);
+// napi_property_descriptor desc[] = {
+// { "clinkInit", nullptr, NapiClinkInit, ... },
+// { "localPort", nullptr, NapiLocalPort, ... },
+// };
+// napi_define_properties(env, exports, ...);
 // }
 ```
 

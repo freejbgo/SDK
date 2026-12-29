@@ -19,8 +19,8 @@ A2 证明：**游戏或 demo 只连 `127.0.0.1` + 本地监听端口**；客户�
 1. **A1 已通过**：`Shield_Init` → 150（或 clink `clinkStart` → 150；§15 仍以 `Shield_*` 为主档）。
 2. 打开 [demo/windows](../demo/windows/README.md) WPF：`Shield_LocalPort(0)` 显示后，demo 会对 `127.0.0.1:该端口` 发 `ping\n` 并显示 `pong`。
 3. **留档 A2-本地**（任选）：
-   - 界面截图：显示 **127.0.0.1** 与端口，**不出现**源站主机名/端口；
-   - 或 `netstat`/Process Explorer 显示游戏/demo 连的是 `127.0.0.1:<localPort>`。
+ - 界面截图：显示 **127.0.0.1** 与端口，**不出现**源站主机名/端口；
+ - 或 `netstat`/Process Explorer 显示游戏/demo 连的是 `127.0.0.1:<localPort>`。
 4. **留档 A2-源站**：在源站日志检索本次连接时间窗口内的 `peer` 行：
 
 ```sh
@@ -48,7 +48,7 @@ A2 通过后建议立即跑 A3 检索（无源站字符串泄漏）：
 
 ```sh
 ./scripts/acceptance-http.sh a3 path/to/bootstrap.json path/to/sdk-stderr.log
-export ORIGIN_IP='203.0.113.x'   # 若使用固定源站 IP
+export ORIGIN_IP='203.0.113.x' # 若使用固定源站 IP
 ./scripts/acceptance-http.sh a3 path/to/bootstrap.json
 ```
 

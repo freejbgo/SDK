@@ -1,15 +1,15 @@
-# 平台接入矩阵（对齐金盾产品线）
+# 平台接入矩阵
 
-与金盾文档同类能力：**iOS / Android / Flutter / Unity / PC / HarmonyOS** 等。游戏进程仍只连 **`127.0.0.1`** + 本地端口；密钥与 `SessionURL` 在构建期注入，**源站不出现在安装包 UI**。
+与 clink 集成说明同类能力：**iOS / Android / Flutter / Unity / PC / HarmonyOS** 等。游戏进程仍只连 **`127.0.0.1`** + 本地端口；密钥与 `SessionURL` 在构建期注入，**源站不出现在安装包 UI**。
 
-## 返回值（与金盾 clink 语义对齐）
+## 返回值（与 clink API 语义一致）
 
 | 码 | 含义 | 本仓库 |
 | --- | --- | --- |
 | **150** | 盾启动成功，可 `connect 127.0.0.1` + 端口 | `Init` / `ClinkInit` / `clinkStart` 成功 |
 | **0** | 网络不通或 5 秒内未打通隧道 | 无候选节点、隧道失败等 |
 | **170** | 密钥/实例无效 | 错误 key、实例停用等 |
-| **2** | 链接期未注入 `InstanceID`（仅金盾单参） | `ClinkInit` / `clinkStart` |
+| **2** | 链接期未注入 `InstanceID`（仅 clink 单参） | `ClinkInit` / `clinkStart` |
 
 双参 `Shield_Init(instance, key)` 不用码 **2**。
 
@@ -26,12 +26,12 @@
 | **Cocos** | 原生插件 | **P918** 文档 | [demo/cocos](../demo/cocos/README.md) · 模式同 Unity |
 | **HarmonyOS** | API **12+**（NEXT / Stage） | **P922–P927** | [clink_entry](../demo/harmonyos/clink_entry/README.md) · [INTEGRATION.md](../demo/harmonyos/clink_entry/INTEGRATION.md) |
 
-## 选 API：Shield vs Clink（金盾兼容）
+## 选 API：Shield vs Clink（clink 兼容）
 
 | API | 参数 | 移动 / Flutter | PC |
 | --- | --- | --- | --- |
 | `Shield_*` | `instance` + `key` | `mobile.Shield.Init` | `shield.dll` |
-| 金盾 clink | 仅 `key` + 链接期 `InstanceID` | `ClinkInit` / Flutter `Clink.start` | `libclink.dll` `clinkStart` |
+| clink 兼容 | 仅 `key` + 链接期 `InstanceID` | `ClinkInit` / Flutter `Clink.start` | `libclink.dll` `clinkStart` |
 
 同一进程 **不要** 混载两套库。构建时统一：
 
@@ -43,7 +43,7 @@ Android：`LDFLAGS=... ./bind_android.sh`；iOS：同上 `./bind_ios.sh`。
 
 ## Flutter
 
-金盾官网常在 `main()` 里 `await Clink.start`；本仓库示例改为 **首屏绑定**（见 `shield_clink/example/lib/shield_session.dart`），避免阻塞 `runApp`。底层仍用 **shield_clink** 插件 → 原生 `ClinkInit`，码表 **150 / 0 / 170** 不变。
+常见示例在 `main()` 里 `await Clink.start`；本仓库示例改为 **首屏绑定**（见 `shield_clink/example/lib/shield_session.dart`），避免阻塞 `runApp`。底层仍用 **shield_clink** 插件 → 原生 `ClinkInit`，码表 **150 / 0 / 170** 不变。
 
 ## Unity / Cocos 要点
 

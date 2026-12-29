@@ -6,7 +6,7 @@
 
 | 包含 | 不包含 |
 | --- | --- |
-| TCP 本机 `127.0.0.1`、双栈、金盾 `clinkdll` | CDN、智能 DNS、对象存储 |
+| TCP 本机 `127.0.0.1`、双栈、`clinkdll` | CDN、智能 DNS、对象存储 |
 | 控面 + 自管 node-agent + 会话配额 | 未在施工报告增订前的云产品功能 |
 | §15 真网验收 + 开发机脚本留档 | 历史环境迁移、旧版二次开发交接 |
 
@@ -96,8 +96,8 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
 ```
 
 - 栈内：**Postgres + Redis + control + nginx**（无 node-agent）。
-- 对外 **80**（HTTP）与 **443**（HTTPS）；DB 不映射到宿主机。  
-  详见 [deploy/README.md](../deploy/README.md)。
+- 对外 **80**（HTTP）与 **443**（HTTPS）；DB 不映射到宿主机。 
+ 详见 [deploy/README.md](../deploy/README.md)。
 
 ### 2. 证明网（实验室）
 
@@ -117,8 +117,8 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 ./scripts/acceptance-field-kit.sh --http
 ```
 
-配额 / 并发：`--http-p907`、`--http-p948` 或  
-`./scripts/acceptance-field-kit.sh --all-local-p948`（需 limits=1）。  
+配额 / 并发：`--http-p907`、`--http-p948` 或 
+`./scripts/acceptance-field-kit.sh --all-local-p948`（需 limits=1）。 
 说明：[acceptance-field-runbook.md](acceptance-field-runbook.md)。
 
 ### 5. §15 真网
@@ -135,7 +135,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 | --- | --- |
 | 控制台下载 | 登录后顶部 **「下载 SDK」** 或实例详情页：统一下载 `shield-sdk.zip`（客户与运营均可） |
 | `Shield_*` | Windows/Android/iOS demo：`demo/windows` 等 |
-| 金盾 clink | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
+| clink 兼容 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
 | 鸿蒙 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) |
 | 矩阵 | [platform-integration.md](platform-integration.md) |
 

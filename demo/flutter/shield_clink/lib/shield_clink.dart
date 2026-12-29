@@ -2,7 +2,7 @@ library;
 
 import 'package:flutter/services.dart';
 
-/// 金盾风格 Clink 启动（单 key；[instanceId] 可选，供 v1 Init 迁移期使用）。
+/// clink 风格 Clink 启动（单 key；[instanceId] 可选，供 v1 Init 迁移期使用）。
 class Clink {
   static const MethodChannel _channel = MethodChannel('com.shield/clink');
 

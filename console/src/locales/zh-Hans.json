@@ -71,7 +71,7 @@
     "downloading": "下载中…",
     "unavailable": "SDK 包尚未就绪，请联系运营方执行发版打包。",
     "sessionUrlHint": "构建时 SessionURL 请使用",
-    "instanceHint": "实例 UUID（金盾单参或链接期 InstanceID）",
+    "instanceHint": "实例 UUID（clink 单参或链接期 InstanceID）",
     "platforms": "包内平台目录",
     "platformList": "windows、android、ios、flutter、unity、harmonyos（见包内 README）",
     "backCustomer": "返回实例列表",

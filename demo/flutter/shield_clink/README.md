@@ -1,6 +1,6 @@
 # Flutter：shield_clink（P915）
 
-金盾风格 **`Clink.start(key)`**，背后调用 gomobile **`ClinkInit`**（单参 + 链接期 `InstanceID`）或过渡期双参 **`Init`**（instance + key）。
+clink **`Clink.start(key)`**，背后调用 gomobile **`ClinkInit`**（单参 + 链接期 `InstanceID`）或过渡期双参 **`Init`**（instance + key）。
 
 ## 返回值
 
@@ -20,7 +20,7 @@ cd sdk-core
 export LDFLAGS='-X shield/sdk-core.SessionURL=https://YOUR/v1/session -X shield/sdk-core.InstanceID=YOUR-UUID'
 export ANDROID_HOME=...
 ./bind_android.sh
-./bind_ios.sh   # macOS
+./bind_ios.sh # macOS
 ```
 
 ## 集成到 Flutter App
@@ -29,15 +29,15 @@ export ANDROID_HOME=...
 
 ```yaml
 dependencies:
-  shield_clink:
-    path: ../demo/flutter/shield_clink   # 或发版后 git/path 依赖
+ shield_clink:
+ path: ../demo/flutter/shield_clink # 或发版后 git/path 依赖
 ```
 
 2. **Android**：把 `shield-mobile.aar` 放入 App `android/app/libs/`，`build.gradle` 增加：
 
 ```kotlin
 dependencies {
-    implementation(files("libs/shield-mobile.aar"))
+ implementation(files("libs/shield-mobile.aar"))
 }
 ```
 
@@ -51,13 +51,13 @@ dependencies {
 import 'package:shield_clink/shield_clink.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  const key = 'YOUR_KEY';
-  final ret = await Clink.start(key);
-  if (ret == 150) {
-    debugPrint('APP盾启动成功');
-  }
-  runApp(const MyApp());
+ WidgetsFlutterBinding.ensureInitialized();
+ const key = 'YOUR_KEY';
+ final ret = await Clink.start(key);
+ if (ret == 150) {
+ debugPrint('APP盾启动成功');
+ }
+ runApp(const MyApp());
 }
 ```
 

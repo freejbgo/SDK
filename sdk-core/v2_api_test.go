@@ -70,11 +70,11 @@ func TestResolveListenPortAfterListen(t *testing.T) {
 	if got := ResolveListenPort("127.0.0.1", localPort); got != localPort {
 		t.Fatalf("ResolveListenPort=%d want %d", got, localPort)
 	}
-	// 金盾：127.* 规则 IP；本机仍只监听 127.0.0.1
+	// 127.* 规则 IP；本机仍只监听 127.0.0.1
 	if got := ResolveListenPort("127.0.10.21", localPort); got != localPort {
 		t.Fatalf("127.* rule ip pass-through=%d want %d", got, localPort)
 	}
-	// 金盾：无映射冲突时原样返回请求端口
+	// 无映射冲突时原样返回请求端口
 	other := localPort + 1
 	if got := ResolveListenPort("127.0.0.1", other); got != other {
 		t.Fatalf("pass-through port=%d want %d", got, other)
