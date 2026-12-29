@@ -385,12 +385,20 @@ export type OperatorNodeCreateResult = {
   serverKeyPem: string
 }
 
+export type NewInstanceDefaults = {
+  trialDays: number | null
+  deviceLimit: number | null
+  concurrencyLimit: number | null
+  bandwidthMbps: number | null
+}
+
 export type OperatorCustomer = {
   id: string
   email: string
   status: 'active' | 'frozen'
   createdAt: string
   instanceCount: number
+  newInstanceDefaults: NewInstanceDefaults
 }
 
 export async function listOperatorCustomers(): Promise<{ items: OperatorCustomer[] }> {
@@ -405,6 +413,60 @@ export async function listOperatorCustomers(): Promise<{ items: OperatorCustomer
     throw new Error('list_customers_failed')
   }
   return (await resp.json()) as { items: OperatorCustomer[] }
+}
+
+export async function patchOperatorCustomerNewInstanceDefaults(
+  customerID: string,
+  defaults: {
+    trialDays: number
+    deviceLimit: number
+    concurrencyLimit: number
+    bandwidthMbps: number
+  },
+): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/customers/${encodeURIComponent(customerID)}`, {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ newInstanceDefaults: defaults }),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204) {
+    throw new Error('patch_customer_defaults_failed')
+  }
+}
+
+export async function clearOperatorCustomerNewInstanceDefaults(customerID: string): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/customers/${encodeURIComponent(customerID)}`, {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ clearNewInstanceDefaults: true }),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204) {
+    throw new Error('clear_customer_defaults_failed')
+  }
 }
 
 export async function patchOperatorCustomerStatus(

@@ -114,7 +114,18 @@
     "unfreeze": "Unfreeze",
     "delete": "Delete",
     "deleteConfirm": "Delete customer {email} and all their instances?",
-    "empty": "No customers yet."
+    "empty": "No customers yet.",
+    "newInstanceDefaults": "New instance defaults",
+    "defaultsGlobal": "Global trial settings",
+    "defaultsCustom": "{days}d · {devices} devices · {concurrency} sessions · {bandwidth} Mbps",
+    "editDefaults": "Defaults",
+    "clearDefaults": "Use global",
+    "clearDefaultsConfirm": "Clear per-customer defaults? New instances will use global trial settings.",
+    "defaultsInvalid": "Enter positive integers for all fields.",
+    "promptTrialDays": "Trial days for new instances",
+    "promptDeviceLimit": "Device limit",
+    "promptConcurrency": "Concurrency limit",
+    "promptBandwidth": "Bandwidth (Mbps)"
   },
   "operatorInstances": {
     "backToNodes": "Back to nodes",

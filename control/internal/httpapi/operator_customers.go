@@ -16,11 +16,12 @@ import (
 )
 
 type operatorCustomerJSON struct {
-	ID            string `json:"id"`
-	Email         string `json:"email"`
-	Status        string `json:"status"`
-	CreatedAt     string `json:"createdAt"`
-	InstanceCount int    `json:"instanceCount"`
+	ID                   string                  `json:"id"`
+	Email                string                  `json:"email"`
+	Status               string                  `json:"status"`
+	CreatedAt            string                  `json:"createdAt"`
+	InstanceCount        int                     `json:"instanceCount"`
+	NewInstanceDefaults  newInstanceDefaultsJSON `json:"newInstanceDefaults"`
 }
 
 func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
@@ -36,7 +37,9 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 		ctx := r.Context()
 		rows, err := pool.Query(ctx, `
 			SELECT u.id, u.email, u.status, u.created_at,
-				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id)
+				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id),
+				u.default_trial_days, u.default_device_limit,
+				u.default_concurrency_limit, u.default_bandwidth_mbps
 			FROM users u
 			WHERE u.role = 'customer'
 			ORDER BY u.created_at ASC, u.id ASC
@@ -55,17 +58,22 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				status    string
 				createdAt time.Time
 				count     int
+				trial     *int
+				device    *int
+				concur    *int
+				bw        *int
 			)
-			if err := rows.Scan(&id, &email, &status, &createdAt, &count); err != nil {
+			if err := rows.Scan(&id, &email, &status, &createdAt, &count, &trial, &device, &concur, &bw); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
 			items = append(items, operatorCustomerJSON{
-				ID:            strings.ToLower(id.String()),
-				Email:         email,
-				Status:        status,
-				CreatedAt:     createdAt.UTC().Format(time.RFC3339Nano),
-				InstanceCount: count,
+				ID:                  strings.ToLower(id.String()),
+				Email:               email,
+				Status:              status,
+				CreatedAt:           createdAt.UTC().Format(time.RFC3339Nano),
+				InstanceCount:       count,
+				NewInstanceDefaults: newInstanceDefaultsFromRow(trial, device, concur, bw),
 			})
 		}
 		if err := rows.Err(); err != nil {
@@ -100,31 +108,89 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			return
 		}
 
-		var body struct {
-			Status string `json:"status"`
-		}
 		dec := json.NewDecoder(limitRequestBody(w, r.Body))
 		dec.DisallowUnknownFields()
-		if err := dec.Decode(&body); err != nil {
+		var raw map[string]json.RawMessage
+		if err := dec.Decode(&raw); err != nil {
 			if writeBodyTooLargeIfNeeded(w, err) {
 				return
 			}
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		status := strings.TrimSpace(body.Status)
-		if status != "active" && status != "frozen" {
+		if len(raw) == 0 {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
 
 		ctx := r.Context()
 		var updated uuid.UUID
-		err = pool.QueryRow(ctx, `
-			UPDATE users SET status = $2
-			WHERE id = $1 AND role = 'customer'
-			RETURNING id
-		`, customerID, status).Scan(&updated)
+		statusMsg, hasStatus := raw["status"]
+		defaultsMsg, hasDefaults := raw["newInstanceDefaults"]
+		clearMsg, hasClear := raw["clearNewInstanceDefaults"]
+		if hasClear {
+			if hasStatus || hasDefaults {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			var clear bool
+			if err := json.Unmarshal(clearMsg, &clear); err != nil || !clear {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			err = pool.QueryRow(ctx, `
+				UPDATE users SET
+					default_trial_days = NULL,
+					default_device_limit = NULL,
+					default_concurrency_limit = NULL,
+					default_bandwidth_mbps = NULL
+				WHERE id = $1 AND role = 'customer'
+				RETURNING id
+			`, customerID).Scan(&updated)
+		} else {
+			if hasStatus && hasDefaults {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			if hasStatus {
+				var status string
+				if err := json.Unmarshal(statusMsg, &status); err != nil {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				status = strings.TrimSpace(status)
+				if status != "active" && status != "frozen" {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				err = pool.QueryRow(ctx, `
+					UPDATE users SET status = $2
+					WHERE id = $1 AND role = 'customer'
+					RETURNING id
+				`, customerID, status).Scan(&updated)
+				if err == nil && status == "frozen" {
+					_ = session.RevokeAll(ctx, rdb, updated.String())
+				}
+			} else if hasDefaults {
+				var defs newInstanceDefaultsJSON
+				if err := json.Unmarshal(defaultsMsg, &defs); err != nil || !validateNewInstanceDefaults(defs) {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				err = pool.QueryRow(ctx, `
+					UPDATE users SET
+						default_trial_days = $2,
+						default_device_limit = $3,
+						default_concurrency_limit = $4,
+						default_bandwidth_mbps = $5
+					WHERE id = $1 AND role = 'customer'
+					RETURNING id
+				`, customerID, *defs.TrialDays, *defs.DeviceLimit, *defs.ConcurrencyLimit, *defs.BandwidthMbps).Scan(&updated)
+			} else {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+		}
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
@@ -132,10 +198,6 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			}
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
-		}
-
-		if status == "frozen" {
-			_ = session.RevokeAll(ctx, rdb, updated.String())
 		}
 
 		w.WriteHeader(http.StatusNoContent)

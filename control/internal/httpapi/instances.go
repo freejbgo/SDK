@@ -99,9 +99,13 @@ func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc
 			)
 			SELECT
 				$1, $2, $3, 'active',
-				now() + (trial_days || ' days')::interval,
-				trial_device_limit, trial_concurrency, trial_bandwidth_mbps
-			FROM system_settings WHERE id = 1
+				now() + (COALESCE(u.default_trial_days, s.trial_days) || ' days')::interval,
+				COALESCE(u.default_device_limit, s.trial_device_limit),
+				COALESCE(u.default_concurrency_limit, s.trial_concurrency),
+				COALESCE(u.default_bandwidth_mbps, s.trial_bandwidth_mbps)
+			FROM system_settings s
+			CROSS JOIN users u
+			WHERE s.id = 1 AND u.id = $2
 			RETURNING device_limit, concurrency_limit, bandwidth_mbps, created_at, expire_at
 		`, instanceID, sess.UserID, name).Scan(
 			&deviceLimit, &concurrencyLimit, &bandwidthMbps, &createdAt, &expireAt,
