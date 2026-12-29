@@ -9,9 +9,16 @@
 | 合并 | `main` 含 `sdk-release.yml` |
 | 触发 | 推送 `main`，或打 `v*`（推荐） |
 | 产物 | Actions → **SDK unified pack** → `shield-sdk-unified` |
-| Release | `v*` 触发上传 `shield-sdk.zip` + `shield-sdk.json` |
+| Release | 打 `v*` 标签（如 `v0.1.0`）触发上传 `shield-sdk.zip` + `shield-sdk.json`（`version` 字段 = 标签名） |
 
 Actions 可暂时关闭以便开发；**上线前打开**并打 `v*`。包内须有 `docs/sdk-integration-guide.md`、移动库、各引擎目录。
+
+```bash
+git tag -a v0.1.0 -m "First unified shield-sdk release"
+git push origin v0.1.0
+```
+
+装主控时设置 `SHIELD_SDK_RELEASE_TAG=v0.1.0`，与 Release 中 `shield-sdk.json` 的 `version` 一致。
 
 ## 2. 安装主控（唯一生产路径）
 
