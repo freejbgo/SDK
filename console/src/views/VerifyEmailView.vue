@@ -49,48 +49,22 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="login-page">
-    <header class="page-top">
+  <main class="auth-page">
+    <header class="auth-page-top">
       <LocaleSwitcher />
     </header>
-    <header class="brand">
-      <BrandMark :branding="branding" />
-      <h1>{{ t('verifyEmail.title') }}</h1>
-    </header>
-    <p v-if="done" class="hint">{{ t('verifyEmail.success') }}</p>
-    <p v-else-if="!token" class="error">{{ t('verifyEmail.missingToken') }}</p>
-    <p v-if="error" class="error">{{ error }}</p>
-    <p class="back">
-      <RouterLink to="/login">{{ t('verifyEmail.backLogin') }}</RouterLink>
-    </p>
+    <div class="auth-card">
+      <header class="auth-brand">
+        <BrandMark :branding="branding" />
+        <h1>{{ t('verifyEmail.title') }}</h1>
+      </header>
+      <p v-if="done" class="hint">{{ t('verifyEmail.success') }}</p>
+      <p v-else-if="!token" class="error">{{ t('verifyEmail.missingToken') }}</p>
+      <p v-if="error" class="error">{{ error }}</p>
+      <p class="auth-form forgot">
+        <RouterLink to="/login">{{ t('verifyEmail.backLogin') }}</RouterLink>
+      </p>
+    </div>
     <SiteFooter />
   </main>
 </template>
-
-<style scoped>
-.page-top {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 1rem;
-}
-.login-page {
-  max-width: 24rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
-  font-family: system-ui, sans-serif;
-}
-.brand {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-.error {
-  color: #b00;
-}
-.hint {
-  color: #444;
-}
-.back {
-  margin-top: 1rem;
-  text-align: center;
-}
-</style>

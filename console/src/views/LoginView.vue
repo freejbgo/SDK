@@ -63,73 +63,38 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main id="shield-login-page" class="login-page">
-    <header class="page-top">
+  <main id="shield-login-page" class="auth-page">
+    <header class="auth-page-top">
       <LocaleSwitcher />
     </header>
-    <header class="brand">
-      <BrandMark :branding="branding" />
-      <h1>{{ branding?.browserTitle ?? 'Shield' }}</h1>
-    </header>
-    <form class="form" @submit.prevent="onSubmit">
-      <label>
-        <span>{{ t('login.email') }}</span>
-        <input v-model="email" type="email" name="email" autocomplete="username" required />
-      </label>
-      <label>
-        <span>{{ t('login.password') }}</span>
-        <input
-          v-model="password"
-          type="password"
-          name="password"
-          autocomplete="current-password"
-          required
-        />
-      </label>
-      <button type="submit" :disabled="submitting">{{ t('login.submit') }}</button>
-      <p v-if="emailNotVerified" class="error">{{ t('login.errorEmailNotVerified') }}</p>
-      <p v-else-if="loginError" class="error">{{ t('login.errorInvalid') }}</p>
-      <p class="forgot">
-        <RouterLink to="/forgot-password">{{ t('login.forgotPassword') }}</RouterLink>
-      </p>
-    </form>
+    <div class="auth-card">
+      <header class="auth-brand">
+        <BrandMark :branding="branding" />
+        <h1>{{ branding?.browserTitle ?? 'Shield' }}</h1>
+      </header>
+      <form class="auth-form" @submit.prevent="onSubmit">
+        <label>
+          <span>{{ t('login.email') }}</span>
+          <input v-model="email" type="email" name="email" autocomplete="username" required />
+        </label>
+        <label>
+          <span>{{ t('login.password') }}</span>
+          <input
+            v-model="password"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required
+          />
+        </label>
+        <button type="submit" :disabled="submitting">{{ t('login.submit') }}</button>
+        <p v-if="emailNotVerified" class="error">{{ t('login.errorEmailNotVerified') }}</p>
+        <p v-else-if="loginError" class="error">{{ t('login.errorInvalid') }}</p>
+        <p class="forgot">
+          <RouterLink to="/forgot-password">{{ t('login.forgotPassword') }}</RouterLink>
+        </p>
+      </form>
+    </div>
     <SiteFooter />
   </main>
 </template>
-
-<style scoped>
-.page-top {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 1rem;
-}
-.login-page {
-  max-width: 24rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
-  font-family: system-ui, sans-serif;
-}
-.brand {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-.form label {
-  display: block;
-  margin-bottom: 1rem;
-}
-.form input {
-  display: block;
-  width: 100%;
-  margin-top: 0.25rem;
-  padding: 0.5rem;
-  box-sizing: border-box;
-}
-.form button {
-  width: 100%;
-  padding: 0.6rem;
-}
-.error {
-  color: #b00020;
-  margin-top: 0.75rem;
-}
-</style>

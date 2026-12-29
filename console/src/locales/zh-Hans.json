@@ -92,7 +92,11 @@
   "nav": {
     "logout": "退出",
     "changePassword": "修改密码",
-    "sdkDownload": "下载 SDK"
+    "sdkDownload": "下载 SDK",
+    "nodes": "节点",
+    "myInstances": "我的实例",
+    "operatorSection": "运营",
+    "customerSection": "客户"
   },
   "impersonation": {
     "banner": "正以客户 {email} 身份操作，提交即作用于该账号。",

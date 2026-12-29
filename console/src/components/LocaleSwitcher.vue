@@ -30,18 +30,3 @@ function choose(value: ShieldLocale) {
   </div>
 </template>
 
-<style scoped>
-.locale-switcher {
-  display: inline-flex;
-  gap: 0.25rem;
-}
-.locale-switcher button {
-  cursor: pointer;
-  padding: 0.2rem 0.45rem;
-  font-size: 0.85rem;
-}
-.locale-switcher button.active {
-  font-weight: 600;
-  text-decoration: underline;
-}
-</style>

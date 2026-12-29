@@ -59,59 +59,28 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="login-page">
-    <header class="page-top">
+  <main class="auth-page">
+    <header class="auth-page-top">
       <LocaleSwitcher />
     </header>
-    <header class="brand">
-      <BrandMark :branding="branding" />
-      <h1>{{ t('resetPassword.title') }}</h1>
-    </header>
-    <form v-if="token" class="form" @submit.prevent="onSubmit">
-      <label>
-        <span>{{ t('resetPassword.newPassword') }}</span>
-        <input v-model="password" type="password" required minlength="8" autocomplete="new-password" />
-      </label>
-      <button type="submit" :disabled="busy">{{ t('resetPassword.submit') }}</button>
-      <p v-if="error" class="error">{{ error }}</p>
-    </form>
-    <p v-else class="error">{{ t('resetPassword.missingToken') }}</p>
-    <p class="back">
-      <RouterLink to="/login">{{ t('resetPassword.backLogin') }}</RouterLink>
-    </p>
+    <div class="auth-card">
+      <header class="auth-brand">
+        <BrandMark :branding="branding" />
+        <h1>{{ t('resetPassword.title') }}</h1>
+      </header>
+      <form v-if="token" class="auth-form" @submit.prevent="onSubmit">
+        <label>
+          <span>{{ t('resetPassword.newPassword') }}</span>
+          <input v-model="password" type="password" required minlength="8" autocomplete="new-password" />
+        </label>
+        <button type="submit" :disabled="busy">{{ t('resetPassword.submit') }}</button>
+        <p v-if="error" class="error">{{ error }}</p>
+      </form>
+      <p v-else class="error">{{ t('resetPassword.missingToken') }}</p>
+      <p class="auth-form forgot">
+        <RouterLink to="/login">{{ t('resetPassword.backLogin') }}</RouterLink>
+      </p>
+    </div>
     <SiteFooter />
   </main>
 </template>
-
-<style scoped>
-.page-top {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 1rem;
-}
-.login-page {
-  max-width: 24rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
-  font-family: system-ui, sans-serif;
-}
-.brand {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-.form label {
-  display: block;
-  margin-bottom: 1rem;
-}
-.form input {
-  width: 100%;
-  box-sizing: border-box;
-}
-.error {
-  color: #b00;
-}
-.back {
-  margin-top: 1rem;
-  text-align: center;
-}
-</style>

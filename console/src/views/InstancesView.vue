@@ -1,10 +1,10 @@
 <template>
   <AppShell>
     <main id="shield-instances-page" class="page">
-      <h1>{{ title }}</h1>
-      <p>
-        <RouterLink to="/sdk">{{ t('nav.sdkDownload') }}</RouterLink>
-      </p>
+      <header class="page-header">
+        <h1>{{ title }}</h1>
+      </header>
+      <section class="panel">
       <form class="create" @submit.prevent="onCreate">
         <label>
           <span>{{ t('instances.name') }}</span>
@@ -12,8 +12,10 @@
         </label>
         <button type="submit" :disabled="creating">{{ t('instances.create') }}</button>
       </form>
+      </section>
       <p v-if="enableError" class="error">{{ t('instances.enableExpired') }}</p>
-      <table v-if="items.length" class="list">
+      <div v-if="items.length" class="table-wrap">
+      <table class="list">
         <thead>
           <tr>
             <th>{{ t('instances.name') }}</th>
@@ -63,6 +65,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
       <button v-if="nextCursor" type="button" class="more" @click="loadMore">
         {{ t('instances.loadMore') }}
       </button>
@@ -194,41 +197,3 @@ async function loadMore() {
 }
 </script>
 
-<style scoped>
-.page {
-  padding: 1rem 2rem 2rem;
-  font-family: system-ui, sans-serif;
-}
-.create {
-  margin-bottom: 1.5rem;
-  max-width: 24rem;
-}
-.create label {
-  display: block;
-  margin-bottom: 0.5rem;
-}
-.create input {
-  width: 100%;
-  padding: 0.5rem;
-  box-sizing: border-box;
-}
-.list {
-  border-collapse: collapse;
-  width: 100%;
-}
-.list th,
-.list td {
-  border: 1px solid #ccc;
-  padding: 0.5rem;
-  text-align: left;
-}
-.actions button {
-  margin-right: 0.25rem;
-}
-.more {
-  margin-top: 1rem;
-}
-.error {
-  color: #b00020;
-}
-</style>

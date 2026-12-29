@@ -71,15 +71,16 @@ async function onSubmit() {
 
 <template>
   <UnknownView v-if="closed" />
-  <main v-else id="shield-register-page" class="login-page">
-    <header class="page-top">
+  <main v-else id="shield-register-page" class="auth-page">
+    <header class="auth-page-top">
       <LocaleSwitcher />
     </header>
-    <header class="brand">
-      <BrandMark :branding="branding" />
-      <h1>{{ branding?.browserTitle ?? 'Shield' }}</h1>
-    </header>
-    <form class="form" @submit.prevent="onSubmit">
+    <div class="auth-card">
+      <header class="auth-brand">
+        <BrandMark :branding="branding" />
+        <h1>{{ branding?.browserTitle ?? 'Shield' }}</h1>
+      </header>
+      <form class="auth-form" @submit.prevent="onSubmit">
       <label>
         <span>{{ t('register.email') }}</span>
         <input v-model="email" type="email" name="email" autocomplete="username" required />
@@ -98,40 +99,8 @@ async function onSubmit() {
       <button type="submit" :disabled="submitting">{{ t('register.submit') }}</button>
       <p v-if="pendingVerification" class="hint">{{ t('register.pendingVerification') }}</p>
       <p v-if="registerError" class="error">{{ registerError }}</p>
-    </form>
+      </form>
+    </div>
     <SiteFooter />
   </main>
 </template>
-
-<style scoped>
-.page-top {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 1rem;
-}
-.login-page {
-  max-width: 24rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
-  font-family: system-ui, sans-serif;
-}
-.brand {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-.form label {
-  display: block;
-  margin-bottom: 1rem;
-}
-.form input {
-  display: block;
-  width: 100%;
-  margin-top: 0.25rem;
-  padding: 0.5rem;
-  box-sizing: border-box;
-}
-.form button {
-  width: 100%;
-  padding: 0.6rem;
-}
-</style>

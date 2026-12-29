@@ -1,14 +1,12 @@
 <template>
   <AppShell>
     <main id="shield-operator-instances-page" class="page">
-      <h1>{{ title }}</h1>
-      <p>
-        <RouterLink to="/operator/nodes">{{ t('operatorInstances.backToNodes') }}</RouterLink>
-        ·
-        <RouterLink to="/operator/customers">{{ t('customers.nav') }}</RouterLink>
-      </p>
+      <header class="page-header">
+        <h1>{{ title }}</h1>
+      </header>
 
-      <form class="create" @submit.prevent="onCreateForCustomer">
+      <section class="panel">
+      <form class="create create-inline" @submit.prevent="onCreateForCustomer">
         <label>
           <span>{{ t('operatorInstances.selectCustomer') }}</span>
           <select v-model="createCustomerId" required>
@@ -23,9 +21,11 @@
         <button type="submit" :disabled="creating">{{ t('instances.create') }}</button>
       </form>
       <p v-if="createError" class="error">{{ t('operatorInstances.createFailed') }}</p>
+      </section>
 
       <h2>{{ t('operatorInstances.quotasHeading') }}</h2>
-      <table v-if="items.length" class="list">
+      <div v-if="items.length" class="table-wrap">
+      <table class="list">
         <thead>
           <tr>
             <th>{{ t('operatorInstances.customerEmail') }}</th>
@@ -82,6 +82,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
 
       <dialog v-if="editInst" ref="editDialog" class="edit-dialog" open @cancel.prevent="closeEdit">
         <form method="dialog" @submit.prevent="onSaveEdit">
@@ -119,7 +120,8 @@
       </dialog>
 
       <h2>{{ t('operatorInstances.rulesHeading') }}</h2>
-      <table v-if="displayRows.length" class="list">
+      <div v-if="displayRows.length" class="table-wrap">
+      <table class="list">
         <thead>
           <tr>
             <th>{{ t('operatorInstances.customerEmail') }}</th>
@@ -135,6 +137,7 @@
           </tr>
         </tbody>
       </table>
+      </div>
     </main>
   </AppShell>
 </template>
@@ -380,62 +383,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-.page {
-  padding: 1rem 2rem 2rem;
-  font-family: system-ui, sans-serif;
-}
-.create {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: flex-end;
-  margin: 1rem 0;
-}
-.create label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.create input,
-.create select {
-  min-width: 12rem;
-}
-.error {
-  color: #b00020;
-}
-.list {
-  border-collapse: collapse;
-  margin-top: 1rem;
-}
-.list th,
-.list td {
-  border: 1px solid #ccc;
-  padding: 0.5rem;
-  vertical-align: top;
-}
-.actions button {
-  margin-right: 0.25rem;
-}
-.edit-dialog {
-  border: 1px solid #ccc;
-  padding: 1rem;
-  margin-top: 1rem;
-  max-width: 24rem;
-}
-.edit-dialog label {
-  display: block;
-  margin-top: 0.75rem;
-}
-.edit-dialog input {
-  display: block;
-  width: 100%;
-  margin-top: 0.25rem;
-}
-.dialog-actions {
-  margin-top: 1rem;
-  display: flex;
-  gap: 0.5rem;
-}
-</style>

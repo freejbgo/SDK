@@ -1,11 +1,10 @@
 <template>
   <AppShell>
     <main id="shield-operator-settings-page" class="page">
-      <h1>{{ title }}</h1>
-      <p>
-        <RouterLink to="/operator/nodes">{{ t('operatorInstances.backToNodes') }}</RouterLink>
-      </p>
-      <form v-if="settings" class="form" @submit.prevent="onSave">
+      <header class="page-header">
+        <h1>{{ title }}</h1>
+      </header>
+      <form v-if="settings" class="panel settings-form form-grid" @submit.prevent="onSave">
         <h2 class="section">{{ t('settings.brandingTitles') }}</h2>
         <label>
           <span>{{ t('settings.productName') }}</span>
@@ -167,7 +166,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import {
   fetchBranding,
   getOperatorSettings,
@@ -338,67 +337,3 @@ async function onFaviconSelected(ev: Event) {
 }
 </script>
 
-<style scoped>
-.page {
-  padding: 1rem 2rem 2rem;
-  font-family: system-ui, sans-serif;
-}
-.form {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 28rem;
-}
-.section {
-  margin: 0.5rem 0 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.form label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.form textarea {
-  font: inherit;
-  resize: vertical;
-}
-.checkbox {
-  flex-direction: row !important;
-  align-items: center;
-}
-.field {
-  margin: 0;
-}
-.hint {
-  margin: 0.5rem 0 0;
-  color: #444;
-  font-size: 0.95rem;
-}
-.logo {
-  max-width: 12rem;
-  max-height: 4rem;
-}
-.error {
-  color: #842029;
-}
-.cdn-wizard {
-  margin-top: 2.5rem;
-  max-width: 36rem;
-  display: grid;
-  gap: 0.75rem;
-}
-.cdn-steps {
-  margin: 0;
-  padding-left: 1.25rem;
-  color: #333;
-}
-.env-snippet {
-  margin: 0;
-  padding: 0.75rem;
-  background: #f5f5f5;
-  border: 1px solid #ccc;
-  font-size: 0.85rem;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-</style>

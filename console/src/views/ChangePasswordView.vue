@@ -57,8 +57,10 @@ async function onSubmit() {
 <template>
   <AppShell>
     <main id="shield-change-password-page" class="page">
-      <h1>{{ t('password.title') }}</h1>
-      <form class="form" @submit.prevent="onSubmit">
+      <header class="page-header">
+        <h1>{{ t('password.title') }}</h1>
+      </header>
+      <form class="panel form-grid page-narrow" @submit.prevent="onSubmit">
         <label>
           <span>{{ t('password.old') }}</span>
           <input v-model="oldPassword" type="password" autocomplete="current-password" required />
@@ -74,30 +76,3 @@ async function onSubmit() {
   </AppShell>
 </template>
 
-<style scoped>
-.page {
-  max-width: 24rem;
-  margin: 0 auto;
-  padding: 1rem;
-  font-family: system-ui, sans-serif;
-}
-.form label {
-  display: block;
-  margin-bottom: 1rem;
-}
-.form input {
-  display: block;
-  width: 100%;
-  margin-top: 0.25rem;
-  padding: 0.5rem;
-  box-sizing: border-box;
-}
-.form button {
-  width: 100%;
-  padding: 0.6rem;
-}
-.error {
-  color: #b00020;
-  margin-top: 0.75rem;
-}
-</style>

@@ -51,15 +51,16 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="login-page">
-    <header class="page-top">
+  <main class="auth-page">
+    <header class="auth-page-top">
       <LocaleSwitcher />
     </header>
-    <header class="brand">
-      <BrandMark :branding="branding" />
-      <h1>{{ t('forgotPassword.title') }}</h1>
-    </header>
-    <form class="form" @submit.prevent="onSubmit">
+    <div class="auth-card">
+      <header class="auth-brand">
+        <BrandMark :branding="branding" />
+        <h1>{{ t('forgotPassword.title') }}</h1>
+      </header>
+      <form class="auth-form" @submit.prevent="onSubmit">
       <label>
         <span>{{ t('forgotPassword.email') }}</span>
         <input v-model="email" type="email" required autocomplete="email" />
@@ -67,47 +68,11 @@ async function onSubmit() {
       <button type="submit" :disabled="busy">{{ t('forgotPassword.submit') }}</button>
       <p v-if="done" class="hint">{{ t('forgotPassword.sentHint') }}</p>
       <p v-if="error" class="error">{{ error }}</p>
-    </form>
-    <p class="back">
-      <RouterLink to="/login">{{ t('forgotPassword.backLogin') }}</RouterLink>
-    </p>
+      </form>
+      <p class="auth-form forgot">
+        <RouterLink to="/login">{{ t('forgotPassword.backLogin') }}</RouterLink>
+      </p>
+    </div>
     <SiteFooter />
   </main>
 </template>
-
-<style scoped>
-.page-top {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 1rem;
-}
-.login-page {
-  max-width: 24rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
-  font-family: system-ui, sans-serif;
-}
-.brand {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-.form label {
-  display: block;
-  margin-bottom: 1rem;
-}
-.form input {
-  width: 100%;
-  box-sizing: border-box;
-}
-.error {
-  color: #b00;
-}
-.hint {
-  color: #444;
-  font-size: 0.9rem;
-}
-.back {
-  margin-top: 1rem;
-  text-align: center;
-}
-</style>
