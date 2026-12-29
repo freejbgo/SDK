@@ -96,23 +96,6 @@ func isLoopbackHost(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-func socketNamePair(handle uintptr) (local, remote net.Addr, ok bool) {
-	sa, err := syscall.Getsockname(int(handle))
-	if err != nil {
-		return nil, nil, false
-	}
-	ra, err := syscall.Getpeername(int(handle))
-	if err != nil {
-		return nil, nil, false
-	}
-	la, ok1 := syscallAddrToNet(sa)
-	rb, ok2 := syscallAddrToNet(ra)
-	if !ok1 || !ok2 {
-		return nil, nil, false
-	}
-	return la, rb, true
-}
-
 func syscallAddrToNet(sa syscall.Sockaddr) (net.Addr, bool) {
 	switch a := sa.(type) {
 	case *syscall.SockaddrInet4:

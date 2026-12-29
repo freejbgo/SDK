@@ -83,9 +83,10 @@ jobs:
           go install golang.org/x/mobile/cmd/gomobile@latest
           gomobile init
           export PATH="$(go env GOPATH)/bin:$PATH"
-          cd sdk-core && ./bind_ios.sh
+          (cd sdk-core && ./bind_ios.sh)
+          test -d sdk-core/ShieldMobile.xcframework
           mkdir -p deploy/ios-artifact
-          cp -a ShieldMobile.xcframework deploy/ios-artifact/
+          cp -a sdk-core/ShieldMobile.xcframework deploy/ios-artifact/
 
       - uses: actions/upload-artifact@v4
         with:
