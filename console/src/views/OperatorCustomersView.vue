@@ -29,6 +29,13 @@
               <button
                 type="button"
                 :disabled="busyId === c.id"
+                @click="onCreateInstance(c)"
+              >
+                {{ t('customers.createInstance') }}
+              </button>
+              <button
+                type="button"
+                :disabled="busyId === c.id"
                 @click="onEditDefaults(c)"
               >
                 {{ t('customers.editDefaults') }}
@@ -86,6 +93,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   clearOperatorCustomerNewInstanceDefaults,
+  createOperatorCustomerInstance,
   deleteOperatorCustomer,
   fetchBranding,
   listOperatorCustomers,
@@ -182,6 +190,22 @@ async function onEditDefaults(c: OperatorCustomer) {
       bandwidthMbps,
     })
     await reload()
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function onCreateInstance(c: OperatorCustomer) {
+  const name = window.prompt(t('customers.createInstancePrompt'), '')
+  if (name === null || !name.trim()) {
+    return
+  }
+  busyId.value = c.id
+  try {
+    await createOperatorCustomerInstance(c.id, name.trim())
+    await reload()
+  } catch {
+    window.alert(t('customers.createInstanceFailed'))
   } finally {
     busyId.value = ''
   }
