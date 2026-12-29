@@ -471,10 +471,10 @@ shield-sdk.zip
 | 步骤 | 谁来做 | 结果 |
 | --- | --- | --- |
 | 1 | **CI**（ubuntu 编 win/linux/android + macos 编 ios） | artifact / Release 里的**全平台 zip** |
-| 2 | **`install.sh` 装主控** | 优先 `fetch-sdk-release-zip.sh` 下载该 zip；`pack-sdk.sh` 在 **SHIELD_SDK_MERGE_ZIP** 模式下 **只重编 PC 库**并写入你的 SessionURL，**保留** zip 里的 AAR/xcframework |
-| 3 | 控制台下载 | 客户得到含 iOS/Android 的同一 zip |
+| 2 | **`install.sh` 装主控** | **只从 GitHub Release 下载** CI 全包到 `deploy/sdk/`（不在主控编移动库）；可选 `SHIELD_SDK_REPACK_PC=1` 仅改 PC 库 SessionURL |
+| 3 | 控制台下载 | 客户从主控拉取 **同一份** `shield-sdk.zip` |
 
-若无 Release：`install.sh` 会告警并只打出 Win/Linux + Flutter/Unity/鸿蒙目录；需运营配置 `SHIELD_SDK_PREFETCH_URL` 或发布 GitHub Release 后重跑打包。
+若无 Release：`install.sh` **默认失败**并提示先发版；勿在生产环境用 `SHIELD_SDK_LOCAL_PACK=1`。
 
 ---
 
