@@ -48,7 +48,7 @@ if [ -f console/package.json ]; then
   if [ ! -d console/node_modules ]; then
     (cd console && npm ci)
   fi
-  (cd console && npm run build)
+  (cd console && npm run typecheck && npm run build)
 fi
 
 if command -v docker >/dev/null 2>&1; then

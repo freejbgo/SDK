@@ -124,7 +124,7 @@ onMounted(async () => {
   try {
     const branding = await fetchBranding()
     title.value = branding.customerConsoleTitle ?? branding.productName
-    document.title = branding.customerConsoleTitle
+    document.title = branding.customerConsoleTitle ?? branding.productName
   } catch {
     title.value = 'Instances'
   }

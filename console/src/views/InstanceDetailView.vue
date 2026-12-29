@@ -215,7 +215,7 @@ onMounted(async () => {
   }
   try {
     const branding = await fetchBranding()
-    document.title = branding.customerConsoleTitle
+    document.title = branding.customerConsoleTitle ?? branding.productName
     displayTimezone.value = branding.timezone?.trim() || 'UTC'
   } catch {
     document.title = 'Shield'

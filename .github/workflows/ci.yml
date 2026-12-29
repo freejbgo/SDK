@@ -50,7 +50,7 @@ jobs:
           staticcheck ./control/...
           (cd control && govulncheck ./...)
           (cd console && node check-locales.mjs)
-          (cd console && npm ci && npm run build)
+          (cd console && npm ci && npm run typecheck && npm run build)
           (cd console && npm run check-control-install-url)
 
       - name: Main gate (full step 6)
