@@ -32,13 +32,15 @@
           <input v-model="form.host" type="text" required />
         </label>
         <label>
-          <span>{{ t('nodes.dialAddr') }}</span>
-          <input v-model="form.dialAddr" type="text" required />
+          <span>{{ t('nodes.dialAddrs') }}</span>
+          <textarea v-model="form.dialAddrsText" rows="3" required :placeholder="t('nodes.ipListPlaceholder')" />
         </label>
         <label>
-          <span>{{ t('nodes.egressIp') }}</span>
-          <input v-model="form.egressIp" type="text" required />
+          <span>{{ t('nodes.egressIps') }}</span>
+          <textarea v-model="form.egressIpsText" rows="3" required :placeholder="t('nodes.ipListPlaceholder')" />
         </label>
+        <p class="hint">{{ t('nodes.ipListHint') }}</p>
+        <p v-if="ipListError" class="error">{{ ipListError }}</p>
         <label>
           <span>{{ t('nodes.region') }}</span>
           <input v-model="form.region" type="text" required maxlength="32" />
@@ -152,8 +154,8 @@ const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 const form = reactive({
   name: '',
   host: '',
-  dialAddr: '',
-  egressIp: '',
+  dialAddrsText: '',
+  egressIpsText: '',
   region: '',
   isp: '',
   dialAddr6: '',
@@ -161,19 +163,40 @@ const form = reactive({
   nodeGroupId: '',
 })
 
+const ipListError = ref('')
+
+function parseIpList(raw: string): string[] {
+  return raw
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+}
+
 function buildCreateBody(): CreateOperatorNodeBody | null {
+  ipListError.value = ''
+  const dialAddrs = parseIpList(form.dialAddrsText)
+  const egressIps = parseIpList(form.egressIpsText)
+  if (dialAddrs.length === 0 || egressIps.length === 0) {
+    ipListError.value = t('nodes.ipListRequired')
+    return null
+  }
+  if (dialAddrs.length !== egressIps.length) {
+    ipListError.value = t('nodes.ipListMismatch')
+    return null
+  }
   const d6 = form.dialAddr6.trim()
   const e6 = form.egressIp6.trim()
   const hasD6 = d6 !== ''
   const hasE6 = e6 !== ''
   if (hasD6 !== hasE6) {
+    ipListError.value = t('nodes.ipv6PairRequired')
     return null
   }
   const body: CreateOperatorNodeBody = {
     name: form.name.trim(),
     host: form.host.trim(),
-    dialAddrs: [form.dialAddr.trim()],
-    egressIps: [form.egressIp.trim()],
+    dialAddrs,
+    egressIps,
     region: form.region.trim(),
     isp: form.isp.trim(),
   }
@@ -359,5 +382,9 @@ async function onTrust(nodeID: string) {
   font-size: 0.85rem;
   color: #666;
   margin-top: 0.25rem;
+}
+.error {
+  color: #b00;
+  font-size: 0.9rem;
 }
 </style>
