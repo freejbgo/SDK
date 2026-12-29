@@ -15,7 +15,7 @@
 | 多租户 | `operator` / `customer` 两套 UI；开放注册开关 | 客户管理、套餐、续费、工单、用量账单 |
 | 节点 | 全局共享池；信任 + 心跳 + 端口交集调度 | 线路分组、独享、权重、地域策略 |
 | 配额 | 创建实例时复制「试用默认」；续期/提配额无运营 UI | 套餐绑定、到期自动停、后台一键转正 |
-| SDK | 控制台下载 zip；安装时可 Docker 编 Windows/Linux 库（见 PR #631） | 全平台预编译 + 版本管理 + 可选运营上传 |
+| SDK | 控制台下载 zip；#631 起主控可编 Win/Linux；**目标**为 CI 四端合一 zip（见 §9） | 装完即下全平台库，无需手工发移动包 |
 | 主控网络 | **仅 IPv4** 对外（80/443）；无 IPv6 面板 | 视产品而定 |
 
 **结论**：当前系统是 **游戏 SDK 隧道的可部署技术底座 + 简化运营台**，不是可直接对标 CDNFly 卖套餐的成品。差距主要在 **运营产品层（客户/套餐/节点组）** 与 **节点地址模型（多 IP）**，而非单点 bug。
@@ -141,7 +141,7 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 | O-2 | **实例运营**：续期、改设备/并发/带宽、代停用/启用 | 仅客户自封；续期靠改库 |
 | O-3 | **套餐语义**：全局默认 + 按客户默认 + 按实例覆盖 | 仅全局「试用默认」 |
 | O-4 | **节点组**：公共池 / 独享组；实例绑定组；引导与心跳按组过滤 | 全局共享 |
-| O-5 | **SDK 安装即下载**（Windows/Linux 库 + SessionURL） | PR #631；移动库仍要 AAR/xcframework 注入 |
+| O-5 | **SDK 安装即下载（全平台一个 zip）** | #631 仅 win/linux；**必须**接 `sdk-release` 工作流合并 AAR/xcframework（§9） |
 
 ### P1（接近商用体验）
 
@@ -159,7 +159,133 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 
 ---
 
-## 5. 其它复核补遗（易漏点）
+## 5. 与 CDNFly 式产品的能力对照（细项）
+
+下列是「客户/运营日常使用」维度，便于评审还差多少才能对外卖。
+
+### 5.1 运营侧
+
+| 能力 | CDNFly 类 | Shield 现状 | 缺口编号 |
+| --- | --- | --- | --- |
+| 客户注册与登录 | 有 | 有（可关注册） | — |
+| 客户列表、搜索 | 有 | **无** | O-1 |
+| 冻结/删除客户 | 有 | **无**（无 `users.status`） | O-1 |
+| 套餐/计费周期 | 有 | 仅「试用默认」抄到实例 | O-3 |
+| 单客户改配额、续期 | 有 | **改库** | O-2 |
+| 节点线路、多 IP、权重 | 常见 | 1v4+1v6/节点 | §3、N1 |
+| 节点独享/分组 | 常见 | 全局池 | O-4 |
+| 证书/域名向导 | 有 | 文档级 CDN 回源 | O-10 |
+| 工单/消息 | 可选 | 无 | P2 |
+| 用量/带宽报表 | 有 | 无（仅有配额硬限） | O-6 |
+
+### 5.2 客户侧
+
+| 能力 | CDNFly 类 | Shield 现状 |
+| --- | --- | --- |
+| 自助注册 | 有 | 有（运营开关） |
+| 实例/密钥/规则 | 有 | 有 |
+| SDK 下载 | 全平台包 | zip（须发版全包，§9） |
+| 账单/续费 | 有 | 无 |
+
+### 5.3 技术链路（Shield 已具备）
+
+- 实例隔离：独立客户端 CA、独立 `node_port`、会话证书。  
+- 接入：GOST TLS + 双向认证 + 按规则回源。  
+- SDK：clink 兼容 + `Shield_*`；SessionURL 链入。  
+- 安装：`install.sh` 一条命令主控（节点独立 `node.sh`）。
+
+---
+
+## 6. 角色与典型流程（现状）
+
+### 6.1 运营（operator）
+
+1. `install.sh` 装主控 → 登录运营后台。  
+2. **系统设置**：品牌、开放注册、试用默认（实为「新实例默认套餐」）。  
+3. **节点**：创建节点 → 复制安装命令 → 节点心跳 → **信任**。  
+4. **实例列表**：只读查看客户邮箱与规则（**不能**续期/改配额/停客户）。  
+5. **下载 SDK**：与客户相同入口（须为**全平台 zip**，§9）。
+
+### 6.2 客户（customer）
+
+1. `/register` 注册（需运营打开注册）。  
+2. **实例** → 创建实例 → **密钥** → **转发规则**（源站 host:port）。  
+3. 下载 SDK → 集成；`Shield_Init(实例UUID, key)` 或 clink + InstanceID。  
+4. 停用实例：仅**自己**停用；过期后无法启用。
+
+### 6.3 缺失流程（产品目标）
+
+- 运营在后台：**客户冻结**、**实例续期**、**改三限**、**指定节点组**。  
+- 运营无需把 AAR/DLL **微信发给客户**；控制台 zip 即全平台。
+
+---
+
+## 7. 配额与「试用」语义（转正）
+
+- 系统设置里四项「试用」= **此后新建实例**的默认 `device_limit` / `concurrency_limit` / `bandwidth_mbps` / `expire_at` 天数。  
+- **已存在实例不会随设置改变**（施工报告 P117）。  
+- 长期客户：应通过 **O-2** 在后台改实例行，或 **O-3** 给客户绑定默认套餐；不应依赖把试用天数改成 3650 糊弄。  
+- 到期：`expire_at` 过期后 session 失败；`status=expired/disabled` 行为见施工报告。
+
+---
+
+## 8. 节点与调度（复核）
+
+- **共享**：所有 `trusted` 且心跳合格的节点，参与**所有**活跃实例的引导（除非未来 O-4）。  
+- **选点**：当前实例规则 `node_port` 与节点 `listen_ports` 交集最大者优先；`accessPoints` 列出所有能服务该实例的节点。  
+- **多 IP**：见 §3；未做 N1 前，多公网 IP 只能多逻辑节点凑。  
+- **纯 v6 节点**：规格禁止；与 §2.2 一致。
+
+---
+
+## 9. 统一全平台 SDK（**必须一起建**）
+
+### 9.1 产品要求（你的结论是对的）
+
+控制台下载的 `shield-sdk.zip` **必须**同时含：
+
+- `windows/*.dll`  
+- `android/shield-mobile.aar`  
+- `ios/ShieldMobile.xcframework`  
+- `linux-x64/libclink.so`（开发/冒烟）  
+- `docs/*`
+
+**不允许**「主控只编 PC，移动库运营另发」的运营模式。
+
+### 9.2 为何之前写「移动库另建」（技术事实，不是产品目标）
+
+| 平台 | 在主控 Linux Docker 内单阶段编译 | 说明 |
+| --- | --- | --- |
+| Windows | 可以 | mingw |
+| Linux | 可以 | CGO |
+| Android | 可以但需 Android SDK + JDK + gomobile | 镜像大、首编慢；适合放在 **CI ubuntu job** |
+| iOS | **不能** | 仅 macOS + Xcode（`bind_ios.sh` 非 Darwin 即失败） |
+
+**正确做法**：一条 **`sdk-release` 流水线**（ubuntu 编 win/linux/android + macos 编 ios）→ **同一个** `pack-sdk.sh` 合并 → 写入 **control 镜像** / GitHub Release → `install.sh` 使用**该全包**。
+
+详见 **[sdk-unified-pack.md](sdk-unified-pack.md)**；仓库已添加 `.github/workflows/sdk-release.yml`（合入 `main` 后每次推送可产出 artifact `shield-sdk-unified`）。
+
+### 9.3 与 install.sh / #631 的关系
+
+| 阶段 | 行为 |
+| --- | --- |
+| **#631（当前）** | `install.sh` → Docker `sdkpack`：编 **Win+Linux**，SessionURL 注入；Android/iOS **若 CI 未合入则仍缺** |
+| **目标（紧接）** | `main` 上 `sdk-release` 成功后，**control 镜像构建**消费 `shield-sdk-unified` artifact；`install.sh` 优先拉取与 commit/tag 一致的全包 |
+| **开发机** | 本地可只编 win/linux；发布不得以之为客户交付标准 |
+
+### 9.4 InstanceID / SessionURL
+
+- **SessionURL**：全站一份，打包时写入（主控 URL）。  
+- **InstanceID**：clink 单参 DLL 常按实例链入；**shield.dll** 运行时传 UUID。下载页继续提示实例 UUID。
+
+### 9.5 验收
+
+- zip 大小明显大于 6 KiB；`unzip -l` 见 aar 与 xcframework 目录。  
+- 客户下载一次即可交付 Android/iOS 同学，无需再找运营要库。
+
+---
+
+## 10. 其它复核补遗（易漏点）
 
 1. **节点共享**：所有已信任节点参与 **全部** 客户实例调度，除非做 O-4 节点组。  
 2. **`node_port` 20000–20999 全平台唯一**：多客户规则占同一端口池，运营需关注耗尽。  
@@ -171,7 +297,7 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 
 ---
 
-## 6. 推荐路线图（简图）
+## 11. 推荐路线图（简图）
 
 ```mermaid
 flowchart LR
@@ -181,23 +307,27 @@ flowchart LR
     C[全局节点池]
     D[SDK 下载 zip]
   end
-  subgraph phaseA [Phase A 运营化]
+  subgraph phaseA [Phase A]
     O1[客户与实例运营]
     O4[节点组]
     N1[多拨号 IP]
+    S9[sdk-release 全平台 zip]
   end
   subgraph phaseB [Phase B]
     M[用量与告警]
-    S[SDK 移动包流水线]
   end
   now --> phaseA --> phaseB
 ```
 
-**建议落地顺序**：**N1 多拨号 IP**（与你机房模型强相关）与 **O-1/O-2**（转正与续费）可并行；**O-4 节点组** 依赖多 IP 稳定后再做独享线路更顺。
+**建议落地顺序**：
+
+1. **S9 + #631 合并**：先让 `sdk-release` 产全平台 zip，install/镜像消费（与「一起建」一致）。  
+2. **N1** 与 **O-1/O-2** 可并行（你机房多 IP + 客户转正）。  
+3. **O-4** 在 N1 之后做独享线路更顺。
 
 ---
 
-## 7. 文档与规格维护
+## 12. 文档与规格维护
 
 | 变更类型 | 动作 |
 | --- | --- |
@@ -207,12 +337,14 @@ flowchart LR
 
 ---
 
-## 8. 当前进行中的工程项
+## 13. 当前进行中的工程项
 
 | 项 | 说明 |
 | --- | --- |
-| PR [#631](https://github.com/freejbgo/SDK/pull/631) | 安装时 Docker 自动编译 SDK 库；含 staticcheck 修复 |
-| 本文档 | 产品与节点多 IP 方案，待评审后排期 P 序列 |
+| PR [#631](https://github.com/freejbgo/SDK/pull/631) | install Docker 编 Win/Linux；Go 1.26.12；接全平台发版 |
+| PR [#632](https://github.com/freejbgo/SDK/pull/632) | 开发报告（可合并入 main 或本分支） |
+| `sdk-release.yml` | ubuntu+macos 合并 AAR/xcframework 与 PC 库 |
+| [sdk-unified-pack.md](sdk-unified-pack.md) | 全平台 zip 规格 |
 
 ---
 

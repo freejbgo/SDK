@@ -9,7 +9,7 @@ if ! command -v xcrun >/dev/null 2>&1; then
   echo "xcrun not found; install Xcode command line tools" >&2
   exit 1
 fi
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 LDFLAGS="${LDFLAGS:-}"
 bind_args=(-target=ios,iossimulator -iosversion 13 -o ShieldMobile.xcframework)
 if [[ -n "$LDFLAGS" ]]; then

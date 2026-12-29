@@ -1,6 +1,6 @@
 module shield/control
 
-go 1.26.10
+go 1.26.12
 
 require (
 	github.com/alexedwards/argon2id v1.0.0

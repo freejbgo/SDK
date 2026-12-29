@@ -12,7 +12,7 @@ fi
 
 mkdir -p "$dest/windows" "$dest/linux-x64" "$dest/android" "$dest/ios"
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 export CGO_ENABLED=1
 
 ldflags=""
@@ -62,11 +62,22 @@ fi
 if [ -n "${SHIELD_SDK_ANDROID_AAR:-}" ] && [ -f "${SHIELD_SDK_ANDROID_AAR}" ]; then
   cp "${SHIELD_SDK_ANDROID_AAR}" "$dest/android/shield-mobile.aar"
   built=1
+elif [ -n "${ANDROID_HOME:-}" ] && command -v javac >/dev/null 2>&1 && command -v gomobile >/dev/null 2>&1; then
+  if (cd "$root/sdk-core" && ./bind_android.sh); then
+    cp "$root/sdk-core/shield-mobile.aar" "$dest/android/shield-mobile.aar"
+    built=1
+  else
+    echo "build-sdk-release-binaries: android bind failed" >&2
+  fi
 fi
 
 if [ -n "${SHIELD_SDK_IOS_XCFRAMEWORK:-}" ] && [ -d "${SHIELD_SDK_IOS_XCFRAMEWORK}" ]; then
   rm -rf "$dest/ios/ShieldMobile.xcframework"
   cp -a "${SHIELD_SDK_IOS_XCFRAMEWORK}" "$dest/ios/ShieldMobile.xcframework"
+  built=1
+elif [ -n "${SHIELD_SDK_IOS_ARTIFACT_ZIP:-}" ] && [ -f "${SHIELD_SDK_IOS_ARTIFACT_ZIP}" ]; then
+  rm -rf "$dest/ios/ShieldMobile.xcframework"
+  unzip -q -o "${SHIELD_SDK_IOS_ARTIFACT_ZIP}" -d "$dest/ios"
   built=1
 fi
 

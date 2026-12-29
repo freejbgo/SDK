@@ -1,6 +1,6 @@
 module shield/sdk-core
 
-go 1.26.10
+go 1.26.12
 
 tool golang.org/x/mobile/cmd/gobind
 
