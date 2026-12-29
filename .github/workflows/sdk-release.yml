@@ -122,7 +122,11 @@ jobs:
             zip -r -q "$GITHUB_WORKSPACE/deploy/sdk/shield-sdk.zip" .
           )
           chmod +x scripts/write-shield-sdk-json.sh
-          version="${GITHUB_SHA:0:12}"
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME}"
+          else
+            version="${GITHUB_SHA:0:12}"
+          fi
           SHIELD_SDK_VERSION="$version" \
             ./scripts/write-shield-sdk-json.sh deploy/sdk/shield-sdk.zip deploy/sdk/shield-sdk.json
           chmod +x scripts/verify-sdk-zip-contents.sh
