@@ -176,7 +176,7 @@ fun startShield(instanceId: String, key: String): Int {
 ### 6.3 Swift 示例（Shield）
 
 ```swift
-import ShieldMobile // 模块名以 xcframework 为准
+import Mobile // gomobile 绑定；若 Xcode 显示不同模块名以工程为准
 
 let shield = MobileShield()
 let code = shield.init("INSTANCE-UUID", "sk-your-key")
