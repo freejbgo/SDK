@@ -496,6 +496,94 @@ export async function listOperatorInstances(): Promise<{ items: OperatorInstance
   return (await resp.json()) as { items: OperatorInstance[] }
 }
 
+export type PatchOperatorInstanceBody = {
+  expireAt?: string
+  deviceLimit?: number
+  concurrencyLimit?: number
+  bandwidthMbps?: number
+}
+
+export async function patchOperatorInstance(
+  id: string,
+  body: PatchOperatorInstanceBody,
+): Promise<OperatorInstance> {
+  const resp = await apiFetch(`/v1/operator/instances/${id}`, {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('patch_operator_instance_failed')
+  }
+  const out = (await resp.json()) as {
+    id: string
+    name: string
+    status: string
+    expireAt: string
+    deviceLimit: number
+    concurrencyLimit: number
+    bandwidthMbps: number
+  }
+  return {
+    id: out.id,
+    customerEmail: '',
+    name: out.name,
+    status: out.status,
+    expireAt: out.expireAt,
+    deviceLimit: out.deviceLimit,
+    concurrencyLimit: out.concurrencyLimit,
+    bandwidthMbps: out.bandwidthMbps,
+    rules: [],
+  }
+}
+
+export async function disableOperatorInstance(id: string): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/instances/${id}/disable`, {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 409) {
+    throw new Error('instance_inactive')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('disable_operator_instance_failed')
+  }
+}
+
+export async function enableOperatorInstance(id: string): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/instances/${id}/enable`, {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 409) {
+    throw new Error('instance_expired')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('enable_operator_instance_failed')
+  }
+}
+
 export type OperatorSettings = {
   productName: string
   browserTitle: string
