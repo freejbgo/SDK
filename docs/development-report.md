@@ -405,8 +405,9 @@ flowchart LR
 | 全平台 SDK zip（#631） | **已合并 main** | `sdk-release.yml`、`install.sh`、绿场 `deploy/sdk`、无镜像内置包 |
 | 首发 Release `v*` | **待运营** | Actions 打开后打标签；装主控下载全量 zip |
 | N1 多拨号 IP | **已合并**（#633） | `002` 建子表 + 删列；API `dialAddrs[]`；重装后录多 IP |
-| O-1 客户管理 | **API 已合并**（#634） | 冻结/删除/列表；运营台 UI 待做 |
-| O-2 ~ O-4 运营台 | **未开始** | §4 清单 |
+| O-1 客户管理 | **#637 待合并** | API #634 + `/operator/customers` |
+| O-2 实例运营 | **#637 待合并** | PATCH 配额/续期 + 代停启 |
+| O-3 ~ O-4 | **未开始** | §4 清单 |
 
 ---
 

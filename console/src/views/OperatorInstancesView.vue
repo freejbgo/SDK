@@ -4,6 +4,8 @@
       <h1>{{ title }}</h1>
       <p>
         <RouterLink to="/operator/nodes">{{ t('operatorInstances.backToNodes') }}</RouterLink>
+        ·
+        <RouterLink to="/operator/customers">{{ t('customers.nav') }}</RouterLink>
       </p>
 
       <h2>{{ t('operatorInstances.quotasHeading') }}</h2>
