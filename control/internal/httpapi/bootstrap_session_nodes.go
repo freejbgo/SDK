@@ -98,15 +98,21 @@ func loadSessionBootstrapRules(ctx context.Context, pool *pgxpool.Pool, instance
 	return rules, rows.Err()
 }
 
-func loadSessionQualifiedNodes(ctx context.Context, pool *pgxpool.Pool) ([]sessionBootstrapNode, error) {
+func loadSessionQualifiedNodes(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) ([]sessionBootstrapNode, error) {
 	rows, err := pool.Query(ctx, `
-		SELECT id, host, region, spki_sha256, listen_ports, last_heartbeat_at
-		FROM access_nodes
-		WHERE trusted = true
-		  AND gost_ok = true
-		  AND last_heartbeat_at IS NOT NULL
-		  AND now() - last_heartbeat_at <= interval '90 seconds'
-	`)
+		SELECT n.id, n.host, n.region, n.spki_sha256, n.listen_ports, n.last_heartbeat_at
+		FROM access_nodes n
+		INNER JOIN node_groups ng ON ng.id = n.node_group_id
+		INNER JOIN instances i ON i.id = $1
+		WHERE n.trusted = true
+		  AND n.gost_ok = true
+		  AND n.last_heartbeat_at IS NOT NULL
+		  AND now() - n.last_heartbeat_at <= interval '90 seconds'
+		  AND (
+		    ng.shared = true
+		    OR (i.node_group_id IS NOT NULL AND n.node_group_id = i.node_group_id)
+		  )
+	`, instanceID)
 	if err != nil {
 		return nil, err
 	}
