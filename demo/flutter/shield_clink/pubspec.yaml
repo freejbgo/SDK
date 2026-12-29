@@ -1,5 +1,5 @@
 name: shield_clink
-description: Flutter MethodChannel bridge to gomobile Shield ClinkInit (金盾 clinkStart 语义).
+description: Flutter MethodChannel bridge to gomobile Shield ClinkInit (clinkStart 语义).
 version: 0.1.0
 publish_to: none
 
