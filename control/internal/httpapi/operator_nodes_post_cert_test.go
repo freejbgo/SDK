@@ -30,8 +30,8 @@ func TestPostOperatorNodeCertSANDNSMatchesHost(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p358",
 		"host":"node-p358.example",
-		"dialAddr":"203.0.113.92",
-		"egressIp":"203.0.113.93",
+		"dialAddrs":["203.0.113.92"],
+		"egressIps":["203.0.113.93"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -62,8 +62,8 @@ func TestPostOperatorNodeCertCNMatchesHost(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p359",
 		"host":"node-p359.example",
-		"dialAddr":"203.0.113.94",
-		"egressIp":"203.0.113.95",
+		"dialAddrs":["203.0.113.94"],
+		"egressIps":["203.0.113.95"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -88,8 +88,8 @@ func createOperatorNodeCerts(t *testing.T, srvURL, token string, pLabel string, 
 	body := []byte(fmt.Sprintf(`{
 		"name":"node-%s",
 		"host":"node-%s.example",
-		"dialAddr":"203.0.113.%d",
-		"egressIp":"203.0.113.%d",
+		"dialAddrs":["203.0.113.%d"],
+		"egressIps":["203.0.113.%d"],
 		"region":"cn",
 		"isp":""
 	}`, pLabel, pLabel, dialOctet, egressOctet))

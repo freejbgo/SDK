@@ -25,8 +25,8 @@ func TestPostOperatorNodeStoresSecretHashNotPlaintext(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p297",
 		"host":"node-p297.example",
-		"dialAddr":"203.0.113.60",
-		"egressIp":"203.0.113.61",
+		"dialAddrs":["203.0.113.60"],
+		"egressIps":["203.0.113.61"],
 		"region":"cn",
 		"isp":""
 	}`)

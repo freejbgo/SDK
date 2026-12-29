@@ -27,8 +27,8 @@ func createOperatorNodeID(t *testing.T, srvURL, token, name, host string) string
 	body := []byte(`{
 		"name":"` + name + `",
 		"host":"` + host + `",
-		"dialAddr":"203.0.113.170",
-		"egressIp":"203.0.113.171",
+		"dialAddrs":["203.0.113.170"],
+		"egressIps":["203.0.113.171"],
 		"region":"cn",
 		"isp":""
 	}`)

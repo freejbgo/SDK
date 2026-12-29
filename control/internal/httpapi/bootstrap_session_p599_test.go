@@ -37,8 +37,8 @@ func TestSessionListenPortFilterP599(t *testing.T) {
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p599",
 		"host":"node-p599.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -88,8 +88,8 @@ func TestSessionIntersectionCountsValidPortsP600(t *testing.T) {
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p600-a",
 		"host":"node-p600-a.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -107,8 +107,8 @@ func TestSessionIntersectionCountsValidPortsP600(t *testing.T) {
 	respB := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p600-b",
 		"host":"node-p600-b.example",
-		"dialAddr":"203.0.113.50",
-		"egressIp":"203.0.113.51",
+		"dialAddrs":["203.0.113.50"],
+		"egressIps":["203.0.113.51"],
 		"region":"cn",
 		"isp":""
 	}`))

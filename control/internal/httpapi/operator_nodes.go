@@ -4,20 +4,18 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/netip"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"shield/control/internal/ca"
-	"shield/control/internal/nodeaddr"
 	"shield/control/internal/nodecredential"
 	"shield/control/internal/nodehost"
+	"shield/control/internal/nodedial"
 )
 
 func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
@@ -35,14 +33,14 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		var body struct {
-			Name      string          `json:"name"`
-			Host      string          `json:"host"`
-			DialAddr  string          `json:"dialAddr"`
-			EgressIP  string          `json:"egressIp"`
-			Region    string          `json:"region"`
-			ISP       string          `json:"isp"`
-			DialAddr6 json.RawMessage `json:"dialAddr6"`
-			EgressIP6 json.RawMessage `json:"egressIp6"`
+			Name        string   `json:"name"`
+			Host        string   `json:"host"`
+			DialAddrs   []string `json:"dialAddrs"`
+			EgressIPs   []string `json:"egressIps"`
+			Region      string   `json:"region"`
+			ISP         string   `json:"isp"`
+			DialAddrs6  []string `json:"dialAddrs6"`
+			EgressIPs6  []string `json:"egressIps6"`
 		}
 		dec := json.NewDecoder(limitRequestBody(w, r.Body))
 		dec.DisallowUnknownFields()
@@ -79,73 +77,14 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		dialAddr, err := nodeaddr.Normalize(body.DialAddr)
-		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-			return
-		}
-		egressIP, err := nodeaddr.Normalize(body.EgressIP)
+
+		addrs, err := nodedial.ParseCreate(body.DialAddrs, body.DialAddrs6, body.EgressIPs, body.EgressIPs6)
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
 
-		d6Raw, e6Raw, invalidPair := resolveSecondAddrPair(body.DialAddr6, body.EgressIP6)
-		if invalidPair {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-			return
-		}
-		var dialAddr6SQL, egressIP6SQL interface{}
-		if d6Raw != nil {
-			d6, _ := d6Raw.(string)
-			e6, _ := e6Raw.(string)
-			normD6, err := nodeaddr.Normalize(d6)
-			if err != nil {
-				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-				return
-			}
-			normE6, err := nodeaddr.Normalize(e6)
-			if err != nil {
-				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-				return
-			}
-			parsedDial, err := netip.ParseAddr(dialAddr)
-			if err != nil {
-				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-				return
-			}
-			parsedD6, err := netip.ParseAddr(normD6)
-			if err != nil {
-				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-				return
-			}
-			parsedE6, err := netip.ParseAddr(normE6)
-			if err != nil {
-				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-				return
-			}
-			if parsedDial.Is4() == parsedD6.Is4() {
-				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-				return
-			}
-			if parsedD6.Is4() != parsedE6.Is4() {
-				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-				return
-			}
-			dialAddr6SQL = normD6
-			egressIP6SQL = normE6
-		}
-		parsedDial, err := netip.ParseAddr(dialAddr)
-		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-			return
-		}
-		if dialAddr6SQL == nil && !parsedDial.Is4() {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-			return
-		}
-
-		conflictCode, err := nodeCreateConflictCode(ctx, pool, name, host, dialAddr, dialAddr6SQL)
+		conflictCode, err := nodeCreateConflictCode(ctx, pool, name, host, addrs.AllDialAddrs())
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
@@ -190,37 +129,43 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
-			err = pool.QueryRow(ctx, `
-				INSERT INTO access_nodes (name, host, dial_addr, egress_ip, dial_addr6, egress_ip6, region, isp, secret_hash)
-				VALUES ($1, $2, $3::inet, $4::inet, $5::inet, $6::inet, $7, $8, $9)
-				RETURNING id
-			`, name, host, dialAddr, egressIP, dialAddr6SQL, egressIP6SQL, region, isp, hash).Scan(&nodeID)
-			if err == nil {
-				secret = plain
-				break
-			}
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-				switch pgErr.ConstraintName {
-				case "access_nodes_name_key":
-					writeJSONError(w, http.StatusConflict, "name_taken", "name taken")
-					return
-				case "access_nodes_host_key":
-					writeJSONError(w, http.StatusConflict, "host_taken", "host taken")
-					return
-				case "access_nodes_dial_addr_key", "access_nodes_dial_addr6_key":
-					writeJSONError(w, http.StatusConflict, "dial_addr_taken", "dial addr taken")
-					return
-				case "access_nodes_secret_hash_key":
-					continue
-				}
-			}
-			if errors.Is(err, pgx.ErrNoRows) {
+
+			tx, err := pool.Begin(ctx)
+			if err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
-			return
+			err = tx.QueryRow(ctx, `
+				INSERT INTO access_nodes (name, host, region, isp, secret_hash)
+				VALUES ($1, $2, $3, $4, $5)
+				RETURNING id
+			`, name, host, region, isp, hash).Scan(&nodeID)
+			if err != nil {
+				_ = tx.Rollback(ctx)
+				var pgErr *pgconn.PgError
+				if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "access_nodes_secret_hash_key" {
+					continue
+				}
+				if handled := writeNodeInsertConflict(w, err); handled {
+					return
+				}
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			if err := nodedial.InsertAddresses(ctx, tx, nodeID, addrs); err != nil {
+				_ = tx.Rollback(ctx)
+				if handled := writeNodeInsertConflict(w, err); handled {
+					return
+				}
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			if err := tx.Commit(ctx); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			secret = plain
+			break
 		}
 		if secret == "" {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
@@ -236,4 +181,24 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			"serverKeyPem":  string(keyPEM),
 		})
 	}
+}
+
+func writeNodeInsertConflict(w http.ResponseWriter, err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "23505" {
+		return false
+	}
+	switch pgErr.ConstraintName {
+	case "access_nodes_name_key":
+		writeJSONError(w, http.StatusConflict, "name_taken", "name taken")
+	case "access_nodes_host_key":
+		writeJSONError(w, http.StatusConflict, "host_taken", "host taken")
+	case "node_dial_addresses_addr_key":
+		writeJSONError(w, http.StatusConflict, "dial_addr_taken", "dial addr taken")
+	case "access_nodes_secret_hash_key":
+		return false
+	default:
+		writeJSONError(w, http.StatusConflict, "conflict", "conflict")
+	}
+	return true
 }

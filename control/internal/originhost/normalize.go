@@ -105,32 +105,48 @@ func normalizeHostname(ctx context.Context, pool *pgxpool.Pool, s string) (strin
 }
 
 func forbiddenNodeAddr(ctx context.Context, pool *pgxpool.Pool, addr netip.Addr) bool {
-	rows, err := pool.Query(ctx, `
-		SELECT host::text, dial_addr::text, egress_ip::text, dial_addr6::text, egress_ip6::text
-		FROM access_nodes
+	target := addr.Unmap()
+	rows, err := pool.Query(ctx, `SELECT host FROM access_nodes`)
+	if err != nil {
+		return true
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var host string
+		if err := rows.Scan(&host); err != nil {
+			return true
+		}
+		parsed, err := netip.ParseAddr(host)
+		if err != nil {
+			continue
+		}
+		if parsed.Unmap() == target {
+			return true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return true
+	}
+	rows, err = pool.Query(ctx, `
+		SELECT host(addr) FROM node_dial_addresses
+		UNION ALL
+		SELECT host(addr) FROM node_egress_addresses
 	`)
 	if err != nil {
 		return true
 	}
 	defer rows.Close()
-	target := addr.Unmap()
 	for rows.Next() {
-		var host string
-		var dial, egress, dial6, egress6 *string
-		if err := rows.Scan(&host, &dial, &egress, &dial6, &egress6); err != nil {
+		var lit string
+		if err := rows.Scan(&lit); err != nil {
 			return true
 		}
-		for _, lit := range []*string{dial, egress, dial6, egress6} {
-			if lit == nil || *lit == "" {
-				continue
-			}
-			parsed, err := netip.ParseAddr(*lit)
-			if err != nil {
-				continue
-			}
-			if parsed.Unmap() == target {
-				return true
-			}
+		parsed, err := netip.ParseAddr(lit)
+		if err != nil {
+			continue
+		}
+		if parsed.Unmap() == target {
+			return true
 		}
 	}
 	return rows.Err() != nil

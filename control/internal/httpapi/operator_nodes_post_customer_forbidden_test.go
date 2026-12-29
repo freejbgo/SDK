@@ -23,8 +23,8 @@ func TestPostOperatorNodesCustomerForbidden(t *testing.T) {
 	body := []byte(`{
 		"name":"node-cust",
 		"host":"node-cust.example",
-		"dialAddr":"203.0.113.20",
-		"egressIp":"203.0.113.21",
+		"dialAddrs":["203.0.113.20"],
+		"egressIps":["203.0.113.21"],
 		"region":"cn",
 		"isp":""
 	}`)

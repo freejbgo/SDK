@@ -28,13 +28,13 @@ func TestPostOperatorNodeAcceptsHostname253Chars(t *testing.T) {
 	if len(host) != 253 {
 		t.Fatalf("host len: %d", len(host))
 	}
-	body, err := json.Marshal(map[string]string{
-		"name":     "node-p309",
-		"host":     host,
-		"dialAddr": "203.0.113.180",
-		"egressIp": "203.0.113.181",
-		"region":   "cn",
-		"isp":      "",
+	body, err := json.Marshal(map[string]any{
+		"name":      "node-p309",
+		"host":      host,
+		"dialAddrs": []string{"203.0.113.180"},
+		"egressIps": []string{"203.0.113.181"},
+		"region":    "cn",
+		"isp":       "",
 	})
 	if err != nil {
 		t.Fatalf("marshal: %v", err)

@@ -115,10 +115,10 @@ func TestNodeHeartbeatDualStackNodeOneServiceNoAddrP465(t *testing.T) {
 	nodeBody := []byte(`{
 		"name":"node-p465",
 		"host":"node-p465.example",
-		"dialAddr":"203.0.113.10",
-		"egressIp":"203.0.113.11",
-		"dialAddr6":"2001:db8::1",
-		"egressIp6":"2001:db8::2",
+		"dialAddrs":["203.0.113.10"],
+		"egressIps":["203.0.113.11"],
+		"dialAddrs6":["2001:db8::1"],
+		"egressIps6":["2001:db8::2"],
 		"region":"cn",
 		"isp":""
 	}`)

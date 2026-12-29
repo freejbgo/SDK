@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/nodedial"
 )
 
 const (
@@ -18,8 +19,7 @@ const (
 type sessionBootstrapNode struct {
 	id            uuid.UUID
 	host          string
-	dialAddr      string
-	dialAddr6     *string
+	dialAddrs     []string
 	region        string
 	spkiSha256    string
 	listenPorts   []int
@@ -100,8 +100,7 @@ func loadSessionBootstrapRules(ctx context.Context, pool *pgxpool.Pool, instance
 
 func loadSessionQualifiedNodes(ctx context.Context, pool *pgxpool.Pool) ([]sessionBootstrapNode, error) {
 	rows, err := pool.Query(ctx, `
-		SELECT id, host, host(dial_addr), region, spki_sha256, listen_ports, last_heartbeat_at,
-			CASE WHEN dial_addr6 IS NULL THEN NULL::text ELSE host(dial_addr6) END
+		SELECT id, host, region, spki_sha256, listen_ports, last_heartbeat_at
 		FROM access_nodes
 		WHERE trusted = true
 		  AND gost_ok = true
@@ -114,21 +113,30 @@ func loadSessionQualifiedNodes(ctx context.Context, pool *pgxpool.Pool) ([]sessi
 	defer rows.Close()
 
 	nodes := make([]sessionBootstrapNode, 0)
+	var nodeIDs []uuid.UUID
 	for rows.Next() {
-		var (
-			node sessionBootstrapNode
-			d6   *string
-		)
+		var node sessionBootstrapNode
 		if err := rows.Scan(
-			&node.id, &node.host, &node.dialAddr, &node.region, &node.spkiSha256,
-			&node.listenPorts, &node.lastHeartbeat, &d6,
+			&node.id, &node.host, &node.region, &node.spkiSha256,
+			&node.listenPorts, &node.lastHeartbeat,
 		); err != nil {
 			return nil, err
 		}
-		node.dialAddr6 = d6
 		nodes = append(nodes, node)
+		nodeIDs = append(nodeIDs, node.id)
 	}
-	return nodes, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	dialMap, err := nodedial.DialAddrsByNodeID(ctx, pool, nodeIDs)
+	if err != nil {
+		return nil, err
+	}
+	for i := range nodes {
+		nodes[i].dialAddrs = dialMap[nodes[i].id]
+	}
+	return nodes, nil
 }
 
 func pickSessionAnchorNode(nodes []sessionBootstrapNode, rules []sessionBootstrapRule) (sessionBootstrapNode, []sessionBootstrapRule, bool) {
@@ -176,19 +184,16 @@ func buildSessionAccessPoints(nodes []sessionBootstrapNode, ready []sessionBoots
 	}
 	sortSessionAccessNodes(eligible)
 
-	points := make([]map[string]string, 0, len(eligible)*2)
+	points := make([]map[string]string, 0)
 	for _, node := range eligible {
 		spki := strings.ToLower(node.spkiSha256)
-		points = append(points, map[string]string{
-			"host":       node.host,
-			"dialAddr":   node.dialAddr,
-			"region":     node.region,
-			"spkiSha256": spki,
-		})
-		if node.dialAddr6 != nil && *node.dialAddr6 != "" {
+		for _, dial := range node.dialAddrs {
+			if dial == "" {
+				continue
+			}
 			points = append(points, map[string]string{
 				"host":       node.host,
-				"dialAddr":   *node.dialAddr6,
+				"dialAddr":   dial,
 				"region":     node.region,
 				"spkiSha256": spki,
 			})

@@ -14,8 +14,8 @@ func TestPostOperatorNodeStoresUnmappedDialAddr(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p332",
 		"host":"node-p332.example",
-		"dialAddr":"::ffff:203.0.113.10",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["::ffff:203.0.113.10"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -34,11 +34,8 @@ func TestPostOperatorNodeStoresUnmappedDialAddr(t *testing.T) {
 		t.Fatal("missing id")
 	}
 
-	var stored string
-	if err := pool.QueryRow(ctx, "SELECT host(dial_addr) FROM access_nodes WHERE id = $1", out.ID).Scan(&stored); err != nil {
-		t.Fatalf("row: %v", err)
-	}
+	stored := queryNodeV4Dial(t, pool, ctx, out.ID)
 	if stored != "203.0.113.10" {
-		t.Fatalf("host(dial_addr): %q", stored)
+		t.Fatalf("host(v4 dial): %q", stored)
 	}
 }

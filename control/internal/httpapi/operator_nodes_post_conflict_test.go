@@ -92,8 +92,8 @@ func TestPostOperatorNodeNameConflictP415(t *testing.T) {
 	body := []byte(`{
 		"name":"same-name",
 		"host":"two.example",
-		"dialAddr":"203.0.113.42",
-		"egressIp":"203.0.113.43",
+		"dialAddrs":["203.0.113.42"],
+		"egressIps":["203.0.113.43"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -106,8 +106,8 @@ func TestPostOperatorNodeIPv6OnlyBeforeNameConflictP416(t *testing.T) {
 
 	body := []byte(`{
 		"name":"same-name",
-		"dialAddr":"2001:db8::1",
-		"egressIp":"2001:db8::2",
+		"dialAddrs":["2001:db8::1"],
+		"egressIps":["2001:db8::2"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -122,8 +122,8 @@ func TestPostOperatorNodeIPv6OnlyBeforeDialCrossConflictP417(t *testing.T) {
 	body := []byte(`{
 		"name":"node-cross",
 		"host":"cross.example",
-		"dialAddr":"2001:db8::70",
-		"egressIp":"2001:db8::71",
+		"dialAddrs":["2001:db8::70"],
+		"egressIps":["2001:db8::71"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -137,8 +137,8 @@ func TestPostOperatorNodeHostConflictP418(t *testing.T) {
 	body := []byte(`{
 		"name":"node-b",
 		"host":"same.example",
-		"dialAddr":"203.0.113.45",
-		"egressIp":"203.0.113.46",
+		"dialAddrs":["203.0.113.45"],
+		"egressIps":["203.0.113.46"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -152,8 +152,8 @@ func TestPostOperatorNodeIPv6OnlyBeforeHostConflictP419(t *testing.T) {
 	body := []byte(`{
 		"name":"node-b",
 		"host":"same.example",
-		"dialAddr":"2001:db8::3",
-		"egressIp":"2001:db8::4",
+		"dialAddrs":["2001:db8::3"],
+		"egressIps":["2001:db8::4"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -167,8 +167,8 @@ func TestPostOperatorNodeHostCaseConflictP420(t *testing.T) {
 	body := []byte(`{
 		"name":"node-d",
 		"host":"Same.Example",
-		"dialAddr":"203.0.113.49",
-		"egressIp":"203.0.113.53",
+		"dialAddrs":["203.0.113.49"],
+		"egressIps":["203.0.113.53"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -182,8 +182,8 @@ func TestPostOperatorNodeIPv6OnlyBeforeHostCaseConflictP421(t *testing.T) {
 	body := []byte(`{
 		"name":"node-case-b",
 		"host":"Case.Example",
-		"dialAddr":"2001:db8::91",
-		"egressIp":"2001:db8::92",
+		"dialAddrs":["2001:db8::91"],
+		"egressIps":["2001:db8::92"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -197,8 +197,8 @@ func TestPostOperatorNodeHostTrailingDotConflictP422(t *testing.T) {
 	body := []byte(`{
 		"name":"node-m",
 		"host":"node.example.com.",
-		"dialAddr":"203.0.113.82",
-		"egressIp":"203.0.113.83",
+		"dialAddrs":["203.0.113.82"],
+		"egressIps":["203.0.113.83"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -212,8 +212,8 @@ func TestPostOperatorNodeIPv6OnlyBeforeHostTrailingDotConflictP423(t *testing.T)
 	body := []byte(`{
 		"name":"node-dot-b",
 		"host":"node.example.com.",
-		"dialAddr":"2001:db8::93",
-		"egressIp":"2001:db8::94",
+		"dialAddrs":["2001:db8::93"],
+		"egressIps":["2001:db8::94"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -228,8 +228,8 @@ func TestPostOperatorNodeHostWhitespaceConflictP424(t *testing.T) {
 		body := []byte(`{
 			"name":"node-p",
 			"host":"` + host + `",
-			"dialAddr":"203.0.113.85",
-			"egressIp":"203.0.113.86",
+			"dialAddrs":["203.0.113.85"],
+			"egressIps":["203.0.113.86"],
 			"region":"cn",
 			"isp":""
 		}`)
@@ -245,8 +245,8 @@ func TestPostOperatorNodeIPv6OnlyBeforeHostWhitespaceConflictP425(t *testing.T) 
 		body := []byte(`{
 			"name":"node-space-b",
 			"host":"` + host + `",
-			"dialAddr":"2001:db8::95",
-			"egressIp":"2001:db8::96",
+			"dialAddrs":["2001:db8::95"],
+			"egressIps":["2001:db8::96"],
 			"region":"cn",
 			"isp":""
 		}`)
@@ -261,8 +261,8 @@ func TestPostOperatorNodeDialAddrConflictP426(t *testing.T) {
 	body := []byte(`{
 		"name":"node-f",
 		"host":"f.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.48",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.48"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -277,8 +277,8 @@ func TestPostOperatorNodeIPv6OnlyBeforeDialConflictP427(t *testing.T) {
 	body := []byte(`{
 		"name":"node-f",
 		"host":"f.example",
-		"dialAddr":"2001:db8::7",
-		"egressIp":"2001:db8::8",
+		"dialAddrs":["2001:db8::7"],
+		"egressIps":["2001:db8::8"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -292,8 +292,8 @@ func TestPostOperatorNodeMappedDialAddrConflictP428(t *testing.T) {
 	body := []byte(`{
 		"name":"node-h",
 		"host":"h.example",
-		"dialAddr":"::ffff:198.51.100.40",
-		"egressIp":"198.51.100.41",
+		"dialAddrs":["::ffff:198.51.100.40"],
+		"egressIps":["198.51.100.41"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -307,8 +307,8 @@ func TestPostOperatorNodeNameBeforeHostConflictP429(t *testing.T) {
 	body := []byte(`{
 		"name":"same-name",
 		"host":"both.example",
-		"dialAddr":"203.0.113.52",
-		"egressIp":"203.0.113.54",
+		"dialAddrs":["203.0.113.52"],
+		"egressIps":["203.0.113.54"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -322,8 +322,8 @@ func TestPostOperatorNodeHostBeforeDialConflictP430(t *testing.T) {
 	body := []byte(`{
 		"name":"node-j",
 		"host":"both2.example",
-		"dialAddr":"203.0.113.60",
-		"egressIp":"203.0.113.61",
+		"dialAddrs":["203.0.113.60"],
+		"egressIps":["203.0.113.61"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -337,8 +337,8 @@ func TestPostOperatorNodeNameBeforeDialConflictP431(t *testing.T) {
 	body := []byte(`{
 		"name":"same-name-2",
 		"host":"f2.example",
-		"dialAddr":"203.0.113.70",
-		"egressIp":"203.0.113.71",
+		"dialAddrs":["203.0.113.70"],
+		"egressIps":["203.0.113.71"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -352,10 +352,10 @@ func TestPostOperatorNodeNameBeforeSecondDialConflictP432(t *testing.T) {
 	body := []byte(`{
 		"name":"same-name",
 		"host":"other.example",
-		"dialAddr":"2001:db8::80",
-		"egressIp":"2001:db8::81",
-		"dialAddr6":"203.0.113.80",
-		"egressIp6":"203.0.113.81",
+		"dialAddrs":["203.0.113.99"],
+		"egressIps":["203.0.113.100"],
+		"dialAddrs6":["2001:db8::80"],
+		"egressIps6":["2001:db8::81"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -370,10 +370,10 @@ func TestPostOperatorNodeHostBeforeSecondDialConflictP433(t *testing.T) {
 	body := []byte(`{
 		"name":"other-name",
 		"host":"same.example",
-		"dialAddr":"2001:db8::91",
-		"egressIp":"2001:db8::92",
-		"dialAddr6":"203.0.113.90",
-		"egressIp6":"203.0.113.91",
+		"dialAddrs":["203.0.113.91"],
+		"egressIps":["203.0.113.92"],
+		"dialAddrs6":["2001:db8::91"],
+		"egressIps6":["2001:db8::92"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -387,10 +387,10 @@ func TestPostOperatorNodeMappedDialAddr6HitsPrimaryDialP434(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p434",
 		"host":"node-p434.example",
-		"dialAddr":"2001:db8::50",
-		"egressIp":"2001:db8::51",
-		"dialAddr6":"::ffff:198.51.100.50",
-		"egressIp6":"198.51.100.51",
+		"dialAddrs":["203.0.113.201"],
+		"egressIps":["203.0.113.202"],
+		"dialAddrs6":["::ffff:198.51.100.50"],
+		"egressIps6":["198.51.100.51"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -405,10 +405,10 @@ func TestPostOperatorNodeMappedDialAddr6HitsSecondDialP435(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p435",
 		"host":"node-p435.example",
-		"dialAddr":"2001:db8::67",
-		"egressIp":"2001:db8::68",
-		"dialAddr6":"::ffff:198.51.100.66",
-		"egressIp6":"198.51.100.67",
+		"dialAddrs":["203.0.113.202"],
+		"egressIps":["203.0.113.203"],
+		"dialAddrs6":["::ffff:198.51.100.66"],
+		"egressIps6":["198.51.100.67"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -423,10 +423,10 @@ func TestPostOperatorNodeMappedDialAddrHitsSecondDialP436(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p436",
 		"host":"node-p436.example",
-		"dialAddr":"::ffff:198.51.100.70",
-		"egressIp":"198.51.100.71",
-		"dialAddr6":"2001:db8::77",
-		"egressIp6":"2001:db8::78",
+		"dialAddrs":["::ffff:198.51.100.70"],
+		"egressIps":["198.51.100.71"],
+		"dialAddrs6":["2001:db8::77"],
+		"egressIps6":["2001:db8::78"],
 		"region":"cn",
 		"isp":""
 	}`)

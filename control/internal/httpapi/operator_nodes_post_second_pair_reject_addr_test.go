@@ -11,10 +11,10 @@ func rejectSecondPairBadDialAddr6(t *testing.T, dialAddr6, nodeName string, prim
 		body = fmt.Sprintf(`{
 			"name":%q,
 			"host":%q,
-			"dialAddr":"2001:db8::1",
-			"egressIp":"2001:db8::2",
+			"dialAddrs":["2001:db8::1"],
+			"egressIps":["2001:db8::2"],
 			"dialAddr6":%q,
-			"egressIp6":"203.0.113.40",
+			"egressIps6":["203.0.113.40"],
 			"region":"cn",
 			"isp":""
 		}`, nodeName, nodeName+".example", dialAddr6)
@@ -22,10 +22,10 @@ func rejectSecondPairBadDialAddr6(t *testing.T, dialAddr6, nodeName string, prim
 		body = fmt.Sprintf(`{
 			"name":%q,
 			"host":%q,
-			"dialAddr":"203.0.113.10",
-			"egressIp":"203.0.113.11",
+			"dialAddrs":["203.0.113.10"],
+			"egressIps":["203.0.113.11"],
 			"dialAddr6":%q,
-			"egressIp6":"2001:db8::40",
+			"egressIps6":["2001:db8::40"],
 			"region":"cn",
 			"isp":""
 		}`, nodeName, nodeName+".example", dialAddr6)
@@ -39,9 +39,9 @@ func rejectSecondPairBadEgressIP6(t *testing.T, egressIP6, nodeName string, prim
 		body = fmt.Sprintf(`{
 			"name":%q,
 			"host":%q,
-			"dialAddr":"2001:db8::1",
-			"egressIp":"2001:db8::2",
-			"dialAddr6":"203.0.113.40",
+			"dialAddrs":["2001:db8::1"],
+			"egressIps":["2001:db8::2"],
+			"dialAddrs6":["203.0.113.40"],
 			"egressIp6":%q,
 			"region":"cn",
 			"isp":""
@@ -50,9 +50,9 @@ func rejectSecondPairBadEgressIP6(t *testing.T, egressIP6, nodeName string, prim
 		body = fmt.Sprintf(`{
 			"name":%q,
 			"host":%q,
-			"dialAddr":"203.0.113.10",
-			"egressIp":"203.0.113.11",
-			"dialAddr6":"2001:db8::40",
+			"dialAddrs":["203.0.113.10"],
+			"egressIps":["203.0.113.11"],
+			"dialAddrs6":["2001:db8::40"],
 			"egressIp6":%q,
 			"region":"cn",
 			"isp":""

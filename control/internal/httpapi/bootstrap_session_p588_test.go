@@ -54,8 +54,8 @@ func TestSessionUsesNodeWithMostPortsP588(t *testing.T) {
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p588-a",
 		"host":"node-p588-a.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -71,8 +71,8 @@ func TestSessionUsesNodeWithMostPortsP588(t *testing.T) {
 	respB := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p588-b",
 		"host":"node-p588-b.example",
-		"dialAddr":"203.0.113.50",
-		"egressIp":"203.0.113.51",
+		"dialAddrs":["203.0.113.50"],
+		"egressIps":["203.0.113.51"],
 		"region":"cn",
 		"isp":""
 	}`))

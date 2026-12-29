@@ -55,8 +55,8 @@ func TestPostOperatorNodeRejectsIPv6OnlyOmittingSecondPair(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p334-a",
 		"host":"node-p334-a.example",
-		"dialAddr":"2001:db8::1",
-		"egressIp":"2001:db8::2",
+		"dialAddrs":["2001:db8::1"],
+		"egressIps":["2001:db8::2"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -67,8 +67,8 @@ func TestPostOperatorNodeRejectsIPv6OnlyEmptySecondPair(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p334-b",
 		"host":"node-p334-b.example",
-		"dialAddr":"2001:db8::1",
-		"egressIp":"2001:db8::2",
+		"dialAddrs":["2001:db8::1"],
+		"egressIps":["2001:db8::2"],
 		"dialAddr6":"",
 		"egressIp6":"",
 		"region":"cn",
@@ -81,8 +81,8 @@ func TestPostOperatorNodeRejectsIPv6OnlyWithIPv4EgressOmittingSecondPair(t *test
 	body := []byte(`{
 		"name":"node-p334-c",
 		"host":"node-p334-c.example",
-		"dialAddr":"2001:db8::1",
-		"egressIp":"203.0.113.40",
+		"dialAddrs":["2001:db8::1"],
+		"egressIps":["203.0.113.40"],
 		"region":"cn",
 		"isp":""
 	}`)

@@ -21,8 +21,8 @@ func TestPostOperatorNodeRejectsIPHost(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p298",
 		"host":"203.0.113.10",
-		"dialAddr":"203.0.113.70",
-		"egressIp":"203.0.113.71",
+		"dialAddrs":["203.0.113.70"],
+		"egressIps":["203.0.113.71"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -71,8 +71,8 @@ func TestPostOperatorNodeRejectsIPHostTrailingDot(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p299",
 		"host":"203.0.113.10.",
-		"dialAddr":"203.0.113.80",
-		"egressIp":"203.0.113.81",
+		"dialAddrs":["203.0.113.80"],
+		"egressIps":["203.0.113.81"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -121,8 +121,8 @@ func TestPostOperatorNodeRejectsIPv6Host(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p300",
 		"host":"2001:db8::1",
-		"dialAddr":"203.0.113.90",
-		"egressIp":"203.0.113.91",
+		"dialAddrs":["203.0.113.90"],
+		"egressIps":["203.0.113.91"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -166,8 +166,8 @@ func TestPostOperatorNodeNormalizesHostname(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p301",
 		"host":"Node.Example.com.",
-		"dialAddr":"203.0.113.100",
-		"egressIp":"203.0.113.101",
+		"dialAddrs":["203.0.113.100"],
+		"egressIps":["203.0.113.101"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -207,8 +207,8 @@ func TestPostOperatorNodeRejectsLocalhostHost(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p302",
 		"host":"localhost",
-		"dialAddr":"203.0.113.110",
-		"egressIp":"203.0.113.111",
+		"dialAddrs":["203.0.113.110"],
+		"egressIps":["203.0.113.111"],
 		"region":"cn",
 		"isp":""
 	}`)

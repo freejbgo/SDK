@@ -23,8 +23,8 @@ func TestSessionAccessPointDialAddrP568(t *testing.T) {
 	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p568",
 		"host":"node-p568.example",
-		"dialAddr":"203.0.113.10",
-		"egressIp":"203.0.113.11",
+		"dialAddrs":["203.0.113.10"],
+		"egressIps":["203.0.113.11"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -38,15 +38,15 @@ func TestSessionAccessPointDialAddrIPv6P569(t *testing.T) {
 	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p569",
 		"host":"node-p569.example",
-		"dialAddr":"2001:db8::1",
-		"egressIp":"203.0.113.11",
-		"dialAddr6":"203.0.113.20",
-		"egressIp6":"203.0.113.21",
+		"dialAddrs":["203.0.113.20"],
+		"egressIps":["203.0.113.21"],
+		"dialAddrs6":["2001:db8::1"],
+		"egressIps6":["2001:db8::2"],
 		"region":"cn",
 		"isp":""
 	}`))
 	addrs := postSession150DialAddrs(t, srvURL, instanceID, keyPlain, nil)
-	if len(addrs) == 0 || addrs[0] != "2001:db8::1" {
+	if len(addrs) < 2 || addrs[1] != "2001:db8::1" {
 		t.Fatalf("dialAddrs: %v", addrs)
 	}
 }
@@ -55,8 +55,8 @@ func TestSessionSingleAccessPointP570(t *testing.T) {
 	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p570",
 		"host":"node-p570.example",
-		"dialAddr":"203.0.113.10",
-		"egressIp":"203.0.113.11",
+		"dialAddrs":["203.0.113.10"],
+		"egressIps":["203.0.113.11"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -73,10 +73,10 @@ func TestSessionDualAccessPointP571(t *testing.T) {
 	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p571",
 		"host":"node-p571.example",
-		"dialAddr":"203.0.113.10",
-		"egressIp":"203.0.113.11",
-		"dialAddr6":"2001:db8::1",
-		"egressIp6":"203.0.113.21",
+		"dialAddrs":["203.0.113.10"],
+		"egressIps":["203.0.113.11"],
+		"dialAddrs6":["2001:db8::1"],
+		"egressIps6":["203.0.113.21"],
 		"region":"hk",
 		"isp":""
 	}`))
@@ -113,15 +113,15 @@ func TestSessionSecondAccessPointIPv4P572(t *testing.T) {
 	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p572",
 		"host":"node-p572.example",
-		"dialAddr":"2001:db8::1",
-		"egressIp":"203.0.113.11",
-		"dialAddr6":"203.0.113.20",
-		"egressIp6":"203.0.113.21",
+		"dialAddrs":["203.0.113.20"],
+		"egressIps":["203.0.113.21"],
+		"dialAddrs6":["2001:db8::1"],
+		"egressIps6":["2001:db8::2"],
 		"region":"cn",
 		"isp":""
 	}`))
 	addrs := postSession150DialAddrs(t, srvURL, instanceID, keyPlain, nil)
-	if len(addrs) < 2 || addrs[1] != "203.0.113.20" {
+	if len(addrs) < 2 || addrs[0] != "203.0.113.20" || addrs[1] != "2001:db8::1" {
 		t.Fatalf("dialAddrs: %v", addrs)
 	}
 }
@@ -147,8 +147,8 @@ func TestSessionAccessPointOrderP573(t *testing.T) {
 	respB := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p573-old",
 		"host":"node-p573-old.example",
-		"dialAddr":"203.0.113.30",
-		"egressIp":"203.0.113.31",
+		"dialAddrs":["203.0.113.30"],
+		"egressIps":["203.0.113.31"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -163,10 +163,10 @@ func TestSessionAccessPointOrderP573(t *testing.T) {
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p573-new",
 		"host":"node-p573-new.example",
-		"dialAddr":"203.0.113.10",
-		"egressIp":"203.0.113.11",
-		"dialAddr6":"2001:db8::1",
-		"egressIp6":"203.0.113.12",
+		"dialAddrs":["203.0.113.10"],
+		"egressIps":["203.0.113.11"],
+		"dialAddrs6":["2001:db8::1"],
+		"egressIps6":["203.0.113.12"],
 		"region":"cn",
 		"isp":""
 	}`))

@@ -14,8 +14,8 @@ func TestPostOperatorNodeStoresUnmappedEgressIP(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p350",
 		"host":"node-p350.example",
-		"dialAddr":"203.0.113.70",
-		"egressIp":"::ffff:203.0.113.10",
+		"dialAddrs":["203.0.113.70"],
+		"egressIps":["::ffff:203.0.113.10"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -50,8 +50,8 @@ func TestPostOperatorNodeStoresCanonicalEgressIPv6(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p351",
 		"host":"node-p351.example",
-		"dialAddr":"203.0.113.10",
-		"egressIp":"2001:0DB8::1",
+		"dialAddrs":["203.0.113.10"],
+		"egressIps":["2001:0DB8::1"],
 		"region":"cn",
 		"isp":""
 	}`)

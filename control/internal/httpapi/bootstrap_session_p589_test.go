@@ -84,8 +84,8 @@ func TestSessionLargerIntersectionBeatsHeartbeatP589(t *testing.T) {
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p589-a",
 		"host":"node-p589-a.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -101,8 +101,8 @@ func TestSessionLargerIntersectionBeatsHeartbeatP589(t *testing.T) {
 	respB := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p589-b",
 		"host":"node-p589-b.example",
-		"dialAddr":"203.0.113.50",
-		"egressIp":"203.0.113.51",
+		"dialAddrs":["203.0.113.50"],
+		"egressIps":["203.0.113.51"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -153,8 +153,8 @@ func TestSessionSameHeartbeatPicksLowerNodeIDP590(t *testing.T) {
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p590-a",
 		"host":"node-p590-a.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -168,8 +168,8 @@ func TestSessionSameHeartbeatPicksLowerNodeIDP590(t *testing.T) {
 	respB := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p590-b",
 		"host":"node-p590-b.example",
-		"dialAddr":"203.0.113.50",
-		"egressIp":"203.0.113.51",
+		"dialAddrs":["203.0.113.50"],
+		"egressIps":["203.0.113.51"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -241,8 +241,8 @@ func TestUntrustedHidden(t *testing.T) {
 	respTrusted := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p591-trusted",
 		"host":"node-p591-trusted.example",
-		"dialAddr":"203.0.113.60",
-		"egressIp":"203.0.113.61",
+		"dialAddrs":["203.0.113.60"],
+		"egressIps":["203.0.113.61"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -258,8 +258,8 @@ func TestUntrustedHidden(t *testing.T) {
 	respHidden := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p591-untrusted",
 		"host":"node-p591-untrusted.example",
-		"dialAddr":"203.0.113.70",
-		"egressIp":"203.0.113.71",
+		"dialAddrs":["203.0.113.70"],
+		"egressIps":["203.0.113.71"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -301,8 +301,8 @@ func TestGostNotOKHiddenP592(t *testing.T) {
 	respOK := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p592-ok",
 		"host":"node-p592-ok.example",
-		"dialAddr":"203.0.113.80",
-		"egressIp":"203.0.113.81",
+		"dialAddrs":["203.0.113.80"],
+		"egressIps":["203.0.113.81"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -318,8 +318,8 @@ func TestGostNotOKHiddenP592(t *testing.T) {
 	respBad := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p592-bad",
 		"host":"node-p592-bad.example",
-		"dialAddr":"203.0.113.90",
-		"egressIp":"203.0.113.91",
+		"dialAddrs":["203.0.113.90"],
+		"egressIps":["203.0.113.91"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -364,8 +364,8 @@ func TestSessionAccessPointsNewerHeartbeatFirstP593(t *testing.T) {
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p593-a",
 		"host":"node-p593-a.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -380,8 +380,8 @@ func TestSessionAccessPointsNewerHeartbeatFirstP593(t *testing.T) {
 	respB := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p593-b",
 		"host":"node-p593-b.example",
-		"dialAddr":"203.0.113.50",
-		"egressIp":"203.0.113.51",
+		"dialAddrs":["203.0.113.50"],
+		"egressIps":["203.0.113.51"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -423,8 +423,8 @@ func TestSessionAccessPointsLowerIDFirstP594(t *testing.T) {
 	respA := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p594-a",
 		"host":"node-p594-a.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -438,8 +438,8 @@ func TestSessionAccessPointsLowerIDFirstP594(t *testing.T) {
 	respB := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p594-b",
 		"host":"node-p594-b.example",
-		"dialAddr":"203.0.113.50",
-		"egressIp":"203.0.113.51",
+		"dialAddrs":["203.0.113.50"],
+		"egressIps":["203.0.113.51"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -498,8 +498,8 @@ func TestSessionRulesOrderedByCreatedAtP595(t *testing.T) {
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p595",
 		"host":"node-p595.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -546,8 +546,8 @@ func TestSessionRulesTieBreakIDP596(t *testing.T) {
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p596",
 		"host":"node-p596.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -589,8 +589,8 @@ func TestNodeDropsAfter90s(t *testing.T) {
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p597",
 		"host":"node-p597.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))
@@ -639,8 +639,8 @@ func TestSessionEmptyListenPortsReturnsCode0P598(t *testing.T) {
 	respNode := postOperatorNode(t, srvURL, opToken, []byte(`{
 		"name":"node-p598",
 		"host":"node-p598.example",
-		"dialAddr":"203.0.113.40",
-		"egressIp":"203.0.113.41",
+		"dialAddrs":["203.0.113.40"],
+		"egressIps":["203.0.113.41"],
 		"region":"cn",
 		"isp":""
 	}`))

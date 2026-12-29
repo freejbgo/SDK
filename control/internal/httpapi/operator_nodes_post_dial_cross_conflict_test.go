@@ -59,10 +59,10 @@ func TestPostOperatorNodeDialAddr6HitsExistingDialAddr(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p412",
 		"host":"node-p412.example",
-		"dialAddr":"2001:db8::50",
-		"egressIp":"2001:db8::51",
-		"dialAddr6":"203.0.113.50",
-		"egressIp6":"203.0.113.52",
+		"dialAddrs":["203.0.113.52"],
+		"egressIps":["203.0.113.53"],
+		"dialAddrs6":["203.0.113.50"],
+		"egressIps6":["203.0.113.54"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -78,10 +78,10 @@ func TestPostOperatorNodeDialAddr6HitsExistingDialAddr6(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p413",
 		"host":"node-p413.example",
-		"dialAddr":"2001:db8::61",
-		"egressIp":"2001:db8::62",
-		"dialAddr6":"203.0.113.60",
-		"egressIp6":"203.0.113.63",
+		"dialAddrs":["203.0.113.63"],
+		"egressIps":["203.0.113.64"],
+		"dialAddrs6":["203.0.113.60"],
+		"egressIps6":["203.0.113.65"],
 		"region":"cn",
 		"isp":""
 	}`)
@@ -97,10 +97,10 @@ func TestPostOperatorNodeDialAddrHitsExistingDialAddr6(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p414",
 		"host":"node-p414.example",
-		"dialAddr":"203.0.113.70",
-		"egressIp":"203.0.113.71",
-		"dialAddr6":"2001:db8::71",
-		"egressIp6":"2001:db8::73",
+		"dialAddrs":["203.0.113.70"],
+		"egressIps":["203.0.113.71"],
+		"dialAddrs6":["2001:db8::71"],
+		"egressIps6":["2001:db8::73"],
 		"region":"cn",
 		"isp":""
 	}`)

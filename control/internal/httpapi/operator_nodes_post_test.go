@@ -41,8 +41,8 @@ func TestPostOperatorNodeSuccessServerKeyPemOnce(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p292",
 		"host":"node-p292.example",
-		"dialAddr":"203.0.113.10",
-		"egressIp":"203.0.113.11",
+		"dialAddrs":["203.0.113.10"],
+		"egressIps":["203.0.113.11"],
 		"region":"cn",
 		"isp":""
 	}`)
