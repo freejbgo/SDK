@@ -513,5 +513,5 @@ shield-sdk.zip
 **下一步建议**：
 
 1. **打 `v*` 标签** → CI 上传 Release（`shield-sdk.zip` 的 `version` 与标签一致）→ **`install.sh` + 控制台下载验收**（见 [sdk-release-ops.md](sdk-release-ops.md)）。  
-2. **P1**：O-8 邮件/Webhook、O-9 密码重置。  
+2. **P1**：O-8 告警推送、自助忘记密码（邮件）。  
 3. 生产环境确认 GitHub Actions **已启用** `SDK unified pack` 工作流。

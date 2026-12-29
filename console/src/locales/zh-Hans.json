@@ -194,7 +194,8 @@
         "unfreeze": "解冻客户",
         "delete": "删除客户",
         "clear_defaults": "清除客户默认套餐",
-        "set_defaults": "设置客户默认套餐"
+        "set_defaults": "设置客户默认套餐",
+        "reset_password": "重置客户密码"
       },
       "instance": {
         "update": "修改实例",
