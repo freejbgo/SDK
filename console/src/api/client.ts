@@ -365,6 +365,13 @@ export type OperatorNode = {
   gostOk: boolean
   lastHeartbeatAt: string | null
   listenPorts: number[]
+  nodeGroupName: string
+}
+
+export type OperatorNodeGroup = {
+  id: string
+  name: string
+  shared: boolean
 }
 
 export type CreateOperatorNodeBody = {
@@ -376,6 +383,7 @@ export type CreateOperatorNodeBody = {
   isp?: string
   dialAddrs6?: string[]
   egressIps6?: string[]
+  nodeGroupId?: string
 }
 
 export type OperatorNodeCreateResult = {
@@ -514,6 +522,41 @@ export async function deleteOperatorCustomer(customerID: string): Promise<void> 
   }
 }
 
+export async function listOperatorNodeGroups(): Promise<{ items: OperatorNodeGroup[] }> {
+  const resp = await apiFetch('/v1/operator/node-groups', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('list_node_groups_failed')
+  }
+  return (await resp.json()) as { items: OperatorNodeGroup[] }
+}
+
+export async function createOperatorNodeGroup(name: string): Promise<OperatorNodeGroup> {
+  const resp = await apiFetch('/v1/operator/node-groups', {
+    method: 'POST',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('create_node_group_failed')
+  }
+  return (await resp.json()) as OperatorNodeGroup
+}
+
 export async function listOperatorNodes(): Promise<{ items: OperatorNode[] }> {
   const resp = await apiFetch('/v1/operator/nodes', { headers: authHeaders() })
   if (resp.status === 401) {
@@ -540,6 +583,9 @@ export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<
   if (body.dialAddrs6 !== undefined && body.egressIps6 !== undefined) {
     payload.dialAddrs6 = body.dialAddrs6
     payload.egressIps6 = body.egressIps6
+  }
+  if (body.nodeGroupId) {
+    payload.nodeGroupId = body.nodeGroupId
   }
   const resp = await apiFetch('/v1/operator/nodes', {
     method: 'POST',
@@ -608,6 +654,7 @@ export type OperatorInstance = {
   deviceLimit: number
   concurrencyLimit: number
   bandwidthMbps: number
+  nodeGroupId: string | null
   rules: OperatorInstanceRule[]
 }
 
@@ -630,6 +677,8 @@ export type PatchOperatorInstanceBody = {
   deviceLimit?: number
   concurrencyLimit?: number
   bandwidthMbps?: number
+  nodeGroupId?: string
+  clearNodeGroup?: boolean
 }
 
 export async function patchOperatorInstance(
@@ -671,6 +720,7 @@ export async function patchOperatorInstance(
     deviceLimit: out.deviceLimit,
     concurrencyLimit: out.concurrencyLimit,
     bandwidthMbps: out.bandwidthMbps,
+    nodeGroupId: null,
     rules: [],
   }
 }

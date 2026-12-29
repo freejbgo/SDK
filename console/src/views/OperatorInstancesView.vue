@@ -19,6 +19,7 @@
             <th>{{ t('operatorInstances.deviceLimit') }}</th>
             <th>{{ t('operatorInstances.concurrencyLimit') }}</th>
             <th>{{ t('operatorInstances.bandwidthMbps') }}</th>
+            <th>{{ t('operatorInstances.nodeGroup') }}</th>
             <th>{{ t('operatorInstances.actions') }}</th>
           </tr>
         </thead>
@@ -31,6 +32,7 @@
             <td>{{ inst.deviceLimit }}</td>
             <td>{{ inst.concurrencyLimit }}</td>
             <td>{{ inst.bandwidthMbps }}</td>
+            <td>{{ instanceGroupLabel(inst) }}</td>
             <td class="actions">
               <button type="button" :disabled="busyId === inst.id" @click="openEdit(inst)">
                 {{ t('operatorInstances.edit') }}
@@ -75,6 +77,15 @@
             {{ t('operatorInstances.bandwidthMbps') }}
             <input v-model.number="editForm.bandwidthMbps" type="number" min="1" required />
           </label>
+          <label>
+            {{ t('operatorInstances.nodeGroup') }}
+            <select v-model="editForm.nodeGroupId">
+              <option value="">{{ t('nodeGroups.publicOnly') }}</option>
+              <option v-for="g in dedicatedGroups" :key="g.id" :value="g.id">
+                {{ g.name }}
+              </option>
+            </select>
+          </label>
           <p class="dialog-actions">
             <button type="button" @click="closeEdit">{{ t('operatorInstances.cancel') }}</button>
             <button type="submit" :disabled="savingEdit">{{ t('operatorInstances.save') }}</button>
@@ -111,9 +122,11 @@ import {
   disableOperatorInstance,
   enableOperatorInstance,
   fetchBranding,
+  listOperatorNodeGroups,
   listOperatorInstances,
   patchOperatorInstance,
   type OperatorInstance,
+  type OperatorNodeGroup,
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
@@ -125,6 +138,8 @@ const router = useRouter()
 const title = ref('')
 const timezone = ref('UTC')
 const items = ref<OperatorInstance[]>([])
+const groups = ref<OperatorNodeGroup[]>([])
+const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 const busyId = ref('')
 const editInst = ref<OperatorInstance | null>(null)
 const savingEdit = ref(false)
@@ -133,6 +148,7 @@ const editForm = ref({
   deviceLimit: 1,
   concurrencyLimit: 1,
   bandwidthMbps: 1,
+  nodeGroupId: '',
 })
 
 type DisplayRow = {
@@ -173,6 +189,14 @@ const displayRows = computed(() => {
   return rows
 })
 
+function instanceGroupLabel(inst: OperatorInstance): string {
+  if (!inst.nodeGroupId) {
+    return t('nodeGroups.publicOnly')
+  }
+  const g = groups.value.find((x) => x.id === inst.nodeGroupId)
+  return g?.name ?? inst.nodeGroupId
+}
+
 function statusLabel(status: string): string {
   if (status === 'disabled') {
     return t('operatorInstances.statusDisabled')
@@ -190,6 +214,7 @@ function openEdit(inst: OperatorInstance) {
     deviceLimit: inst.deviceLimit,
     concurrencyLimit: inst.concurrencyLimit,
     bandwidthMbps: inst.bandwidthMbps,
+    nodeGroupId: inst.nodeGroupId ?? '',
   }
 }
 
@@ -211,12 +236,22 @@ async function onSaveEdit() {
   busyId.value = id
   try {
     const expireAt = `${editForm.value.expireAtLocal}:00.000000000Z`
-    await patchOperatorInstance(id, {
+    const patchBody: Parameters<typeof patchOperatorInstance>[1] = {
       expireAt,
       deviceLimit: editForm.value.deviceLimit,
       concurrencyLimit: editForm.value.concurrencyLimit,
       bandwidthMbps: editForm.value.bandwidthMbps,
-    })
+    }
+    const prevGroup = editInst.value.nodeGroupId ?? ''
+    const nextGroup = editForm.value.nodeGroupId
+    if (nextGroup !== prevGroup) {
+      if (nextGroup === '') {
+        patchBody.clearNodeGroup = true
+      } else {
+        patchBody.nodeGroupId = nextGroup
+      }
+    }
+    await patchOperatorInstance(id, patchBody)
     closeEdit()
     await reload()
   } finally {
@@ -265,6 +300,8 @@ onMounted(async () => {
     title.value = 'Instances'
   }
   try {
+    const groupData = await listOperatorNodeGroups()
+    groups.value = groupData.items
     await reload()
   } catch {
     items.value = []

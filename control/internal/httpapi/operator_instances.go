@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,6 +20,7 @@ type operatorInstanceJSON struct {
 	DeviceLimit       int                `json:"deviceLimit"`
 	ConcurrencyLimit  int                `json:"concurrencyLimit"`
 	BandwidthMbps     int                `json:"bandwidthMbps"`
+	NodeGroupID       *string            `json:"nodeGroupId"`
 	Rules             []instanceRuleJSON `json:"rules"`
 }
 
@@ -35,7 +37,7 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 		ctx := r.Context()
 		rows, err := pool.Query(ctx, `
 			SELECT i.id, u.email, i.name, i.status, i.expire_at,
-				i.device_limit, i.concurrency_limit, i.bandwidth_mbps
+				i.device_limit, i.concurrency_limit, i.bandwidth_mbps, i.node_group_id
 			FROM instances i
 			JOIN users u ON u.id = i.customer_id
 			ORDER BY i.created_at ASC, i.id ASC
@@ -58,10 +60,16 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				deviceLimit      int
 				concurrencyLimit int
 				bandwidthMbps    int
+				nodeGroupID      *uuid.UUID
 			)
-			if err := rows.Scan(&id, &email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps); err != nil {
+			if err := rows.Scan(&id, &email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps, &nodeGroupID); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
+			}
+			var groupIDJSON *string
+			if nodeGroupID != nil {
+				s := strings.ToLower(nodeGroupID.String())
+				groupIDJSON = &s
 			}
 			items = append(items, operatorInstanceJSON{
 				ID:               id.String(),
@@ -72,6 +80,7 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				DeviceLimit:      deviceLimit,
 				ConcurrencyLimit: concurrencyLimit,
 				BandwidthMbps:    bandwidthMbps,
+				NodeGroupID:      groupIDJSON,
 				Rules:            nil,
 			})
 			instanceIDs = append(instanceIDs, id)

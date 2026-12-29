@@ -98,7 +98,15 @@
     "lastHeartbeat": "最近心跳",
     "actions": "操作",
     "trust": "信任",
-    "trustWaitHeartbeat": "先等待心跳"
+    "trustWaitHeartbeat": "先等待心跳",
+    "nodeGroup": "节点组"
+  },
+  "nodeGroups": {
+    "newName": "独享组名称",
+    "create": "创建组",
+    "publicPool": "公共池",
+    "publicOnly": "仅公共池",
+    "sharedPlusDedicated": "公共 + 独享"
   },
   "customers": {
     "nav": "客户管理",
@@ -149,7 +157,8 @@
     "enable": "代启用",
     "editTitle": "编辑 {name}",
     "save": "保存",
-    "cancel": "取消"
+    "cancel": "取消",
+    "nodeGroup": "独享组"
   },
   "settings": {
     "nav": "系统设置",
