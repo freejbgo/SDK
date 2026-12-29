@@ -152,7 +152,7 @@ CREATE TABLE node_egress_addresses (
 ### 3.5 实施顺序（建议独立 PR 栈）
 
 1. `002` 删旧列 + `node_dial_addresses`（及可选 egress 表）+ 后端仅 `dialAddrs[]` + session 多 `accessPoints` + P 序列测试。  
-2. 控制台多地址表单；去掉单 IP 表单项。  
+2. 控制台多地址表单（`dialAddrs[]` / `egressIps[]` 多行录入）。  
 3. 文档：`node.sh` 不变（agent 不感知拨号列表）；运营 **重装** 主控/节点后一次性录入全部 IP。
 
 ---
@@ -403,8 +403,8 @@ flowchart LR
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
 | 全平台 SDK zip（#631） | **已合并 main** | `sdk-release.yml`、`install.sh`、绿场 `deploy/sdk`、无镜像内置包 |
-| 首发 Release `v*` | **待运营** | Actions 打开后打 `v*`（**不**随每次推 main 编包）；装主控设 `SHIELD_SDK_RELEASE_TAG` 或 prefetch |
-| N1 多拨号 IP | **已合并**（#633） | `002` 建子表 + 删列；API `dialAddrs[]`；重装后录多 IP |
+| 首发 Release `v*` | **待运营** | Actions 已可开；打 `v*` 跑 **SDK unified pack**；装主控设 `SHIELD_SDK_RELEASE_TAG` |
+| N1 多拨号 IP | **已合并**（#633 + 控制台多行表单） | API + 运营台创建节点 |
 | O-1 客户管理 | **已合并**（#637） | `/operator/customers` |
 | O-2 实例运营 | **已合并**（#637） | PATCH 配额/续期 + 代停启 |
 | O-3 客户默认套餐 | **已合并**（#638） | `004` + 新建实例 COALESCE |
