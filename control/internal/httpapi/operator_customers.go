@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -35,15 +36,62 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 		}
 
 		ctx := r.Context()
-		rows, err := pool.Query(ctx, `
+		q := r.URL.Query()
+		var limit int
+		if q.Has("limit") {
+			parsedLimit, parseErr := parseInstanceListLimit(q.Get("limit"))
+			if parseErr != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			limit = parsedLimit
+		} else {
+			if err := pool.QueryRow(ctx, "SELECT page_size FROM system_settings WHERE id = 1").Scan(&limit); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+		}
+
+		cursorParam := strings.TrimSpace(q.Get("cursor"))
+		var (
+			cursorTime time.Time
+			cursorID   uuid.UUID
+			hasCursor  bool
+		)
+		if cursorParam != "" {
+			if err := validateInstanceListCursorParam(cursorParam); err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			var decodeErr error
+			cursorTime, cursorID, decodeErr = decodeInstanceCursor(cursorParam)
+			if decodeErr != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			hasCursor = true
+		}
+
+		query := `
 			SELECT u.id, u.email, u.status, u.created_at,
 				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id),
 				u.default_trial_days, u.default_device_limit,
 				u.default_concurrency_limit, u.default_bandwidth_mbps
 			FROM users u
-			WHERE u.role = 'customer'
-			ORDER BY u.created_at ASC, u.id ASC
-		`)
+			WHERE u.role = 'customer'`
+		args := []interface{}{}
+		argN := 1
+		if hasCursor {
+			query += fmt.Sprintf(" AND (u.created_at, u.id) > ($%d, $%d)", argN, argN+1)
+			args = append(args, cursorTime, cursorID)
+			argN += 2
+		}
+		query += " ORDER BY u.created_at ASC, u.id ASC"
+		fetchLimit := limit + 1
+		query += fmt.Sprintf(" LIMIT $%d", argN)
+		args = append(args, fetchLimit)
+
+		rows, err := pool.Query(ctx, query, args...)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
@@ -51,6 +99,8 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 		defer rows.Close()
 
 		items := make([]operatorCustomerJSON, 0)
+		rowCreated := make([]time.Time, 0)
+		rowIDs := make([]uuid.UUID, 0)
 		for rows.Next() {
 			var (
 				id        uuid.UUID
@@ -75,15 +125,29 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				InstanceCount:       count,
 				NewInstanceDefaults: newInstanceDefaultsFromRow(trial, device, concur, bw),
 			})
+			rowCreated = append(rowCreated, createdAt)
+			rowIDs = append(rowIDs, id)
 		}
 		if err := rows.Err(); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
 
+		if len(items) > limit {
+			items = items[:limit]
+		}
+		nextCursor := ""
+		if len(items) == limit {
+			last := len(items) - 1
+			nextCursor = encodeInstanceCursor(rowCreated[last], rowIDs[last])
+		}
+
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"items":      items,
+			"nextCursor": nextCursor,
+		})
 	}
 }
 

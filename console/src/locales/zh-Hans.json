@@ -172,6 +172,7 @@
     "resetPasswordFailed": "重置密码失败。",
     "deleteConfirm": "确定删除客户 {email}？其全部实例将一并删除。",
     "empty": "暂无注册客户。",
+    "loadMore": "下一页",
     "newInstanceDefaults": "新建实例默认",
     "defaultsGlobal": "跟随全局试用设置",
     "defaultsCustom": "{days} 天 · 设备 {devices} · 并发 {concurrency} · 带宽 {bandwidth} Mbps",

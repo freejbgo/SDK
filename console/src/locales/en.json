@@ -172,6 +172,7 @@
     "resetPasswordFailed": "Could not reset password.",
     "deleteConfirm": "Delete customer {email} and all their instances?",
     "empty": "No customers yet.",
+    "loadMore": "Next page",
     "newInstanceDefaults": "New instance defaults",
     "defaultsGlobal": "Global trial settings",
     "defaultsCustom": "{days}d · {devices} devices · {concurrency} sessions · {bandwidth} Mbps",

@@ -16,7 +16,7 @@ func TestOperatorResetCustomerPassword(t *testing.T) {
 	email := "o9-reset@example.com"
 	_ = registerCustomer(t, srvURL, email)
 
-	raw, status := getOperatorCustomers(t, srvURL, opToken)
+	raw, status := getOperatorCustomers(t, srvURL, opToken, "")
 	if status != http.StatusOK {
 		t.Fatalf("list status: %d", status)
 	}
