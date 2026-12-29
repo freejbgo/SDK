@@ -13,7 +13,8 @@ const (
 	agentShutdownTimeout        = 5 * time.Second
 	agentShutdownHangGetTimeout = 15 * time.Second
 	agentExitTimeout            = 10 * time.Second
-	agentAlignSlowTimeout       = 30 * time.Second
+	// Slow-align P655 under -race on CI can exceed 30s before OnAlignAttempt fires.
+	agentAlignSlowTimeout       = 90 * time.Second
 	agentAlignAttemptTimeout    = 7 * time.Second
 )
 

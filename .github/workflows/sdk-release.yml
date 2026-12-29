@@ -1,0 +1,152 @@
+# Unified shield-sdk.zip: Windows + Linux + Android (ubuntu) + iOS (macos), then pack-sdk.
+# Produces the same zip install.sh / control image should ship. iOS cannot build on Linux.
+# Repo may disable Actions during feature work; re-enable before tagging v* for Release (see docs/sdk-release-ops.md §0).
+name: SDK unified pack
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sdk-linux-windows-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.12"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK + NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 zip unzip
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Build win/linux/android into staging
+        env:
+          CGO_ENABLED: "1"
+          ANDROID_HOME: "${{ env.ANDROID_SDK_ROOT }}"
+          GOTOOLCHAIN: go1.26.12
+        run: |
+          staging="$(mktemp -d)"
+          cp -r sdk-release/. "$staging/"
+          mkdir -p "$staging/docs"
+          cp docs/sdk-integration-guide.md docs/platform-integration.md \
+            docs/mobile-unity-uniapp.md docs/sdk-core-v2-clink.md "$staging/docs/"
+          chmod +x scripts/stage-sdk-engine-bindings.sh
+          ./scripts/stage-sdk-engine-bindings.sh "$staging"
+          ./scripts/build-sdk-release-binaries.sh "$staging"
+          ./scripts/stage-sdk-engine-bindings.sh "$staging" wire
+          mkdir -p deploy/sdk-staging
+          cp -a "$staging/." deploy/sdk-staging/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-lwa-staging
+          path: deploy/sdk-staging/
+
+  sdk-ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.12"
+
+      - name: gomobile bind iOS
+        env:
+          GOTOOLCHAIN: go1.26.12
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          gomobile init
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          cd sdk-core && ./bind_ios.sh
+          mkdir -p deploy/ios-artifact
+          cp -a ShieldMobile.xcframework deploy/ios-artifact/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-ios-xcframework
+          path: deploy/ios-artifact/
+
+  sdk-pack:
+    needs: [sdk-linux-windows-android, sdk-ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-lwa-staging
+          path: staging
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdk-ios-xcframework
+          path: ios-in
+
+      - name: Merge iOS xcframework + wire engines
+        run: |
+          mkdir -p staging/ios staging/docs
+          cp -a ios-in/ShieldMobile.xcframework staging/ios/
+          cp docs/sdk-integration-guide.md docs/platform-integration.md \
+            docs/mobile-unity-uniapp.md docs/sdk-core-v2-clink.md staging/docs/
+          chmod +x scripts/pack-sdk.sh scripts/stage-sdk-engine-bindings.sh scripts/write-shield-sdk-json.sh
+          ./scripts/stage-sdk-engine-bindings.sh staging wire
+
+      - name: pack-sdk.zip + metadata
+        run: |
+          mkdir -p deploy/sdk
+          (
+            cd staging
+            zip -r -q "$GITHUB_WORKSPACE/deploy/sdk/shield-sdk.zip" .
+          )
+          chmod +x scripts/write-shield-sdk-json.sh
+          version="${GITHUB_SHA:0:12}"
+          SHIELD_SDK_VERSION="$version" \
+            ./scripts/write-shield-sdk-json.sh deploy/sdk/shield-sdk.zip deploy/sdk/shield-sdk.json
+          chmod +x scripts/verify-sdk-zip-contents.sh
+          ./scripts/verify-sdk-zip-contents.sh deploy/sdk/shield-sdk.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shield-sdk-unified
+          path: deploy/sdk/
+
+  sdk-release-attach:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [sdk-pack]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: shield-sdk-unified
+          path: deploy/sdk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            deploy/sdk/shield-sdk.zip
+            deploy/sdk/shield-sdk.json

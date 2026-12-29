@@ -1,6 +1,6 @@
 module shield/node-agent
 
-go 1.26.10
+go 1.26.12
 
 require shield/testwait v0.0.0
 

@@ -7,13 +7,16 @@
 ## 默认发版前
 
 ```sh
-./scripts/pack-sdk.sh
 ./scripts/no-docker-gate.sh
 ```
+
+**客户用全平台 SDK zip**（含 iOS/Android）须走 GitHub Actions **[sdk-release.yml](.github/workflows/sdk-release.yml)**：合并 `main` 后打 `v*` 标签，见 [sdk-release-ops.md](sdk-release-ops.md)。本地 `./scripts/pack-sdk.sh` 仅开发冒烟（常无移动库）。
 
 含 `phase-c.sh`、`proof/step6.sh`（`clinkdll` 等）。更重：`PHASE_C_RACE=1 ./scripts/phase-c-race.sh`（见 [ci-and-race.md](ci-and-race.md)）。
 
 ## 有 Docker 时追加
+
+`deploy/sdk/shield-sdk.zip` 须为 **CI 全量包**（`install.sh` 或 `SHIELD_SDK_SKIP_FETCH=1`），否则 control 容器启动会失败。
 
 ```sh
 docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d

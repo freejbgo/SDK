@@ -3,7 +3,7 @@
 # Runs ci.sh, optional race (-race is slower), and staticcheck with all checks.
 set -euo pipefail
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"

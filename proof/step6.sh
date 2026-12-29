@@ -15,7 +15,7 @@ for path in gateway sdk docker-compose.yml; do
   fi
 done
 
-export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.10}"
+export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 
 ./scripts/ci.sh
 (cd sdk-core && CGO_ENABLED=1 go test -tags devhttp ./... -count=2 -short -p 1)

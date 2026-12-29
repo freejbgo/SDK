@@ -1,0 +1,508 @@
+# Shield 产品开发报告（运营化与节点地址）
+
+本文档对照 **CDNFly 类商用融合/CDN 运营台** 的预期，说明当前仓库能力边界、缺口、建议迭代顺序，以及 **节点多公网 IP** 的产品约束与实现方案。技术细则仍以 [施工报告.md](施工报告.md) 为规格源；落地新能力时需先增订施工报告再写代码。
+
+**读者**：产品、运营、研发。  
+**更新**：2026-12-29（含全平台 SDK 一键打包与引擎目录规格）  
+**关联 PR**：[#631](https://github.com/freejbgo/SDK/pull/631)（主交付分支）、[#632](https://github.com/freejbgo/SDK/pull/632)（可与 #631 合并后关闭）
+
+---
+
+## 0. 执行摘要（给决策用）
+
+| 问题 | 结论 |
+| --- | --- |
+| 这是不是 CDNFly 同级成品？ | **不是**。隧道 + 实例 + 全局节点池已可用；缺客户运营、套餐、节点组、用量账单。 |
+| 后台是不是只有管理员模式？ | **基本是**。有 `customer` 自助台，但运营侧**没有**冻结/删除客户、续期改配额等。**不能**按客户分配独享节点。 |
+| 控制台 SDK 从哪来？ | **仅** CI 全平台 `shield-sdk.zip` → `install.sh` 写入 `deploy/sdk/`；镜像不内置；无包则安装/启动失败。 |
+| Android/iOS 之外还有哪些？ | **Flutter、Unity、鸿蒙 Next、uni-app（文档）、Cocos（文档）**、Windows PC、Linux 冒烟库；见 **§9.0**。 |
+| 移动库要不要单独发给客户？ | **产品上是不要**。一个 `shield-sdk.zip` 内含原生库 + 各引擎目录，且 AAR/xcframework **自动写入**插件路径。 |
+| 节点多公网 IP / v6？ | 主控 **仅 IPv4**；节点 **至少一条 IPv4**，可有 **多条 v4 + 多条 v6**；**禁止纯 v6 节点**。现库仍 **1v4+1v6/节点**，需 **§3 N1** 实现。 |
+| 试用设置怎么转正？ | 设置页四项只影响**新建实例**；老客户要改配额/续期需 **O-2/O-3**（尚未做）。 |
+| 建议先做什么？ | **① 合并 #631（S9 全平台 zip）** → **② N1 多拨号 IP** 与 **O-1/O-2 客户与实例运营** 可并行 → **③ O-4 节点组**。 |
+
+---
+
+## 1. 定位复核：现在是什么、不是什么
+
+| 维度 | Shield 现状（已上线/MVP） | 类 CDNFly 常见预期 |
+| --- | --- | --- |
+| 核心链路 | 客户实例 → 密钥 → 转发规则 → 接入节点 GOST → 源站；SDK 只连 `127.0.0.1` + 本地端口 | 站点加速、L7 缓存、回源策略、证书批量 |
+| 多租户 | `operator` / `customer` 两套 UI；开放注册开关 | 客户管理、套餐、续费、工单、用量账单 |
+| 节点 | 全局共享池；信任 + 心跳 + 端口交集调度 | 线路分组、独享、权重、地域策略 |
+| 配额 | 创建实例时复制「试用默认」；续期/提配额无运营 UI | 套餐绑定、到期自动停、后台一键转正 |
+| SDK | 控制台下载 zip；#631 起主控可编 Win/Linux；**目标**为 CI 四端合一 zip（见 §9） | 装完即下全平台库，无需手工发移动包 |
+| 主控网络 | **仅 IPv4** 对外（80/443）；无 IPv6 面板 | 视产品而定 |
+
+**结论**：当前系统是 **游戏 SDK 隧道的可部署技术底座 + 简化运营台**，不是可直接对标 CDNFly 卖套餐的成品。差距主要在 **运营产品层（客户/套餐/节点组）** 与 **节点地址模型（多 IP）**，而非单点 bug。
+
+---
+
+## 2. 你已确认的网络假设（写入规格的前提）
+
+### 2.1 主控（控制面）
+
+- 对外 **只有 IPv4**（面板、CDN 回源、`/v1/session` 由主控域名或 IPv4 提供）。
+- 不要求主控配置 IPv6。
+
+### 2.2 接入节点（允许的组合）
+
+| 情况 | 是否允许 | 说明 |
+| --- | --- | --- |
+| 仅 IPv4 公网（可多条 v4） | **允许** | 必须至少有一条 IPv4 拨号地址 |
+| IPv4 + IPv6 公网（各可多条） | **允许** | v6 为增强可达性，不能替代 v4 |
+| **仅 IPv6、无 IPv4** | **不允许** | 与现规格一致：创建节点时若仅有 v6 拨号应返回 400 |
+
+### 2.3 与现实现状的差异（关键）
+
+现表 `access_nodes` **每个逻辑节点**仅：
+
+- 1× `dial_addr`（IPv4）+ 1× `egress_ip`
+- 可选 1× `dial_addr6` + 1× `egress_ip6`
+- 1× `host`（证书 CN，全局唯一）
+
+`/v1/session` 对每个节点最多生成 **2 个** `accessPoints`（一个 v4 拨号、一个 v6 拨号）。**无法**表达「同一节点 3 条电信/联通/移动 IPv4 都要给客户端选」。
+
+**临时变通（不推荐长期使用）**：同一物理机创建 **多个逻辑节点**（不同 `host` + 不同 `dialAddr`），各跑一份 node-agent 或后续合并为单 agent 多实例。缺点：`host` 唯一、运维割裂、规则端口仍全局唯一，易混淆。
+
+---
+
+## 3. 节点多公网 IP — 建议方案
+
+### 3.1 目标
+
+- 一个 **逻辑节点** 对应一台（或一组）机器、**一张**节点服务端证书（同一 `host` / SPKI）。
+- **多条拨号地址**（多个 IPv4、多个 IPv6）全部进入 `accessPoints`，SDK 可按策略连接任一地址（证书校验仍用 `spkiSha256`）。
+- 创建节点时校验：**至少一个 IPv4 拨号**；禁止「拨号地址列表中无任何 IPv4」。
+- 拨号地址 **全局唯一**（与现 `dial_addr` 冲突语义一致），禁止与别节点重复。
+
+### 3.2 数据模型（建议迁移 `002_node_addresses.sql`）
+
+新增表（示意）：
+
+```sql
+CREATE TABLE node_dial_addresses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  node_id uuid NOT NULL REFERENCES access_nodes(id) ON DELETE CASCADE,
+  addr inet NOT NULL UNIQUE,
+  sort_order int NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_order);
+```
+
+- `access_nodes.dial_addr` / `dial_addr6`：**过渡期**保留，与表中「第一个 v4 / 第一个 v6」同步，或只读镜像，避免一次改断 node-agent。
+- **出口 IP**（源站日志用）：可另表 `node_egress_addresses` 或 JSON 列表；**不**参与 SDK 拨号，仅运营展示与验收文档。
+
+限制（可配置上限，建议首版）：
+
+- 每节点 IPv4 拨号：1–16 条  
+- 每节点 IPv6 拨号：0–16 条  
+- 合计拨号 ≤ 32
+
+### 3.3 API 变更
+
+**创建节点** `POST /v1/operator/nodes`（增订字段，与旧字段兼容）：
+
+```json
+{
+  "name": "bj-01",
+  "host": "node-bj.example.com",
+  "region": "华北",
+  "isp": "电信",
+  "dialAddrs": ["203.0.113.10", "203.0.113.11", "198.51.100.2"],
+  "dialAddrs6": ["2001:db8::1"],
+  "egressIps": ["203.0.113.10", "198.51.100.2"],
+  "egressIps6": ["2001:db8::1"]
+}
+```
+
+校验顺序建议：
+
+1. `dialAddrs` 非空且至少一条为 IPv4（`Unmap` 后）。  
+2. 若提供 `dialAddrs6`，每条为 IPv6 且与 v4 不同族。  
+3. 禁止仅 `dialAddrs6`、无 v4。  
+4. 全部地址过现网「拒绝回环/组播/未指定」规则；`addr` 全局唯一。
+
+**列表/详情**：返回 `dialAddrs[]`、`dialAddrs6[]`（及 egress 列表）。
+
+**会话引导** `GET/POST /v1/session`：
+
+- `buildSessionAccessPoints`：对每个合格节点，对其 **每一条** 拨号地址生成一条 `accessPoints`（`host`、`region`、`spkiSha256` 相同，`dialAddr` 为各地址文本）。
+- `pickSessionAnchorNode` 逻辑可不变（仍按端口交集选锚点）；客户端可从完整 `accessPoints` 列表故障转移。
+
+**node-agent**：仍只听 `:<node_port>`，**无需**感知具体公网 IP 列表（现规格已如此）。
+
+### 3.4 控制台
+
+- 节点创建：多行输入或「添加 IPv4 / 添加 IPv6」动态表单。  
+- 列表：主 IP +「+N」展开或弹层显示全部拨号地址。  
+- 文案明确：**主控仅 IPv4**；节点至少一条 IPv4；v6 可选。
+
+### 3.5 实施顺序（建议独立 PR 栈）
+
+1. 迁移 + 后端创建/列表 + 引导多 `accessPoints` + 回归测试（P 序列）。  
+2. 控制台表单。  
+3. `node.sh` / 文档：说明多 IP 在面板上一次录入即可，agent 仍一条安装命令。
+
+---
+
+## 4. 运营化能力 — 需求清单与优先级
+
+### P0（不做很难对外卖「客户自助」）
+
+| 编号 | 能力 | 现状 |
+| --- | --- | --- |
+| O-1 | **客户管理**：列表、冻结登录、删除（及实例策略） | 无 |
+| O-2 | **实例运营**：续期、改设备/并发/带宽、代停用/启用 | 仅客户自封；续期靠改库 |
+| O-3 | **套餐语义**：全局默认 + 按客户默认 + 按实例覆盖 | 仅全局「试用默认」 |
+| O-4 | **节点组**：公共池 / 独享组；实例绑定组；引导与心跳按组过滤 | 全局共享 |
+| O-5 | **SDK 安装即下载（全平台一个 zip）** | **#631**：CI 合并 zip + `install` 默认下载 + `verify-sdk-zip-contents.sh`；Actions 关闭时可 `SHIELD_SDK_SKIP_FETCH=1` 使用已有 zip（§9、[sdk-release-ops.md](sdk-release-ops.md) §0） |
+
+### P1（接近商用体验）
+
+| 编号 | 能力 |
+| --- | --- |
+| O-6 | 用量视图：会话数、设备数、带宽占位；导出 |
+| O-7 | 审计日志：运营改配额、信任节点、冻客户 |
+| O-8 | 告警：节点离线、实例即将到期（邮件/Webhook） |
+| O-9 | 密码重置 / 运营代改密 |
+| O-10 | CDN 域名向导：`SHIELD_SDK_SESSION_URL`、证书 SAN 与文档一致 |
+
+### P2（可选）
+
+计费对接、回源盾拓扑产品化、主控 HA、合规页（条款/隐私）。
+
+---
+
+## 5. 与 CDNFly 式产品的能力对照（细项）
+
+下列是「客户/运营日常使用」维度，便于评审还差多少才能对外卖。
+
+### 5.1 运营侧
+
+| 能力 | CDNFly 类 | Shield 现状 | 缺口编号 |
+| --- | --- | --- | --- |
+| 客户注册与登录 | 有 | 有（可关注册） | — |
+| 客户列表、搜索 | 有 | **无** | O-1 |
+| 冻结/删除客户 | 有 | **无**（无 `users.status`） | O-1 |
+| 套餐/计费周期 | 有 | 仅「试用默认」抄到实例 | O-3 |
+| 单客户改配额、续期 | 有 | **改库** | O-2 |
+| 节点线路、多 IP、权重 | 常见 | 1v4+1v6/节点 | §3、N1 |
+| 节点独享/分组 | 常见 | 全局池 | O-4 |
+| 证书/域名向导 | 有 | 文档级 CDN 回源 | O-10 |
+| 工单/消息 | 可选 | 无 | P2 |
+| 用量/带宽报表 | 有 | 无（仅有配额硬限） | O-6 |
+
+### 5.2 客户侧
+
+| 能力 | CDNFly 类 | Shield 现状 |
+| --- | --- | --- |
+| 自助注册 | 有 | 有（运营开关） |
+| 实例/密钥/规则 | 有 | 有 |
+| SDK 下载 | 全平台包 | zip（须发版全包，§9） |
+| 账单/续费 | 有 | 无 |
+
+### 5.3 技术链路（Shield 已具备）
+
+- 实例隔离：独立客户端 CA、独立 `node_port`、会话证书。  
+- 接入：GOST TLS + 双向认证 + 按规则回源。  
+- SDK：clink 兼容 + `Shield_*`；SessionURL 链入。  
+- 安装：`install.sh` 一条命令主控（节点独立 `node.sh`）。
+
+---
+
+## 6. 角色与典型流程（现状）
+
+### 6.1 运营（operator）
+
+1. `install.sh` 装主控 → 登录运营后台。  
+2. **系统设置**：品牌、开放注册、试用默认（实为「新实例默认套餐」）。  
+3. **节点**：创建节点 → 复制安装命令 → 节点心跳 → **信任**。  
+4. **实例列表**：只读查看客户邮箱与规则（**不能**续期/改配额/停客户）。  
+5. **下载 SDK**：与客户相同入口（须为**全平台 zip**，§9）。
+
+### 6.2 客户（customer）
+
+1. `/register` 注册（需运营打开注册）。  
+2. **实例** → 创建实例 → **密钥** → **转发规则**（源站 host:port）。  
+3. 下载 SDK → 集成；`Shield_Init(实例UUID, key)` 或 clink + InstanceID。  
+4. 停用实例：仅**自己**停用；过期后无法启用。
+
+### 6.3 缺失流程（产品目标）
+
+- 运营在后台：**客户冻结**、**实例续期**、**改三限**、**指定节点组**。  
+- 运营无需把 AAR/DLL **微信发给客户**；控制台 zip 即全平台。
+
+---
+
+## 7. 配额与「试用」语义（转正）
+
+- 系统设置里四项「试用」= **此后新建实例**的默认 `device_limit` / `concurrency_limit` / `bandwidth_mbps` / `expire_at` 天数。  
+- **已存在实例不会随设置改变**（施工报告 P117）。  
+- 长期客户：应通过 **O-2** 在后台改实例行，或 **O-3** 给客户绑定默认套餐；不应依赖把试用天数改成 3650 糊弄。  
+- 到期：`expire_at` 过期后 session 失败；`status=expired/disabled` 行为见施工报告。
+
+---
+
+## 8. 节点与调度（复核）
+
+- **共享**：所有 `trusted` 且心跳合格的节点，参与**所有**活跃实例的引导（除非未来 O-4）。  
+- **选点**：当前实例规则 `node_port` 与节点 `listen_ports` 交集最大者优先；`accessPoints` 列出所有能服务该实例的节点。  
+- **多 IP**：见 §3；未做 N1 前，多公网 IP 只能多逻辑节点凑。  
+- **纯 v6 节点**：规格禁止；与 §2.2 一致。
+
+---
+
+## 9. 统一全平台 SDK（**必须一起建**）
+
+### 9.0 支持的平台与引擎矩阵
+
+| 交付对象 | 包内目录 | 核心产物 | 说明 |
+| --- | --- | --- | --- |
+| **Windows PC** | `windows/` | `shield.dll`、`libclink.dll`、头文件 | 主控 Docker / CI ubuntu + mingw |
+| **Linux x64** | `linux-x64/` | `libclink.so` | 开发/冒烟；生产手游不走 Linux |
+| **Android 原生** | `android/` | `shield-mobile.aar` | gomobile；API 21+ |
+| **iOS 原生** | `ios/` | `ShieldMobile.xcframework` | 仅 macOS CI |
+| **Flutter** | `flutter/shield_clink/` | 插件 + `example/` | AAR 在 `example/android/app/libs/`；xcframework 在 `ios/Frameworks/` |
+| **Unity** | `unity/` | `Runtime/ShieldTunnel.cs`、`Plugins/**` | AAR 在 `Plugins/Android/libs/`；xcframework 在 `Plugins/iOS/` |
+| **鸿蒙 HarmonyOS** | `harmonyos/clink_entry/` | DevEco 工程 + NAPI | AAR 在 `entry/libs/`；见 `INTEGRATION.md` |
+| **uni-app** | `docs/mobile-unity-uniapp.md` | 文档 + 与 Android/iOS 相同 AAR/xcframework 路径说明 | 无单独二进制的「第五套库」 |
+| **Cocos** | `cocos/README.md` | 接入说明 | 嵌入移动 AAR/xcframework |
+| **文档** | `docs/` | `platform-integration.md`、`sdk-core-v2-clink.md` 等 | 与仓库同步副本 |
+
+**原则**：游戏进程只连 **`127.0.0.1` + SDK 本地端口**；`SessionURL` 指向主控；**源站地址不出现在客户端 UI**。返回值约定：**150** 就绪、**0** 失败、**170** 密钥/实例无效。
+
+### 9.1 产品要求（你的结论是对的）
+
+控制台下载的 `shield-sdk.zip` **必须**同时含：
+
+- `windows/*.dll`  
+- `android/shield-mobile.aar`  
+- `ios/ShieldMobile.xcframework`  
+- `linux-x64/libclink.so`（开发/冒烟）  
+- `flutter/`、`unity/`、`harmonyos/`、`cocos/`（引擎薄绑定与示例，**不是**只有 README）  
+- `docs/*`（含 uni-app）
+
+**不允许**「主控只编 PC，移动库运营另发」的运营模式。
+
+### 9.2 为何之前写「移动库另建」（技术事实，不是产品目标）
+
+| 平台 | 在主控 Linux Docker 内单阶段编译 | 说明 |
+| --- | --- | --- |
+| Windows | 可以 | mingw |
+| Linux | 可以 | CGO |
+| Android | 可以但需 Android SDK + JDK + gomobile | 镜像大、首编慢；适合放在 **CI ubuntu job** |
+| iOS | **不能** | 仅 macOS + Xcode（`bind_ios.sh` 非 Darwin 即失败） |
+
+**正确做法**：一条 **`sdk-release` 流水线**（ubuntu + macos）→ **同一个** `pack-sdk.sh` 合并 → GitHub Release → `install.sh` 下载到 **deploy/sdk 挂载**（控制镜像不内置 SDK）。
+
+详见 **[sdk-unified-pack.md](sdk-unified-pack.md)**；仓库已添加 `.github/workflows/sdk-release.yml`（合入 `main` 后每次推送可产出 artifact `shield-sdk-unified`）。
+
+### 9.3 与 install.sh / #631 的关系
+
+| 阶段 | 行为 |
+| --- | --- |
+| **install.sh** | 下载 Release 全包 → `verify-sdk-zip-contents.sh` → **默认**重链 Win/Linux SessionURL → `deploy/sdk/` |
+| **CI `sdk-release.yml`** | ubuntu：win+linux+android；macos：ios；artifact `shield-sdk-unified` |
+| **`stage-sdk-engine-bindings.sh`** | 引擎目录 + wire AAR/xcframework 进 Flutter/Unity/鸿蒙 |
+| **control 镜像** | 仅 `control` 二进制；无 sdk-builtin 半成品 |
+| **维护脚本** | `pack-sdk.sh` 供 CI / install 重链 PC；**不是**无主控 Release 时的客户交付路径 |
+
+### 9.6 一键打包脚本链路（实现状态）
+
+```
+install.sh 或本地
+  └── scripts/pack-sdk.sh
+        ├── cp sdk-release/ + docs/
+        ├── stage-sdk-engine-bindings.sh (stage)
+        ├── build-sdk-release-binaries.sh (win/linux/android; ios 由 CI 注入)
+        ├── stage-sdk-engine-bindings.sh wire
+        └── zip → deploy/sdk/shield-sdk.zip + shield-sdk.json
+```
+
+`pack-sdk.sh` 在 CI 与 install 重链 PC 时调用 `stage-sdk-engine-bindings.sh`（demo 引擎目录）。
+
+### 9.4 InstanceID / SessionURL
+
+- **SessionURL**：全站一份，打包时写入（主控 URL）。  
+- **InstanceID**：clink 单参 DLL 常按实例链入；**shield.dll** 运行时传 UUID。下载页继续提示实例 UUID。
+
+### 9.5 验收
+
+- zip 大小明显大于 6 KiB（仅引擎+文档时约 **100 KiB+**；含 AAR/xcframework 时 **数十 MB**）。  
+- `unzip -l` 必须见：`flutter/shield_clink`、`unity/Runtime`、`harmonyos/clink_entry`，且 CI 全包含非零 `android/*.aar`、`ios/ShieldMobile.xcframework`。  
+- 客户下载一次即可交付 Android/iOS/Flutter/Unity/鸿蒙 同学，无需再找运营要库。
+
+---
+
+## 10. 其它复核补遗（易漏点）
+
+1. **节点共享**：所有已信任节点参与 **全部** 客户实例调度，除非做 O-4 节点组。  
+2. **`node_port` 20000–20999 全平台唯一**：多客户规则占同一端口池，运营需关注耗尽。  
+3. **注册关闭** 不影响已有客户；**无**按客户停用。  
+4. **重启**：`network_mode: service:proxy` 时须 `restart proxy control` 一起。  
+5. **邮件验证** 开关可保存，注册接口仍为 **501**（无发信器）。  
+6. **clink `libclink.dll`**：除 SessionURL 外，常需按实例 `-ldflags InstanceID=`；`shield.dll` 可运行时传 instance+key。  
+7. **`main` 分支 CI**：曾因 `proof/tcpaccept` 使用已弃用 `Temporary()` 失败；已在 #631 分支修复，合并后 `main` 应恢复绿。
+
+---
+
+## 11. 推荐路线图（简图）
+
+```mermaid
+flowchart LR
+  subgraph now [当前可交付]
+    A[控制面 install.sh]
+    B[客户实例与规则]
+    C[全局节点池]
+    D[SDK 下载 zip]
+  end
+  subgraph phaseA [Phase A]
+    O1[客户与实例运营]
+    O4[节点组]
+    N1[多拨号 IP]
+    S9[sdk-release 全平台 zip]
+  end
+  subgraph phaseB [Phase B]
+    M[用量与告警]
+  end
+  now --> phaseA --> phaseB
+```
+
+**建议落地顺序**：
+
+1. **S9 + #631 合并**：先让 `sdk-release` 产全平台 zip，install/镜像消费（与「一起建」一致）。  
+2. **N1** 与 **O-1/O-2** 可并行（你机房多 IP + 客户转正）。  
+3. **O-4** 在 N1 之后做独享线路更顺。
+
+---
+
+## 12. 文档与规格维护
+
+| 变更类型 | 动作 |
+| --- | --- |
+| 新产品行为 | 先改 [施工报告.md](施工报告.md) §1/§9/§14，再实现 |
+| 运维步骤 | 改 [operator-guide.md](operator-guide.md)、[README.md](../README.md) |
+| 本报告 | 阶段验收后更新 §4/§6 状态 |
+
+---
+
+## 13. 当前进行中的工程项
+
+| 项 | 状态 | 说明 |
+| --- | --- | --- |
+| PR [#631](https://github.com/freejbgo/SDK/pull/631) | **进行中** | Win/Linux 自动编译；Go 1.26.12；`sdk-release.yml`；引擎目录一键打包；staticcheck 修复 |
+| PR [#632](https://github.com/freejbgo/SDK/pull/632) | **可关闭** | 报告已并入 #631 分支；避免双 PR 维护 |
+| `scripts/stage-sdk-engine-bindings.sh` | **已合入 #631** | Flutter/Unity/鸿蒙/Cocos + wire 移动库 |
+| `docs/sdk-release-ops.md` | **已合入 #631** | 运营发版 + install + 控制台验收 checklist |
+| `install.sh` 下载 Release | **已合入 #631** | 生产默认不本地编 iOS |
+| N1 多拨号 IP | **未开始** | §3 方案；需施工报告 + 迁移 `node_dial_addresses` |
+| O-1 ~ O-4 运营台 | **未开始** | §4 清单 |
+| install 拉 Release 全包 | **未开始** | 合并 #631 后优先：无手编移动库的运营路径 |
+
+---
+
+## 14. 附录 A：对话需求追溯（你提过的问题 → 报告章节）
+
+| 你的关注点 | 章节 |
+| --- | --- |
+| 下载 zip 只有 README | §0、§9、§9.5 |
+| 是否多租户 / 客户后台 | §1、§6 |
+| 试用默认 vs 长期客户配额 | §7、O-2/O-3 |
+| 客户开启/停用/删除 | §4 O-1、§5.1 |
+| 节点是否全用户共享、能否按实例隔离 | §8、O-4 |
+| 装主控即下载 SDK、不要手编 GitHub | §9.3、§9.6、O-5 |
+| 移动库必须和 PC 一起建 | §9.2 |
+| Flutter/Unity/鸿蒙 叫什么、要不要进包 | §9.0、§9.1 |
+| 和 CDNFly 差距、还缺什么 | §1、§4、§5 |
+| 主控 IPv4、节点多 IP、v4+v6、禁止纯 v6 | §2、§3 |
+| 一键打包全部引擎 | §9.0、§9.6、[sdk-unified-pack.md](sdk-unified-pack.md) |
+| 运营发版与装主控步骤 | [sdk-release-ops.md](sdk-release-ops.md) |
+
+---
+
+## 15. 附录 B：`shield-sdk.zip` 目标目录清单（合并 #631 + CI 后）
+
+```text
+shield-sdk.zip
+├── README.md
+├── windows/          # shield.dll, libclink.dll
+├── linux-x64/        # libclink.so
+├── android/          # shield-mobile.aar
+├── ios/              # ShieldMobile.xcframework
+├── flutter/
+│   └── shield_clink/ # 插件 + example（libs/Frameworks 已 wire）
+├── unity/
+│   ├── Runtime/
+│   └── Plugins/      # Android/libs + iOS xcframework + ShieldUnityBridge.mm
+├── harmonyos/
+│   ├── clink_entry/  # DevEco 工程
+│   └── napi/         # NAPI 示例
+├── cocos/
+│   └── README.md
+└── docs/
+    ├── sdk-integration-guide.md   # 客户首选逐步说明
+    ├── platform-integration.md
+    ├── mobile-unity-uniapp.md
+    └── sdk-core-v2-clink.md
+```
+
+控制台元数据：`deploy/sdk/shield-sdk.json`（version、sha256、sizeBytes）；UI 展示 SessionURL 与平台列表（含 cocos/uni-app）。
+
+---
+
+## 16. 附录 C：与 CDNFly 式「卖套餐」仍缺的能力（汇总）
+
+1. **客户生命周期**：注册 → 套餐 → 续费 → 冻结/注销（O-1、O-3）。  
+2. **实例运营台**：改设备数/并发/带宽/到期日，无需改数据库（O-2）。  
+3. **节点产品化**：公共池 vs 独享组；按客户/实例绑定（O-4）。  
+4. **线路产品化**：单节点多拨号 IP 进 `accessPoints`（N1）。  
+5. **可观测与计费**：用量、带宽、告警、导出（O-6～O-8）。  
+6. **L7/CDN 能力**：Shield 第一版刻意不做；与 CDNFly 站点加速不是一条产品线。  
+
+以上项均需在改代码前 **先增订 [施工报告.md](施工报告.md)**，再按 P 序列拆 PR，避免与现网验收用例冲突。
+
+---
+
+## 17. FAQ：不能在同一台 Linux 主控上编译的平台怎么办？
+
+**不能在同一条 Docker 命令里编的主要是 iOS**（Apple 工具链仅 macOS）；Android 可以在 Linux 上编，但镜像大、首编慢，适合放在 CI 而非每台客户主控。
+
+**产品上的「一起打包」**指的是客户只拿 **一个 `shield-sdk.zip`**，不是强迫在你的 CentOS 上编 iOS。
+
+| 步骤 | 谁来做 | 结果 |
+| --- | --- | --- |
+| 1 | **CI**（ubuntu 编 win/linux/android + macos 编 ios） | artifact / Release 里的**全平台 zip** |
+| 2 | **`install.sh` 装主控** | 下载 CI 全包 → 校验 → 默认重链 PC SessionURL → `deploy/sdk/` |
+| 3 | 控制台下载 | 客户从主控拉取 **同一份** `shield-sdk.zip` |
+
+若无 Release：`install.sh` **失败**；仅允许预置全量 zip + `SHIELD_SDK_SKIP_FETCH=1`。
+
+---
+
+## 18. FAQ：节点多公网 IP 现在怎么处理的？
+
+**结论：规格已按你的约束写好（§2、§3），代码里尚未实现 N1；现状仍是每逻辑节点 1 个 IPv4 拨号 + 可选 1 个 IPv6 拨号。**
+
+| 你的规则 | 文档/规格 | 现网代码 |
+| --- | --- | --- |
+| 主控仅 IPv4 | §2.1 | 是 |
+| 节点至少一条 IPv4 | §2.2、§3 校验 | 创建节点要求 `dial_addr`（v4） |
+| 可有 v4+v6，禁止纯 v6 | §2.2 | 有 `dial_addr6` 可选；纯 v6 拒绝 |
+| **多条公网 v4 / 多条 v6 都给 SDK 连** | §3 `node_dial_addresses` + `dialAddrs[]` | **未做**；session 每节点最多 2 个 `accessPoints` |
+| 临时办法 | 一机多 **逻辑节点**（不同 host） | 能用但运维差，不推荐长期使用 |
+
+**N1 落地后**：一个逻辑节点、一个 `host`/证书，**每条拨号 IP 各一条 `accessPoints`**，SDK 故障转移；node-agent 仍只监听 `node_port`，不关心公网 IP 列表。
+
+实施前须增订施工报告 §9 与迁移 `002_node_addresses.sql`（见 §3.2–3.5）。
+
+---
+
+**下一步建议（需你确认优先级）**：
+
+1. **合并 PR #631** 到 `main`，使装主控 + CI 发版路径生效。  
+2. 并行选型：**N1 节点多拨号 IP** vs **O-1/O-2 客户与实例运营**（两者无硬依赖，可分两路 PR 栈）。  
+3. **O-4 节点组** 建议在 N1 之后，避免「多 IP × 多节点组」一次改太大。
+
+确认后可按施工报告惯例拆 P 任务逐行合并实现。

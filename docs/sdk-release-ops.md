@@ -1,0 +1,47 @@
+# SDK 发版与主控安装（绿场 checklist）
+
+新发系统**只有一种交付形态**：控制台下载的 `shield-sdk.zip` 必须是 **CI 合并的全平台包**（含 Android AAR + iOS xcframework）。控制面镜像**不内置** SDK；`deploy/sdk/` 由 `install.sh` 在装主控时写入。
+
+## 1. CI 产出全平台包
+
+| 步骤 | 动作 |
+| --- | --- |
+| 合并 | `main` 含 `sdk-release.yml` |
+| 触发 | 推送 `main`，或打 `v*`（推荐） |
+| 产物 | Actions → **SDK unified pack** → `shield-sdk-unified` |
+| Release | `v*` 触发上传 `shield-sdk.zip` + `shield-sdk.json` |
+
+Actions 可暂时关闭以便开发；**上线前打开**并打 `v*`。包内须有 `docs/sdk-integration-guide.md`、移动库、各引擎目录。
+
+## 2. 安装主控（唯一生产路径）
+
+```bash
+export SHIELD_SDK_RELEASE_TAG=v0.1.0   # 可选
+# export SHIELD_SDK_PREFETCH_URL=https://内网/shield-sdk.zip   # 内网/离线
+
+curl -fsSL .../install.sh | bash
+```
+
+`install.sh` 会：
+
+1. 下载（或 `SHIELD_SDK_SKIP_FETCH=1` 使用 `deploy/sdk/shield-sdk.zip`）  
+2. `verify-sdk-zip-contents.sh` 校验  
+3. **默认**按主控地址重链 Win/Linux 库中的 `SessionURL`（CDN 域名用 `SHIELD_PANEL_PUBLIC_URL=https://你的域名`；`SHIELD_SDK_SKIP_REPACK_PC=1` 可关闭）
+
+无全量 Release → **安装失败**（不会回退到半成品本地编包）。
+
+## 3. 未开 Actions / 离线时
+
+| 场景 | 做法 |
+| --- | --- |
+| 手头有 CI 全量 zip | 放入 `deploy/sdk/`，`SHIELD_SDK_SKIP_FETCH=1` 重跑 `install.sh` |
+| 内网镜像 | `SHIELD_SDK_PREFETCH_URL`（`https://` 或 `file://`） |
+| 仅改脚本、无 zip | **不能**装出可交付主控；本地用 `scripts/pack-sdk.sh` 仅用于维护打包脚本，不是客户包 |
+
+## 4. 验收
+
+1. 控制台 **下载 SDK** → 体积 **数十 MB**。  
+2. `./scripts/verify-sdk-zip-contents.sh deploy/sdk/shield-sdk.zip`  
+3. 客户读包内 `docs/sdk-integration-guide.md`。
+
+相关：[sdk-unified-pack.md](sdk-unified-pack.md) · [development-report.md](development-report.md)

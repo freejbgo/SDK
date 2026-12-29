@@ -3,9 +3,9 @@
 # 不安装、不登录 Git。源码、Go 工具链和 GOST v3.3.0 都用 curl 下载。
 set -euo pipefail
 
-GO_VER="1.26.10"
+GO_VER="1.26.12"
 GOST_VER="3.3.0"
-# https://go.dev/dl/?mode=json&include=all  (go1.26.10)
+# https://go.dev/dl/?mode=json&include=all  (go1.26.12)
 GO_AMD64_SHA256="ccfe7ae822d2c2f41f4fe7c956199967a4dac22d0ee0d2b2bfdb440aab3b20c5"
 GO_ARM64_SHA256="3f4227ce7b206a513e794f1393adb473a07b46e94d18bd15d1c684bbb7319797"
 # https://github.com/go-gost/gost/releases/tag/v3.3.0
@@ -974,7 +974,7 @@ self_test() {
 if [ "${GOTOOLCHAIN:-}" = "local" ]; then
   echo "go version go1.22.2 linux/amd64"
 else
-  echo "go version go1.26.10 linux/amd64"
+  echo "go version go1.26.12 linux/amd64"
 fi
 EOF
   chmod 755 "$stub/go"

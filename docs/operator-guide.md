@@ -70,6 +70,7 @@ CentOS 7.9：
 5. 运营人员可用 **`http://源站IP`** 打开面板（80），也可用 **`https://域名`**（CDN）或 **`https://源站IP`**（443 试用证）。
 6. **创建节点**时，安装命令里的 **`--control-url` 始终是 `https://…`**（与当前浏览器里的主机名一致；从 HTTP 打开面板时也会写成 `https://主机`，默认 443），不会生成 `http://`。
 7. 节点经 CDN 连主控时，校验的是 **CDN 证书**；不经 CDN 时连 **443 试用证**，由 `node.sh` 建立信任。
+8. 装主控（或重装）时设 **`SHIELD_PANEL_PUBLIC_URL=https://你的CDN域名`**，SDK zip 内 PC 库的 SessionURL 会与玩家访问域名一致。
 
 源站 443 上的试用证书可以保留，仅给联调；节点与游戏客户端应对外只认 CDN 域名。
 
@@ -137,9 +138,11 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 | `Shield_*` | Windows/Android/iOS demo：`demo/windows` 等 |
 | clink 兼容 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
 | 鸿蒙 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) |
+| 客户逐步说明 | 包内 [sdk-integration-guide.md](sdk-integration-guide.md)（解压后首选） |
 | 矩阵 | [platform-integration.md](platform-integration.md) |
 
-安装脚本会执行 `scripts/pack-sdk.sh`，产物挂载到控制面供下载。发版前可在各平台构建 DLL/AAR 后放入 `sdk-release/` 对应目录后重新打包。
+**交付标准**：[sdk-unified-pack.md](sdk-unified-pack.md) · 操作步骤：[sdk-release-ops.md](sdk-release-ops.md)。  
+CI 产出**一个**全平台 `shield-sdk.zip`；`install.sh` 下载到 `deploy/sdk/`、校验、并按主控地址重链 PC 库。控制面镜像不内置 SDK；无全量包则安装失败。见 [sdk-release-ops.md](sdk-release-ops.md)。
 
 游戏 **只连本机**；密钥与源站不进客户端 UI。
 

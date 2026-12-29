@@ -57,6 +57,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+      args:
+        SHIELD_SDK_SESSION_URL: ${SHIELD_SDK_SESSION_URL:-}
     restart: unless-stopped
     depends_on:
       proxy:
@@ -75,12 +77,11 @@ services:
       - ./sdk:/usr/share/shield/sdk
     # Image ENTRYPOINT is the control binary. `command` only replaces CMD, so the
     # migrate-then-serve shell must be the entrypoint or control treats it as args.
-    # Seed empty host deploy/sdk from image builtin so first compose up works without a prior pack-sdk on host.
     entrypoint:
       [
         "/bin/sh",
         "-c",
-        "mkdir -p /usr/share/shield/sdk && if [ ! -s /usr/share/shield/sdk/shield-sdk.zip ] && [ -f /usr/share/shield/sdk-builtin/shield-sdk.zip ]; then cp -a /usr/share/shield/sdk-builtin/. /usr/share/shield/sdk/; fi; control migrate && exec control serve",
+        "mkdir -p /usr/share/shield/sdk && if [ ! -s /usr/share/shield/sdk/shield-sdk.zip ]; then echo 'missing deploy/sdk/shield-sdk.zip — run install.sh (downloads CI Release zip)' >&2; exit 1; fi; control migrate && exec control serve",
       ]
 
 networks:

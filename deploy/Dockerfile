@@ -1,4 +1,4 @@
-FROM golang:1.26.10-alpine AS build
+FROM golang:1.26.12-alpine AS build
 
 WORKDIR /src
 # go.mod replaces shield/testwait => ../testwait, so the sibling module must be present before download.
@@ -9,23 +9,12 @@ RUN go mod download
 COPY control/ ./
 RUN CGO_ENABLED=0 go build -o /out/control ./cmd/control
 
-FROM alpine:3.20 AS sdkpack
-
-WORKDIR /src
-RUN apk add --no-cache zip
-COPY sdk-release/ ./sdk-release/
-COPY scripts/pack-sdk.sh ./scripts/pack-sdk.sh
-COPY docs/platform-integration.md ./docs/platform-integration.md
-COPY docs/sdk-core-v2-clink.md ./docs/sdk-core-v2-clink.md
-RUN chmod +x ./scripts/pack-sdk.sh && ./scripts/pack-sdk.sh
-
 FROM alpine:3.20
 
 RUN apk add --no-cache ca-certificates
 
 COPY --from=build /out/control /usr/local/bin/control
-# Builtin copy: compose may bind-mount deploy/sdk over /usr/share/shield/sdk; entrypoint seeds empty mounts from here.
-COPY --from=sdkpack /src/deploy/sdk/ /usr/share/shield/sdk-builtin/
+# Full shield-sdk.zip is supplied at install time (CI Release → deploy/sdk mount). No embedded stub.
 
 ENV SDK_PACKAGE_PATH=/usr/share/shield/sdk/shield-sdk.zip
 

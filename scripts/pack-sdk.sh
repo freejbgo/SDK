@@ -15,15 +15,46 @@ staging="$(mktemp -d)"
 cleanup() { rm -rf "$staging"; }
 trap cleanup EXIT HUP INT TERM
 
-cp -r "$root/sdk-release/." "$staging/"
+if [ -n "${SHIELD_SDK_MERGE_ZIP:-}" ] && [ -f "${SHIELD_SDK_MERGE_ZIP}" ]; then
+  if ! command -v unzip >/dev/null 2>&1; then
+    echo "pack-sdk: unzip required for SHIELD_SDK_MERGE_ZIP" >&2
+    exit 1
+  fi
+  unzip -q -o "${SHIELD_SDK_MERGE_ZIP}" -d "$staging"
+  export SHIELD_SDK_SKIP_MOBILE="${SHIELD_SDK_SKIP_MOBILE:-1}"
+  echo "pack-sdk: merging mobile libs from ${SHIELD_SDK_MERGE_ZIP} (rebuild PC libs only)" >&2
+else
+  cp -r "$root/sdk-release/." "$staging/"
+fi
 mkdir -p "$staging/docs"
+cp "$root/docs/sdk-integration-guide.md" "$staging/docs/sdk-integration-guide.md"
 cp "$root/docs/platform-integration.md" "$staging/docs/platform-integration.md"
+cp "$root/docs/mobile-unity-uniapp.md" "$staging/docs/mobile-unity-uniapp.md"
 cp "$root/docs/sdk-core-v2-clink.md" "$staging/docs/sdk-core-v2-clink.md"
+if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
+  "$root/scripts/stage-sdk-engine-bindings.sh" "$staging"
+fi
 
 version="${SHIELD_SDK_VERSION:-dev}"
-if [ -n "${PACK_SDK_CLINK_SO:-}" ] && [ -f "$PACK_SDK_CLINK_SO" ]; then
+if [ "${PACK_SDK_SKIP_BUILD:-}" != "1" ] && [ -x "$root/scripts/build-sdk-release-binaries.sh" ]; then
+  if ! "$root/scripts/build-sdk-release-binaries.sh" "$staging"; then
+    if [ -n "${PACK_SDK_CLINK_SO:-}" ] && [ -f "$PACK_SDK_CLINK_SO" ]; then
+      mkdir -p "$staging/linux-x64"
+      cp "$PACK_SDK_CLINK_SO" "$staging/linux-x64/libclink.so"
+    elif [ "${SHIELD_SDK_ALLOW_EMPTY:-}" = "1" ]; then
+      echo "pack-sdk: continuing with docs only (SHIELD_SDK_ALLOW_EMPTY=1)" >&2
+    else
+      echo "pack-sdk: binary build failed (need gcc/mingw; install.sh repacks PC via Docker)" >&2
+      exit 1
+    fi
+  fi
+elif [ -n "${PACK_SDK_CLINK_SO:-}" ] && [ -f "$PACK_SDK_CLINK_SO" ]; then
   mkdir -p "$staging/linux-x64"
   cp "$PACK_SDK_CLINK_SO" "$staging/linux-x64/libclink.so"
+fi
+
+if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
+  "$root/scripts/stage-sdk-engine-bindings.sh" "$staging" wire
 fi
 
 zip_path="$outdir/shield-sdk.zip"
