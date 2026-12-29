@@ -40,6 +40,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("POST /v1/operator/customers/{id}/password", handlePostOperatorCustomerPassword(pool, rdb))
 	mux.HandleFunc("DELETE /v1/operator/customers/{id}", handleDeleteOperatorCustomer(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/alerts", handleGetOperatorAlerts(pool, rdb))
+	mux.HandleFunc("POST /v1/operator/alerts/webhook-test", handlePostOperatorAlertsWebhookTest(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/audit", handleGetOperatorAudit(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/usage", handleGetOperatorUsage(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/usage/export.csv", handleGetOperatorUsageExport(pool, rdb))

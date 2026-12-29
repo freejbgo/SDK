@@ -33,6 +33,7 @@ func operatorSettingsBody(timezone string, overrides map[string]interface{}) []b
 		"trialDeviceLimit":          10,
 		"trialConcurrency":          100,
 		"trialBandwidthMbps":        10,
+		"alertWebhookUrl":           "",
 	}
 	for k, v := range overrides {
 		body[k] = v

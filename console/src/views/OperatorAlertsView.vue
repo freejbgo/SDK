@@ -6,6 +6,12 @@
         <RouterLink to="/operator/nodes">{{ t('alerts.backToNodes') }}</RouterLink>
       </p>
       <p v-if="thresholds" class="hint">{{ t('alerts.thresholdsHint') }}</p>
+      <p class="actions">
+        <button type="button" :disabled="testingWebhook || !webhookConfigured" @click="onWebhookTest">
+          {{ t('alerts.webhookTest') }}
+        </button>
+        <span v-if="!webhookConfigured" class="hint">{{ t('alerts.webhookNotConfigured') }}</span>
+      </p>
       <table v-if="alerts.length" class="list">
         <thead>
           <tr>
@@ -32,7 +38,12 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
-import { fetchBranding, fetchOperatorAlerts, type OperatorAlert } from '../api/client'
+import {
+  fetchBranding,
+  fetchOperatorAlerts,
+  postOperatorAlertsWebhookTest,
+  type OperatorAlert,
+} from '../api/client'
 import AppShell from '../components/AppShell.vue'
 
 const { t } = useI18n()
@@ -43,6 +54,8 @@ const alerts = ref<OperatorAlert[]>([])
 const thresholds = ref<{ nodeOfflineAfter: string; instanceExpireWarn: string } | null>(null)
 const loading = ref(true)
 const error = ref('')
+const webhookConfigured = ref(false)
+const testingWebhook = ref(false)
 
 function kindLabel(kind: string) {
   const key = `alerts.kinds.${kind.replace('.', '_')}`
@@ -81,6 +94,7 @@ onMounted(async () => {
     const data = await fetchOperatorAlerts()
     alerts.value = data.items
     thresholds.value = data.thresholds
+    webhookConfigured.value = data.webhookConfigured
   } catch (e) {
     if (e instanceof Error && e.message === 'unauthorized') {
       await router.push('/login')
@@ -95,6 +109,19 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+async function onWebhookTest() {
+  testingWebhook.value = true
+  error.value = ''
+  try {
+    await postOperatorAlertsWebhookTest()
+    window.alert(t('alerts.webhookTestOk'))
+  } catch {
+    error.value = t('alerts.webhookTestFailed')
+  } finally {
+    testingWebhook.value = false
+  }
+}
 </script>
 
 <style scoped>

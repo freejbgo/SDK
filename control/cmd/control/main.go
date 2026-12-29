@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	"shield/control/internal/alertnotify"
 	"shield/control/internal/bootstrap"
 	"shield/control/internal/ca"
 	"shield/control/internal/config"
@@ -107,5 +108,6 @@ func runServe() error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	instanceexpire.Start(ctx, pool)
+	alertnotify.Start(ctx, pool, rdb)
 	return httpapi.ListenAndServe(ctx, addr, pool, rdb)
 }

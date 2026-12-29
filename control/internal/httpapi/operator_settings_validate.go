@@ -1,6 +1,9 @@
 package httpapi
 
-import "unicode/utf8"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 func runeLen(s string) int {
 	return utf8.RuneCountInString(s)
@@ -57,5 +60,19 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !trialValueOK(req.TrialBandwidthMbps) {
 		return false
 	}
+	if !alertWebhookURLOK(req.AlertWebhookURL) {
+		return false
+	}
 	return true
+}
+
+func alertWebhookURLOK(raw string) bool {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return true
+	}
+	if len(s) > 2048 {
+		return false
+	}
+	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
 }
