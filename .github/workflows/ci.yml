@@ -13,8 +13,6 @@ jobs:
   go:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 90 }}
-    env:
-      NODE_OPTIONS: --experimental-strip-types
     steps:
       - uses: actions/checkout@v4
 
