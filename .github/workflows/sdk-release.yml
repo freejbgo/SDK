@@ -47,7 +47,10 @@ jobs:
           cp -r sdk-release/. "$staging/"
           mkdir -p "$staging/docs"
           cp docs/platform-integration.md docs/sdk-core-v2-clink.md "$staging/docs/"
+          chmod +x scripts/stage-sdk-engine-bindings.sh
+          ./scripts/stage-sdk-engine-bindings.sh "$staging"
           ./scripts/build-sdk-release-binaries.sh "$staging"
+          ./scripts/stage-sdk-engine-bindings.sh "$staging" wire
           mkdir -p deploy/sdk-staging
           cp -a "$staging/." deploy/sdk-staging/
 
@@ -99,10 +102,12 @@ jobs:
           name: sdk-ios-xcframework
           path: ios-in
 
-      - name: Merge iOS xcframework
+      - name: Merge iOS xcframework + wire engines
         run: |
           mkdir -p staging/ios
           cp -a ios-in/ShieldMobile.xcframework staging/ios/
+          chmod +x scripts/pack-sdk.sh scripts/stage-sdk-engine-bindings.sh
+          ./scripts/stage-sdk-engine-bindings.sh staging wire
 
       - name: pack-sdk.zip + metadata
         run: |

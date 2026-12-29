@@ -10,9 +10,13 @@
 | `linux-x64/` | `libclink.so`（冒烟/开发） | Linux + CGO |
 | `android/` | `shield-mobile.aar` | Linux + JDK + Android SDK + `gomobile` |
 | `ios/` | `ShieldMobile.xcframework` | **仅 macOS + Xcode** |
-| `docs/` | 接入说明副本 | 仓库 |
+| `docs/` | 接入说明副本（含 uni-app） | 仓库 |
+| `flutter/` | `shield_clink` 插件 + example（已嵌入 AAR/xcframework） | 仓库 `demo/flutter` |
+| `unity/` | `Runtime` + `Plugins`（已嵌入 AAR/xcframework） | 仓库 `demo/unity` |
+| `harmonyos/` | `clink_entry` DevEco 工程 + NAPI 示例 | 仓库 `demo/harmonyos` |
+| `cocos/` | Cocos 接入 README | 仓库 `demo/cocos` |
 
-可选后续：`flutter/`、`unity/`、`harmonyos/` 目录放桥接说明或预编译插件（按产品排期）。
+`pack-sdk.sh` 调用 `stage-sdk-engine-bindings.sh`：拷贝引擎薄绑定，并在二进制就绪后把 `android/`、`ios/` 产物**同步进** Flutter 示例、Unity Plugins、鸿蒙 `entry/libs`。
 
 ## 为什么不能只在主控容器里「一条命令编完全部」
 

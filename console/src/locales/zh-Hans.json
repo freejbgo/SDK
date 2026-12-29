@@ -73,7 +73,7 @@
     "sessionUrlHint": "构建时 SessionURL 请使用",
     "instanceHint": "实例 UUID（clink 单参或链接期 InstanceID）",
     "platforms": "包内平台目录",
-    "platformList": "windows、android、ios、flutter、unity、harmonyos（见包内 README）",
+    "platformList": "windows、android、ios、flutter、unity、harmonyos、cocos/uni-app（见包内 README）",
     "backCustomer": "返回实例列表",
     "backOperator": "返回节点管理"
   },
