@@ -94,6 +94,10 @@
     "changePassword": "修改密碼",
     "sdkDownload": "下載 SDK"
   },
+  "impersonation": {
+    "banner": "正以客戶 {email} 身份操作，提交即作用於該帳號。",
+    "exit": "返回營運台"
+  },
   "sdkDownload": {
     "title": "SDK 全平台接入包",
     "intro": "統一壓縮包內含各平台庫與分步對接文檔。登入後可下載，分發給遊戲開發按文檔整合。",
@@ -181,7 +185,9 @@
     "promptBandwidth": "頻寬（Mbps）",
     "createInstance": "代建實例",
     "createInstancePrompt": "為該客戶新建的實例名稱",
-    "createInstanceFailed": "建立失敗（名稱可能已佔用）。"
+    "createInstanceFailed": "建立失敗（名稱可能已佔用）。",
+    "impersonate": "以客戶身份進入",
+    "impersonateFailed": "無法代登（客戶可能已凍結）。"
   },
   "operatorInstances": {
     "backToNodes": "返回節點列表",
@@ -248,7 +254,8 @@
         "delete": "刪除客戶",
         "clear_defaults": "清除客戶預設套餐",
         "set_defaults": "設定客戶預設套餐",
-        "reset_password": "重設客戶密碼"
+        "reset_password": "重設客戶密碼",
+        "impersonate": "以客戶身份進入"
       },
       "instance": {
         "update": "修改實例",

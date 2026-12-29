@@ -572,6 +572,25 @@ export async function patchOperatorCustomerStatus(
   }
 }
 
+export async function impersonateOperatorCustomer(
+  customerID: string,
+): Promise<{ token: string; role: string; email: string }> {
+  const resp = await apiFetch(
+    `/v1/operator/customers/${encodeURIComponent(customerID)}/impersonate`,
+    { method: 'POST', headers: authHeaders() },
+  )
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('impersonate_failed')
+  }
+  return (await resp.json()) as { token: string; role: string; email: string }
+}
+
 export async function resetOperatorCustomerPassword(
   customerID: string,
   newPassword: string,
