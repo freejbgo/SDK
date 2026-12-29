@@ -26,6 +26,7 @@ type operatorSettingsRequest struct {
 	TrialDeviceLimit          int    `json:"trialDeviceLimit"`
 	TrialConcurrency          int    `json:"trialConcurrency"`
 	TrialBandwidthMbps        int    `json:"trialBandwidthMbps"`
+	AlertWebhookURL           string `json:"alertWebhookUrl"`
 }
 
 var operatorSettingsRequiredKeys = []string{
@@ -43,6 +44,7 @@ var operatorSettingsRequiredKeys = []string{
 	"trialDeviceLimit",
 	"trialConcurrency",
 	"trialBandwidthMbps",
+	"alertWebhookUrl",
 }
 
 func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
@@ -60,7 +62,7 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			SELECT product_name, browser_title, customer_console_title, operator_console_title,
 				footer, show_version, timezone, page_size, registration_enabled,
 				email_verification_required, trial_days, trial_device_limit,
-				trial_concurrency, trial_bandwidth_mbps
+				trial_concurrency, trial_bandwidth_mbps, alert_webhook_url
 			FROM system_settings WHERE id = 1
 		`).Scan(
 			&req.ProductName,
@@ -77,6 +79,7 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			&req.TrialDeviceLimit,
 			&req.TrialConcurrency,
 			&req.TrialBandwidthMbps,
+			&req.AlertWebhookURL,
 		)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -131,7 +134,8 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 				trial_days = $11,
 				trial_device_limit = $12,
 				trial_concurrency = $13,
-				trial_bandwidth_mbps = $14
+				trial_bandwidth_mbps = $14,
+				alert_webhook_url = $15
 			WHERE id = 1`,
 			req.ProductName,
 			req.BrowserTitle,
@@ -147,6 +151,7 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			req.TrialDeviceLimit,
 			req.TrialConcurrency,
 			req.TrialBandwidthMbps,
+			req.AlertWebhookURL,
 		)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")

@@ -729,6 +729,7 @@ export type OperatorAlert = {
 
 export async function fetchOperatorAlerts(): Promise<{
   items: OperatorAlert[]
+  webhookConfigured: boolean
   thresholds: { nodeOfflineAfter: string; instanceExpireWarn: string }
 }> {
   const resp = await apiFetch('/v1/operator/alerts', { headers: authHeaders() })
@@ -743,7 +744,27 @@ export async function fetchOperatorAlerts(): Promise<{
   }
   return (await resp.json()) as {
     items: OperatorAlert[]
+    webhookConfigured: boolean
     thresholds: { nodeOfflineAfter: string; instanceExpireWarn: string }
+  }
+}
+
+export async function postOperatorAlertsWebhookTest(): Promise<void> {
+  const resp = await apiFetch('/v1/operator/alerts/webhook-test', {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 409) {
+    throw new Error('webhook_not_configured')
+  }
+  if (resp.status !== 204) {
+    throw new Error('webhook_test_failed')
   }
 }
 
@@ -920,6 +941,7 @@ export type OperatorSettings = {
   trialDeviceLimit: number
   trialConcurrency: number
   trialBandwidthMbps: number
+  alertWebhookUrl: string
 }
 
 export async function getOperatorSettings(): Promise<OperatorSettings> {

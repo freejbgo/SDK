@@ -77,6 +77,11 @@
         </label>
         <p class="hint">{{ t('settings.trialDefaultsHint') }}</p>
         <label>
+          <span>{{ t('settings.alertWebhookUrl') }}</span>
+          <input v-model="settings.alertWebhookUrl" type="url" :placeholder="t('settings.alertWebhookPlaceholder')" />
+        </label>
+        <p class="hint">{{ t('settings.alertWebhookHint') }}</p>
+        <label>
           <span>{{ t('settings.logoUpload') }}</span>
           <input type="file" accept="image/png" @change="onLogoSelected" />
         </label>
