@@ -4,7 +4,7 @@
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-dest="${1:-$root/deploy/sdk/shield-sdk-prefetch.zip}"
+dest="${1:-$root/deploy/sdk/shield-sdk.zip}"
 
 if ! command -v curl >/dev/null 2>&1; then
   echo "fetch-sdk-release-zip: curl required" >&2

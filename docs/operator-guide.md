@@ -137,6 +137,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 | `Shield_*` | Windows/Android/iOS demo：`demo/windows` 等 |
 | clink 兼容 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
 | 鸿蒙 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) |
+| 客户逐步说明 | 包内 [sdk-integration-guide.md](sdk-integration-guide.md)（解压后首选） |
 | 矩阵 | [platform-integration.md](platform-integration.md) |
 
 **交付标准**：[sdk-unified-pack.md](sdk-unified-pack.md) · 操作步骤：[sdk-release-ops.md](sdk-release-ops.md)。  

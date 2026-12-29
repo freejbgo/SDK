@@ -19,6 +19,7 @@ for path in \
   docs/sdk-integration-guide.md \
   android/shield-mobile.aar \
   ios/ShieldMobile.xcframework \
+  linux-x64/libclink.so \
   windows/shield.dll \
   flutter/shield_clink/pubspec.yaml \
   unity/Runtime/ShieldTunnel.cs \

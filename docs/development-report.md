@@ -442,6 +442,7 @@ shield-sdk.zip
 ├── cocos/
 │   └── README.md
 └── docs/
+    ├── sdk-integration-guide.md   # 客户首选逐步说明
     ├── platform-integration.md
     ├── mobile-unity-uniapp.md
     └── sdk-core-v2-clink.md
