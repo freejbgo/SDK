@@ -157,7 +157,7 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 | O-2 | **实例运营**：续期、改设备/并发/带宽、代停用/启用 | 仅客户自封；续期靠改库 |
 | O-3 | **套餐语义**：全局默认 + 按客户默认 + 按实例覆盖 | 仅全局「试用默认」 |
 | O-4 | **节点组**：公共池 / 独享组；实例绑定组；引导与心跳按组过滤 | 全局共享 |
-| O-5 | **SDK 安装即下载（全平台一个 zip）** | **#631 已实现**：`pack-sdk` + `stage-sdk-engine-bindings` + `sdk-release.yml`；**待合并 main** 后 install/镜像默认消费全包（§9） |
+| O-5 | **SDK 安装即下载（全平台一个 zip）** | **#631**：CI 合并 zip + `install` 默认下载 + `verify-sdk-zip-contents.sh`；Actions 关闭时可 `SHIELD_SDK_SKIP_FETCH=1` 使用已有 zip（§9、[sdk-release-ops.md](sdk-release-ops.md) §0） |
 
 ### P1（接近商用体验）
 

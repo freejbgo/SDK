@@ -141,7 +141,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 | 矩阵 | [platform-integration.md](platform-integration.md) |
 
 **交付标准**：[sdk-unified-pack.md](sdk-unified-pack.md) · 操作步骤：[sdk-release-ops.md](sdk-release-ops.md)。  
-`sdk-release` 工作流在 CI 编完全平台后打**一个** `shield-sdk.zip`；`install.sh` **默认从 GitHub Release 下载**到 `deploy/sdk/`，控制台供客户下载（不得让客户单独索要 AAR/xcframework）。无 Release 时安装会失败，须先打 `v*` 标签发版。
+`sdk-release` 工作流在 CI 编完全平台后打**一个** `shield-sdk.zip`；`install.sh` **默认从 GitHub Release 下载**到 `deploy/sdk/`（可用 `verify-sdk-zip-contents.sh` 校验）。无 Release 时安装会失败；**Actions 关闭的开发期**见 [sdk-release-ops.md §0](sdk-release-ops.md#0-开发期github-actions-暂时关闭)。
 
 游戏 **只连本机**；密钥与源站不进客户端 UI。
 

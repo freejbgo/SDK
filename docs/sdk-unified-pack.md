@@ -74,7 +74,7 @@ flowchart TB
 | **正常上线** | GitHub Actions `sdk-release.yml` 在 ubuntu + macos 分别编好 Android/iOS，**合并成一个 zip**，挂到 **GitHub Release**（或提供直链）。 |
 | **装主控 `install.sh`** | **默认只下载**：`fetch-sdk-release-zip.sh` → `deploy/sdk/shield-sdk.zip` + `shield-sdk.json`；**不在主控编 iOS/Android**。客户控制台下载的就是该文件。 |
 | 可选 `SHIELD_SDK_REPACK_PC=1` | 下载后仅重编 Windows/Linux 并写入 SessionURL；移动库仍来自 CI。 |
-| 没有 Release 包 | **安装失败**（提示发版）；开发可 `SHIELD_SDK_LOCAL_PACK=1 SHIELD_SDK_SKIP_FETCH=1`。 |
+| 没有 Release 包 | **安装失败**（提示发版）；Actions 关闭时可将全量 zip 放进 `deploy/sdk/` + `SHIELD_SDK_SKIP_FETCH=1`，或 `SHIELD_SDK_LOCAL_PACK=1`（无 iOS）。 |
 | 私有部署无外网 | 运营在能跑 macOS CI 的环境打出 zip，设 `SHIELD_SDK_PREFETCH_URL=file://或内网 HTTPS` 再装主控。 |
 
 **InstanceID** 仍按实例在客户端传入或按实例单独链入移动库（全站一份 zip 无法写死所有实例）。

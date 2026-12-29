@@ -2,6 +2,19 @@
 
 客户应从控制台下载 **含 iOS/Android 的完整** `shield-sdk.zip`。主控**不在生产环境本地编移动库**。
 
+## 0. 开发期（GitHub Actions 暂时关闭）
+
+仓库可在设置里关闭 Actions，继续改代码；**发版前再打开**并跑通 `sdk-release` 即可。
+
+| 目的 | 做法 |
+| --- | --- |
+| 主控联调（已有全量 zip） | 将 `shield-sdk.zip` 放到 `deploy/sdk/`，`export SHIELD_SDK_SKIP_FETCH=1` 后跑 `install.sh`（会跑 `verify-sdk-zip-contents.sh`） |
+| 主控联调（仅 PC，无 iOS） | `SHIELD_SDK_SKIP_FETCH=1 SHIELD_SDK_LOCAL_PACK=1`（**勿**给客户；控制台 zip 不完整） |
+| 内网/离线全量包 | `SHIELD_SDK_PREFETCH_URL` 设为 `https://…` 或 `file:///path/shield-sdk.zip`（须含 `ios/ShieldMobile.xcframework`） |
+| 临时绕过校验 | `SHIELD_SDK_SKIP_VERIFY=1` 仅自查，**禁止生产** |
+
+开发完毕：合并 `main` → **开启 Actions** → 打 `v*` → 生产安装用默认下载或 `SHIELD_SDK_RELEASE_TAG`。
+
 ## 1. GitHub CI 打全平台包
 
 | 步骤 | 动作 |

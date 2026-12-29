@@ -47,8 +47,9 @@ vault.centos.org。已经在用其他镜像的不动。
   SHIELD_ARCHIVE        覆盖源码包地址（默认 GitHub 公开 tar.gz）
   SHIELD_SDK_PREFETCH_URL  预编译全平台 shield-sdk.zip 直链（GitHub CI 发版产物）
   SHIELD_SDK_RELEASE_TAG   GitHub Release 标签，如 v1.0.0（与直链二选一）
-  SHIELD_SDK_SKIP_FETCH=1  跳过下载（仅开发：须配合 SHIELD_SDK_LOCAL_PACK=1）
-  SHIELD_SDK_LOCAL_PACK=1  未下载到 Release 时在主控 Docker 本地编包（无 iOS，不推荐生产）
+  SHIELD_SDK_SKIP_FETCH=1  跳过下载；若 deploy/sdk/shield-sdk.zip 已存在则直接用它（Actions 关闭时常用）
+  SHIELD_SDK_LOCAL_PACK=1  无 zip 且跳过时，在主控 Docker 本地编包（无 iOS，不推荐生产）
+  SHIELD_SDK_SKIP_VERIFY=1  跳过下载后 zip 完整性检查（仅排查用，勿生产）
   SHIELD_SDK_REPACK_PC=1    下载后额外重编 Win/Linux 并写入 SessionURL（默认不编，客户用运行时 Init）
 
 已有 deploy/.env 和 deploy/certs 时不会覆盖口令和证书。
@@ -772,6 +773,30 @@ pack_sdk() {
   mkdir -p "$root/deploy/sdk"
   zip_path="$root/deploy/sdk/shield-sdk.zip"
 
+  use_existing_sdk_zip() {
+    local meta_tmp="$root/deploy/sdk/shield-sdk.json"
+    if [[ ! -s "$zip_path" ]]; then
+      return 1
+    fi
+    echo "==> 使用已有 SDK 包：$zip_path（SHIELD_SDK_SKIP_FETCH=1）"
+    if [[ ! -s "$meta_tmp" && -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
+      SHIELD_SDK_VERSION="${SHIELD_SDK_VERSION:-${SHIELD_SDK_RELEASE_TAG:-${SHIELD_REF:-dev}}}" \
+        "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$meta_tmp"
+    fi
+    if [[ "${SHIELD_SDK_SKIP_VERIFY:-}" != "1" && -x "$root/scripts/verify-sdk-zip-contents.sh" ]]; then
+      "$root/scripts/verify-sdk-zip-contents.sh" "$zip_path" || {
+        echo "已有 SDK 包未通过完整性检查；确认是全量 CI 包或设 SHIELD_SDK_SKIP_VERIFY=1（勿生产）" >&2
+        exit 1
+      }
+    fi
+    echo "==> SDK 已就位：$zip_path（客户从控制台下载同一文件）"
+    return 0
+  }
+
+  if [[ "${SHIELD_SDK_SKIP_FETCH:-}" = "1" ]] && use_existing_sdk_zip; then
+    return 0
+  fi
+
   if [[ "${SHIELD_SDK_SKIP_FETCH:-}" != "1" && -x "$root/scripts/fetch-sdk-release-zip.sh" ]]; then
     if "$root/scripts/fetch-sdk-release-zip.sh" "$zip_path"; then
       meta_tmp="$root/deploy/sdk/shield-sdk.json"
@@ -811,7 +836,7 @@ pack_sdk() {
           echo "    SHIELD_SDK_REPACK_PC=1 但未推断 SessionURL，跳过 PC 重编" >&2
         fi
       fi
-      if [[ -x "$root/scripts/verify-sdk-zip-contents.sh" ]]; then
+      if [[ "${SHIELD_SDK_SKIP_VERIFY:-}" != "1" && -x "$root/scripts/verify-sdk-zip-contents.sh" ]]; then
         "$root/scripts/verify-sdk-zip-contents.sh" "$zip_path" || {
           echo "下载的 SDK 包未通过完整性检查（缺全平台产物或体积过小）" >&2
           exit 1
@@ -845,10 +870,12 @@ pack_sdk() {
     cid="$(docker create shield-sdkpack:local)"
     docker cp "$cid:/src/deploy/sdk/." "$root/deploy/sdk/"
     docker rm "$cid" >/dev/null
+    echo "    注意：本地编包通常不含 iOS；客户须使用 Actions 发版的全量 zip。" >&2
     return
   fi
   if command -v go >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1; then
     (cd "$root" && ./scripts/pack-sdk.sh)
+    echo "    注意：本地编包通常不含 iOS；客户须使用 Actions 发版的全量 zip。" >&2
     return
   fi
   echo "需要 Docker 或本机 Go+gcc 才能本地编 SDK" >&2
