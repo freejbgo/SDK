@@ -59,7 +59,11 @@ else
   echo "build-sdk-release-binaries: skip windows DLLs (install gcc-mingw-w64-x86-64 or use Docker sdkpack)" >&2
 fi
 
-if [ -n "${SHIELD_SDK_ANDROID_AAR:-}" ] && [ -f "${SHIELD_SDK_ANDROID_AAR}" ]; then
+if [ "${SHIELD_SDK_SKIP_MOBILE:-}" = "1" ]; then
+  if [ -f "$dest/android/shield-mobile.aar" ]; then
+    built=1
+  fi
+elif [ -n "${SHIELD_SDK_ANDROID_AAR:-}" ] && [ -f "${SHIELD_SDK_ANDROID_AAR}" ]; then
   cp "${SHIELD_SDK_ANDROID_AAR}" "$dest/android/shield-mobile.aar"
   built=1
 elif [ -n "${ANDROID_HOME:-}" ] && command -v javac >/dev/null 2>&1 && command -v gomobile >/dev/null 2>&1; then
@@ -71,7 +75,11 @@ elif [ -n "${ANDROID_HOME:-}" ] && command -v javac >/dev/null 2>&1 && command -
   fi
 fi
 
-if [ -n "${SHIELD_SDK_IOS_XCFRAMEWORK:-}" ] && [ -d "${SHIELD_SDK_IOS_XCFRAMEWORK}" ]; then
+if [ "${SHIELD_SDK_SKIP_MOBILE:-}" = "1" ]; then
+  if [ -f "$dest/android/shield-mobile.aar" ] || [ -d "$dest/ios/ShieldMobile.xcframework" ]; then
+    built=1
+  fi
+elif [ -n "${SHIELD_SDK_IOS_XCFRAMEWORK:-}" ] && [ -d "${SHIELD_SDK_IOS_XCFRAMEWORK}" ]; then
   rm -rf "$dest/ios/ShieldMobile.xcframework"
   cp -a "${SHIELD_SDK_IOS_XCFRAMEWORK}" "$dest/ios/ShieldMobile.xcframework"
   built=1

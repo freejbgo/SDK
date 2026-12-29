@@ -462,6 +462,40 @@ shield-sdk.zip
 
 ---
 
+## 17. FAQ：不能在同一台 Linux 主控上编译的平台怎么办？
+
+**不能在同一条 Docker 命令里编的主要是 iOS**（Apple 工具链仅 macOS）；Android 可以在 Linux 上编，但镜像大、首编慢，适合放在 CI 而非每台客户主控。
+
+**产品上的「一起打包」**指的是客户只拿 **一个 `shield-sdk.zip`**，不是强迫在你的 CentOS 上编 iOS。
+
+| 步骤 | 谁来做 | 结果 |
+| --- | --- | --- |
+| 1 | **CI**（ubuntu 编 win/linux/android + macos 编 ios） | artifact / Release 里的**全平台 zip** |
+| 2 | **`install.sh` 装主控** | 优先 `fetch-sdk-release-zip.sh` 下载该 zip；`pack-sdk.sh` 在 **SHIELD_SDK_MERGE_ZIP** 模式下 **只重编 PC 库**并写入你的 SessionURL，**保留** zip 里的 AAR/xcframework |
+| 3 | 控制台下载 | 客户得到含 iOS/Android 的同一 zip |
+
+若无 Release：`install.sh` 会告警并只打出 Win/Linux + Flutter/Unity/鸿蒙目录；需运营配置 `SHIELD_SDK_PREFETCH_URL` 或发布 GitHub Release 后重跑打包。
+
+---
+
+## 18. FAQ：节点多公网 IP 现在怎么处理的？
+
+**结论：规格已按你的约束写好（§2、§3），代码里尚未实现 N1；现状仍是每逻辑节点 1 个 IPv4 拨号 + 可选 1 个 IPv6 拨号。**
+
+| 你的规则 | 文档/规格 | 现网代码 |
+| --- | --- | --- |
+| 主控仅 IPv4 | §2.1 | 是 |
+| 节点至少一条 IPv4 | §2.2、§3 校验 | 创建节点要求 `dial_addr`（v4） |
+| 可有 v4+v6，禁止纯 v6 | §2.2 | 有 `dial_addr6` 可选；纯 v6 拒绝 |
+| **多条公网 v4 / 多条 v6 都给 SDK 连** | §3 `node_dial_addresses` + `dialAddrs[]` | **未做**；session 每节点最多 2 个 `accessPoints` |
+| 临时办法 | 一机多 **逻辑节点**（不同 host） | 能用但运维差，不推荐长期使用 |
+
+**N1 落地后**：一个逻辑节点、一个 `host`/证书，**每条拨号 IP 各一条 `accessPoints`**，SDK 故障转移；node-agent 仍只监听 `node_port`，不关心公网 IP 列表。
+
+实施前须增订施工报告 §9 与迁移 `002_node_addresses.sql`（见 §3.2–3.5）。
+
+---
+
 **下一步建议（需你确认优先级）**：
 
 1. **合并 PR #631** 到 `main`，使装主控 + CI 发版路径生效。  
