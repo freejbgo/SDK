@@ -9,6 +9,7 @@ import ResetPasswordView from '../views/ResetPasswordView.vue'
 import VerifyEmailView from '../views/VerifyEmailView.vue'
 import OperatorSettingsView from '../views/OperatorSettingsView.vue'
 import OperatorInstancesView from '../views/OperatorInstancesView.vue'
+import OperatorInstanceDetailView from '../views/OperatorInstanceDetailView.vue'
 import OperatorCustomersView from '../views/OperatorCustomersView.vue'
 import OperatorNodesView from '../views/OperatorNodesView.vue'
 import OperatorUsageView from '../views/OperatorUsageView.vue'
@@ -34,6 +35,11 @@ export const router = createRouter({
     { path: '/operator/nodes', name: 'operator-nodes', component: OperatorNodesView },
     { path: '/operator/customers', name: 'operator-customers', component: OperatorCustomersView },
     { path: '/operator/instances', name: 'operator-instances', component: OperatorInstancesView },
+    {
+      path: '/operator/instances/:id/manage',
+      name: 'operator-instance-manage',
+      component: OperatorInstanceDetailView,
+    },
     { path: '/operator/settings', name: 'operator-settings', component: OperatorSettingsView },
     { path: '/operator/usage', name: 'operator-usage', component: OperatorUsageView },
     { path: '/operator/audit', name: 'operator-audit', component: OperatorAuditView },

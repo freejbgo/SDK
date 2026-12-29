@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -12,10 +11,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
-	"shield/control/internal/ca"
 )
 
 type instanceJSON struct {
@@ -69,51 +66,14 @@ func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc
 			return
 		}
 
-		caBase, err := ca.Dir()
+		customerID, err := uuid.Parse(sess.UserID)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-
-		instanceID := uuid.New()
-		if err := ca.WriteInstanceClientCA(caBase, instanceID); err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
-			return
-		}
-
-		if beforeInstanceInsert != nil {
-			beforeInstanceInsert(instanceID, caBase)
-		}
-
-		var (
-			deviceLimit      int
-			concurrencyLimit int
-			bandwidthMbps    int
-			createdAt        time.Time
-			expireAt         time.Time
-		)
-		err = pool.QueryRow(r.Context(), `
-			INSERT INTO instances (
-				id, customer_id, name, status, expire_at,
-				device_limit, concurrency_limit, bandwidth_mbps
-			)
-			SELECT
-				$1, $2, $3, 'active',
-				now() + (COALESCE(u.default_trial_days, s.trial_days) || ' days')::interval,
-				COALESCE(u.default_device_limit, s.trial_device_limit),
-				COALESCE(u.default_concurrency_limit, s.trial_concurrency),
-				COALESCE(u.default_bandwidth_mbps, s.trial_bandwidth_mbps)
-			FROM system_settings s
-			CROSS JOIN users u
-			WHERE s.id = 1 AND u.id = $2
-			RETURNING device_limit, concurrency_limit, bandwidth_mbps, created_at, expire_at
-		`, instanceID, sess.UserID, name).Scan(
-			&deviceLimit, &concurrencyLimit, &bandwidthMbps, &createdAt, &expireAt,
-		)
+		out, err := insertInstanceForCustomer(r.Context(), pool, customerID, name)
 		if err != nil {
-			_ = ca.RemoveInstanceClientCA(caBase, instanceID)
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			if errors.Is(err, errInstanceNameTaken) {
 				writeJSONError(w, http.StatusConflict, "name_taken", "name taken")
 				return
 			}
@@ -126,7 +86,7 @@ func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(instanceFromRow(instanceID, name, "active", deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, expireAt))
+		_ = json.NewEncoder(w).Encode(out)
 	}
 }
 
@@ -422,26 +382,20 @@ func handleDeleteInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			return
 		}
 
-		var deletedID uuid.UUID
-		err = pool.QueryRow(r.Context(),
-			`DELETE FROM instances WHERE id = $1 AND customer_id = $2 RETURNING id`,
-			instanceID, sess.UserID,
-		).Scan(&deletedID)
+		custID, err := uuid.Parse(sess.UserID)
 		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
-				return
-			}
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-
-		if caBase, err := ca.Dir(); err == nil {
-			if err := ca.RemoveInstanceClientCA(caBase, deletedID); err != nil {
-				log.Printf("instance %s: client CA file removal failed: %v", deletedID, err)
-			}
+		deleted, err := deleteInstanceRecord(r.Context(), pool, instanceID, custID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
 		}
-
+		if !deleted {
+			writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+			return
+		}
 		w.WriteHeader(http.StatusNoContent)
 	}
 }

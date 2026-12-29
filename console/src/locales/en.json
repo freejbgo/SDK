@@ -176,7 +176,10 @@
     "promptTrialDays": "Trial days for new instances",
     "promptDeviceLimit": "Device limit",
     "promptConcurrency": "Concurrency limit",
-    "promptBandwidth": "Bandwidth (Mbps)"
+    "promptBandwidth": "Bandwidth (Mbps)",
+    "createInstance": "New instance",
+    "createInstancePrompt": "Instance name for this customer",
+    "createInstanceFailed": "Could not create instance (name may be taken)."
   },
   "operatorInstances": {
     "backToNodes": "Back to nodes",
@@ -201,7 +204,13 @@
     "editTitle": "Edit {name}",
     "save": "Save",
     "cancel": "Cancel",
-    "nodeGroup": "Dedicated group"
+    "nodeGroup": "Dedicated group",
+    "backToInstances": "Back to instances",
+    "delete": "Delete",
+    "selectCustomer": "Customer",
+    "selectCustomerPlaceholder": "Choose…",
+    "createFailed": "Create failed (name may already be taken).",
+    "deleteConfirm": "Delete instance “{name}” and all its keys and rules?"
   },
   "alerts": {
     "nav": "Alerts",

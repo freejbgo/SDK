@@ -176,7 +176,10 @@
     "promptTrialDays": "新建实例试用天数",
     "promptDeviceLimit": "设备上限",
     "promptConcurrency": "并发上限",
-    "promptBandwidth": "带宽（Mbps）"
+    "promptBandwidth": "带宽（Mbps）",
+    "createInstance": "代建实例",
+    "createInstancePrompt": "为该客户新建的实例名称",
+    "createInstanceFailed": "创建失败（名称可能已占用）。"
   },
   "operatorInstances": {
     "backToNodes": "返回节点列表",
@@ -201,7 +204,13 @@
     "editTitle": "编辑 {name}",
     "save": "保存",
     "cancel": "取消",
-    "nodeGroup": "独享组"
+    "nodeGroup": "独享组",
+    "backToInstances": "返回实例列表",
+    "delete": "删除实例",
+    "deleteConfirm": "确定删除实例「{name}」及其密钥与规则？",
+    "selectCustomer": "客户",
+    "selectCustomerPlaceholder": "请选择…",
+    "createFailed": "创建失败（名称可能已占用）。"
   },
   "alerts": {
     "nav": "告警",

@@ -8,6 +8,22 @@
         <RouterLink to="/operator/customers">{{ t('customers.nav') }}</RouterLink>
       </p>
 
+      <form class="create" @submit.prevent="onCreateForCustomer">
+        <label>
+          <span>{{ t('operatorInstances.selectCustomer') }}</span>
+          <select v-model="createCustomerId" required>
+            <option disabled value="">{{ t('operatorInstances.selectCustomerPlaceholder') }}</option>
+            <option v-for="c in customers" :key="c.id" :value="c.id">{{ c.email }}</option>
+          </select>
+        </label>
+        <label>
+          <span>{{ t('instances.name') }}</span>
+          <input v-model="createName" type="text" required maxlength="64" />
+        </label>
+        <button type="submit" :disabled="creating">{{ t('instances.create') }}</button>
+      </form>
+      <p v-if="createError" class="error">{{ t('operatorInstances.createFailed') }}</p>
+
       <h2>{{ t('operatorInstances.quotasHeading') }}</h2>
       <table v-if="items.length" class="list">
         <thead>
@@ -26,7 +42,9 @@
         <tbody>
           <tr v-for="inst in items" :key="inst.id">
             <td>{{ inst.customerEmail }}</td>
-            <td>{{ inst.name }}</td>
+            <td>
+              <RouterLink :to="`/operator/instances/${inst.id}/manage`">{{ inst.name }}</RouterLink>
+            </td>
             <td>{{ statusLabel(inst.status) }}</td>
             <td>{{ formatInstant(inst.expireAt, timezone, locale) }}</td>
             <td>{{ inst.deviceLimit }}</td>
@@ -52,6 +70,13 @@
                 @click="onEnable(inst.id)"
               >
                 {{ t('operatorInstances.enable') }}
+              </button>
+              <button
+                type="button"
+                :disabled="busyId === inst.id"
+                @click="onDelete(inst)"
+              >
+                {{ t('operatorInstances.delete') }}
               </button>
             </td>
           </tr>
@@ -119,11 +144,15 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import {
+  createOperatorCustomerInstance,
+  deleteOperatorInstance,
   disableOperatorInstance,
   enableOperatorInstance,
   fetchBranding,
+  listOperatorCustomers,
   listOperatorNodeGroups,
   listOperatorInstances,
+  type OperatorCustomer,
   patchOperatorInstance,
   type OperatorInstance,
   type OperatorNodeGroup,
@@ -138,6 +167,11 @@ const router = useRouter()
 const title = ref('')
 const timezone = ref('UTC')
 const items = ref<OperatorInstance[]>([])
+const customers = ref<OperatorCustomer[]>([])
+const createCustomerId = ref('')
+const createName = ref('')
+const creating = ref(false)
+const createError = ref(false)
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 const busyId = ref('')
@@ -286,6 +320,39 @@ async function onEnable(id: string) {
   }
 }
 
+async function onCreateForCustomer() {
+  if (creating.value || !createCustomerId.value) {
+    return
+  }
+  creating.value = true
+  createError.value = false
+  try {
+    await createOperatorCustomerInstance(createCustomerId.value, createName.value.trim())
+    createName.value = ''
+    await reload()
+  } catch {
+    createError.value = true
+  } finally {
+    creating.value = false
+  }
+}
+
+async function onDelete(inst: OperatorInstance) {
+  if (busyId.value) {
+    return
+  }
+  if (!window.confirm(t('operatorInstances.deleteConfirm', { name: inst.name }))) {
+    return
+  }
+  busyId.value = inst.id
+  try {
+    await deleteOperatorInstance(inst.id)
+    await reload()
+  } finally {
+    busyId.value = ''
+  }
+}
+
 onMounted(async () => {
   if (!readToken()) {
     await router.replace('/login')
@@ -300,11 +367,16 @@ onMounted(async () => {
     title.value = 'Instances'
   }
   try {
-    const groupData = await listOperatorNodeGroups()
+    const [groupData, customerData] = await Promise.all([
+      listOperatorNodeGroups(),
+      listOperatorCustomers(),
+    ])
     groups.value = groupData.items
+    customers.value = customerData.items
     await reload()
   } catch {
     items.value = []
+    customers.value = []
   }
 })
 </script>
@@ -313,6 +385,25 @@ onMounted(async () => {
 .page {
   padding: 1rem 2rem 2rem;
   font-family: system-ui, sans-serif;
+}
+.create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin: 1rem 0;
+}
+.create label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.create input,
+.create select {
+  min-width: 12rem;
+}
+.error {
+  color: #b00020;
 }
 .list {
   border-collapse: collapse;

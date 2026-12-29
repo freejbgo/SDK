@@ -862,6 +862,156 @@ export async function downloadOperatorUsageCsv(): Promise<void> {
   URL.revokeObjectURL(url)
 }
 
+export async function createOperatorCustomerInstance(
+  customerID: string,
+  name: string,
+): Promise<Instance> {
+  const resp = await apiFetch(
+    `/v1/operator/customers/${encodeURIComponent(customerID)}/instances`,
+    {
+      method: 'POST',
+      headers: {
+        ...authHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ name }),
+    },
+  )
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 409) {
+    throw new Error('name_taken')
+  }
+  if (!resp.ok) {
+    throw new Error('create_operator_instance_failed')
+  }
+  return (await resp.json()) as Instance
+}
+
+export async function deleteOperatorInstance(id: string): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/instances/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('delete_operator_instance_failed')
+  }
+}
+
+export type OperatorInstanceDetail = Instance & { customerEmail: string }
+
+export async function getOperatorInstance(id: string): Promise<OperatorInstanceDetail> {
+  const resp = await apiFetch(`/v1/operator/instances/${encodeURIComponent(id)}`, {
+    headers: authHeaders(),
+  })
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (!resp.ok) {
+    throw new Error('get_operator_instance_failed')
+  }
+  return (await resp.json()) as OperatorInstanceDetail
+}
+
+function operatorInstancePath(id: string, suffix: string): string {
+  return `/v1/operator/instances/${encodeURIComponent(id)}${suffix}`
+}
+
+export async function listOperatorInstanceKeys(
+  instanceID: string,
+): Promise<{ items: InstanceKey[] }> {
+  const resp = await apiFetch(operatorInstancePath(instanceID, '/keys'), {
+    headers: authHeaders(),
+  })
+  if (!resp.ok) {
+    throw new Error('list_operator_keys_failed')
+  }
+  return (await resp.json()) as { items: InstanceKey[] }
+}
+
+export async function createOperatorInstanceKey(
+  instanceID: string,
+): Promise<InstanceKeyCreate> {
+  const resp = await apiFetch(operatorInstancePath(instanceID, '/keys'), {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (!resp.ok) {
+    throw new Error('create_operator_key_failed')
+  }
+  return (await resp.json()) as InstanceKeyCreate
+}
+
+export async function revokeOperatorInstanceKey(
+  instanceID: string,
+  keyID: string,
+): Promise<void> {
+  const resp = await apiFetch(
+    operatorInstancePath(instanceID, `/keys/${encodeURIComponent(keyID)}/revoke`),
+    { method: 'POST', headers: authHeaders() },
+  )
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('revoke_operator_key_failed')
+  }
+}
+
+export async function listOperatorInstanceRules(
+  instanceID: string,
+): Promise<{ items: InstanceRule[] }> {
+  const resp = await apiFetch(operatorInstancePath(instanceID, '/rules'), {
+    headers: authHeaders(),
+  })
+  if (!resp.ok) {
+    throw new Error('list_operator_rules_failed')
+  }
+  return (await resp.json()) as { items: InstanceRule[] }
+}
+
+export async function updateOperatorInstanceRule(
+  instanceID: string,
+  ruleID: string,
+  body: UpdateInstanceRuleBody,
+): Promise<InstanceRule> {
+  const resp = await apiFetch(
+    operatorInstancePath(instanceID, `/rules/${encodeURIComponent(ruleID)}`),
+    {
+      method: 'PUT',
+      headers: {
+        ...authHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    },
+  )
+  if (!resp.ok) {
+    throw new Error('update_operator_rule_failed')
+  }
+  return (await resp.json()) as InstanceRule
+}
+
+export async function deleteOperatorInstanceRule(
+  instanceID: string,
+  ruleID: string,
+): Promise<void> {
+  const resp = await apiFetch(
+    operatorInstancePath(instanceID, `/rules/${encodeURIComponent(ruleID)}`),
+    { method: 'DELETE', headers: authHeaders() },
+  )
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('delete_operator_rule_failed')
+  }
+}
+
 export async function listOperatorInstances(): Promise<{ items: OperatorInstance[] }> {
   const resp = await apiFetch('/v1/operator/instances', { headers: authHeaders() })
   if (resp.status === 401) {
