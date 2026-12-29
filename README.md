@@ -22,7 +22,7 @@
 curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && chmod +x install.sh && ./install.sh
 ```
 
-脚本会：安装 Docker（如需要）、生成 `deploy/.env`、签发试用证书、打包 SDK 分发 zip、构建控制台并 `docker compose up`。结束时打印面板地址与运营账号。
+脚本会：安装 Docker（如需要）、生成 `deploy/.env`、签发试用证书、**下载 CI 全平台 SDK zip** 到 `deploy/sdk/`、构建控制台并 `docker compose up`。结束时打印面板地址与运营账号（须已有 GitHub Release 全量包，见 [docs/sdk-release-ops.md](docs/sdk-release-ops.md)）。
 
 - **状态检查**：`./scripts/status.sh`
 - **实验室证明网**（可选）：`./install.sh --with-proof`
@@ -43,7 +43,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 
 ```sh
 cp deploy/.env.example deploy/.env   # 填写 POSTGRES_PASSWORD、OPERATOR_EMAIL、OPERATOR_PASSWORD
-./scripts/pack-sdk.sh                  # 可选；install.sh 已包含
+# deploy/sdk/shield-sdk.zip 须为 CI Release 全量包（install.sh 默认会下载）
 (cd deploy && ./gencerts.sh)
 docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
 (cd deploy && ./test.sh)

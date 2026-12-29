@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Compile SDK shared libraries into a pack staging tree (sdk-release layout).
-# Used by pack-sdk.sh and deploy/Dockerfile sdkpack stage.
+# Used by pack-sdk.sh (CI sdk-release and install.sh PC repack).
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -56,7 +56,7 @@ if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
     ) && built=1
   done
 else
-  echo "build-sdk-release-binaries: skip windows DLLs (install gcc-mingw-w64-x86-64 or use Docker sdkpack)" >&2
+  echo "build-sdk-release-binaries: skip windows DLLs (install mingw or run install.sh PC repack via Docker)" >&2
 fi
 
 if [ "${SHIELD_SDK_SKIP_MOBILE:-}" = "1" ]; then

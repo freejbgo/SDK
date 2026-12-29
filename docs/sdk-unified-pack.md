@@ -39,22 +39,21 @@ flowchart TB
     P[pack-sdk.sh 合并]
     W --> P
     M --> P
-    P --> R[shield-sdk.zip 产物]
+    P --> R[shield-sdk.zip]
   end
   subgraph ship [交付]
-    R --> IMG[打进 control 镜像 sdk-builtin]
-    R --> REL[GitHub Release 附件]
+    R --> REL[GitHub Release]
   end
-  subgraph install [用户 install.sh]
-    REL -->|优先下载同版本 zip| HOST[deploy/sdk]
-    IMG -->|无本地包时用镜像内置| HOST
+  subgraph install [install.sh]
+    REL -->|下载或 PREFETCH| HOST[deploy/sdk 挂载]
+    HOST --> REPACK[重链 Win/Linux SessionURL]
+    REPACK --> UI[控制台下载]
   end
-  HOST --> UI[控制台下载]
 ```
 
-1. **`sdk-release` 工作流**（见 `.github/workflows/sdk-release.yml`）：每次 `main` 更新或打 tag 时，并行构建四端 → `pack-sdk.sh` → 上传 artifact / Release。  
-2. **control 镜像**：`docker build` 时 sdkpack 阶段使用 **CI 产出的完整 zip**（或同 commit 的 artifact），而不是仅有 README 的模板。  
-3. **`install.sh`**：默认从 GitHub **Release** 下载全平台 `shield-sdk.zip`；无包则安装失败。开发可 `SHIELD_SDK_LOCAL_PACK=1`。详见 [sdk-release-ops.md](sdk-release-ops.md)。
+1. **`sdk-release` 工作流**：并行构建四端 → `pack-sdk.sh` → artifact / `v*` Release。  
+2. **control 镜像**：仅含 `control`；SDK 由装主控时写入 `deploy/sdk/`。  
+3. **`install.sh`**：拉全量 zip → 校验 → 默认重链 PC 库。详见 [sdk-release-ops.md](sdk-release-ops.md)。
 
 ## SessionURL / InstanceID
 
@@ -72,13 +71,12 @@ flowchart TB
 | 场景 | 做法 |
 | --- | --- |
 | **正常上线** | GitHub Actions `sdk-release.yml` 在 ubuntu + macos 分别编好 Android/iOS，**合并成一个 zip**，挂到 **GitHub Release**（或提供直链）。 |
-| **装主控 `install.sh`** | **默认只下载**：`fetch-sdk-release-zip.sh` → `deploy/sdk/shield-sdk.zip` + `shield-sdk.json`；**不在主控编 iOS/Android**。客户控制台下载的就是该文件。 |
-| 可选 `SHIELD_SDK_REPACK_PC=1` | 下载后仅重编 Windows/Linux 并写入 SessionURL；移动库仍来自 CI。 |
-| 没有 Release 包 | **安装失败**（提示发版）；Actions 关闭时可将全量 zip 放进 `deploy/sdk/` + `SHIELD_SDK_SKIP_FETCH=1`，或 `SHIELD_SDK_LOCAL_PACK=1`（无 iOS）。 |
+| **装主控 `install.sh`** | 下载全量 zip → 校验 → **默认**重链 Win/Linux `SessionURL` → `deploy/sdk/`。不在主控编 iOS/Android。 |
+| 没有 Release 包 | **安装失败**；可将已有全量 zip 放入 `deploy/sdk/` + `SHIELD_SDK_SKIP_FETCH=1`。 |
 | 私有部署无外网 | 运营在能跑 macOS CI 的环境打出 zip，设 `SHIELD_SDK_PREFETCH_URL=file://或内网 HTTPS` 再装主控。 |
 
 **InstanceID** 仍按实例在客户端传入或按实例单独链入移动库（全站一份 zip 无法写死所有实例）。
 
 ## 与 PR #631 的关系
 
-#631 含：**CI 四端合并**、`stage-sdk-engine-bindings` 引擎目录、`fetch-sdk-release-zip.sh` + install **默认只下载**（可选 `SHIELD_SDK_REPACK_PC=1` 重编 PC 库）。
+实现：**CI 四端合并**、`stage-sdk-engine-bindings`、`fetch-sdk-release-zip.sh`、install 下载 + 默认 PC 重链 + `verify-sdk-zip-contents.sh`；镜像不内置 SDK。

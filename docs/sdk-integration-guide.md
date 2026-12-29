@@ -65,7 +65,7 @@
 - 移动：`android/shield-mobile.aar`、`ios/ShieldMobile.xcframework`（gomobile，见下）。  
 - 符号细节见 `docs/sdk-core-v2-clink.md`。
 
-**CI 发布的库**可能已在编译时写入 `SessionURL`；若为空，你仍须在客户端传正确实例与密钥，并按运营提供的控制面地址配置（或请运营发带 SessionURL 的重打包 PC 库）。
+主控 `install.sh` 会在分发前把 **Win/Linux 库**里的 `SessionURL` 写成该主控的 `https://…/v1/session`（移动库不变）。集成时仍须在运行时传入正确**实例 UUID** 与**密钥**。
 
 ---
 

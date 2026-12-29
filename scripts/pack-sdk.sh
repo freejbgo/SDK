@@ -44,7 +44,7 @@ if [ "${PACK_SDK_SKIP_BUILD:-}" != "1" ] && [ -x "$root/scripts/build-sdk-releas
     elif [ "${SHIELD_SDK_ALLOW_EMPTY:-}" = "1" ]; then
       echo "pack-sdk: continuing with docs only (SHIELD_SDK_ALLOW_EMPTY=1)" >&2
     else
-      echo "pack-sdk: binary build failed (install gcc/mingw or use Docker sdkpack)" >&2
+      echo "pack-sdk: binary build failed (need gcc/mingw; install.sh repacks PC via Docker)" >&2
       exit 1
     fi
   fi

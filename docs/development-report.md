@@ -295,7 +295,7 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 | Android | 可以但需 Android SDK + JDK + gomobile | 镜像大、首编慢；适合放在 **CI ubuntu job** |
 | iOS | **不能** | 仅 macOS + Xcode（`bind_ios.sh` 非 Darwin 即失败） |
 
-**正确做法**：一条 **`sdk-release` 流水线**（ubuntu 编 win/linux/android + macos 编 ios）→ **同一个** `pack-sdk.sh` 合并 → 写入 **control 镜像** / GitHub Release → `install.sh` 使用**该全包**。
+**正确做法**：一条 **`sdk-release` 流水线**（ubuntu + macos）→ **同一个** `pack-sdk.sh` 合并 → GitHub Release → `install.sh` 下载到 **deploy/sdk 挂载**（控制镜像不内置 SDK）。
 
 详见 **[sdk-unified-pack.md](sdk-unified-pack.md)**；仓库已添加 `.github/workflows/sdk-release.yml`（合入 `main` 后每次推送可产出 artifact `shield-sdk-unified`）。
 
@@ -303,11 +303,11 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 
 | 阶段 | 行为 |
 | --- | --- |
-| **#631（当前分支）** | `install.sh` **默认下载** Release 全包；可选 `SHIELD_SDK_REPACK_PC=1` 仅改 PC 库；`pack-sdk`/引擎目录用于 CI 与开发本地包 |
-| **CI `sdk-release.yml`** | ubuntu：win+linux+android；macos：ios；合并后打 zip，artifact 名 `shield-sdk-unified` |
-| **`stage-sdk-engine-bindings.sh`** | 打包时拷贝引擎目录；在二进制就绪后 **wire**：把 AAR/xcframework 同步进 Flutter example、Unity Plugins、鸿蒙 `entry/libs` |
-| **合并 main 后** | control 镜像应改为消费 **CI 全包**（或同版本 Release）；客户下载不应再看到 6 KiB 空包 |
-| **开发机** | 可 `SHIELD_SDK_ALLOW_EMPTY=1` 仅测目录结构；**对外交付**必须以含 AAR/xcframework 的 CI 包为准 |
+| **install.sh** | 下载 Release 全包 → `verify-sdk-zip-contents.sh` → **默认**重链 Win/Linux SessionURL → `deploy/sdk/` |
+| **CI `sdk-release.yml`** | ubuntu：win+linux+android；macos：ios；artifact `shield-sdk-unified` |
+| **`stage-sdk-engine-bindings.sh`** | 引擎目录 + wire AAR/xcframework 进 Flutter/Unity/鸿蒙 |
+| **control 镜像** | 仅 `control` 二进制；无 sdk-builtin 半成品 |
+| **维护脚本** | `pack-sdk.sh` 供 CI / install 重链 PC；**不是**无主控 Release 时的客户交付路径 |
 
 ### 9.6 一键打包脚本链路（实现状态）
 
@@ -321,7 +321,7 @@ install.sh 或本地
         └── zip → deploy/sdk/shield-sdk.zip + shield-sdk.json
 ```
 
-Dockerfile `sdkpack` 阶段已复制 `demo/flutter|unity|harmonyos|cocos` 与 `stage-sdk-engine-bindings.sh`。
+`pack-sdk.sh` 在 CI 与 install 重链 PC 时调用 `stage-sdk-engine-bindings.sh`（demo 引擎目录）。
 
 ### 9.4 InstanceID / SessionURL
 
@@ -474,10 +474,10 @@ shield-sdk.zip
 | 步骤 | 谁来做 | 结果 |
 | --- | --- | --- |
 | 1 | **CI**（ubuntu 编 win/linux/android + macos 编 ios） | artifact / Release 里的**全平台 zip** |
-| 2 | **`install.sh` 装主控** | **只从 GitHub Release 下载** CI 全包到 `deploy/sdk/`（不在主控编移动库）；可选 `SHIELD_SDK_REPACK_PC=1` 仅改 PC 库 SessionURL |
+| 2 | **`install.sh` 装主控** | 下载 CI 全包 → 校验 → 默认重链 PC SessionURL → `deploy/sdk/` |
 | 3 | 控制台下载 | 客户从主控拉取 **同一份** `shield-sdk.zip` |
 
-若无 Release：`install.sh` **默认失败**并提示先发版；勿在生产环境用 `SHIELD_SDK_LOCAL_PACK=1`。
+若无 Release：`install.sh` **失败**；仅允许预置全量 zip + `SHIELD_SDK_SKIP_FETCH=1`。
 
 ---
 
