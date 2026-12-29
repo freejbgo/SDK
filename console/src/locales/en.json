@@ -160,6 +160,20 @@
     "cancel": "Cancel",
     "nodeGroup": "Dedicated group"
   },
+  "alerts": {
+    "nav": "Alerts",
+    "backToNodes": "Back to nodes",
+    "thresholdsHint": "Trusted nodes without heartbeat for 5 minutes; active instances expiring within 7 days. Delivery (email/webhook) not configured yet.",
+    "kind": "Type",
+    "detail": "Detail",
+    "when": "When",
+    "empty": "No active alerts.",
+    "loadFailed": "Could not load alerts.",
+    "kinds": {
+      "node_offline": "Node offline",
+      "instance_expiring": "Instance expiring soon"
+    }
+  },
   "audit": {
     "nav": "Audit log",
     "backToNodes": "Back to nodes",

@@ -686,6 +686,38 @@ export type OperatorAuditEvent = {
   createdAt: string
 }
 
+export type OperatorAlert = {
+  kind: string
+  severity: string
+  summary: string
+  nodeId?: string
+  nodeName?: string
+  instanceId?: string
+  instanceName?: string
+  customerEmail?: string
+  occurredAt: string
+}
+
+export async function fetchOperatorAlerts(): Promise<{
+  items: OperatorAlert[]
+  thresholds: { nodeOfflineAfter: string; instanceExpireWarn: string }
+}> {
+  const resp = await apiFetch('/v1/operator/alerts', { headers: authHeaders() })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('operator_alerts_failed')
+  }
+  return (await resp.json()) as {
+    items: OperatorAlert[]
+    thresholds: { nodeOfflineAfter: string; instanceExpireWarn: string }
+  }
+}
+
 export async function fetchOperatorAudit(limit = 100): Promise<{ items: OperatorAuditEvent[] }> {
   const resp = await apiFetch(`/v1/operator/audit?limit=${encodeURIComponent(String(limit))}`, {
     headers: authHeaders(),
