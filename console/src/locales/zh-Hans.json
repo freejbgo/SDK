@@ -4,6 +4,7 @@
     "password": "密码",
     "submit": "登录",
     "errorInvalid": "邮箱或密码错误",
+    "errorEmailNotVerified": "请先在注册邮件中点击验证链接，再登录。",
     "forgotPassword": "忘记密码？"
   },
   "forgotPassword": {
@@ -27,7 +28,18 @@
   "register": {
     "email": "邮箱",
     "password": "密码",
-    "submit": "注册"
+    "submit": "注册",
+    "pendingVerification": "请查收邮件并点击验证链接，然后登录。",
+    "mailUnavailable": "已要求邮箱验证，但主控未配置 SMTP，无法注册。",
+    "registerFailed": "注册失败。"
+  },
+  "verifyEmail": {
+    "title": "邮箱验证",
+    "success": "邮箱已验证，可以登录。",
+    "missingToken": "缺少验证令牌。",
+    "invalidToken": "链接无效或已过期。",
+    "failed": "验证失败。",
+    "backLogin": "返回登录"
   },
   "password": {
     "title": "修改密码",
@@ -258,7 +270,7 @@
   "settings": {
     "nav": "系统设置",
     "emailVerification": "邮箱验证码",
-    "emailVerificationHint": "打开后注册接口返回 501，第一版没有邮件发送器",
+    "emailVerificationHint": "打开后新客户须点击注册邮件中的链接；需同时开启发信并在主控配置 SHIELD_SMTP_*。",
     "brandingTitles": "品牌与页面标题",
     "productName": "产品名称",
     "browserTitle": "浏览器标题（登录/注册页）",
@@ -305,6 +317,16 @@
     "cdnPublicUrlPlaceholder": "https://api.yourgame.com",
     "cdnSessionHint": "用于 install.sh 或重新拉取 SDK；需全量 shield-sdk.zip（v* 发行或 install 下载）。",
     "cdnCopyEnv": "复制环境变量",
-    "cdnCopied": "已复制"
+    "cdnCopied": "已复制",
+    "backupHeading": "数据库备份",
+    "backupEnabled": "开启定时全库备份",
+    "backupHint": "主控使用 pg_dump；请挂载可写目录（见 deploy/compose.yaml）。",
+    "backupDirectory": "备份目录",
+    "backupTimeLocal": "每日执行时间（服务器本地时区）",
+    "backupTimeHint": "启用后每天执行一次；也可点「立即备份」。",
+    "backupRetentionDays": "保留天数",
+    "backupLastSuccess": "上次成功备份",
+    "backupRunNow": "立即备份",
+    "backupRunFailed": "备份失败，请检查目录权限与主控日志。"
   }
 }

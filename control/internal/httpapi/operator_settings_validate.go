@@ -3,6 +3,8 @@ package httpapi
 import (
 	"strings"
 	"unicode/utf8"
+
+	"shield/control/internal/databackup"
 )
 
 func runeLen(s string) int {
@@ -70,6 +72,22 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 		return false
 	}
 	if !consolePublicURLOK(req.ConsolePublicURL) {
+		return false
+	}
+	if !backupSettingsOK(req) {
+		return false
+	}
+	return true
+}
+
+func backupSettingsOK(req operatorSettingsRequest) bool {
+	if !databackup.TimeLocalOK(req.BackupTimeLocal) {
+		return false
+	}
+	if req.BackupRetentionDays < 1 || req.BackupRetentionDays > 90 {
+		return false
+	}
+	if req.BackupEnabled && !databackup.DirectoryOK(req.BackupDirectory) {
 		return false
 	}
 	return true

@@ -31,6 +31,11 @@ type operatorSettingsRequest struct {
 	SmtpFrom                  string `json:"smtpFrom"`
 	ConsolePublicURL          string `json:"consolePublicUrl"`
 	OperatorNotifyEmail       string `json:"operatorNotifyEmail"`
+	BackupEnabled             bool   `json:"backupEnabled"`
+	BackupDirectory           string `json:"backupDirectory"`
+	BackupTimeLocal           string `json:"backupTimeLocal"`
+	BackupRetentionDays       int    `json:"backupRetentionDays"`
+	BackupLastSuccessAt       string `json:"backupLastSuccessAt,omitempty"`
 }
 
 var operatorSettingsRequiredKeys = []string{
@@ -53,6 +58,10 @@ var operatorSettingsRequiredKeys = []string{
 	"smtpFrom",
 	"consolePublicUrl",
 	"operatorNotifyEmail",
+	"backupEnabled",
+	"backupDirectory",
+	"backupTimeLocal",
+	"backupRetentionDays",
 }
 
 func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
@@ -66,12 +75,14 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 		}
 
 		var req operatorSettingsRequest
+		var backupLast *time.Time
 		err := pool.QueryRow(r.Context(), `
 			SELECT product_name, browser_title, customer_console_title, operator_console_title,
 				footer, show_version, timezone, page_size, registration_enabled,
 				email_verification_required, trial_days, trial_device_limit,
 				trial_concurrency, trial_bandwidth_mbps, alert_webhook_url,
-				mail_enabled, smtp_from, console_public_url, operator_notify_email
+				mail_enabled, smtp_from, console_public_url, operator_notify_email,
+				backup_enabled, backup_directory, backup_time_local, backup_retention_days, backup_last_success_at
 			FROM system_settings WHERE id = 1
 		`).Scan(
 			&req.ProductName,
@@ -93,6 +104,11 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			&req.SmtpFrom,
 			&req.ConsolePublicURL,
 			&req.OperatorNotifyEmail,
+			&req.BackupEnabled,
+			&req.BackupDirectory,
+			&req.BackupTimeLocal,
+			&req.BackupRetentionDays,
+			&backupLast,
 		)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -101,6 +117,9 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			}
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
+		}
+		if backupLast != nil {
+			req.BackupLastSuccessAt = backupLast.UTC().Format(time.RFC3339)
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -152,7 +171,11 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 				mail_enabled = $16,
 				smtp_from = $17,
 				console_public_url = $18,
-				operator_notify_email = $19
+				operator_notify_email = $19,
+				backup_enabled = $20,
+				backup_directory = $21,
+				backup_time_local = $22,
+				backup_retention_days = $23
 			WHERE id = 1`,
 			req.ProductName,
 			req.BrowserTitle,
@@ -173,6 +196,10 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			req.SmtpFrom,
 			req.ConsolePublicURL,
 			req.OperatorNotifyEmail,
+			req.BackupEnabled,
+			req.BackupDirectory,
+			req.BackupTimeLocal,
+			req.BackupRetentionDays,
 		)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")

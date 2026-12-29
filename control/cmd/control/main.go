@@ -11,6 +11,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"shield/control/internal/alertnotify"
 	"shield/control/internal/bootstrap"
+	"shield/control/internal/databackup"
 	"shield/control/internal/ca"
 	"shield/control/internal/config"
 	"shield/control/internal/httpapi"
@@ -109,5 +110,6 @@ func runServe() error {
 	defer stop()
 	instanceexpire.Start(ctx, pool)
 	alertnotify.Start(ctx, pool, rdb)
+	databackup.Start(ctx, pool, rdb, url)
 	return httpapi.ListenAndServe(ctx, addr, pool, rdb)
 }

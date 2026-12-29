@@ -12,6 +12,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"shield/control/internal/auth"
+	"shield/control/internal/emailverify"
+	"shield/control/internal/mail"
 	"shield/control/internal/session"
 )
 
@@ -61,11 +63,6 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			writeJSONError(w, http.StatusForbidden, "registration_closed", "registration closed")
 			return
 		}
-		if emailVerificationRequired {
-			writeJSONError(w, http.StatusNotImplemented, "email_verification_unavailable", "email verification unavailable")
-			return
-		}
-
 		email, err := auth.NormalizeEmail(req.Email)
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
@@ -83,10 +80,46 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			return
 		}
 
+		emailVerified := true
+		if emailVerificationRequired {
+			smtpFrom, consoleURL, mailOK := mailOutboundReady(r.Context(), pool)
+			if !mailOK {
+				writeJSONError(w, http.StatusServiceUnavailable, "mail_unavailable", "mail unavailable")
+				return
+			}
+			emailVerified = false
+			var userID string
+			err = pool.QueryRow(r.Context(),
+				`INSERT INTO users (email, password_hash, role, email_verified) VALUES ($1, $2, 'customer', false) RETURNING id::text`,
+				email, hash,
+			).Scan(&userID)
+			if err != nil {
+				var pgErr *pgconn.PgError
+				if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+					writeJSONError(w, http.StatusConflict, "email_taken", "email taken")
+					return
+				}
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			token, err := emailverify.Create(r.Context(), rdb, userID)
+			if err != nil {
+				rollbackRegisterUser(r.Context(), pool, userID)
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			link := emailverify.VerifyLink(consoleURL, token)
+			subject := "Verify your email"
+			bodyText := "Use this link within 24 hours to verify your email and sign in:\n\n" + link + "\n"
+			_ = mail.Send(r.Context(), smtpFrom, email, subject, bodyText)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
 		var userID string
 		err = pool.QueryRow(r.Context(),
-			"INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'customer') RETURNING id::text",
-			email, hash,
+			`INSERT INTO users (email, password_hash, role, email_verified) VALUES ($1, $2, 'customer', $3) RETURNING id::text`,
+			email, hash, emailVerified,
 		).Scan(&userID)
 		if err != nil {
 			var pgErr *pgconn.PgError

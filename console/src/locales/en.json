@@ -4,6 +4,7 @@
     "password": "Password",
     "submit": "Sign in",
     "errorInvalid": "Invalid email or password",
+    "errorEmailNotVerified": "Verify your email from the message we sent, then sign in.",
     "forgotPassword": "Forgot password?"
   },
   "forgotPassword": {
@@ -27,7 +28,18 @@
   "register": {
     "email": "Email",
     "password": "Password",
-    "submit": "Create account"
+    "submit": "Create account",
+    "pendingVerification": "Check your email for a verification link, then sign in.",
+    "mailUnavailable": "Registration requires mail but SMTP is not configured on the control host.",
+    "registerFailed": "Registration failed."
+  },
+  "verifyEmail": {
+    "title": "Verify email",
+    "success": "Email verified. You can sign in now.",
+    "missingToken": "Missing verification token.",
+    "invalidToken": "This link is invalid or expired.",
+    "failed": "Verification failed.",
+    "backLogin": "Back to sign in"
   },
   "password": {
     "title": "Change password",
@@ -258,7 +270,7 @@
   "settings": {
     "nav": "Settings",
     "emailVerification": "Email verification",
-    "emailVerificationHint": "When enabled, registration returns 501. This release has no mail sender.",
+    "emailVerificationHint": "When enabled, new customers must click the link in their registration email. Requires outbound mail enabled and SMTP env vars on the control host.",
     "brandingTitles": "Branding and page titles",
     "productName": "Product name",
     "browserTitle": "Browser title (login/register)",
@@ -305,6 +317,16 @@
     "cdnPublicUrlPlaceholder": "https://api.yourgame.com",
     "cdnSessionHint": "Use on install or redeploy. PC zip must be rebuilt (v* release or install.sh download).",
     "cdnCopyEnv": "Copy env lines",
-    "cdnCopied": "Copied"
+    "cdnCopied": "Copied",
+    "backupHeading": "Database backup",
+    "backupEnabled": "Enable scheduled full backup",
+    "backupHint": "Uses pg_dump on the control host. Mount a writable directory (see deploy/compose.yaml).",
+    "backupDirectory": "Backup directory",
+    "backupTimeLocal": "Daily run time (server local)",
+    "backupTimeHint": "Runs once per day when enabled; also use “Backup now”.",
+    "backupRetentionDays": "Keep backups (days)",
+    "backupLastSuccess": "Last successful backup",
+    "backupRunNow": "Backup now",
+    "backupRunFailed": "Backup failed. Check directory permissions and control logs."
   }
 }

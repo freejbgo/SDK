@@ -6,6 +6,7 @@ import InstancesView from '../views/InstancesView.vue'
 import LoginView from '../views/LoginView.vue'
 import ForgotPasswordView from '../views/ForgotPasswordView.vue'
 import ResetPasswordView from '../views/ResetPasswordView.vue'
+import VerifyEmailView from '../views/VerifyEmailView.vue'
 import OperatorSettingsView from '../views/OperatorSettingsView.vue'
 import OperatorInstancesView from '../views/OperatorInstancesView.vue'
 import OperatorCustomersView from '../views/OperatorCustomersView.vue'
@@ -24,6 +25,7 @@ export const router = createRouter({
     { path: '/login', name: 'login', component: LoginView },
     { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView },
     { path: '/reset-password', name: 'reset-password', component: ResetPasswordView },
+    { path: '/verify-email', name: 'verify-email', component: VerifyEmailView },
     { path: '/register', name: 'register', component: RegisterView },
     { path: '/instances', name: 'instances', component: InstancesView },
     { path: '/instances/:id', name: 'instance-detail', component: InstanceDetailView },

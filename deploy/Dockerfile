@@ -11,7 +11,7 @@ RUN CGO_ENABLED=0 go build -o /out/control ./cmd/control
 
 FROM alpine:3.20
 
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates postgresql-client
 
 COPY --from=build /out/control /usr/local/bin/control
 # Full shield-sdk.zip is supplied at install time (CI Release → deploy/sdk mount). No embedded stub.

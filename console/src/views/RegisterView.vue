@@ -18,6 +18,8 @@ const password = ref('')
 const submitting = ref(false)
 const branding = ref<Branding | null>(null)
 const closed = ref(false)
+const pendingVerification = ref(false)
+const registerError = ref('')
 
 onMounted(async () => {
   const loc = resolveLocale()
@@ -45,10 +47,22 @@ async function onSubmit() {
     return
   }
   submitting.value = true
+  registerError.value = ''
+  pendingVerification.value = false
   try {
     const out = await register(email.value, password.value)
+    if ('pendingVerification' in out) {
+      pendingVerification.value = true
+      return
+    }
     saveSession(out.token, out.role)
     await router.push('/instances')
+  } catch (e) {
+    if (e instanceof Error && e.message === 'mail_unavailable') {
+      registerError.value = t('register.mailUnavailable')
+    } else {
+      registerError.value = t('register.registerFailed')
+    }
   } finally {
     submitting.value = false
   }
@@ -82,6 +96,8 @@ async function onSubmit() {
         />
       </label>
       <button type="submit" :disabled="submitting">{{ t('register.submit') }}</button>
+      <p v-if="pendingVerification" class="hint">{{ t('register.pendingVerification') }}</p>
+      <p v-if="registerError" class="error">{{ registerError }}</p>
     </form>
     <SiteFooter />
   </main>

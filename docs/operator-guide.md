@@ -135,6 +135,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 运营台 **设置 → 邮件** 可开启发信，用于：
 
 - 客户 **忘记密码**（登录页链接 → 邮件内 `/reset-password?token=…`）
+- **注册邮箱验证**（设置里打开「邮箱验证」后，注册邮件含 `/verify-email?token=…`；未验证不能登录）
 - **告警邮件**（与 Webhook 相同的新增节点离线 / 实例即将到期事件）
 
 在 control 容器/进程环境配置（示例）：
@@ -146,7 +147,11 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 | `SHIELD_SMTP_USER` / `SHIELD_SMTP_PASSWORD` | 认证 |
 | `SHIELD_SMTP_FROM` | 默认发件人（可被运营台 `smtpFrom` 覆盖） |
 
-运营台还需填写 **控制台公网 URL**（通常与 CDN HTTPS 一致）和可选 **运营告警邮箱**。未配置 SMTP 时，忘密接口返回 503，控制台会提示未启用。
+运营台还需填写 **控制台公网 URL**（通常与 CDN HTTPS 一致）和可选 **运营告警邮箱**。未配置 SMTP 时，忘密接口返回 503，控制台会提示未启用；开启「邮箱验证」但未配 SMTP 时，注册会返回 503。
+
+### 数据库定时备份（可选）
+
+运营台 **设置 → 数据库备份** 可开启每日 `pg_dump` 全库备份（自定义格式 `.dump`），指定目录、每日执行时间（主控本地时区）与保留天数；也可 **立即备份**。Docker 部署默认把宿主机 `deploy/backups/` 挂到容器内 `/var/lib/shield/backups`（需可写）。计费与客户包月开通仍为人工，本功能不提供自动扣款。
 
 ## 集成速查
 
