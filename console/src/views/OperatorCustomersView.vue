@@ -1,0 +1,156 @@
+<template>
+  <AppShell>
+    <main id="shield-operator-customers-page" class="page">
+      <h1>{{ title }}</h1>
+      <p>
+        <RouterLink to="/operator/nodes">{{ t('customers.backToNodes') }}</RouterLink>
+        ·
+        <RouterLink to="/operator/instances">{{ t('operatorInstances.viewInstances') }}</RouterLink>
+      </p>
+      <table v-if="customers.length" class="list">
+        <thead>
+          <tr>
+            <th>{{ t('customers.email') }}</th>
+            <th>{{ t('customers.status') }}</th>
+            <th>{{ t('customers.instanceCount') }}</th>
+            <th>{{ t('customers.createdAt') }}</th>
+            <th>{{ t('customers.actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in customers" :key="c.id">
+            <td>{{ c.email }}</td>
+            <td>{{ c.status === 'frozen' ? t('customers.statusFrozen') : t('customers.statusActive') }}</td>
+            <td>{{ c.instanceCount }}</td>
+            <td>{{ c.createdAt }}</td>
+            <td>
+              <button
+                v-if="c.status === 'active'"
+                type="button"
+                :disabled="busyId === c.id"
+                @click="onFreeze(c.id)"
+              >
+                {{ t('customers.freeze') }}
+              </button>
+              <button
+                v-else
+                type="button"
+                :disabled="busyId === c.id"
+                @click="onUnfreeze(c.id)"
+              >
+                {{ t('customers.unfreeze') }}
+              </button>
+              <button
+                type="button"
+                :disabled="busyId === c.id"
+                @click="onDelete(c.id, c.email)"
+              >
+                {{ t('customers.delete') }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="hint">{{ t('customers.empty') }}</p>
+    </main>
+  </AppShell>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink, useRouter } from 'vue-router'
+import {
+  deleteOperatorCustomer,
+  fetchBranding,
+  listOperatorCustomers,
+  patchOperatorCustomerStatus,
+  type OperatorCustomer,
+} from '../api/client'
+import { readToken } from '../auth/session'
+import AppShell from '../components/AppShell.vue'
+
+const { t } = useI18n()
+const router = useRouter()
+
+const title = ref('')
+const customers = ref<OperatorCustomer[]>([])
+const busyId = ref('')
+
+async function reload() {
+  const data = await listOperatorCustomers()
+  customers.value = data.items
+}
+
+onMounted(async () => {
+  if (!readToken()) {
+    await router.replace('/login')
+    return
+  }
+  try {
+    const branding = await fetchBranding()
+    title.value = branding.operatorConsoleTitle ?? branding.productName
+    document.title = branding.operatorConsoleTitle ?? branding.productName
+  } catch {
+    title.value = 'Customers'
+  }
+  try {
+    await reload()
+  } catch {
+    customers.value = []
+  }
+})
+
+async function onFreeze(id: string) {
+  busyId.value = id
+  try {
+    await patchOperatorCustomerStatus(id, 'frozen')
+    await reload()
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function onUnfreeze(id: string) {
+  busyId.value = id
+  try {
+    await patchOperatorCustomerStatus(id, 'active')
+    await reload()
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function onDelete(id: string, email: string) {
+  if (!window.confirm(t('customers.deleteConfirm', { email }))) {
+    return
+  }
+  busyId.value = id
+  try {
+    await deleteOperatorCustomer(id)
+    await reload()
+  } finally {
+    busyId.value = ''
+  }
+}
+</script>
+
+<style scoped>
+.page {
+  padding: 1rem 2rem 2rem;
+  font-family: system-ui, sans-serif;
+}
+.list {
+  border-collapse: collapse;
+  margin-top: 1rem;
+}
+.list th,
+.list td {
+  border: 1px solid #ccc;
+  padding: 0.5rem;
+}
+.hint {
+  color: #666;
+  margin-top: 1rem;
+}
+</style>

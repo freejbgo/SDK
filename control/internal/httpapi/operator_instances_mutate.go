@@ -1,0 +1,227 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+type patchOperatorInstanceBody struct {
+	ExpireAt          *string `json:"expireAt"`
+	DeviceLimit       *int    `json:"deviceLimit"`
+	ConcurrencyLimit  *int    `json:"concurrencyLimit"`
+	BandwidthMbps     *int    `json:"bandwidthMbps"`
+}
+
+func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPatch {
+			http.NotFound(w, r)
+			return
+		}
+		if !isJSONContentType(r.Header.Get("Content-Type")) {
+			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
+			return
+		}
+		if _, ok := requireOperator(w, r, rdb); !ok {
+			return
+		}
+		instanceID, ok := parsePathUUID(w, r, "id")
+		if !ok {
+			return
+		}
+
+		var body patchOperatorInstanceBody
+		dec := json.NewDecoder(limitRequestBody(w, r.Body))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&body); err != nil {
+			if writeBodyTooLargeIfNeeded(w, err) {
+				return
+			}
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if body.ExpireAt == nil && body.DeviceLimit == nil && body.ConcurrencyLimit == nil && body.BandwidthMbps == nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if body.DeviceLimit != nil && !trialValueOK(*body.DeviceLimit) {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if body.ConcurrencyLimit != nil && !trialValueOK(*body.ConcurrencyLimit) {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		if body.BandwidthMbps != nil && !trialValueOK(*body.BandwidthMbps) {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		var expireAt *time.Time
+		if body.ExpireAt != nil {
+			parsed, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(*body.ExpireAt))
+			if err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			expireAt = &parsed
+		}
+
+		ctx := r.Context()
+		var (
+			name             string
+			status           string
+			curExpire        time.Time
+			deviceLimit      int
+			concurrencyLimit int
+			bandwidthMbps    int
+			createdAt        time.Time
+		)
+		err := pool.QueryRow(ctx, `
+			SELECT name, status, expire_at, device_limit, concurrency_limit, bandwidth_mbps, created_at
+			FROM instances WHERE id = $1
+		`, instanceID).Scan(&name, &status, &curExpire, &deviceLimit, &concurrencyLimit, &bandwidthMbps, &createdAt)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		newExpire := curExpire
+		if expireAt != nil {
+			newExpire = expireAt.UTC()
+		}
+		if body.DeviceLimit != nil {
+			deviceLimit = *body.DeviceLimit
+		}
+		if body.ConcurrencyLimit != nil {
+			concurrencyLimit = *body.ConcurrencyLimit
+		}
+		if body.BandwidthMbps != nil {
+			bandwidthMbps = *body.BandwidthMbps
+		}
+		newStatus := status
+		if status == "expired" && newExpire.After(time.Now().UTC()) {
+			newStatus = "active"
+		}
+
+		_, err = pool.Exec(ctx, `
+			UPDATE instances SET
+				expire_at = $2,
+				device_limit = $3,
+				concurrency_limit = $4,
+				bandwidth_mbps = $5,
+				status = $6
+			WHERE id = $1
+		`, instanceID, newExpire, deviceLimit, concurrencyLimit, bandwidthMbps, newStatus)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(instanceFromRow(instanceID, name, newStatus, deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, newExpire))
+	}
+}
+
+func handlePostOperatorInstanceDisable(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r)
+			return
+		}
+		if _, ok := requireOperator(w, r, rdb); !ok {
+			return
+		}
+		instanceID, ok := parsePathUUID(w, r, "id")
+		if !ok {
+			return
+		}
+		ctx := r.Context()
+		var status string
+		err := pool.QueryRow(ctx, `SELECT status FROM instances WHERE id = $1`, instanceID).Scan(&status)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if status == "expired" {
+			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+			return
+		}
+		_, err = pool.Exec(ctx, `UPDATE instances SET status = 'disabled' WHERE id = $1`, instanceID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func handlePostOperatorInstanceEnable(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r)
+			return
+		}
+		if _, ok := requireOperator(w, r, rdb); !ok {
+			return
+		}
+		instanceID, ok := parsePathUUID(w, r, "id")
+		if !ok {
+			return
+		}
+		ctx := r.Context()
+		var status string
+		var expireOK bool
+		err := pool.QueryRow(ctx, `
+			SELECT status, expire_at > now() FROM instances WHERE id = $1
+		`, instanceID).Scan(&status, &expireOK)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+				return
+			}
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if status == "active" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if !expireOK {
+			writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
+			return
+		}
+		_, err = pool.Exec(ctx, `UPDATE instances SET status = 'active' WHERE id = $1`, instanceID)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func parsePathUUID(w http.ResponseWriter, r *http.Request, key string) (uuid.UUID, bool) {
+	rawID := strings.TrimSpace(r.PathValue(key))
+	instanceID, err := uuid.Parse(rawID)
+	if err != nil {
+		writeJSONError(w, http.StatusNotFound, "not_found", "not found")
+		return uuid.Nil, false
+	}
+	return instanceID, true
+}
