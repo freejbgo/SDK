@@ -6,10 +6,10 @@
 
 | 目录 | 说明 |
 | --- | --- |
-| `windows/` | PC：`shield.dll`（`Shield_*`）或 `libclink.dll`（clink 兼容） |
-| `android/` | `shield-mobile.aar` |
-| `ios/` | `ShieldMobile.xcframework` |
-| `linux-x64/` | 开发/冒烟用 Linux 动态库（若有） |
+| `windows/` | PC：`shield.dll`（`Shield_*`）与 `libclink.dll`（clink 兼容）；安装主控时由 `pack-sdk` 在 Docker 中交叉编译 |
+| `android/` | `shield-mobile.aar`（需在打包时设置 `SHIELD_SDK_ANDROID_AAR`，或于 Mac 上 `bind_android.sh` 后重打包） |
+| `ios/` | `ShieldMobile.xcframework`（打包时设置 `SHIELD_SDK_IOS_XCFRAMEWORK`，或于 Mac 上 `bind_ios.sh`） |
+| `linux-x64/` | `libclink.so`（开发/冒烟；与 Windows 库一同自动编译） |
 | `docs/` | 接入文档副本 |
 
 完整构建与各平台 demo 见仓库 `demo/` 与 `docs/platform-integration.md`。

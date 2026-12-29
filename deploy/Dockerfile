@@ -9,15 +9,25 @@ RUN go mod download
 COPY control/ ./
 RUN CGO_ENABLED=0 go build -o /out/control ./cmd/control
 
-FROM alpine:3.20 AS sdkpack
+FROM golang:1.26.10-alpine AS sdkpack
+
+ARG SHIELD_SDK_SESSION_URL=
+ENV SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL}
 
 WORKDIR /src
-RUN apk add --no-cache zip
+RUN apk add --no-cache zip build-base mingw-w64-gcc
+COPY testwait/ ./testwait/
+COPY sdk-core/go.mod sdk-core/go.sum ./sdk-core/
+WORKDIR /src/sdk-core
+RUN go mod download
+WORKDIR /src
+COPY sdk-core/ ./sdk-core/
 COPY sdk-release/ ./sdk-release/
-COPY scripts/pack-sdk.sh ./scripts/pack-sdk.sh
+COPY scripts/build-sdk-release-binaries.sh scripts/pack-sdk.sh ./scripts/
 COPY docs/platform-integration.md ./docs/platform-integration.md
 COPY docs/sdk-core-v2-clink.md ./docs/sdk-core-v2-clink.md
-RUN chmod +x ./scripts/pack-sdk.sh && ./scripts/pack-sdk.sh
+RUN chmod +x ./scripts/build-sdk-release-binaries.sh ./scripts/pack-sdk.sh \
+  && ./scripts/pack-sdk.sh
 
 FROM alpine:3.20
 

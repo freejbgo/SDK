@@ -139,7 +139,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 | 鸿蒙 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) |
 | 矩阵 | [platform-integration.md](platform-integration.md) |
 
-安装脚本会执行 `scripts/pack-sdk.sh`，产物挂载到控制面供下载。发版前可在各平台构建 DLL/AAR 后放入 `sdk-release/` 对应目录后重新打包。
+安装脚本会在 Docker 的 `sdkpack` 阶段执行 `pack-sdk.sh`（内调 `build-sdk-release-binaries.sh`），自动产出 Windows `shield.dll` / `libclink.dll` 与 Linux `libclink.so`，并按面板地址写入 `SessionURL`。产物在 `deploy/sdk/`，由控制面挂载供下载。移动库可选：打包前设置环境变量 `SHIELD_SDK_ANDROID_AAR`、`SHIELD_SDK_IOS_XCFRAMEWORK` 指向已构建文件；或设置 `SHIELD_SDK_SESSION_URL` 后执行 `docker build -f deploy/Dockerfile --target sdkpack .` 并 `docker cp` 到 `deploy/sdk/`。
 
 游戏 **只连本机**；密钥与源站不进客户端 UI。
 

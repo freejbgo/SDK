@@ -745,14 +745,52 @@ host_node_ok() {
   [[ "$major" =~ ^[0-9]+$ && "$major" -ge 20 ]]
 }
 
+sdk_session_url_for_pack() {
+  if [[ -n "${SHIELD_SDK_SESSION_URL:-}" ]]; then
+    printf '%s' "$SHIELD_SDK_SESSION_URL"
+    return 0
+  fi
+  if [[ -n "${PANEL_PUBLIC_IPV4:-}" ]]; then
+    printf 'https://%s/v1/session' "$PANEL_PUBLIC_IPV4"
+    return 0
+  fi
+  if [[ -n "${PANEL_LOCAL_IPV4:-}" ]]; then
+    printf 'https://%s/v1/session' "$PANEL_LOCAL_IPV4"
+    return 0
+  fi
+  return 1
+}
+
 pack_sdk() {
-  local root="$1"
-  echo "==> 打包 SDK 分发 zip"
-  if [[ -x "$root/scripts/pack-sdk.sh" ]]; then
-    "$root/scripts/pack-sdk.sh"
+  local root="$1" session_url cid img
+  echo "==> 打包 SDK 分发 zip（含 Windows/Linux 库）"
+  mkdir -p "$root/deploy/sdk"
+  session_url=""
+  if session_url="$(sdk_session_url_for_pack)"; then
+    echo "    SessionURL 写入 Windows DLL: ${session_url}"
+    export SHIELD_SDK_SESSION_URL="$session_url"
+  else
+    echo "    未推断面板地址，DLL 内 SessionURL 为空；可在 deploy/.env 设置 SHIELD_SDK_SESSION_URL 后重新打包" >&2
+  fi
+  if [[ ! -x "$root/scripts/pack-sdk.sh" ]]; then
+    echo "缺少 scripts/pack-sdk.sh" >&2
+    exit 1
+  fi
+  if command -v docker >/dev/null 2>&1; then
+    echo "==> 在 Docker 中编译 SDK 并打包"
+    docker build -f "$root/deploy/Dockerfile" --target sdkpack \
+      --build-arg "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL:-}" \
+      -t shield-sdkpack:local "$root"
+    cid="$(docker create shield-sdkpack:local)"
+    docker cp "$cid:/src/deploy/sdk/." "$root/deploy/sdk/"
+    docker rm "$cid" >/dev/null
     return
   fi
-  echo "缺少 scripts/pack-sdk.sh" >&2
+  if command -v go >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1; then
+    (cd "$root" && ./scripts/pack-sdk.sh)
+    return
+  fi
+  echo "需要 Docker 或本机 Go+gcc 才能编译 SDK 库" >&2
   exit 1
 }
 
