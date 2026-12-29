@@ -53,13 +53,10 @@ function formatTime(iso: string) {
 }
 
 function actionLabel(action: string) {
-  const parts = action.split('.')
-  if (parts.length === 2) {
-    const key = `audit.actions.${parts[0]}.${parts[1]}`
-    const translated = t(key)
-    if (translated !== key) {
-      return translated
-    }
+  const key = `audit.actions.${action}`
+  const translated = t(key)
+  if (translated !== key) {
+    return translated
   }
   return action
 }

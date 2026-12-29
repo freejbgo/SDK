@@ -258,9 +258,20 @@
         "impersonate": "View as customer"
       },
       "instance": {
+        "create": "Create instance",
+        "delete": "Delete instance",
         "update": "Update instance",
         "disable": "Disable instance",
-        "enable": "Enable instance"
+        "enable": "Enable instance",
+        "key": {
+          "create": "Create instance key",
+          "revoke": "Revoke instance key"
+        },
+        "rule": {
+          "create": "Create forward rule",
+          "update": "Update forward rule",
+          "delete": "Delete forward rule"
+        }
       },
       "node": {
         "trust": "Trust node"

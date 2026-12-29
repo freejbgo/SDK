@@ -258,9 +258,20 @@
         "impersonate": "以客戶身份進入"
       },
       "instance": {
+        "create": "建立實例",
+        "delete": "刪除實例",
         "update": "修改實例",
         "disable": "停用實例",
-        "enable": "啟用實例"
+        "enable": "啟用實例",
+        "key": {
+          "create": "建立實例密鑰",
+          "revoke": "吊銷實例密鑰"
+        },
+        "rule": {
+          "create": "建立轉發規則",
+          "update": "修改轉發規則",
+          "delete": "刪除轉發規則"
+        }
       },
       "node": {
         "trust": "信任節點"
