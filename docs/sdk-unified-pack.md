@@ -57,7 +57,7 @@ flowchart TB
 
 ## SessionURL / InstanceID
 
-- **SessionURL**：打包时写入 `-ldflags -X shield/sdk-core.SessionURL=...`（install 推断面板 `https://IP|域名/v1/session`）。  
+- **SessionURL**：`install.sh` 重链 PC 库时写入（`SHIELD_PANEL_PUBLIC_URL` 或 `SHIELD_SDK_SESSION_URL`，否则用面板 IP）。  
 - **InstanceID**：clink 单参模式按**实例**不同，无法在「全站一份 DLL」里写死；`shield.dll` 可运行时 `Shield_Init(instance, key)`。包内文档与下载页继续提示实例 UUID。
 
 ## 验收标准

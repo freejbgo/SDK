@@ -6,10 +6,10 @@
 
 | 目录 | 说明 |
 | --- | --- |
-| `windows/` | PC：`shield.dll`（`Shield_*`）与 `libclink.dll`（clink 兼容）；安装主控时由 `pack-sdk` 在 Docker 中交叉编译 |
-| `android/` | `shield-mobile.aar`（CI / install 一键构建时自动生成） |
-| `ios/` | `ShieldMobile.xcframework`（CI macOS job 构建后合并进同一 zip） |
-| `linux-x64/` | `libclink.so`（开发/冒烟；与 Windows 库一同自动编译） |
+| `windows/` | PC：`shield.dll`（`Shield_*`）与 `libclink.dll`（clink）；CI 构建，`install.sh` 按主控写入 SessionURL |
+| `android/` | `shield-mobile.aar`（CI ubuntu job） |
+| `ios/` | `ShieldMobile.xcframework`（CI macOS job 合并进本 zip） |
+| `linux-x64/` | `libclink.so`（CI + install 重链 SessionURL） |
 | `flutter/` | `shield_clink` 插件 + 示例 App（AAR/xcframework 已嵌入对应路径） |
 | `unity/` | `ShieldTunnel.cs`、iOS 桥与 `Plugins/**`（含预置 AAR/xcframework） |
 | `harmonyos/` | DevEco `clink_entry` 工程与 NAPI 说明（含 `entry/libs/shield-mobile.aar`） |

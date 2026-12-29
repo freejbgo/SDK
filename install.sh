@@ -50,6 +50,7 @@ vault.centos.org。已经在用其他镜像的不动。
   SHIELD_SDK_SKIP_FETCH=1  使用 deploy/sdk/shield-sdk.zip（须为 CI 全量包）
   SHIELD_SDK_SKIP_VERIFY=1  跳过 verify-sdk-zip-contents（仅调试）
   SHIELD_SDK_SKIP_REPACK_PC=1  不按主控地址重链 Win/Linux DLL（默认会重链 SessionURL）
+  SHIELD_PANEL_PUBLIC_URL    控制台公网根 URL（如 https://panel.example.com），优先于 IP 推断 SessionURL
 
 已有 deploy/.env 和 deploy/certs 时不会覆盖口令和证书。
 试用证书不受系统根信任。正式给节点和玩家用时，换成受信任的
@@ -755,6 +756,11 @@ sdk_session_url_for_pack() {
     printf '%s' "$SHIELD_SDK_SESSION_URL"
     return 0
   fi
+  if [[ -n "${SHIELD_PANEL_PUBLIC_URL:-}" ]]; then
+    local base="${SHIELD_PANEL_PUBLIC_URL%/}"
+    printf '%s/v1/session' "$base"
+    return 0
+  fi
   if [[ -n "${PANEL_PUBLIC_IPV4:-}" ]]; then
     printf 'https://%s/v1/session' "$PANEL_PUBLIC_IPV4"
     return 0
@@ -835,14 +841,18 @@ pack_sdk() {
       SHIELD_SDK_VERSION="${SHIELD_SDK_VERSION:-${SHIELD_SDK_RELEASE_TAG:-${SHIELD_REF:-dev}}}" \
         "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$meta_tmp"
     fi
-    repack_sdk_pc_libs "$root" "$zip_path"
+    repack_sdk_pc_libs "$root" "$zip_path" || exit 1
     verify_sdk_zip_or_exit "$root" "$zip_path"
     echo "==> SDK 已就位：$zip_path"
     return 0
   }
 
-  if [[ "${SHIELD_SDK_SKIP_FETCH:-}" = "1" ]] && use_existing_sdk_zip; then
-    return 0
+  if [[ "${SHIELD_SDK_SKIP_FETCH:-}" = "1" ]]; then
+    if use_existing_sdk_zip; then
+      return 0
+    fi
+    echo "SHIELD_SDK_SKIP_FETCH=1 但缺少 deploy/sdk/shield-sdk.zip（须为 CI 全量包）" >&2
+    exit 1
   fi
 
   if [[ "${SHIELD_SDK_SKIP_FETCH:-}" != "1" && -x "$root/scripts/fetch-sdk-release-zip.sh" ]]; then
@@ -858,7 +868,7 @@ pack_sdk() {
         SHIELD_SDK_VERSION="${SHIELD_SDK_RELEASE_TAG:-${SHIELD_REF:-main}}" \
           "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$meta_tmp"
       fi
-      repack_sdk_pc_libs "$root" "$zip_path"
+      repack_sdk_pc_libs "$root" "$zip_path" || exit 1
       verify_sdk_zip_or_exit "$root" "$zip_path"
       echo "==> SDK 已就位：$zip_path"
       return 0

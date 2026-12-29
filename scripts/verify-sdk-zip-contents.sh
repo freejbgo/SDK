@@ -21,6 +21,7 @@ for path in \
   ios/ShieldMobile.xcframework \
   linux-x64/libclink.so \
   windows/shield.dll \
+  windows/libclink.dll \
   flutter/shield_clink/pubspec.yaml \
   unity/Runtime/ShieldTunnel.cs \
   harmonyos/clink_entry/README.md

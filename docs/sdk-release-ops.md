@@ -26,7 +26,7 @@ curl -fsSL .../install.sh | bash
 
 1. 下载（或 `SHIELD_SDK_SKIP_FETCH=1` 使用 `deploy/sdk/shield-sdk.zip`）  
 2. `verify-sdk-zip-contents.sh` 校验  
-3. **默认**按主控地址重链 Win/Linux 库中的 `SessionURL`（`SHIELD_SDK_SKIP_REPACK_PC=1` 可关闭）
+3. **默认**按主控地址重链 Win/Linux 库中的 `SessionURL`（CDN 域名用 `SHIELD_PANEL_PUBLIC_URL=https://你的域名`；`SHIELD_SDK_SKIP_REPACK_PC=1` 可关闭）
 
 无全量 Release → **安装失败**（不会回退到半成品本地编包）。
 
