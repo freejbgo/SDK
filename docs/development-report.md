@@ -4,6 +4,7 @@
 
 **读者**：产品、运营、研发。  
 **更新**：2026-12-29（含全平台 SDK 一键打包与引擎目录规格）  
+**部署前提**：**全新安装**——旧环境整站删除后重装；**不做**旧库在线升级、字段双写或与历史节点并存。  
 **关联 PR**：[#631](https://github.com/freejbgo/SDK/pull/631)（已合并）；[#632](https://github.com/freejbgo/SDK/pull/632)（已关闭，内容已并入 main）
 
 ---
@@ -63,7 +64,7 @@
 
 `/v1/session` 对每个节点最多生成 **2 个** `accessPoints`（一个 v4 拨号、一个 v6 拨号）。**无法**表达「同一节点 3 条电信/联通/移动 IPv4 都要给客户端选」。
 
-**临时变通（不推荐长期使用）**：同一物理机创建 **多个逻辑节点**（不同 `host` + 不同 `dialAddr`），各跑一份 node-agent 或后续合并为单 agent 多实例。缺点：`host` 唯一、运维割裂、规则端口仍全局唯一，易混淆。
+**N1 未上线前**：多公网 IP 机房只能 **等 N1** 或临时减少线路；不再推荐「一机多逻辑节点」凑数（绿场重装后应以 **§3** 一次录入为准）。
 
 ---
 
@@ -76,9 +77,9 @@
 - 创建节点时校验：**至少一个 IPv4 拨号**；禁止「拨号地址列表中无任何 IPv4」。
 - 拨号地址 **全局唯一**（与现 `dial_addr` 冲突语义一致），禁止与别节点重复。
 
-### 3.2 数据模型（建议迁移 `002_node_addresses.sql`）
+### 3.2 数据模型（绿场迁移 `002_node_addresses.sql`）
 
-新增表（示意）：
+**原则**：拨号地址只存子表；`access_nodes` **不再**保留 `dial_addr` / `dial_addr6` / `egress_ip` / `egress_ip6` 列（`002` 自 `001` 新库起执行删除列 + 建表，或绿场安装包合并为一份 init）。不做从旧列拷贝数据的路径。
 
 ```sql
 CREATE TABLE node_dial_addresses (
@@ -89,10 +90,18 @@ CREATE TABLE node_dial_addresses (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_order);
+
+-- 可选：出口展示（不参与 SDK 拨号）
+CREATE TABLE node_egress_addresses (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  node_id uuid NOT NULL REFERENCES access_nodes(id) ON DELETE CASCADE,
+  addr inet NOT NULL,
+  sort_order int NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 ```
 
-- `access_nodes.dial_addr` / `dial_addr6`：**过渡期**保留，与表中「第一个 v4 / 第一个 v6」同步，或只读镜像，避免一次改断 node-agent。
-- **出口 IP**（源站日志用）：可另表 `node_egress_addresses` 或 JSON 列表；**不**参与 SDK 拨号，仅运营展示与验收文档。
+- **绿场**：`control migrate` 在空库上顺序执行即可；运营重装主控后 **重新创建节点**、节点上 **重新执行** `node.sh`。
 
 限制（可配置上限，建议首版）：
 
@@ -102,7 +111,7 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 
 ### 3.3 API 变更
 
-**创建节点** `POST /v1/operator/nodes`（绿场增订字段；过渡期可同步写 `dial_addr` 首条 v4）：
+**创建节点** `POST /v1/operator/nodes`（**仅**接受多地址字段；**拒绝**已删除的单字段 `dialAddr` / `dialAddr6` / `egressIp` 请求体）：
 
 ```json
 {
@@ -141,9 +150,9 @@ CREATE INDEX node_dial_addresses_node_idx ON node_dial_addresses (node_id, sort_
 
 ### 3.5 实施顺序（建议独立 PR 栈）
 
-1. 迁移 + 后端创建/列表 + 引导多 `accessPoints` + 回归测试（P 序列）。  
-2. 控制台表单。  
-3. `node.sh` / 文档：说明多 IP 在面板上一次录入即可，agent 仍一条安装命令。
+1. `002` 删旧列 + `node_dial_addresses`（及可选 egress 表）+ 后端仅 `dialAddrs[]` + session 多 `accessPoints` + P 序列测试。  
+2. 控制台多地址表单；去掉单 IP 表单项。  
+3. 文档：`node.sh` 不变（agent 不感知拨号列表）；运营 **重装** 主控/节点后一次性录入全部 IP。
 
 ---
 
@@ -394,7 +403,7 @@ flowchart LR
 | --- | --- | --- |
 | 全平台 SDK zip（#631） | **已合并 main** | `sdk-release.yml`、`install.sh`、绿场 `deploy/sdk`、无镜像内置包 |
 | 首发 Release `v*` | **待运营** | Actions 打开后打标签；装主控下载全量 zip |
-| N1 多拨号 IP | **未开始** | §3 方案；需施工报告 + 迁移 `node_dial_addresses` |
+| N1 多拨号 IP | **未开始** | §3 绿场 `002`（删 `dial_addr*` 列）；重装后录多 IP |
 | O-1 ~ O-4 运营台 | **未开始** | §4 清单 |
 
 ---
@@ -487,11 +496,11 @@ shield-sdk.zip
 | 节点至少一条 IPv4 | §2.2、§3 校验 | 创建节点要求 `dial_addr`（v4） |
 | 可有 v4+v6，禁止纯 v6 | §2.2 | 有 `dial_addr6` 可选；纯 v6 拒绝 |
 | **多条公网 v4 / 多条 v6 都给 SDK 连** | §3 `node_dial_addresses` + `dialAddrs[]` | **未做**；session 每节点最多 2 个 `accessPoints` |
-| 临时办法 | 一机多 **逻辑节点**（不同 host） | 能用但运维差，不推荐长期使用 |
+| 绿场部署 | 删旧站、空库 `migrate`、重装 install/node | 与 N1 代码同步上线，无双写 |
 
 **N1 落地后**：一个逻辑节点、一个 `host`/证书，**每条拨号 IP 各一条 `accessPoints`**，SDK 故障转移；node-agent 仍只监听 `node_port`，不关心公网 IP 列表。
 
-实施前须增订施工报告 §9 与迁移 `002_node_addresses.sql`（见 §3.2–3.5）。
+实施前须增订施工报告（节点创建 + session + 迁移 **002**，删除 `dial_addr*` 列语义），见 §3.2–3.5。上线步骤：**停服 → 删库/删机 → 新 install.sh → migrate → 重建节点与客户数据**。
 
 ---
 
