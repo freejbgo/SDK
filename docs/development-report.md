@@ -5,7 +5,7 @@
 **读者**：产品、运营、研发。  
 **更新**：2026-12-29（含全平台 SDK 一键打包与引擎目录规格）  
 **部署前提**：**全新安装**——旧环境整站删除后重装；**不做**旧库在线升级、字段双写或与历史节点并存。  
-**关联 PR**：[#631](https://github.com/freejbgo/SDK/pull/631)（已合并）；[#632](https://github.com/freejbgo/SDK/pull/632)（已关闭，内容已并入 main）
+**关联 PR**：[#631](https://github.com/freejbgo/SDK/pull/631)（已合并）；[#633](https://github.com/freejbgo/SDK/pull/633)（N1，已合并）；[#632](https://github.com/freejbgo/SDK/pull/632)（已关闭）
 
 ---
 

@@ -75,10 +75,11 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		var userID string
 		var passwordHash string
 		var role string
+		var status string
 		err = pool.QueryRow(r.Context(),
-			"SELECT id::text, password_hash, role FROM users WHERE email = $1",
+			"SELECT id::text, password_hash, role, status FROM users WHERE email = $1",
 			email,
-		).Scan(&userID, &passwordHash, &role)
+		).Scan(&userID, &passwordHash, &role, &status)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				_, _ = comparePasswordAndHash(req.Password, missingUserPasswordHash)
@@ -91,6 +92,10 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 
 		match, err := comparePasswordAndHash(req.Password, passwordHash)
 		if err != nil || !match {
+			writeLoginUnauthorized(w)
+			return
+		}
+		if role == "customer" && status != "active" {
 			writeLoginUnauthorized(w)
 			return
 		}

@@ -46,7 +46,7 @@ func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc
 			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -145,7 +145,7 @@ func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc 
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -264,7 +264,7 @@ func handleGetInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -310,7 +310,7 @@ func handleDisableInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -356,7 +356,7 @@ func handleEnableInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
@@ -407,7 +407,7 @@ func handleDeleteInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			http.NotFound(w, r)
 			return
 		}
-		sess, ok := requireCustomer(w, r, rdb)
+		sess, ok := requireCustomer(w, r, pool, rdb)
 		if !ok {
 			return
 		}
