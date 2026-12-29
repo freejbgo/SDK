@@ -114,7 +114,18 @@
     "unfreeze": "解凍",
     "delete": "刪除",
     "deleteConfirm": "確定刪除客戶 {email}？其全部實例將一併刪除。",
-    "empty": "暫無註冊客戶。"
+    "empty": "暫無註冊客戶。",
+    "newInstanceDefaults": "新建實例預設",
+    "defaultsGlobal": "跟隨全域試用設定",
+    "defaultsCustom": "{days} 天 · 設備 {devices} · 並發 {concurrency} · 頻寬 {bandwidth} Mbps",
+    "editDefaults": "預設套餐",
+    "clearDefaults": "改回全域",
+    "clearDefaultsConfirm": "清除該客戶的新建實例預設？之後將使用系統設定裡的試用預設。",
+    "defaultsInvalid": "請填寫正整數。",
+    "promptTrialDays": "新建實例試用天數",
+    "promptDeviceLimit": "設備上限",
+    "promptConcurrency": "並發上限",
+    "promptBandwidth": "頻寬（Mbps）"
   },
   "operatorInstances": {
     "backToNodes": "返回節點列表",
