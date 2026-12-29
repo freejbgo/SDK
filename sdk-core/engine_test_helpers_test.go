@@ -16,6 +16,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -244,10 +245,19 @@ func waitEngineConnsDrained(timeout time.Duration) {
 	}
 }
 
+// engineIntegrationTestMu serializes tests that mutate package-level engine state.
+// sdk-core integration tests share listeners and session hooks; -count=2 with default
+// -parallel otherwise flakes (e.g. TestEngineLogShapeP784 pong wait).
+var engineIntegrationTestMu sync.Mutex
+
 func resetEngineGlobals(t *testing.T) {
 	t.Helper()
+	engineIntegrationTestMu.Lock()
 	teardownEngineGlobals()
-	t.Cleanup(teardownEngineGlobals)
+	t.Cleanup(func() {
+		teardownEngineGlobals()
+		engineIntegrationTestMu.Unlock()
+	})
 }
 
 // tcpListenerPort returns the bound TCP port for a listener on 127.0.0.1:0 or [::1]:0.

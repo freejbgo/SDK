@@ -19,6 +19,9 @@ cp -r "$root/sdk-release/." "$staging/"
 mkdir -p "$staging/docs"
 cp "$root/docs/platform-integration.md" "$staging/docs/platform-integration.md"
 cp "$root/docs/sdk-core-v2-clink.md" "$staging/docs/sdk-core-v2-clink.md"
+if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
+  "$root/scripts/stage-sdk-engine-bindings.sh" "$staging"
+fi
 
 version="${SHIELD_SDK_VERSION:-dev}"
 if [ "${PACK_SDK_SKIP_BUILD:-}" != "1" ] && [ -x "$root/scripts/build-sdk-release-binaries.sh" ]; then
@@ -36,6 +39,10 @@ if [ "${PACK_SDK_SKIP_BUILD:-}" != "1" ] && [ -x "$root/scripts/build-sdk-releas
 elif [ -n "${PACK_SDK_CLINK_SO:-}" ] && [ -f "$PACK_SDK_CLINK_SO" ]; then
   mkdir -p "$staging/linux-x64"
   cp "$PACK_SDK_CLINK_SO" "$staging/linux-x64/libclink.so"
+fi
+
+if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
+  "$root/scripts/stage-sdk-engine-bindings.sh" "$staging" wire
 fi
 
 zip_path="$outdir/shield-sdk.zip"

@@ -23,10 +23,14 @@ RUN go mod download
 WORKDIR /src
 COPY sdk-core/ ./sdk-core/
 COPY sdk-release/ ./sdk-release/
-COPY scripts/build-sdk-release-binaries.sh scripts/pack-sdk.sh ./scripts/
-COPY docs/platform-integration.md ./docs/platform-integration.md
+COPY scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh scripts/pack-sdk.sh ./scripts/
+COPY docs/platform-integration.md docs/mobile-unity-uniapp.md ./docs/
 COPY docs/sdk-core-v2-clink.md ./docs/sdk-core-v2-clink.md
-RUN chmod +x ./scripts/build-sdk-release-binaries.sh ./scripts/pack-sdk.sh \
+COPY demo/flutter/shield_clink ./demo/flutter/shield_clink
+COPY demo/unity ./demo/unity
+COPY demo/harmonyos ./demo/harmonyos
+COPY demo/cocos ./demo/cocos
+RUN chmod +x ./scripts/build-sdk-release-binaries.sh ./scripts/stage-sdk-engine-bindings.sh ./scripts/pack-sdk.sh \
   && ./scripts/pack-sdk.sh
 
 FROM alpine:3.20
