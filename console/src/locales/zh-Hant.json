@@ -77,6 +77,8 @@
     "ruleSave": "儲存",
     "ruleSaveSuccess": "節點下一輪心跳後才會出現在引導裡，正在執行的遊戲需要重新 Init。",
     "ruleDelete": "刪除",
+    "ruleCreate": "新建規則",
+    "ruleCreateFailed": "建立失敗（請檢查端口、名稱或源站主機）。",
     "ruleDeleteConfirm": "下一次心跳會關閉該公網端口。確定刪除這條規則嗎？",
     "statusValues": {
       "active": "活躍",

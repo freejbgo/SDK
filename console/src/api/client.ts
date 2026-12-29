@@ -71,6 +71,13 @@ export type InstanceRule = {
   createdAt: string
 }
 
+export type CreateInstanceRuleBody = {
+  name: string
+  localPort: number
+  originHost: string
+  originPort: number
+}
+
 export type UpdateInstanceRuleBody = {
   name: string
   originHost: string
@@ -330,6 +337,27 @@ export async function listInstanceRules(instanceID: string): Promise<{ items: In
     throw new Error('list_rules_failed')
   }
   return (await resp.json()) as { items: InstanceRule[] }
+}
+
+export async function createInstanceRule(
+  instanceID: string,
+  body: CreateInstanceRuleBody,
+): Promise<InstanceRule> {
+  const resp = await apiFetch(`/v1/instances/${encodeURIComponent(instanceID)}/rules`, {
+    method: 'POST',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (!resp.ok) {
+    throw new Error('create_rule_failed')
+  }
+  return (await resp.json()) as InstanceRule
 }
 
 export async function updateInstanceRule(
@@ -975,6 +1003,24 @@ export async function listOperatorInstanceRules(
     throw new Error('list_operator_rules_failed')
   }
   return (await resp.json()) as { items: InstanceRule[] }
+}
+
+export async function createOperatorInstanceRule(
+  instanceID: string,
+  body: CreateInstanceRuleBody,
+): Promise<InstanceRule> {
+  const resp = await apiFetch(operatorInstancePath(instanceID, '/rules'), {
+    method: 'POST',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+  if (!resp.ok) {
+    throw new Error('create_operator_rule_failed')
+  }
+  return (await resp.json()) as InstanceRule
 }
 
 export async function updateOperatorInstanceRule(

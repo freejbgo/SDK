@@ -77,6 +77,8 @@
     "ruleSave": "Save",
     "ruleSaveSuccess": "Changes apply after the next node heartbeat. Running games must Init again.",
     "ruleDelete": "Delete",
+    "ruleCreate": "Create rule",
+    "ruleCreateFailed": "Could not create rule (check ports, name, or origin host).",
     "ruleDeleteConfirm": "The next heartbeat will close this public port. Delete this rule?",
     "statusValues": {
       "active": "Active",

@@ -43,6 +43,30 @@
       <section class="rules">
         <h2>{{ t('instances.rulesHeading') }}</h2>
         <p v-if="ruleSaveNotice" class="rule-notice">{{ ruleSaveNotice }}</p>
+        <form
+          v-if="instance?.status === 'active'"
+          class="rule-create"
+          @submit.prevent="onCreateRule"
+        >
+          <label>
+            <span>{{ t('instances.ruleName') }}</span>
+            <input v-model="newRule.name" type="text" required maxlength="64" />
+          </label>
+          <label>
+            <span>{{ t('instances.ruleLocalPort') }}</span>
+            <input v-model.number="newRule.localPort" type="number" min="1024" max="65535" required />
+          </label>
+          <label>
+            <span>{{ t('instances.ruleOriginHost') }}</span>
+            <input v-model="newRule.originHost" type="text" required />
+          </label>
+          <label>
+            <span>{{ t('instances.ruleOriginPort') }}</span>
+            <input v-model.number="newRule.originPort" type="number" min="1024" max="65535" required />
+          </label>
+          <button type="submit" :disabled="creatingRule">{{ t('instances.ruleCreate') }}</button>
+        </form>
+        <p v-if="createRuleError" class="error">{{ t('instances.ruleCreateFailed') }}</p>
         <table v-if="rules.length" class="list">
           <thead>
             <tr>
@@ -107,6 +131,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   createOperatorInstanceKey,
+  createOperatorInstanceRule,
   fetchBranding,
   getOperatorInstance,
   listOperatorInstanceKeys,
@@ -134,6 +159,14 @@ const creatingKey = ref(false)
 const revokingKeyId = ref('')
 const savingRuleId = ref('')
 const deletingRuleId = ref('')
+const creatingRule = ref(false)
+const createRuleError = ref(false)
+const newRule = ref({
+  name: '',
+  localPort: 17000,
+  originHost: '',
+  originPort: 7000,
+})
 const ruleSaveNotice = ref('')
 const displayTimezone = ref('UTC')
 
@@ -258,6 +291,30 @@ async function onSaveRule(rule: InstanceRule) {
   }
 }
 
+async function onCreateRule() {
+  if (creatingRule.value || !instance.value) {
+    return
+  }
+  creatingRule.value = true
+  createRuleError.value = false
+  ruleSaveNotice.value = ''
+  try {
+    await createOperatorInstanceRule(instance.value.id, {
+      name: newRule.value.name.trim(),
+      localPort: newRule.value.localPort,
+      originHost: newRule.value.originHost.trim(),
+      originPort: newRule.value.originPort,
+    })
+    newRule.value.name = ''
+    ruleSaveNotice.value = t('instances.ruleSaveSuccess')
+    await reloadRules()
+  } catch {
+    createRuleError.value = true
+  } finally {
+    creatingRule.value = false
+  }
+}
+
 async function onDeleteRule(ruleID: string) {
   if (deletingRuleId.value || !instance.value) {
     return
@@ -311,5 +368,23 @@ async function onDeleteRule(ruleID: string) {
 }
 .rules {
   margin-top: 2rem;
+}
+.rule-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin: 1rem 0;
+}
+.rule-create label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.rule-create input {
+  min-width: 8rem;
+}
+.error {
+  color: #b00020;
 }
 </style>
