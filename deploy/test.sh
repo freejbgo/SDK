@@ -48,6 +48,10 @@ if ! grep -q 'client_max_body_size 1m;' nginx.conf; then
   echo "nginx.conf: expected client_max_body_size 1m"
   exit 1
 fi
+if ! grep -q 'include /etc/nginx/mime.types;' nginx.conf; then
+  echo "nginx.conf: expected include /etc/nginx/mime.types (console .js modules)"
+  exit 1
+fi
 
 if grep -q 'proxy_add_x_forwarded_for' nginx.conf; then
   echo "nginx.conf: must not use proxy_add_x_forwarded_for (P18: use \$remote_addr only)"
