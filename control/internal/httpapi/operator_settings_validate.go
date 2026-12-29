@@ -68,7 +68,7 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !optionalEmailOK(req.OperatorNotifyEmail) {
 		return false
 	}
-	if !optionalEmailOK(req.SmtpFrom) {
+	if !optionalEmailOK(req.SMTPFrom) {
 		return false
 	}
 	if !consolePublicURLOK(req.ConsolePublicURL) {
