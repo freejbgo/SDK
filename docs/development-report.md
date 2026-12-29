@@ -4,7 +4,7 @@
 
 **读者**：产品、运营、研发。  
 **更新**：2026-12-29（含全平台 SDK 一键打包与引擎目录规格）  
-**关联 PR**：[#631](https://github.com/freejbgo/SDK/pull/631)（主交付分支）、[#632](https://github.com/freejbgo/SDK/pull/632)（可与 #631 合并后关闭）
+**关联 PR**：[#631](https://github.com/freejbgo/SDK/pull/631)（已合并）；[#632](https://github.com/freejbgo/SDK/pull/632)（已关闭，内容已并入 main）
 
 ---
 
@@ -19,7 +19,7 @@
 | 移动库要不要单独发给客户？ | **产品上是不要**。一个 `shield-sdk.zip` 内含原生库 + 各引擎目录，且 AAR/xcframework **自动写入**插件路径。 |
 | 节点多公网 IP / v6？ | 主控 **仅 IPv4**；节点 **至少一条 IPv4**，可有 **多条 v4 + 多条 v6**；**禁止纯 v6 节点**。现库仍 **1v4+1v6/节点**，需 **§3 N1** 实现。 |
 | 试用设置怎么转正？ | 设置页四项只影响**新建实例**；老客户要改配额/续期需 **O-2/O-3**（尚未做）。 |
-| 建议先做什么？ | **① 合并 #631（S9 全平台 zip）** → **② N1 多拨号 IP** 与 **O-1/O-2 客户与实例运营** 可并行 → **③ O-4 节点组**。 |
+| 建议先做什么？ | **① 打 `v*` 发 SDK Release + 装主控** → **② N1 多拨号 IP** 与 **O-1/O-2 客户与实例运营** 可并行 → **③ O-4 节点组**。 |
 
 ---
 
@@ -372,7 +372,7 @@ flowchart LR
 
 **建议落地顺序**：
 
-1. **S9 + #631 合并**：先让 `sdk-release` 产全平台 zip，install/镜像消费（与「一起建」一致）。  
+1. **S9 已合 main**：打 `v*` 发 Release，`install.sh` 写入 `deploy/sdk/`（与「一起建」一致）。  
 2. **N1** 与 **O-1/O-2** 可并行（你机房多 IP + 客户转正）。  
 3. **O-4** 在 N1 之后做独享线路更顺。
 
@@ -388,18 +388,14 @@ flowchart LR
 
 ---
 
-## 13. 当前进行中的工程项
+## 13. 当前工程项状态
 
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
-| PR [#631](https://github.com/freejbgo/SDK/pull/631) | **进行中** | Win/Linux 自动编译；Go 1.26.12；`sdk-release.yml`；引擎目录一键打包；staticcheck 修复 |
-| PR [#632](https://github.com/freejbgo/SDK/pull/632) | **可关闭** | 报告已并入 #631 分支；避免双 PR 维护 |
-| `scripts/stage-sdk-engine-bindings.sh` | **已合入 #631** | Flutter/Unity/鸿蒙/Cocos + wire 移动库 |
-| `docs/sdk-release-ops.md` | **已合入 #631** | 运营发版 + install + 控制台验收 checklist |
-| `install.sh` 下载 Release | **已合入 #631** | 生产默认不本地编 iOS |
+| 全平台 SDK zip（#631） | **已合并 main** | `sdk-release.yml`、`install.sh`、绿场 `deploy/sdk`、无镜像内置包 |
+| 首发 Release `v*` | **待运营** | Actions 打开后打标签；装主控下载全量 zip |
 | N1 多拨号 IP | **未开始** | §3 方案；需施工报告 + 迁移 `node_dial_addresses` |
 | O-1 ~ O-4 运营台 | **未开始** | §4 清单 |
-| install 拉 Release 全包 | **未开始** | 合并 #631 后优先：无手编移动库的运营路径 |
 
 ---
 
