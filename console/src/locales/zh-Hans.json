@@ -258,9 +258,20 @@
         "impersonate": "以客户身份进入"
       },
       "instance": {
+        "create": "创建实例",
+        "delete": "删除实例",
         "update": "修改实例",
         "disable": "停用实例",
-        "enable": "启用实例"
+        "enable": "启用实例",
+        "key": {
+          "create": "创建实例密钥",
+          "revoke": "吊销实例密钥"
+        },
+        "rule": {
+          "create": "创建转发规则",
+          "update": "修改转发规则",
+          "delete": "删除转发规则"
+        }
       },
       "node": {
         "trust": "信任节点"
