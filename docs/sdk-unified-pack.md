@@ -72,8 +72,9 @@ flowchart TB
 | 场景 | 做法 |
 | --- | --- |
 | **正常上线** | GitHub Actions `sdk-release.yml` 在 ubuntu + macos 分别编好 Android/iOS，**合并成一个 zip**，挂到 **GitHub Release**（或提供直链）。 |
-| **装主控 `install.sh`** | 默认先 `scripts/fetch-sdk-release-zip.sh` 拉 Release 全包，再 **只在本机 Docker 重编 Windows/Linux** 并注入你的 `SessionURL`（`SHIELD_SDK_MERGE_ZIP` 合并模式）；移动库 **保留 CI 产物**，无需 Mac。 |
-| 没有 Release 包 | 回退本机 Docker：仅有 Win/Linux + 引擎目录；控制台可能缺 AAR/xcframework，需发布 Release 或设置 `SHIELD_SDK_PREFETCH_URL` 后重装/重打包。 |
+| **装主控 `install.sh`** | **默认只下载**：`fetch-sdk-release-zip.sh` → `deploy/sdk/shield-sdk.zip` + `shield-sdk.json`；**不在主控编 iOS/Android**。客户控制台下载的就是该文件。 |
+| 可选 `SHIELD_SDK_REPACK_PC=1` | 下载后仅重编 Windows/Linux 并写入 SessionURL；移动库仍来自 CI。 |
+| 没有 Release 包 | **安装失败**（提示发版）；开发可 `SHIELD_SDK_LOCAL_PACK=1 SHIELD_SDK_SKIP_FETCH=1`。 |
 | 私有部署无外网 | 运营在能跑 macOS CI 的环境打出 zip，设 `SHIELD_SDK_PREFETCH_URL=file://或内网 HTTPS` 再装主控。 |
 
 **InstanceID** 仍按实例在客户端传入或按实例单独链入移动库（全站一份 zip 无法写死所有实例）。
