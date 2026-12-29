@@ -21,20 +21,18 @@ if [ -n "${SHIELD_SDK_SESSION_URL:-}" ]; then
 fi
 
 sdk_core="$root/sdk-core"
-build_linux() {
-  local tag="$1" out_name="$2" out_dir="$3"
-  (
-    cd "$sdk_core"
-    if [ -n "$ldflags" ]; then
-      go build -tags "$tag" -buildmode=c-shared -ldflags "$ldflags" -o "$out_dir/$out_name" "./cmd/$4"
-    else
-      go build -tags "$tag" -buildmode=c-shared -o "$out_dir/$out_name" "./cmd/$4"
-    fi
-  )
-}
 
 built=0
-if build_linux clinkcompat libclink.so "$dest/linux-x64" clinkdll 2>/dev/null; then
+if (
+  cd "$sdk_core"
+  if [ -n "$ldflags" ]; then
+    go build -tags clinkcompat -buildmode=c-shared -ldflags "$ldflags" \
+      -o "$dest/linux-x64/libclink.so" ./cmd/clinkdll
+  else
+    go build -tags clinkcompat -buildmode=c-shared \
+      -o "$dest/linux-x64/libclink.so" ./cmd/clinkdll
+  fi
+) 2>/dev/null; then
   built=1
 else
   echo "build-sdk-release-binaries: skip linux libclink.so (need CGO/gcc)" >&2
@@ -56,13 +54,6 @@ if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
         go build -tags "$tag" -buildmode=c-shared -o "$dest/windows/$dll" "./cmd/$cmd"
       fi
     ) && built=1
-    # c-shared leaves a .h next to the requested basename
-    h="$dest/windows/${dll%.dll}.h"
-    if [ -f "$h" ]; then
-      :
-    elif [ -f "$dest/windows/${dll}.h" ]; then
-      :
-    fi
   done
 else
   echo "build-sdk-release-binaries: skip windows DLLs (install gcc-mingw-w64-x86-64 or use Docker sdkpack)" >&2

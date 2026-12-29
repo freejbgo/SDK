@@ -762,7 +762,7 @@ sdk_session_url_for_pack() {
 }
 
 pack_sdk() {
-  local root="$1" session_url cid img
+  local root="$1" session_url cid
   echo "==> 打包 SDK 分发 zip（含 Windows/Linux 库）"
   mkdir -p "$root/deploy/sdk"
   session_url=""
