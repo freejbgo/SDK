@@ -57,7 +57,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           const Text(
             '在绑定 AAR/xcframework 后，输入控制台下发的明文 key。'
-            '与金盾官网示例不同：此处不在 main() 中 await 启动。',
+            '与常见集成示例不同：此处不在 main() 中 await 启动。',
           ),
           const SizedBox(height: 16),
           TextField(

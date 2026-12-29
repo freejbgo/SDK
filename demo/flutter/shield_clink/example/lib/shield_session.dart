@@ -7,7 +7,7 @@ class ShieldSession {
   static int? lastCode;
   static int listenPort = 0;
 
-  /// 单参金盾风格：链接期已注入 [InstanceID] 时用 [Clink.start]。
+  /// 单参 clink 风格：链接期已注入 [InstanceID] 时用 [Clink.start]。
   static Future<int> bind(String bootstrapKey) async {
     final key = bootstrapKey.trim();
     if (key.isEmpty) {

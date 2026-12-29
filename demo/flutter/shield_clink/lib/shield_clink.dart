@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 class Clink {
   static const MethodChannel _channel = MethodChannel('com.shield/clink');
 
-  /// 与金盾 `clinkStart(key)` 对齐。返回 **150** 成功、**0** 网络/隧道失败、**170** 密钥无效、**2** 未链入 InstanceID。
+  /// 与 `clinkStart(key)` 对齐。返回 **150** 成功、**0** 网络/隧道失败、**170** 密钥无效、**2** 未链入 InstanceID。
   static Future<int> start(String key, {String? instanceId}) async {
     final ret = await _channel.invokeMethod<int>('clinkStart', <String, dynamic>{
       'key': key,
