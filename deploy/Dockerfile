@@ -24,7 +24,7 @@ WORKDIR /src
 COPY sdk-core/ ./sdk-core/
 COPY sdk-release/ ./sdk-release/
 COPY scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh scripts/pack-sdk.sh ./scripts/
-COPY docs/platform-integration.md docs/mobile-unity-uniapp.md ./docs/
+COPY docs/sdk-integration-guide.md docs/platform-integration.md docs/mobile-unity-uniapp.md ./docs/
 COPY docs/sdk-core-v2-clink.md ./docs/sdk-core-v2-clink.md
 COPY demo/flutter/shield_clink ./demo/flutter/shield_clink
 COPY demo/unity ./demo/unity

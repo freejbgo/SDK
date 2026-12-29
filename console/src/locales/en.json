@@ -63,7 +63,8 @@
   },
   "sdkDownload": {
     "title": "Unified SDK package",
-    "intro": "One zip with per-platform folders and integration docs. Sign in to download and share with game developers.",
+    "intro": "One zip with binaries and step-by-step integration docs. Sign in to download for your game developers.",
+    "introDoc": "After unzip, start with docs/sdk-integration-guide.md (Windows, Android, iOS, Flutter, Unity, HarmonyOS, troubleshooting).",
     "version": "Version",
     "size": "Size",
     "sha256": "SHA-256",

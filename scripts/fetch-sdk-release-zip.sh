@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Download a pre-built unified shield-sdk.zip (includes iOS/Android from CI).
-# Main-control Linux cannot build iOS; install.sh uses this before merge-repack.
+# Main-control Linux cannot build iOS; install.sh downloads CI/GitHub Release zip only.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

@@ -7,6 +7,7 @@
       </p>
       <h1>{{ t('sdkDownload.title') }}</h1>
       <p class="intro">{{ t('sdkDownload.intro') }}</p>
+      <p class="intro hint">{{ t('sdkDownload.introDoc') }}</p>
       <section v-if="info" class="meta">
         <p>
           <strong>{{ t('sdkDownload.version') }}:</strong> {{ info.version }}

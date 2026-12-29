@@ -45,9 +45,11 @@ vault.centos.org。已经在用其他镜像的不动。
   INSTALL_DIR           下载后的安装目录，默认 /opt/shield
   SHIELD_REF            下载的分支，默认 main
   SHIELD_ARCHIVE        覆盖源码包地址（默认 GitHub 公开 tar.gz）
-  SHIELD_SDK_PREFETCH_URL  预编译全平台 shield-sdk.zip 直链（含 iOS/Android，由 CI 产出）
-  SHIELD_SDK_RELEASE_TAG   与上一项二选一：GitHub Release 标签，如 v1.0.0
-  SHIELD_SDK_SKIP_FETCH=1  跳过拉取 Release 包，仅本机 Docker 编 Win/Linux（不含 iOS）
+  SHIELD_SDK_PREFETCH_URL  预编译全平台 shield-sdk.zip 直链（GitHub CI 发版产物）
+  SHIELD_SDK_RELEASE_TAG   GitHub Release 标签，如 v1.0.0（与直链二选一）
+  SHIELD_SDK_SKIP_FETCH=1  跳过下载（仅开发：须配合 SHIELD_SDK_LOCAL_PACK=1）
+  SHIELD_SDK_LOCAL_PACK=1  未下载到 Release 时在主控 Docker 本地编包（无 iOS，不推荐生产）
+  SHIELD_SDK_REPACK_PC=1    下载后额外重编 Win/Linux 并写入 SessionURL（默认不编，客户用运行时 Init）
 
 已有 deploy/.env 和 deploy/certs 时不会覆盖口令和证书。
 试用证书不受系统根信任。正式给节点和玩家用时，换成受信任的
@@ -765,48 +767,68 @@ sdk_session_url_for_pack() {
 }
 
 pack_sdk() {
-  local root="$1" session_url cid prefetch
-  echo "==> 打包 SDK 分发 zip（目标：全平台一个 zip；iOS 须来自 CI/Release）"
+  local root="$1" session_url zip_path meta_tmp
+  echo "==> 安装 SDK 分发包（GitHub CI 打好的全平台 zip → 主控 deploy/sdk，控制台供客户下载）"
   mkdir -p "$root/deploy/sdk"
+  zip_path="$root/deploy/sdk/shield-sdk.zip"
+
+  if [[ "${SHIELD_SDK_SKIP_FETCH:-}" != "1" && -x "$root/scripts/fetch-sdk-release-zip.sh" ]]; then
+    if "$root/scripts/fetch-sdk-release-zip.sh" "$zip_path"; then
+      meta_tmp="$root/deploy/sdk/shield-sdk.json"
+      if [[ -n "${SHIELD_SDK_METADATA_URL:-}" ]] && curl -fsSL "${SHIELD_SDK_METADATA_URL}" -o "$meta_tmp" 2>/dev/null; then
+        echo "    已下载 shield-sdk.json 元数据"
+      elif [[ -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
+        SHIELD_SDK_VERSION="${SHIELD_SDK_RELEASE_TAG:-${SHIELD_REF:-main}}" \
+          "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$meta_tmp"
+      fi
+      if [[ "${SHIELD_SDK_REPACK_PC:-}" = "1" ]]; then
+        session_url=""
+        if session_url="$(sdk_session_url_for_pack)"; then
+          export SHIELD_SDK_SESSION_URL="$session_url"
+          export SHIELD_SDK_MERGE_ZIP="$zip_path"
+          export SHIELD_SDK_SKIP_MOBILE=1
+          echo "==> SHIELD_SDK_REPACK_PC=1：保留移动库，仅重编 PC 库并写入 SessionURL"
+          if command -v docker >/dev/null 2>&1; then
+            docker run --rm -v "$root:/src" -w /src \
+              -e "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL}" \
+              -e "SHIELD_SDK_MERGE_ZIP=/src/deploy/sdk/shield-sdk.zip" \
+              -e "SHIELD_SDK_SKIP_MOBILE=1" \
+              golang:1.26.12-alpine sh -ce '
+                apk add --no-cache zip unzip build-base mingw-w64-gcc
+                chmod +x scripts/pack-sdk.sh scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh scripts/write-shield-sdk-json.sh
+                export GOTOOLCHAIN=go1.26.12 CGO_ENABLED=1
+                (cd sdk-core && go mod download)
+                ./scripts/pack-sdk.sh
+              '
+          else
+            (cd "$root" && ./scripts/pack-sdk.sh)
+          fi
+        else
+          echo "    SHIELD_SDK_REPACK_PC=1 但未推断 SessionURL，跳过 PC 重编" >&2
+        fi
+      fi
+      echo "==> SDK 已就位：$zip_path（客户从控制台下载同一文件）"
+      return 0
+    fi
+  fi
+
+  if [[ "${SHIELD_SDK_LOCAL_PACK:-}" != "1" ]]; then
+    echo "未下载到 GitHub Release 全平台 SDK 包。" >&2
+    echo "请先合并代码并打标签触发 CI（sdk-release.yml），或设置 SHIELD_SDK_PREFETCH_URL / SHIELD_SDK_RELEASE_TAG。" >&2
+    echo "开发机可临时：SHIELD_SDK_LOCAL_PACK=1 SHIELD_SDK_SKIP_FETCH=1 install.sh" >&2
+    exit 1
+  fi
+
+  echo "==> SHIELD_SDK_LOCAL_PACK=1：主控本地编包（无 iOS，仅开发）" >&2
   session_url=""
   if session_url="$(sdk_session_url_for_pack)"; then
-    echo "    SessionURL 写入 Windows DLL: ${session_url}"
     export SHIELD_SDK_SESSION_URL="$session_url"
-  else
-    echo "    未推断面板地址，DLL 内 SessionURL 为空；可在 deploy/.env 设置 SHIELD_SDK_SESSION_URL 后重新打包" >&2
   fi
   if [[ ! -x "$root/scripts/pack-sdk.sh" ]]; then
     echo "缺少 scripts/pack-sdk.sh" >&2
     exit 1
   fi
-  prefetch="$root/deploy/sdk/shield-sdk-prefetch.zip"
-  if [[ "${SHIELD_SDK_SKIP_FETCH:-}" != "1" && -x "$root/scripts/fetch-sdk-release-zip.sh" ]] \
-    && "$root/scripts/fetch-sdk-release-zip.sh" "$prefetch"; then
-    echo "==> 已拉取 CI/Release 全平台包；主控仅重编 Windows/Linux 并注入 SessionURL"
-    export SHIELD_SDK_MERGE_ZIP="$prefetch"
-    export SHIELD_SDK_SKIP_MOBILE=1
-  else
-    echo "    未获取到含 iOS 的 Release 包，将本机编译（通常仅有 Win/Linux + 引擎目录）" >&2
-    echo "    运营可设置 SHIELD_SDK_PREFETCH_URL 或发布 GitHub Release 后重跑 install.sh" >&2
-    unset SHIELD_SDK_MERGE_ZIP SHIELD_SDK_SKIP_MOBILE
-  fi
   if command -v docker >/dev/null 2>&1; then
-    if [[ -n "${SHIELD_SDK_MERGE_ZIP:-}" ]]; then
-      echo "==> Docker 合并打包（保留移动库 + 重编 PC 库）"
-      docker run --rm -v "$root:/src" -w /src \
-        -e "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL:-}" \
-        -e "SHIELD_SDK_MERGE_ZIP=/src/deploy/sdk/shield-sdk-prefetch.zip" \
-        -e "SHIELD_SDK_SKIP_MOBILE=1" \
-        golang:1.26.12-alpine sh -ce '
-          apk add --no-cache zip unzip build-base mingw-w64-gcc
-          chmod +x scripts/pack-sdk.sh scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh
-          export GOTOOLCHAIN=go1.26.12 CGO_ENABLED=1
-          (cd sdk-core && go mod download)
-          ./scripts/pack-sdk.sh
-        '
-      return
-    fi
-    echo "==> 在 Docker 中编译 SDK 并打包"
     docker build -f "$root/deploy/Dockerfile" --target sdkpack \
       --build-arg "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL:-}" \
       -t shield-sdkpack:local "$root"
@@ -819,7 +841,7 @@ pack_sdk() {
     (cd "$root" && ./scripts/pack-sdk.sh)
     return
   fi
-  echo "需要 Docker 或本机 Go+gcc 才能编译 SDK 库" >&2
+  echo "需要 Docker 或本机 Go+gcc 才能本地编 SDK" >&2
   exit 1
 }
 
