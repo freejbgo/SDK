@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Re-link Win/Linux libs in deploy/sdk/shield-sdk.zip with a new SessionURL (on the main-control host).
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+zip_path="$root/deploy/sdk/shield-sdk.zip"
+session_url="${1:-${SHIELD_SDK_SESSION_URL:-}}"
+
+# shellcheck disable=SC1091
+source "$root/scripts/sdk-session-url.sh"
+
+if [[ -z "$session_url" && -n "${SHIELD_CONSOLE_PUBLIC_URL:-}" ]]; then
+  session_url="$(sdk_session_url_from_console_public_url "$SHIELD_CONSOLE_PUBLIC_URL")" || true
+fi
+
+if [[ -z "$session_url" ]]; then
+  echo "repack-sdk-pc-sessionurl: set SHIELD_SDK_SESSION_URL or SHIELD_CONSOLE_PUBLIC_URL or pass URL argument" >&2
+  exit 1
+fi
+
+if [[ ! -s "$zip_path" ]]; then
+  echo "repack-sdk-pc-sessionurl: missing $zip_path" >&2
+  exit 1
+fi
+
+if [[ -f "$root/deploy/configure-docker-mirror.sh" ]]; then
+  # shellcheck disable=SC1091
+  source "$root/deploy/configure-docker-mirror.sh"
+fi
+
+export SHIELD_SDK_SESSION_URL="$session_url"
+export SHIELD_SDK_MERGE_ZIP="$zip_path"
+export SHIELD_SDK_SKIP_MOBILE=1
+
+echo "==> 重链 PC SDK SessionURL（覆盖 $zip_path）: $session_url"
+
+if command -v docker >/dev/null 2>&1; then
+  go_image=golang:1.26.12-alpine
+  if declare -F shield_docker_pull >/dev/null 2>&1; then
+    shield_docker_pull "$go_image"
+  else
+    docker pull "$go_image"
+  fi
+  docker run --rm -v "$root:/src" -w /src \
+    -e "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL}" \
+    -e "SHIELD_SDK_MERGE_ZIP=/src/deploy/sdk/shield-sdk.zip" \
+    -e "SHIELD_SDK_SKIP_MOBILE=1" \
+    "$go_image" sh -ce '
+      apk add --no-cache zip unzip build-base mingw-w64-gcc
+      chmod +x scripts/pack-sdk.sh scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh scripts/write-shield-sdk-json.sh
+      export GOTOOLCHAIN=go1.26.12 CGO_ENABLED=1
+      (cd sdk-core && go mod download)
+      ./scripts/pack-sdk.sh
+    '
+elif [[ -x "$root/scripts/pack-sdk.sh" ]] && command -v go >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1; then
+  (cd "$root" && ./scripts/pack-sdk.sh)
+else
+  echo "repack-sdk-pc-sessionurl: need Docker or host Go+gcc" >&2
+  exit 1
+fi
+
+if [[ -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
+  SHIELD_SDK_VERSION="${SHIELD_SDK_VERSION:-}" \
+    "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$root/deploy/sdk/shield-sdk.json"
+fi
+
+if [[ -x "$root/scripts/verify-sdk-zip-contents.sh" ]]; then
+  "$root/scripts/verify-sdk-zip-contents.sh" "$zip_path"
+fi
+
+echo "==> 完成。控制台下载的将为此文件（同名替换，sha256 已更新）。"

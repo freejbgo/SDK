@@ -22,8 +22,9 @@
         </p>
         <p class="hint">
           {{ t('sdkDownload.sessionUrlHint') }}:
-          <code>{{ sessionUrl }}</code>
+          <code>{{ pcSessionUrl }}</code>
         </p>
+        <p v-if="info?.sessionUrl" class="hint">{{ t('sdkDownload.sessionUrlFromSettings') }}</p>
         <p v-if="instanceId" class="hint">
           {{ t('sdkDownload.instanceHint') }}: <code>{{ instanceId }}</code>
         </p>
@@ -44,6 +45,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { downloadSdkPackage, fetchSdkPackageInfo, type SdkPackageInfo } from '../api/client'
 import { readToken } from '../auth/session'
 import { controlInstallUrl } from '../controlInstallUrl'
+import { sessionUrlFromConsolePublicUrl } from '../sdkSessionUrl'
 import AppShell from '../components/AppShell.vue'
 
 const { t } = useI18n()
@@ -59,9 +61,17 @@ const instanceId = computed(() => {
   return typeof q === 'string' && q.length > 0 ? q : ''
 })
 
-const sessionUrl = computed(() => {
-  const base = controlInstallUrl(window.location)
-  return `${base}/v1/session`
+const pcSessionUrl = computed(() => {
+  if (info.value?.sessionUrl) {
+    return info.value.sessionUrl
+  }
+  try {
+    const base = controlInstallUrl(window.location)
+    return sessionUrlFromConsolePublicUrl(base)
+  } catch {
+    const base = controlInstallUrl(window.location)
+    return `${base}/v1/session`
+  }
 })
 
 function formatSize(bytes: number) {

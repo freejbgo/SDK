@@ -78,7 +78,9 @@ vault.centos.org。已经在用其他镜像的不动。
   SHIELD_SDK_SKIP_FETCH=1  使用 deploy/sdk/shield-sdk.zip（须为 CI 全量包）
   SHIELD_SDK_SKIP_VERIFY=1  跳过 verify-sdk-zip-contents（仅调试）
   SHIELD_SDK_SKIP_REPACK_PC=1  不按主控地址重链 Win/Linux DLL（默认会重链 SessionURL）
-  SHIELD_PANEL_PUBLIC_URL    控制台公网根 URL（如 https://panel.example.com），优先于 IP 推断 SessionURL
+  SHIELD_CONSOLE_PUBLIC_URL  控制台登录公网 URL（如 https://111.aaa.com）；默认据此推导 PC SessionURL 为 https://api.aaa.com/v1/session
+  SHIELD_PANEL_PUBLIC_URL    直接指定 PC SessionURL 的根（不含 /v1/session）；设了则优先于 api 子域推导
+  SHIELD_SDK_USE_API_SUBDOMAIN  为 0 时不从 SHIELD_CONSOLE_PUBLIC_URL 推导 api 子域（默认 1）
   SHIELD_DOCKER_MIRROR_CN    默认 1：写入国内常用 Docker registry-mirrors（海外装主控设 0）
   SHIELD_DOCKER_REGISTRY_MIRRORS  覆盖镜像列表，逗号或空格分隔 URL（设后优先于 SHIELD_DOCKER_MIRROR_CN）
   SHIELD_DOCKER_REGISTRY_MIRROR_FORCE=1  已有 daemon.json 时也覆盖 registry-mirrors
@@ -718,6 +720,17 @@ open_panel_firewall() {
   fi
 }
 
+ensure_compose_install_root_env() {
+  local root="$1" env_file line
+  env_file="$root/deploy/.env"
+  [[ -f "$env_file" ]] || return 0
+  if grep -q '^SHIELD_INSTALL_ROOT=' "$env_file" 2>/dev/null; then
+    return 0
+  fi
+  line="SHIELD_INSTALL_ROOT=$root"
+  printf '%s\n' "$line" >>"$env_file"
+}
+
 write_env() {
   local root="$1" env_file email pg op tmp old_umask
   env_file="$root/deploy/.env"
@@ -798,9 +811,22 @@ host_node_ok() {
 }
 
 sdk_session_url_for_pack() {
+  local root="${SHIELD_INSTALL_ROOT:-}"
+  if [[ -z "$root" ]]; then
+    root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  fi
+  if [[ -f "$root/scripts/sdk-session-url.sh" ]]; then
+    # shellcheck disable=SC1091
+    source "$root/scripts/sdk-session-url.sh"
+  fi
   if [[ -n "${SHIELD_SDK_SESSION_URL:-}" ]]; then
     printf '%s' "$SHIELD_SDK_SESSION_URL"
     return 0
+  fi
+  if [[ -n "${SHIELD_CONSOLE_PUBLIC_URL:-}" && "${SHIELD_SDK_USE_API_SUBDOMAIN:-1}" != "0" ]]; then
+    if sdk_session_url_from_console_public_url "$SHIELD_CONSOLE_PUBLIC_URL"; then
+      return 0
+    fi
   fi
   if [[ -n "${SHIELD_PANEL_PUBLIC_URL:-}" ]]; then
     local base="${SHIELD_PANEL_PUBLIC_URL%/}"
@@ -1379,6 +1405,8 @@ main() {
   if declare -F shield_prefetch_compose_images >/dev/null 2>&1; then
     shield_prefetch_compose_images
   fi
+
+  ensure_compose_install_root_env "$root"
 
   echo "==> 启动控制面"
   docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" up --build -d
