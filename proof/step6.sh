@@ -41,7 +41,6 @@ done
 if command -v staticcheck >/dev/null 2>&1; then
   (cd sdk-core && staticcheck -tags clinkcompat ./cmd/clinkdll)
 fi
-(cd console && node check-locales.mjs)
 (cd console && node check-control-install-url.mjs)
 (cd console && node check-sdk-session-url.mjs)
 ./scripts/pack-sdk.sh
@@ -49,6 +48,7 @@ if [ -f console/package.json ]; then
   if [ ! -d console/node_modules ]; then
     (cd console && npm ci)
   fi
+  (cd console && node check-locales.mjs)
   (cd console && npm run typecheck && npm run build)
 fi
 
