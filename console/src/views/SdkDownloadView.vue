@@ -11,6 +11,7 @@
         <p>
           <strong>{{ t('sdkDownload.version') }}:</strong> {{ info.version }}
         </p>
+        <p v-if="showVersionBranchHint" class="hint">{{ t('sdkDownload.versionBranchHint') }}</p>
         <p>
           <strong>{{ t('sdkDownload.size') }}:</strong> {{ formatSize(info.sizeBytes) }}
         </p>
@@ -25,6 +26,7 @@
           <code>{{ pcSessionUrl }}</code>
         </p>
         <p v-if="info?.sessionUrl" class="hint">{{ t('sdkDownload.sessionUrlFromSettings') }}</p>
+        <p v-else-if="sessionUrlLooksLikeIp" class="hint">{{ t('sdkDownload.sessionUrlIpHint') }}</p>
         <p v-if="instanceId" class="hint">
           {{ t('sdkDownload.instanceHint') }}: <code>{{ instanceId }}</code>
         </p>
@@ -71,6 +73,21 @@ const pcSessionUrl = computed(() => {
   } catch {
     const base = controlInstallUrl(window.location)
     return `${base}/v1/session`
+  }
+})
+
+const showVersionBranchHint = computed(() => {
+  const v = info.value?.version?.trim().toLowerCase() ?? ''
+  return v === 'main' || v === 'dev' || v === 'master'
+})
+
+const sessionUrlLooksLikeIp = computed(() => {
+  const u = pcSessionUrl.value
+  try {
+    const host = new URL(u).hostname
+    return /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(':')
+  } catch {
+    return false
   }
 })
 

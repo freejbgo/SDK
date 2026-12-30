@@ -109,7 +109,7 @@ func handlePostOperatorInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if !validRulePort(body.LocalPort) || !validRulePort(body.OriginPort) {
+		if !validLocalRulePort(body.LocalPort) || !validOriginRulePort(body.OriginPort) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -198,7 +198,7 @@ func handlePutOperatorInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.H
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if !validRulePort(body.OriginPort) {
+		if !validOriginRulePort(body.OriginPort) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}

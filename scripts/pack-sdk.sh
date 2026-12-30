@@ -35,6 +35,10 @@ if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
   "$root/scripts/stage-sdk-engine-bindings.sh" "$staging"
 fi
 
+meta_file="$outdir/shield-sdk.json"
+if [ -z "${SHIELD_SDK_VERSION:-}" ] && [ -f "$meta_file" ] && [ -x "$root/scripts/shield-sdk-meta-version.sh" ]; then
+  SHIELD_SDK_VERSION="$("$root/scripts/shield-sdk-meta-version.sh" "$meta_file")"
+fi
 version="${SHIELD_SDK_VERSION:-dev}"
 if [ "${PACK_SDK_SKIP_BUILD:-}" != "1" ] && [ -x "$root/scripts/build-sdk-release-binaries.sh" ]; then
   if ! "$root/scripts/build-sdk-release-binaries.sh" "$staging"; then

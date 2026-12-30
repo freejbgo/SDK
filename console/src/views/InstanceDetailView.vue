@@ -62,13 +62,14 @@
             <span>{{ t('instances.ruleOriginHost') }}</span>
             <input v-model="newRule.originHost" type="text" required />
           </label>
+          <p class="hint">{{ t('instances.ruleOriginHostHint') }}</p>
           <label>
             <span>{{ t('instances.ruleOriginPort') }}</span>
-            <input v-model.number="newRule.originPort" type="number" min="1024" max="65535" required />
+            <input v-model.number="newRule.originPort" type="number" min="1" max="65535" required />
           </label>
           <button type="submit" :disabled="creatingRule">{{ t('instances.ruleCreate') }}</button>
         </form>
-        <p v-if="createRuleError" class="error">{{ t('instances.ruleCreateFailed') }}</p>
+        <p v-if="createRuleError" class="error">{{ createRuleErrorMessage }}</p>
         <table v-if="rules.length" class="list">
           <thead>
             <tr>
@@ -98,7 +99,7 @@
                 <input
                   v-model.number="edits[rule.id].originPort"
                   type="number"
-                  min="1024"
+                  min="1"
                   max="65535"
                   :disabled="instance?.status !== 'active'"
                 />
@@ -128,7 +129,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
@@ -148,6 +149,7 @@ import {
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import { formatInstant } from '../utils/formatTime'
+import { coerceRulePort, parseOriginHostInput } from '../utils/ruleForm'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -164,6 +166,21 @@ const savingRuleId = ref('')
 const deletingRuleId = ref('')
 const creatingRule = ref(false)
 const createRuleError = ref(false)
+const createRuleErrorCode = ref('')
+const createRuleErrorMessage = computed(() => {
+  if (!createRuleError.value) {
+    return ''
+  }
+  const code = createRuleErrorCode.value
+  if (code) {
+    const key = `instances.ruleError.${code}`
+    const msg = t(key)
+    if (msg !== key) {
+      return msg
+    }
+  }
+  return t('instances.ruleCreateFailed')
+})
 const newRule = ref({
   name: '',
   localPort: 17000,
@@ -300,19 +317,26 @@ async function onCreateRule() {
   }
   creatingRule.value = true
   createRuleError.value = false
+  createRuleErrorCode.value = ''
   ruleSaveNotice.value = ''
+  const parsed = parseOriginHostInput(newRule.value.originHost)
+  let originPort = coerceRulePort(newRule.value.originPort)
+  if (parsed.port !== undefined) {
+    originPort = parsed.port
+  }
   try {
     await createInstanceRule(instance.value.id, {
       name: newRule.value.name.trim(),
-      localPort: newRule.value.localPort,
-      originHost: newRule.value.originHost.trim(),
-      originPort: newRule.value.originPort,
+      localPort: coerceRulePort(newRule.value.localPort),
+      originHost: parsed.host,
+      originPort,
     })
     newRule.value.name = ''
     ruleSaveNotice.value = t('instances.ruleSaveSuccess')
     await reloadRules()
-  } catch {
+  } catch (e) {
     createRuleError.value = true
+    createRuleErrorCode.value = e instanceof Error ? e.message : ''
   } finally {
     creatingRule.value = false
   }
