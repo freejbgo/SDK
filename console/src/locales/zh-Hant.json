@@ -130,6 +130,8 @@
     "egressIps": "出口 IP（IPv4，可多行）",
     "dialAddrs6": "撥號地址（IPv6，可多行，可選）",
     "egressIps6": "出口 IP（IPv6，可多行，可選）",
+    "dialAddr6": "IPv6 撥號",
+    "egressIp6": "IPv6 出口",
     "ipListPlaceholder": "203.0.113.10",
     "ip6ListPlaceholder": "2001:db8::1",
     "ipListHint": "每行一個 IPv4，或用逗號分隔；撥號與出口條數須一致，且至少一條 IPv4 撥號。",
