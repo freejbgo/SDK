@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -57,6 +58,7 @@ func Run(opts Options) int {
 	}
 	body, err := heartbeat.BuildInitialBody()
 	if err != nil {
+		fmt.Fprintf(os.Stderr, "initial heartbeat body: %v\n", err)
 		return 1
 	}
 
@@ -171,6 +173,7 @@ func Run(opts Options) int {
 				}
 				if parseErr == nil {
 					if nextBody, err := heartbeat.BuildReportBody(parsed.ConfigEpoch, gostOk, listeningPorts); err != nil {
+						fmt.Fprintf(os.Stderr, "heartbeat report body: %v\n", err)
 						cancel()
 						<-superviseDone
 						return 1
