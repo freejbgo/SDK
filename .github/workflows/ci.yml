@@ -52,6 +52,7 @@ jobs:
           (cd console && npm ci && node check-locales.mjs && npm run typecheck && npm run build)
           (cd console && npm run check-control-install-url)
           (cd console && npm run check-node-install-command)
+          (cd console && npm run check-operator-node-body)
           (cd console && npm run check-sdk-session-url)
 
       - name: Main gate (full step 6)
