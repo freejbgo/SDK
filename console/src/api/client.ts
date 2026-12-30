@@ -32,6 +32,17 @@ function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback
 }
 
+function asStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+  return value.filter((x): x is string => typeof x === 'string')
+}
+
+function asItemArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : []
+}
+
 function normalizeBranding(raw: Branding): Branding {
   const productName = asString(raw.productName, 'Shield')
   const browserTitle = asString(raw.browserTitle, productName)
@@ -463,6 +474,32 @@ export type OperatorNode = {
   nodeGroupName: string
 }
 
+function normalizeOperatorNode(raw: Record<string, unknown>): OperatorNode {
+  const dialAddrs = asStringArray(raw.dialAddrs)
+  const egressIps = asStringArray(raw.egressIps)
+  const legacyDial = asString(raw.dialAddr)
+  const legacyEgress = asString(raw.egressIp)
+  return {
+    id: asString(raw.id),
+    name: asString(raw.name),
+    host: asString(raw.host),
+    dialAddrs: dialAddrs.length > 0 ? dialAddrs : legacyDial ? [legacyDial] : [],
+    egressIps: egressIps.length > 0 ? egressIps : legacyEgress ? [legacyEgress] : [],
+    dialAddrs6: asStringArray(raw.dialAddrs6),
+    egressIps6: asStringArray(raw.egressIps6),
+    region: asString(raw.region),
+    isp: asString(raw.isp),
+    spkiSha256: typeof raw.spkiSha256 === 'string' ? raw.spkiSha256 : null,
+    trusted: raw.trusted === true,
+    gostOk: raw.gostOk === true,
+    lastHeartbeatAt: typeof raw.lastHeartbeatAt === 'string' ? raw.lastHeartbeatAt : null,
+    listenPorts: Array.isArray(raw.listenPorts)
+      ? raw.listenPorts.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+      : [],
+    nodeGroupName: asString(raw.nodeGroupName),
+  }
+}
+
 export type OperatorNodeGroup = {
   id: string
   name: string
@@ -523,7 +560,11 @@ export async function listOperatorCustomers(
   if (!resp.ok) {
     throw new Error('list_customers_failed')
   }
-  return (await resp.json()) as { items: OperatorCustomer[]; nextCursor: string }
+  const body = (await resp.json()) as { items?: unknown; nextCursor?: unknown }
+  return {
+    items: asItemArray<OperatorCustomer>(body.items),
+    nextCursor: typeof body.nextCursor === 'string' ? body.nextCursor : '',
+  }
 }
 
 export async function createOperatorCustomer(
@@ -734,7 +775,8 @@ export async function listOperatorNodeGroups(): Promise<{ items: OperatorNodeGro
   if (!resp.ok) {
     throw new Error('list_node_groups_failed')
   }
-  return (await resp.json()) as { items: OperatorNodeGroup[] }
+  const body = (await resp.json()) as { items?: unknown }
+  return { items: asItemArray<OperatorNodeGroup>(body.items) }
 }
 
 export async function createOperatorNodeGroup(name: string): Promise<OperatorNodeGroup> {
@@ -769,17 +811,21 @@ export async function listOperatorNodes(): Promise<{ items: OperatorNode[] }> {
   if (!resp.ok) {
     throw new Error('list_nodes_failed')
   }
-  return (await resp.json()) as { items: OperatorNode[] }
+  const body = (await resp.json()) as { items?: unknown }
+  const items = asItemArray<Record<string, unknown>>(body.items).map(normalizeOperatorNode)
+  return { items }
 }
 
 export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<OperatorNodeCreateResult> {
   const payload: Record<string, unknown> = {
     name: body.name,
-    host: body.host,
     dialAddrs: body.dialAddrs,
     egressIps: body.egressIps,
     region: body.region,
     isp: body.isp ?? '',
+  }
+  if (body.host !== undefined && body.host.trim() !== '') {
+    payload.host = body.host
   }
   if (body.dialAddrs6 !== undefined && body.egressIps6 !== undefined) {
     payload.dialAddrs6 = body.dialAddrs6
@@ -914,10 +960,18 @@ export async function fetchOperatorAlerts(): Promise<{
   if (!resp.ok) {
     throw new Error('operator_alerts_failed')
   }
-  return (await resp.json()) as {
-    items: OperatorAlert[]
-    webhookConfigured: boolean
-    thresholds: { nodeOfflineAfter: string; instanceExpireWarn: string }
+  const body = (await resp.json()) as {
+    items?: unknown
+    webhookConfigured?: unknown
+    thresholds?: { nodeOfflineAfter?: string; instanceExpireWarn?: string }
+  }
+  return {
+    items: asItemArray<OperatorAlert>(body.items),
+    webhookConfigured: body.webhookConfigured === true,
+    thresholds: {
+      nodeOfflineAfter: asString(body.thresholds?.nodeOfflineAfter, '5m'),
+      instanceExpireWarn: asString(body.thresholds?.instanceExpireWarn, '7d'),
+    },
   }
 }
 
@@ -953,7 +1007,8 @@ export async function fetchOperatorAudit(limit = 100): Promise<{ items: Operator
   if (!resp.ok) {
     throw new Error('operator_audit_failed')
   }
-  return (await resp.json()) as { items: OperatorAuditEvent[] }
+  const body = (await resp.json()) as { items?: unknown }
+  return { items: asItemArray<OperatorAuditEvent>(body.items) }
 }
 
 export async function fetchOperatorUsage(): Promise<{
@@ -970,7 +1025,16 @@ export async function fetchOperatorUsage(): Promise<{
   if (!resp.ok) {
     throw new Error('operator_usage_failed')
   }
-  return (await resp.json()) as { summary: OperatorUsageSummary; items: OperatorUsageRow[] }
+  const body = (await resp.json()) as { summary?: OperatorUsageSummary; items?: unknown }
+  const summary = body.summary ?? {
+    instanceCount: 0,
+    activeSessions: 0,
+    bandwidthMeasured: false,
+  }
+  return {
+    summary,
+    items: asItemArray<OperatorUsageRow>(body.items),
+  }
 }
 
 export async function downloadOperatorUsageCsv(): Promise<void> {
