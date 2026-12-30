@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -8,7 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+
+	"shield/control/internal/sessionurl"
 )
 
 const defaultSDKPackagePath = "/usr/share/shield/sdk/shield-sdk.zip"
@@ -18,6 +22,12 @@ type sdkPackageMeta struct {
 	Filename  string `json:"filename"`
 	Sha256    string `json:"sha256"`
 	SizeBytes int64  `json:"sizeBytes"`
+}
+
+type sdkPackageInfoResponse struct {
+	sdkPackageMeta
+	SessionURL string `json:"sessionUrl,omitempty"`
+	APIHost    string `json:"apiHost,omitempty"`
 }
 
 func sdkPackagePath() string {
@@ -54,7 +64,7 @@ func readSDKPackageMeta(zipPath string) (sdkPackageMeta, error) {
 	return meta, nil
 }
 
-func handleGetSDKPackageInfo(rdb *redis.Client) http.HandlerFunc {
+func handleGetSDKPackageInfo(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := requireConsoleUser(w, r, rdb); !ok {
 			return
@@ -73,9 +83,14 @@ func handleGetSDKPackageInfo(rdb *redis.Client) http.HandlerFunc {
 			writeJSONError(w, http.StatusInternalServerError, "sdk_meta_failed", "sdk package metadata unavailable")
 			return
 		}
+		out := sdkPackageInfoResponse{sdkPackageMeta: meta}
+		if consoleURL, err := loadConsolePublicURL(context.Background(), pool); err == nil && consoleURL != "" {
+			out.SessionURL = sessionURLForConsolePublic(consoleURL)
+			out.APIHost, _ = sessionurl.APIHostFromConsolePublicURL(consoleURL)
+		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(meta)
+		_ = json.NewEncoder(w).Encode(out)
 	}
 }
 

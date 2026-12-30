@@ -1318,6 +1318,34 @@ export type SdkPackageInfo = {
   filename: string
   sha256: string
   sizeBytes: number
+  sessionUrl?: string
+  apiHost?: string
+}
+
+export type SdkRepackResult = {
+  sessionUrl: string
+  apiHost: string
+  message: string
+}
+
+export async function postOperatorSdkRepack(): Promise<SdkRepackResult> {
+  const resp = await apiFetch('/v1/operator/sdk/repack', {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 400) {
+    throw new Error('sdk_repack_bad_request')
+  }
+  if (!resp.ok) {
+    throw new Error('sdk_repack_failed')
+  }
+  return (await resp.json()) as SdkRepackResult
 }
 
 export async function fetchSdkPackageInfo(): Promise<SdkPackageInfo> {

@@ -149,11 +149,20 @@
           <li>{{ t('settings.cdnStep3') }}</li>
           <li>{{ t('settings.cdnStep4') }}</li>
         </ul>
-        <label>
-          <span>{{ t('settings.cdnPublicUrl') }}</span>
-          <input v-model="cdnPublicUrl" type="url" :placeholder="t('settings.cdnPublicUrlPlaceholder')" />
-        </label>
+        <p v-if="derivedSdkSessionUrl" class="hint">
+          {{ t('settings.derivedSdkSessionUrl') }}:
+          <code>{{ derivedSdkSessionUrl }}</code>
+        </p>
         <p class="hint">{{ t('settings.cdnSessionHint') }}</p>
+        <button
+          type="button"
+          :disabled="sdkRepacking || !settings?.consolePublicUrl?.trim()"
+          @click="onSdkRepack"
+        >
+          {{ sdkRepacking ? t('settings.sdkRepacking') : t('settings.sdkRepack') }}
+        </button>
+        <p v-if="sdkRepackError" class="error">{{ sdkRepackError }}</p>
+        <p v-if="sdkRepackOk" class="hint">{{ sdkRepackOk }}</p>
         <pre v-if="installEnvSnippet" class="env-snippet">{{ installEnvSnippet }}</pre>
         <button v-if="installEnvSnippet" type="button" @click="copyInstallEnv">
           {{ cdnCopied ? t('settings.cdnCopied') : t('settings.cdnCopyEnv') }}
@@ -171,6 +180,7 @@ import {
   fetchBranding,
   getOperatorSettings,
   postOperatorBackupRun,
+  postOperatorSdkRepack,
   updateOperatorSettings,
   uploadOperatorLogo,
   uploadOperatorFavicon,
@@ -179,6 +189,7 @@ import {
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import { applyFaviconHref } from '../utils/favicon'
+import { sessionUrlFromConsolePublicUrl } from '../sdkSessionUrl'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -189,8 +200,10 @@ const saving = ref(false)
 const logoSrc = ref('')
 const logoError = ref(false)
 const faviconError = ref(false)
-const cdnPublicUrl = ref('')
 const cdnCopied = ref(false)
+const sdkRepacking = ref(false)
+const sdkRepackError = ref('')
+const sdkRepackOk = ref('')
 const backupRunning = ref(false)
 const backupError = ref('')
 let logoVersion = 0
@@ -210,8 +223,20 @@ async function onBackupNow() {
   }
 }
 
+const derivedSdkSessionUrl = computed(() => {
+  const raw = settings.value?.consolePublicUrl?.trim() ?? ''
+  if (!raw) {
+    return ''
+  }
+  try {
+    return sessionUrlFromConsolePublicUrl(raw)
+  } catch {
+    return ''
+  }
+})
+
 const installEnvSnippet = computed(() => {
-  const raw = cdnPublicUrl.value.trim()
+  const raw = settings.value?.consolePublicUrl?.trim() ?? ''
   if (!raw) {
     return ''
   }
@@ -226,14 +251,28 @@ const installEnvSnippet = computed(() => {
     }
     const normalized = parsed.protocol === 'https:' ? parsed.origin : `https://${parsed.host}`
     return [
-      `export SHIELD_PANEL_PUBLIC_URL=${normalized}`,
-      '# Re-run install (or redeploy SDK zip) so PC libraries get this SessionURL:',
-      `sudo SHIELD_PANEL_PUBLIC_URL=${normalized} bash install.sh`,
+      `export SHIELD_CONSOLE_PUBLIC_URL=${normalized}`,
+      '# First install or SSH repack:',
+      `sudo SHIELD_CONSOLE_PUBLIC_URL=${normalized} /opt/shield/scripts/repack-sdk-pc-sessionurl.sh`,
     ].join('\n')
   } catch {
     return ''
   }
 })
+
+async function onSdkRepack() {
+  sdkRepackError.value = ''
+  sdkRepackOk.value = ''
+  sdkRepacking.value = true
+  try {
+    const out = await postOperatorSdkRepack()
+    sdkRepackOk.value = `${out.sessionUrl} — ${out.message}`
+  } catch {
+    sdkRepackError.value = t('settings.sdkRepackFailed')
+  } finally {
+    sdkRepacking.value = false
+  }
+}
 
 async function copyInstallEnv() {
   if (!installEnvSnippet.value) {
