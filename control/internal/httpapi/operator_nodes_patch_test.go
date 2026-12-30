@@ -188,6 +188,42 @@ func TestPatchOperatorNodeNameTakenOther(t *testing.T) {
 	}
 }
 
+func TestPatchOperatorNodeSameNameAndDial(t *testing.T) {
+	_, srvURL, token := setupOperatorHTTPServerWithCA(t)
+
+	createBody := []byte(`{
+		"name":"same-self",
+		"host":"same-self.example",
+		"dialAddrs":["203.0.113.55"],
+		"egressIps":["203.0.113.56"],
+		"region":"cn",
+		"isp":"cmcc"
+	}`)
+	resp := postOperatorNode(t, srvURL, token, createBody)
+	raw, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("create: %d", resp.StatusCode)
+	}
+	var created struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(raw, &created)
+
+	patchBody := []byte(`{
+		"name":"same-self",
+		"dialAddrs":["203.0.113.55"],
+		"egressIps":["203.0.113.56"],
+		"region":"cn-west",
+		"isp":""
+	}`)
+	patchResp := patchOperatorNode(t, srvURL, token, created.ID, patchBody)
+	patchResp.Body.Close()
+	if patchResp.StatusCode != http.StatusNoContent {
+		t.Fatalf("patch status: %d", patchResp.StatusCode)
+	}
+}
+
 func TestPatchOperatorNodeCustomerForbidden(t *testing.T) {
 	_, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
 	custToken := registerCustomer(t, srvURL, "patch-forbid@example.com")

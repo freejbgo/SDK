@@ -870,6 +870,13 @@ export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<
   if (resp.status === 403) {
     throw new Error('forbidden')
   }
+  if (resp.status === 409) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'node_conflict')
+  }
+  if (resp.status === 400) {
+    throw new Error('invalid_body')
+  }
   if (!resp.ok) {
     throw new Error('create_node_failed')
   }
@@ -895,7 +902,8 @@ export async function patchOperatorNode(nodeID: string, body: PatchOperatorNodeB
     throw new Error('not_found')
   }
   if (resp.status === 409) {
-    throw new Error('node_conflict')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'node_conflict')
   }
   if (resp.status === 400) {
     throw new Error('invalid_body')

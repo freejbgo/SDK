@@ -30,6 +30,7 @@
         <p class="hint">{{ t('nodes.ipListHint') }}</p>
         <p class="hint">{{ t('nodes.egressIpHint') }}</p>
         <p v-if="ipListError" class="error">{{ ipListError }}</p>
+        <p v-if="createApiError" class="error">{{ createApiError }}</p>
         <label>
           <span>{{ t('nodes.dialAddrs6') }}</span>
           <textarea v-model="form.dialAddrs6Text" rows="3" :placeholder="t('nodes.ip6ListPlaceholder')" />
@@ -153,6 +154,7 @@
             <textarea v-model="editForm.egressIpsText" rows="3" required :placeholder="t('nodes.ipListPlaceholder')" />
           </label>
           <p v-if="editIpListError" class="error">{{ editIpListError }}</p>
+          <p v-if="editApiError" class="error">{{ editApiError }}</p>
           <label>
             <span>{{ t('nodes.dialAddrs6') }}</span>
             <textarea v-model="editForm.dialAddrs6Text" rows="3" :placeholder="t('nodes.ip6ListPlaceholder')" />
@@ -237,7 +239,9 @@ const form = reactive({
 })
 
 const ipListError = ref('')
+const createApiError = ref('')
 const editIpListError = ref('')
+const editApiError = ref('')
 
 const editForm = reactive({
   name: '',
@@ -249,6 +253,23 @@ const editForm = reactive({
   egressIps6Text: '',
   nodeGroupId: '',
 })
+
+const NODE_API_ERROR_CODES = new Set([
+  'name_taken',
+  'host_taken',
+  'dial_addr_taken',
+  'invalid_body',
+  'node_conflict',
+  'create_node_failed',
+  'patch_node_failed',
+])
+
+function nodeApiErrorMessage(code: string, kind: 'create' | 'patch'): string {
+  if (NODE_API_ERROR_CODES.has(code)) {
+    return t(`nodes.apiErrors.${code}`)
+  }
+  return t(`nodes.apiErrors.${kind === 'patch' ? 'patch_node_failed' : 'create_node_failed'}`)
+}
 
 function nodeBodyErrorMessage(key: OperatorNodeBodyErrorKey): string {
   switch (key) {
@@ -328,6 +349,7 @@ async function onCreate() {
     return
   }
   creating.value = true
+  createApiError.value = ''
   installCommand.value = ''
   copied.value = false
   try {
@@ -341,6 +363,9 @@ async function onCreate() {
       }),
     )
     await reloadNodes()
+  } catch (e) {
+    const code = e instanceof Error ? e.message : ''
+    createApiError.value = nodeApiErrorMessage(code, 'create')
   } finally {
     creating.value = false
   }
@@ -383,6 +408,7 @@ async function onUntrust(nodeID: string) {
 function openEdit(node: OperatorNode) {
   editingNode.value = node
   editIpListError.value = ''
+  editApiError.value = ''
   editForm.name = node.name
   editForm.region = node.region
   editForm.isp = node.isp ?? ''
@@ -410,6 +436,7 @@ async function onSaveEdit() {
   }
   const nodeID = editingNode.value.id
   savingEdit.value = true
+  editApiError.value = ''
   try {
     const payload: PatchOperatorNodeBody = { ...body }
     if (editForm.nodeGroupId) {
@@ -418,6 +445,9 @@ async function onSaveEdit() {
     await patchOperatorNode(nodeID, payload)
     await reloadNodes()
     closeEdit()
+  } catch (e) {
+    const code = e instanceof Error ? e.message : ''
+    editApiError.value = nodeApiErrorMessage(code, 'patch')
   } finally {
     savingEdit.value = false
   }
