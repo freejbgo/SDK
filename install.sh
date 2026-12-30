@@ -81,7 +81,7 @@ vault.centos.org。已经在用其他镜像的不动。
   SHIELD_SDK_SKIP_FETCH=1  使用 deploy/sdk/shield-sdk.zip（须为 CI 全量包）
   SHIELD_SDK_SKIP_VERIFY=1  跳过 verify-sdk-zip-contents（仅调试）
   SHIELD_SDK_SKIP_REPACK_PC=1  不按主控地址重链 Win/Linux DLL（默认会重链 SessionURL）
-  SHIELD_CONSOLE_PUBLIC_URL  控制台登录公网 URL（如 https://111.aaa.com）；默认据此推导 PC SessionURL 为 https://api.aaa.com/v1/session
+  SHIELD_CONSOLE_PUBLIC_URL  控制台登录公网 URL（如 https://panel.example.com）；默认据此推导 PC SessionURL 为 https://api.example.com/v1/session
   SHIELD_PANEL_PUBLIC_URL    直接指定 PC SessionURL 的根（不含 /v1/session）；设了则优先于 api 子域推导
   SHIELD_SDK_USE_API_SUBDOMAIN  为 0 时不从 SHIELD_CONSOLE_PUBLIC_URL 推导 api 子域（默认 1）
   域名变更后可在主控执行: sudo SHIELD_CONSOLE_PUBLIC_URL=https://控制台域名 /opt/shield/scripts/repack-sdk-pc-sessionurl.sh

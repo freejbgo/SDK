@@ -86,11 +86,6 @@
           <input v-model="settings.smtpFrom" type="email" :placeholder="t('settings.smtpFromPlaceholder')" />
         </label>
         <label>
-          <span>{{ t('settings.consolePublicUrl') }}</span>
-          <input v-model="settings.consolePublicUrl" type="url" :placeholder="t('settings.consolePublicUrlPlaceholder')" />
-        </label>
-        <p class="hint">{{ t('settings.consolePublicUrlHint') }}</p>
-        <label>
           <span>{{ t('settings.operatorNotifyEmail') }}</span>
           <input v-model="settings.operatorNotifyEmail" type="email" :placeholder="t('settings.operatorNotifyEmailPlaceholder')" />
         </label>
@@ -137,12 +132,18 @@
           <input type="file" accept="image/png,image/x-icon,.ico" @change="onFaviconSelected" />
         </label>
         <p v-if="faviconError" class="error">{{ t('settings.faviconUploadFailed') }}</p>
-        <button type="submit" :disabled="saving">{{ t('settings.save') }}</button>
-      </form>
-
-      <section class="cdn-wizard">
-        <h2 class="section">{{ t('settings.cdnWizardHeading') }}</h2>
-        <p class="hint">{{ t('settings.cdnWizardIntro') }}</p>
+        <section class="cdn-wizard">
+          <h2 class="section">{{ t('settings.cdnWizardHeading') }}</h2>
+          <p class="hint">{{ t('settings.cdnWizardIntro') }}</p>
+          <label>
+            <span>{{ t('settings.consolePublicUrl') }}</span>
+            <input
+              v-model="settings.consolePublicUrl"
+              type="url"
+              :placeholder="t('settings.consolePublicUrlPlaceholder')"
+            />
+          </label>
+          <p class="hint">{{ t('settings.consolePublicUrlHint') }}</p>
         <ul class="cdn-steps">
           <li>{{ t('settings.cdnStep1') }}</li>
           <li>{{ t('settings.cdnStep2') }}</li>
@@ -167,7 +168,9 @@
         <button v-if="installEnvSnippet" type="button" @click="copyInstallEnv">
           {{ cdnCopied ? t('settings.cdnCopied') : t('settings.cdnCopyEnv') }}
         </button>
-      </section>
+        </section>
+        <button type="submit" :disabled="saving">{{ t('settings.save') }}</button>
+      </form>
     </main>
   </AppShell>
 </template>
