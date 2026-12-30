@@ -100,6 +100,7 @@ func setupOperatorHTTPServer(t *testing.T) (*pgxpool.Pool, string, string) {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -112,7 +113,7 @@ func setupOperatorHTTPServer(t *testing.T) (*pgxpool.Pool, string, string) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	t.Cleanup(srv.Close)
 
-	token := loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+	token := loginToken(t, srv.URL, []byte(operatorLoginJSON()))
 	return pool, srv.URL, token
 }
 
@@ -198,7 +199,7 @@ func TestPutOperatorSettingsForbiddenForCustomer(t *testing.T) {
 		t.Fatalf("registration: %v", err)
 	}
 
-	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"loginName":"cust","email":"cust@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

@@ -65,7 +65,7 @@ func TestOperatorResetCustomerPassword(t *testing.T) {
 		t.Fatalf("password not updated")
 	}
 
-	loginBody := []byte(`{"email":"` + email + `","password":"operator-set-99"}`)
+	loginBody := []byte(`{"loginName":"` + loginNameForTestEmail(email) + `","password":"operator-set-99"}`)
 	loginResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
 	if err != nil {
 		t.Fatalf("login: %v", err)

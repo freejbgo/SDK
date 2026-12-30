@@ -42,6 +42,15 @@ func EnsureOperator(ctx context.Context, pool *pgxpool.Pool) error {
 	if err != nil {
 		return err
 	}
+
+	loginNameRaw := strings.TrimSpace(os.Getenv("OPERATOR_LOGIN_NAME"))
+	if loginNameRaw == "" {
+		loginNameRaw = "admin"
+	}
+	loginName, err := auth.NormalizeLoginName(loginNameRaw)
+	if err != nil {
+		return fmt.Errorf("invalid OPERATOR_LOGIN_NAME")
+	}
 	pwLen := len(password)
 	if pwLen < 8 || pwLen > 72 {
 		return fmt.Errorf("invalid operator password length")
@@ -56,8 +65,8 @@ func EnsureOperator(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 
 	_, err = pool.Exec(ctx,
-		"INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'operator')",
-		email, hash,
+		"INSERT INTO users (login_name, email, password_hash, role) VALUES ($1, $2, $3, 'operator')",
+		loginName, email, hash,
 	)
 	return err
 }

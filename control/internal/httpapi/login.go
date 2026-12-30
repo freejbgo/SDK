@@ -16,8 +16,8 @@ import (
 )
 
 type loginRequest struct {
-	Email    string `json:"email"`
-	Password string `json:"password"`
+	LoginName string `json:"loginName"`
+	Password  string `json:"password"`
 }
 
 type loginResponse struct {
@@ -61,7 +61,7 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			return
 		}
 
-		email, err := auth.NormalizeEmail(req.Email)
+		loginName, err := auth.NormalizeLoginName(req.LoginName)
 		if err != nil {
 			writeLoginUnauthorized(w)
 			return
@@ -78,8 +78,8 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		var status string
 		var emailVerified bool
 		err = pool.QueryRow(r.Context(),
-			"SELECT id::text, password_hash, role, status, email_verified FROM users WHERE email = $1",
-			email,
+			"SELECT id::text, password_hash, role, status, email_verified FROM users WHERE login_name = $1",
+			loginName,
 		).Scan(&userID, &passwordHash, &role, &status, &emailVerified)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -137,7 +137,7 @@ func decodeLoginRequest(w http.ResponseWriter, r *http.Request) (loginRequest, b
 }
 
 func writeLoginUnauthorized(w http.ResponseWriter) {
-	writeJSONError(w, http.StatusUnauthorized, "unauthorized", "邮箱或密码错误")
+	writeJSONError(w, http.StatusUnauthorized, "unauthorized", "登录名或密码错误")
 }
 
 func newSessionToken() (string, error) {

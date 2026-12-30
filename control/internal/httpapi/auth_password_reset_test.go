@@ -37,7 +37,7 @@ func TestResetPasswordWithToken(t *testing.T) {
 	defer srv.Close()
 
 	email := "forgot-flow@example.com"
-	regBody := []byte(`{"email":"` + email + `","password":"secret-12"}`)
+	regBody := []byte(registerCustomerJSON(email))
 	if _, err := pool.Exec(ctx, "UPDATE system_settings SET registration_enabled = true WHERE id = 1"); err != nil {
 		t.Fatalf("registration: %v", err)
 	}

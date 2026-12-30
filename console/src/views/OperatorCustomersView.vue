@@ -9,6 +9,18 @@
         <p class="hint">{{ t('customers.createAccountHint') }}</p>
         <form class="create-inline" @submit.prevent="onCreateAccount">
           <label>
+            <span>{{ t('customers.loginName') }}</span>
+            <input
+              v-model="createLoginName"
+              type="text"
+              required
+              autocomplete="off"
+              minlength="3"
+              maxlength="32"
+              pattern="[a-zA-Z0-9_]+"
+            />
+          </label>
+          <label>
             <span>{{ t('customers.email') }}</span>
             <input v-model="createEmail" type="email" required autocomplete="off" />
           </label>
@@ -25,13 +37,15 @@
           </label>
           <button type="submit" :disabled="creatingAccount">{{ t('customers.createAccountSubmit') }}</button>
         </form>
-        <p v-if="createError === 'email_taken'" class="error">{{ t('customers.createEmailTaken') }}</p>
+        <p v-if="createError === 'login_name_taken'" class="error">{{ t('customers.createLoginNameTaken') }}</p>
+        <p v-else-if="createError === 'email_taken'" class="error">{{ t('customers.createEmailTaken') }}</p>
         <p v-else-if="createError" class="error">{{ t('customers.createAccountFailed') }}</p>
       </section>
       <div v-if="customers.length" class="table-wrap">
       <table class="list">
         <thead>
           <tr>
+            <th>{{ t('customers.loginName') }}</th>
             <th>{{ t('customers.email') }}</th>
             <th>{{ t('customers.status') }}</th>
             <th>{{ t('customers.instanceCount') }}</th>
@@ -42,6 +56,7 @@
         </thead>
         <tbody>
           <tr v-for="c in customers" :key="c.id">
+            <td>{{ c.loginName }}</td>
             <td>{{ c.email }}</td>
             <td>{{ c.status === 'frozen' ? t('customers.statusFrozen') : t('customers.statusActive') }}</td>
             <td>{{ c.instanceCount }}</td>
@@ -155,6 +170,7 @@ const customers = ref<OperatorCustomer[]>([])
 const nextCursor = ref('')
 const loadingMore = ref(false)
 const busyId = ref('')
+const createLoginName = ref('')
 const createEmail = ref('')
 const createPassword = ref('')
 const creatingAccount = ref(false)
@@ -167,12 +183,23 @@ async function onCreateAccount() {
   creatingAccount.value = true
   createError.value = ''
   try {
-    await createOperatorCustomer(createEmail.value.trim(), createPassword.value)
+    await createOperatorCustomer(
+      createLoginName.value.trim().toLowerCase(),
+      createEmail.value.trim(),
+      createPassword.value,
+    )
+    createLoginName.value = ''
     createEmail.value = ''
     createPassword.value = ''
     await reload()
   } catch (e) {
-    createError.value = e instanceof Error && e.message === 'email_taken' ? 'email_taken' : 'failed'
+    if (e instanceof Error && e.message === 'login_name_taken') {
+      createError.value = 'login_name_taken'
+    } else if (e instanceof Error && e.message === 'email_taken') {
+      createError.value = 'email_taken'
+    } else {
+      createError.value = 'failed'
+    }
   } finally {
     creatingAccount.value = false
   }

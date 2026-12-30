@@ -33,6 +33,7 @@ func TestChangePasswordWrongPassword(t *testing.T) {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -45,7 +46,7 @@ func TestChangePasswordWrongPassword(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	token := loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+	token := loginToken(t, srv.URL, []byte(`{"loginName":"admin","password":"op-secret-91"}`))
 
 	body := []byte(`{"oldPassword":"wrong-pass-99","newPassword":"new-secret-12"}`)
 	req, err := http.NewRequest(http.MethodPost, srv.URL+"/v1/auth/password", bytes.NewReader(body))
@@ -120,6 +121,7 @@ func TestChangePasswordShortNewPassword(t *testing.T) {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -132,7 +134,7 @@ func TestChangePasswordShortNewPassword(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	token := loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+	token := loginToken(t, srv.URL, []byte(`{"loginName":"admin","password":"op-secret-91"}`))
 
 	var hashBefore string
 	if err := pool.QueryRow(ctx, "SELECT password_hash FROM users WHERE email = $1", "op@example.com").Scan(&hashBefore); err != nil {
@@ -182,6 +184,7 @@ func TestChangePasswordLongNewPassword(t *testing.T) {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -194,7 +197,7 @@ func TestChangePasswordLongNewPassword(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	token := loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+	token := loginToken(t, srv.URL, []byte(`{"loginName":"admin","password":"op-secret-91"}`))
 
 	var hashBefore string
 	if err := pool.QueryRow(ctx, "SELECT password_hash FROM users WHERE email = $1", "op@example.com").Scan(&hashBefore); err != nil {
@@ -245,6 +248,7 @@ func TestChangePasswordSuccessRevokesAllTokens(t *testing.T) {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -257,7 +261,7 @@ func TestChangePasswordSuccessRevokesAllTokens(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	loginBody := []byte(`{"email":"op@example.com","password":"op-secret-91"}`)
+	loginBody := []byte(`{"loginName":"admin","password":"op-secret-91"}`)
 	tokenA := loginToken(t, srv.URL, loginBody)
 	tokenB := loginToken(t, srv.URL, loginBody)
 
@@ -293,5 +297,5 @@ func TestChangePasswordSuccessRevokesAllTokens(t *testing.T) {
 		}
 	}
 
-	loginToken(t, srv.URL, []byte(`{"email":"op@example.com","password":"new-secret-12"}`))
+	loginToken(t, srv.URL, []byte(`{"loginName":"opusr","email":"op@example.com","password":"new-secret-12"}`))
 }

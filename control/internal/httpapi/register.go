@@ -63,6 +63,11 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			writeJSONError(w, http.StatusForbidden, "registration_closed", "registration closed")
 			return
 		}
+		loginName, err := auth.NormalizeLoginName(req.LoginName)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
 		email, err := auth.NormalizeEmail(req.Email)
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
@@ -90,13 +95,13 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			emailVerified = false
 			var userID string
 			err = pool.QueryRow(r.Context(),
-				`INSERT INTO users (email, password_hash, role, email_verified) VALUES ($1, $2, 'customer', false) RETURNING id::text`,
-				email, hash,
+				`INSERT INTO users (login_name, email, password_hash, role, email_verified) VALUES ($1, $2, $3, 'customer', false) RETURNING id::text`,
+				loginName, email, hash,
 			).Scan(&userID)
 			if err != nil {
 				var pgErr *pgconn.PgError
 				if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-					writeJSONError(w, http.StatusConflict, "email_taken", "email taken")
+					writeRegisterConflict(w, pgErr)
 					return
 				}
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
@@ -118,13 +123,13 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 
 		var userID string
 		err = pool.QueryRow(r.Context(),
-			`INSERT INTO users (email, password_hash, role, email_verified) VALUES ($1, $2, 'customer', $3) RETURNING id::text`,
-			email, hash, emailVerified,
+			`INSERT INTO users (login_name, email, password_hash, role, email_verified) VALUES ($1, $2, $3, 'customer', $4) RETURNING id::text`,
+			loginName, email, hash, emailVerified,
 		).Scan(&userID)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-				writeJSONError(w, http.StatusConflict, "email_taken", "email taken")
+				writeRegisterConflict(w, pgErr)
 				return
 			}
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
@@ -152,18 +157,32 @@ func rollbackRegisterUser(ctx context.Context, pool *pgxpool.Pool, userID string
 	_, _ = pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
 }
 
-func decodeRegisterRequest(w http.ResponseWriter, r *http.Request) (loginRequest, bool) {
+type registerRequest struct {
+	LoginName string `json:"loginName"`
+	Email     string `json:"email"`
+	Password  string `json:"password"`
+}
+
+func writeRegisterConflict(w http.ResponseWriter, pgErr *pgconn.PgError) {
+	if pgErr.ConstraintName == "users_login_name_key" {
+		writeJSONError(w, http.StatusConflict, "login_name_taken", "login name taken")
+		return
+	}
+	writeJSONError(w, http.StatusConflict, "email_taken", "email taken")
+}
+
+func decodeRegisterRequest(w http.ResponseWriter, r *http.Request) (registerRequest, bool) {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxLoginBodyBytes))
 	dec.DisallowUnknownFields()
-	var req loginRequest
+	var req registerRequest
 	if err := dec.Decode(&req); err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
 			writeJSONError(w, http.StatusRequestEntityTooLarge, "body_too_large", "body too large")
-			return loginRequest{}, false
+			return registerRequest{}, false
 		}
 		writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-		return loginRequest{}, false
+		return registerRequest{}, false
 	}
 	return req, true
 }

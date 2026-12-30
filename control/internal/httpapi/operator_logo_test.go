@@ -88,14 +88,14 @@ func TestPutOperatorLogoForbiddenForCustomer(t *testing.T) {
 		t.Fatalf("registration: %v", err)
 	}
 
-	opToken := loginToken(t, srvURL, []byte(`{"email":"op@example.com","password":"op-secret-91"}`))
+	opToken := loginToken(t, srvURL, []byte(`{"loginName":"admin","password":"op-secret-91"}`))
 	resp := putOperatorLogo(t, srvURL, opToken, testPNG)
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("operator upload status: %d", resp.StatusCode)
 	}
 
-	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"cust@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"loginName":"cust","email":"cust@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

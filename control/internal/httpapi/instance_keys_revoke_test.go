@@ -89,7 +89,7 @@ func TestRevokeOtherCustomerInstanceKeyNotFound(t *testing.T) {
 		t.Fatalf("decode key: %v", err)
 	}
 
-	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"revoke-other@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"loginName":"revoke_other","email":"revoke-other@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

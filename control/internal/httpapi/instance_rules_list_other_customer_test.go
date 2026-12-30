@@ -33,7 +33,7 @@ func TestListInstanceRulesOtherCustomerNotFound(t *testing.T) {
 		t.Fatalf("insert: %v", err)
 	}
 
-	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"rules-list-other@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"loginName":"rules_list_other","email":"rules-list-other@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

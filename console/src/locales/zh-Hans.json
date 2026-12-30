@@ -1,9 +1,9 @@
 {
   "login": {
-    "email": "邮箱",
+    "loginName": "登录名",
     "password": "密码",
     "submit": "登录",
-    "errorInvalid": "邮箱或密码错误",
+    "errorInvalid": "登录名或密码错误",
     "errorEmailNotVerified": "请先在注册邮件中点击验证链接，再登录。",
     "forgotPassword": "忘记密码？"
   },
@@ -26,7 +26,8 @@
     "backLogin": "返回登录"
   },
   "register": {
-    "email": "邮箱",
+    "loginName": "登录名",
+    "email": "邮箱（验证与找回密码）",
     "password": "密码",
     "submit": "注册",
     "pendingVerification": "请查收邮件并点击验证链接，然后登录。",
@@ -183,11 +184,13 @@
     "nav": "客户管理",
     "backToNodes": "返回节点列表",
     "createAccountHeading": "创建客户账号",
-    "createAccountHint": "不依赖开放注册。账号创建后邮箱视为已验证，客户可直接用此处密码登录；也可关闭注册后仅由运营开户。",
+    "createAccountHint": "不依赖开放注册。客户使用登录名与此处密码登录；邮箱视为已验证，用于联系与找回密码。",
     "createPassword": "初始密码（8–72 位）",
     "createAccountSubmit": "创建客户",
-    "createAccountFailed": "创建失败，请检查邮箱与密码。",
+    "createAccountFailed": "创建失败，请检查登录名、邮箱与密码。",
     "createEmailTaken": "该邮箱已被使用。",
+    "createLoginNameTaken": "该登录名已被使用。",
+    "loginName": "登录名",
     "email": "邮箱",
     "status": "状态",
     "statusActive": "正常",

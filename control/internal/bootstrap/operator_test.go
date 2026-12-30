@@ -39,6 +39,7 @@ func TestEnsureOperatorCreatesFirstOperator(t *testing.T) {
 	}
 
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
@@ -75,6 +76,7 @@ func TestEnsureOperatorEmailLowercase(t *testing.T) {
 	}
 
 	t.Setenv("OPERATOR_EMAIL", "Op@Example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
@@ -107,6 +109,7 @@ func TestEnsureOperatorEmailTrimsWhitespace(t *testing.T) {
 	}
 
 	t.Setenv("OPERATOR_EMAIL", " op@example.com ")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
@@ -139,6 +142,7 @@ func TestEnsureOperatorRejectsMissingEnvWhenUsersEmpty(t *testing.T) {
 	}
 
 	os.Unsetenv("OPERATOR_EMAIL")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	os.Unsetenv("OPERATOR_PASSWORD")
 
 	if err := bootstrap.EnsureOperator(ctx, pool); err == nil {
@@ -171,6 +175,7 @@ func TestEnsureOperatorRejectsShortPassword(t *testing.T) {
 	}
 
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "1234567")
 
 	if err := bootstrap.EnsureOperator(ctx, pool); err == nil {
@@ -196,6 +201,7 @@ func TestEnsureOperatorRejectsLongPassword(t *testing.T) {
 	}
 
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", strings.Repeat("a", 73))
 
 	if err := bootstrap.EnsureOperator(ctx, pool); err == nil {
@@ -221,12 +227,14 @@ func TestEnsureOperatorSkipsWhenUsersExist(t *testing.T) {
 	}
 
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("first ensure: %v", err)
 	}
 
 	t.Setenv("OPERATOR_EMAIL", "other@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "other-secret-99")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("second ensure: %v", err)

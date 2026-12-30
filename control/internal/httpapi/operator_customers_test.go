@@ -115,7 +115,7 @@ func TestPatchOperatorCustomerFreezesLogin(t *testing.T) {
 	}
 
 	loginResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/login", "application/json", bytes.NewReader([]byte(
-		`{"email":"`+email+`","password":"secret-12"}`,
+		`{"loginName":"`+loginNameForTestEmail(email)+`","password":"secret-12"}`,
 	)))
 	if err != nil {
 		t.Fatalf("login: %v", err)

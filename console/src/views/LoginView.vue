@@ -12,7 +12,7 @@ import { persistLocale, resolveLocale } from '../i18n/locale'
 const { t, locale } = useI18n()
 const router = useRouter()
 
-const email = ref('')
+const loginName = ref('')
 const password = ref('')
 const submitting = ref(false)
 const loginError = ref(false)
@@ -42,7 +42,7 @@ async function onSubmit() {
   loginError.value = false
   emailNotVerified.value = false
   try {
-    const out = await login(email.value, password.value)
+    const out = await login(loginName.value, password.value)
     saveSession(out.token, out.role)
     if (out.role === 'operator') {
       await router.push('/operator/nodes')
@@ -73,8 +73,17 @@ async function onSubmit() {
       </header>
       <form class="auth-form" @submit.prevent="onSubmit">
         <label>
-          <span>{{ t('login.email') }}</span>
-          <input v-model="email" type="email" name="email" autocomplete="username" required />
+          <span>{{ t('login.loginName') }}</span>
+          <input
+            v-model="loginName"
+            type="text"
+            name="loginName"
+            autocomplete="username"
+            required
+            minlength="3"
+            maxlength="32"
+            pattern="[a-zA-Z0-9_]+"
+          />
         </label>
         <label>
           <span>{{ t('login.password') }}</span>

@@ -1,9 +1,9 @@
 {
   "login": {
-    "email": "電郵",
+    "loginName": "登入名稱",
     "password": "密碼",
     "submit": "登入",
-    "errorInvalid": "電郵或密碼錯誤",
+    "errorInvalid": "登入名稱或密碼錯誤",
     "errorEmailNotVerified": "請先在註冊郵件中點擊驗證連結，再登入。",
     "forgotPassword": "忘記密碼？"
   },
@@ -26,7 +26,8 @@
     "backLogin": "返回登入"
   },
   "register": {
-    "email": "電郵",
+    "loginName": "登入名稱",
+    "email": "電郵（驗證與重設密碼）",
     "password": "密碼",
     "submit": "註冊",
     "pendingVerification": "請查收郵件並點擊驗證連結，然後登入。",
@@ -183,11 +184,13 @@
     "nav": "客戶管理",
     "backToNodes": "返回節點列表",
     "createAccountHeading": "建立客戶帳號",
-    "createAccountHint": "不依賴開放註冊。帳號建立後信箱視為已驗證，客戶可直接用此密碼登入；也可關閉註冊後僅由營運開戶。",
+    "createAccountHint": "不依賴開放註冊。客戶以登入名稱與此處密碼登入；信箱視為已驗證，用於聯絡與重設密碼。",
     "createPassword": "初始密碼（8–72 位）",
     "createAccountSubmit": "建立客戶",
-    "createAccountFailed": "建立失敗，請檢查信箱與密碼。",
+    "createAccountFailed": "建立失敗，請檢查登入名稱、信箱與密碼。",
     "createEmailTaken": "該信箱已被使用。",
+    "createLoginNameTaken": "該登入名稱已被使用。",
+    "loginName": "登入名稱",
     "email": "信箱",
     "status": "狀態",
     "statusActive": "正常",
