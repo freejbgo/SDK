@@ -136,6 +136,7 @@
     "ipListPlaceholder": "203.0.113.10",
     "ip6ListPlaceholder": "2001:db8::1",
     "ipListHint": "每行一个 IPv4，或用逗号分隔；拨号与出口条数须一致，且至少一条 IPv4 拨号。",
+    "egressIpHint": "出口 IP 是源站日志里看到的「玩家/隧道」来源地址（多线/NAT 可能与拨号 IP 不同），不是客户游戏服 IP。不确定可先填与拨号相同，装节点后在源站日志里核对再改。",
     "ip6ListHint": "可选。不用 IPv6 可整段留空；填写时每行一个 IPv6，拨号与出口条数须一致（规则同 IPv4）。",
     "ipListRequired": "请至少填写一条 IPv4 拨号与出口。",
     "ipListMismatch": "拨号与出口 IPv4 条数须一致。",
