@@ -330,6 +330,7 @@
     "bandwidthPlaceholder": "Bandwidth usage is not measured yet; quotas show configured Mbps only.",
     "exportCsv": "Export CSV",
     "customerEmail": "Customer email",
+    "customer": "Customer",
     "instanceName": "Instance",
     "status": "Status",
     "activeSessions": "Active sessions",

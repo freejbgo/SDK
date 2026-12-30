@@ -44,9 +44,10 @@ func TestGetOperatorUsageListsInstanceSessions(t *testing.T) {
 			BandwidthMeasured bool `json:"bandwidthMeasured"`
 		} `json:"summary"`
 		Items []struct {
-			InstanceName   string `json:"instanceName"`
-			ActiveSessions int    `json:"activeSessions"`
-			DeviceLimit    int    `json:"deviceLimit"`
+			CustomerLoginName string `json:"customerLoginName"`
+			InstanceName    string `json:"instanceName"`
+			ActiveSessions  int    `json:"activeSessions"`
+			DeviceLimit     int    `json:"deviceLimit"`
 		} `json:"items"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
@@ -59,6 +60,9 @@ func TestGetOperatorUsageListsInstanceSessions(t *testing.T) {
 	for _, item := range body.Items {
 		if item.InstanceName == instName {
 			found = true
+			if item.CustomerLoginName == "" {
+				t.Fatalf("customerLoginName empty for %s", instName)
+			}
 			if item.ActiveSessions != 0 || item.DeviceLimit < 1 {
 				t.Fatalf("item: %+v", item)
 			}

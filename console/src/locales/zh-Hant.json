@@ -330,6 +330,7 @@
     "bandwidthPlaceholder": "暫未採集實際頻寬；僅顯示配額 Mbps。",
     "exportCsv": "匯出 CSV",
     "customerEmail": "客戶信箱",
+    "customer": "客戶",
     "instanceName": "實例",
     "status": "狀態",
     "activeSessions": "活躍會話",
