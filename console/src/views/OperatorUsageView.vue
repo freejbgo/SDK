@@ -73,7 +73,7 @@ async function load() {
   try {
     const data = await fetchOperatorUsage()
     summary.value = data.summary
-    rows.value = data.items
+    rows.value = data.items ?? []
   } catch (e) {
     if (e instanceof Error && e.message === 'unauthorized') {
       await router.push('/login')

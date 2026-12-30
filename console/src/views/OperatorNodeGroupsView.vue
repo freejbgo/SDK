@@ -69,7 +69,7 @@ const newGroupName = ref('')
 
 async function reload() {
   const data = await listOperatorNodeGroups()
-  groups.value = data.items
+  groups.value = data.items ?? []
 }
 
 async function onCreateGroup() {

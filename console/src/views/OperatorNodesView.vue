@@ -87,10 +87,10 @@
             <td>{{ node.region }}</td>
             <td>{{ node.isp || '—' }}</td>
             <td>{{ node.nodeGroupName }}</td>
-            <td>{{ node.dialAddrs.join(', ') }}</td>
-            <td>{{ node.egressIps.join(', ') }}</td>
-            <td>{{ node.dialAddrs6.join(', ') }}</td>
-            <td>{{ node.egressIps6.join(', ') }}</td>
+            <td>{{ formatAddressList(node.dialAddrs) }}</td>
+            <td>{{ formatAddressList(node.egressIps) }}</td>
+            <td>{{ formatAddressList(node.dialAddrs6) }}</td>
+            <td>{{ formatAddressList(node.egressIps6) }}</td>
             <td>{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
             <td>{{ node.lastHeartbeatAt ?? '' }}</td>
             <td>
@@ -128,6 +128,7 @@ import {
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import { controlInstallUrl } from '../controlInstallUrl'
+import { formatAddressList } from '../utils/formatAddressList'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -208,7 +209,7 @@ async function reloadGroups() {
 
 async function reloadNodes() {
   const data = await listOperatorNodes()
-  nodes.value = data.items
+  nodes.value = data.items ?? []
 }
 
 onMounted(async () => {

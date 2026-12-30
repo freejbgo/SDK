@@ -86,7 +86,7 @@ onMounted(async () => {
   }
   try {
     const data = await fetchOperatorAudit(200)
-    events.value = data.items
+    events.value = data.items ?? []
   } catch (e) {
     if (e instanceof Error && e.message === 'unauthorized') {
       await router.push('/login')

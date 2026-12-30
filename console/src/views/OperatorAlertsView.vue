@@ -93,7 +93,7 @@ onMounted(async () => {
   }
   try {
     const data = await fetchOperatorAlerts()
-    alerts.value = data.items
+    alerts.value = data.items ?? []
     thresholds.value = data.thresholds
     webhookConfigured.value = data.webhookConfigured
   } catch (e) {
