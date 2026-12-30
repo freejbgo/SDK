@@ -50,6 +50,62 @@ func TestSessionAccessPointDialAfterPatch(t *testing.T) {
 	}
 }
 
+func TestSessionAccessPointRegionAfterPatch(t *testing.T) {
+	_, srvURL, opToken, nodeID, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
+		"name":"node-patch-region",
+		"host":"node-patch-region.example",
+		"dialAddrs":["203.0.113.79"],
+		"egressIps":["203.0.113.80"],
+		"region":"cn-east",
+		"isp":""
+	}`))
+	body := sessionBody(instanceID, keyPlain, "windows", "0.1.0")
+	resp, raw := postSession(t, srvURL, body)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
+	}
+	var before struct {
+		Code         int `json:"code"`
+		AccessPoints []struct {
+			Region string `json:"region"`
+		} `json:"accessPoints"`
+	}
+	if err := json.Unmarshal(raw, &before); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if before.Code != 150 || len(before.AccessPoints) == 0 || before.AccessPoints[0].Region != "cn-east" {
+		t.Fatalf("before region: %s", raw)
+	}
+	patchBody := []byte(`{
+		"name":"node-patch-region",
+		"dialAddrs":["203.0.113.79"],
+		"egressIps":["203.0.113.80"],
+		"region":"cn-north",
+		"isp":""
+	}`)
+	patchResp := patchOperatorNode(t, srvURL, opToken, nodeID, patchBody)
+	patchResp.Body.Close()
+	if patchResp.StatusCode != http.StatusNoContent {
+		t.Fatalf("patch status: %d", patchResp.StatusCode)
+	}
+	resp2, raw2 := postSession(t, srvURL, body)
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("status2: %d body=%s", resp2.StatusCode, raw2)
+	}
+	var after struct {
+		Code         int `json:"code"`
+		AccessPoints []struct {
+			Region string `json:"region"`
+		} `json:"accessPoints"`
+	}
+	if err := json.Unmarshal(raw2, &after); err != nil {
+		t.Fatalf("decode2: %v", err)
+	}
+	if after.Code != 150 || len(after.AccessPoints) == 0 || after.AccessPoints[0].Region != "cn-north" {
+		t.Fatalf("after region: %s", raw2)
+	}
+}
+
 func TestSessionAccessPointDialAddrP568(t *testing.T) {
 	_, srvURL, _, _, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p568",
