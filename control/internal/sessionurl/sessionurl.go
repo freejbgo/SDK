@@ -1,3 +1,4 @@
+// Package sessionurl derives SDK session API hosts from console public URLs.
 package sessionurl
 
 import (
