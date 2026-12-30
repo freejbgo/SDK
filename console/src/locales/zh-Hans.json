@@ -356,6 +356,8 @@
     "trialBandwidthMbps": "试用带宽（Mbps）",
     "trialDefaultsHint": "新客户注册实例时沿用的默认配额，须为正整数",
     "save": "保存",
+    "saveOk": "已保存",
+    "saveFailed": "保存失败：请检查分页、试用配额、备份目录与时间、公网 URL（须以 http:// 或 https:// 开头）等项。",
     "logoUpload": "Logo（PNG）",
     "logoUploadFailed": "Logo 上传失败",
     "faviconUpload": "Favicon（PNG 或 ICO）",

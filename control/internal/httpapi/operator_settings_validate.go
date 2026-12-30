@@ -112,6 +112,14 @@ func consolePublicURLOK(raw string) bool {
 	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
 }
 
+func normalizeBackupTimeLocal(raw string) string {
+	s := strings.TrimSpace(raw)
+	if len(s) >= 5 && databackup.TimeLocalOK(s[:5]) {
+		return s[:5]
+	}
+	return s
+}
+
 func alertWebhookURLOK(raw string) bool {
 	s := strings.TrimSpace(raw)
 	if s == "" {

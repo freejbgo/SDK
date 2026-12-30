@@ -16,7 +16,8 @@ import (
 )
 
 var (
-	timeLocalRe = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
+	// HTML <input type="time"> may submit HH:MM or HH:MM:SS.
+	timeLocalRe = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$`)
 )
 
 type Settings struct {
