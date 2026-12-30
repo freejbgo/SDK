@@ -747,6 +747,27 @@ curl_healthz_insecure() {
   healthz_ok "$body"
 }
 
+# After pinning the trial server cert, curl --cacert often still fails on
+# CentOS 7 (NSS). A plain curl -sk probe matches operator troubleshooting.
+trial_control_healthz() {
+  local url="$1" host port connect
+  url="${url%/}"
+  read -r host port < <(control_host_port "$url")
+  connect="$(ipv4_connect_host "$host")" || connect=""
+  if curl_healthz_insecure "${url}/healthz"; then
+    return 0
+  fi
+  if [[ -n "$connect" ]]; then
+    if curl_healthz_insecure "https://localhost:${port}/healthz" "--resolve localhost:${port}:${connect}"; then
+      return 0
+    fi
+    if curl_healthz_insecure "https://127.0.0.1:${port}/healthz" "--resolve 127.0.0.1:${port}:${connect}"; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
 # Last resort when curl on CentOS 7/NSS rejects a pinned trial cert file.
 openssl_healthz_pinned() {
   local url="$1" cacert="$2" host port connect raw err sni host_header health_url resolve verify body
@@ -786,6 +807,9 @@ openssl_healthz_pinned() {
 
 control_healthz_pinned_curl() {
   local url="$1" cacert="$2" host port connect combo bundle target
+  if trial_control_healthz "$url"; then
+    return 0
+  fi
   read -r host port < <(control_host_port "$url")
   connect="$(ipv4_connect_host "$host")" || connect=""
   local attempts=("${url}/healthz||")
@@ -956,6 +980,10 @@ ensure_control_trust() {
   fi
   write_control_cert "$crt" "$pem"
   install_trust_anchor "$pem" || true
+  echo "==> 试用证已写入 ${crt}，探测主控 /healthz"
+  if trial_control_healthz "$url"; then
+    return 0
+  fi
   if control_healthz "$url"; then
     return 0
   fi
@@ -966,7 +994,8 @@ ensure_control_trust() {
   if valid_ipv4 "$host" && [[ -s "$crt" ]] && ! cert_has_ip "$crt" "$host"; then
     echo "试用证书里没有主控地址 ${host}。请在主控删掉 deploy/certs/proxy.crt 和 proxy.key 后重新执行 install.sh 签发新证书。" >&2
   else
-    echo "可在节点上试: openssl x509 -in ${crt} -noout -fingerprint -sha256 并与主控 deploy/certs/proxy.crt 比对。" >&2
+    echo "若 curl -4 -sk ${url}/healthz 返回 ok 而本脚本失败，请重新下载 main 上的 node.sh 后再装。" >&2
+    echo "也可比对指纹: openssl x509 -in ${crt} -noout -fingerprint -sha256 与主控 deploy/certs/proxy.crt。" >&2
   fi
   return 1
 }
