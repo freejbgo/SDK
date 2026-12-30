@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { baseCompile } from '@intlify/message-compiler'
 
 const dir = path.join(import.meta.dirname, 'src/locales')
 const files = ['zh-Hans.json', 'zh-Hant.json', 'en.json']
@@ -27,3 +28,25 @@ for (let i = 1; i < sets.length; i++) {
 }
 
 console.log('locale top-level keys ok')
+
+function walkMessages(obj, prefix, fileName) {
+  for (const [key, value] of Object.entries(obj)) {
+    const id = prefix ? `${prefix}.${key}` : key
+    if (typeof value === 'string') {
+      baseCompile(value, {
+        onError: (err) => {
+          throw new Error(`${fileName} ${id}: ${err.message} (code ${err.code})`)
+        },
+      })
+    } else if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      walkMessages(value, id, fileName)
+    }
+  }
+}
+
+for (const fileName of files) {
+  const raw = fs.readFileSync(path.join(dir, fileName), 'utf8')
+  walkMessages(JSON.parse(raw), '', fileName)
+}
+
+console.log('locale message compile ok')
