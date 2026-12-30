@@ -70,6 +70,7 @@
         <thead>
           <tr>
             <th>{{ t('nodes.name') }}</th>
+            <th>{{ t('nodes.host') }}</th>
             <th>{{ t('nodes.region') }}</th>
             <th>{{ t('nodes.isp') }}</th>
             <th>{{ t('nodes.nodeGroup') }}</th>
@@ -86,6 +87,7 @@
         <tbody>
           <tr v-for="node in nodes" :key="node.id">
             <td>{{ node.name }}</td>
+            <td>{{ node.host }}</td>
             <td>{{ node.region }}</td>
             <td>{{ node.isp || '—' }}</td>
             <td>{{ node.nodeGroupName }}</td>
