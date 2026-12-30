@@ -169,6 +169,8 @@
           {{ cdnCopied ? t('settings.cdnCopied') : t('settings.cdnCopyEnv') }}
         </button>
         </section>
+        <p v-if="saveError" class="error">{{ saveError }}</p>
+        <p v-if="saveOk" class="hint">{{ t('settings.saveOk') }}</p>
         <button type="submit" :disabled="saving">{{ t('settings.save') }}</button>
       </form>
     </main>
@@ -209,6 +211,8 @@ const sdkRepackError = ref('')
 const sdkRepackOk = ref('')
 const backupRunning = ref(false)
 const backupError = ref('')
+const saveError = ref('')
+const saveOk = ref(false)
 let logoVersion = 0
 
 async function onBackupNow() {
@@ -331,11 +335,23 @@ async function onSave() {
   if (saving.value || !settings.value) {
     return
   }
+  saveError.value = ''
+  saveOk.value = false
+  const payload = { ...settings.value }
+  if (payload.backupEnabled && !payload.backupDirectory.trim()) {
+    payload.backupDirectory = '/var/lib/shield/backups'
+  }
   saving.value = true
   try {
-    await updateOperatorSettings(settings.value)
+    await updateOperatorSettings(payload)
     await loadSettings()
     await reloadLogo()
+    saveOk.value = true
+    window.setTimeout(() => {
+      saveOk.value = false
+    }, 3000)
+  } catch {
+    saveError.value = t('settings.saveFailed')
   } finally {
     saving.value = false
   }

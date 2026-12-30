@@ -356,6 +356,8 @@
     "trialBandwidthMbps": "Trial bandwidth (Mbps)",
     "trialDefaultsHint": "Default quotas for newly registered customers; must be positive integers",
     "save": "Save",
+    "saveOk": "Saved",
+    "saveFailed": "Save failed. Check page size, trial limits, backup path/time, and public URL (must start with http:// or https://).",
     "logoUpload": "Logo (PNG)",
     "logoUploadFailed": "Logo upload failed",
     "faviconUpload": "Favicon (PNG or ICO)",

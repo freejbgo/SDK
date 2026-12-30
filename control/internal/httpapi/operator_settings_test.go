@@ -536,6 +536,27 @@ func TestPutOperatorSettingsRejectsMissingField(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsAcceptsBackupTimeWithSeconds(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	resp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("UTC", map[string]interface{}{
+		"backupTimeLocal": "04:30:00",
+	}))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT backup_time_local FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("backup_time_local: %v", err)
+	}
+	if stored != "04:30" {
+		t.Fatalf("backup_time_local: %q", stored)
+	}
+}
+
 func assertInvalidBody(t *testing.T, resp *http.Response) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusBadRequest {

@@ -1441,6 +1441,38 @@ export async function getOperatorSettings(): Promise<OperatorSettings> {
   return normalizeOperatorSettings((await resp.json()) as OperatorSettings)
 }
 
+/** Payload for PUT /v1/operator/settings (read-only fields stripped, values normalized). */
+export function operatorSettingsUpdatePayload(body: OperatorSettings): Omit<OperatorSettings, 'backupLastSuccessAt'> {
+  const { backupLastSuccessAt: _readOnly, ...rest } = body
+  void _readOnly
+  let backupTimeLocal = rest.backupTimeLocal.trim()
+  const timeHead = /^(\d{2}:\d{2})/.exec(backupTimeLocal)
+  if (timeHead) {
+    backupTimeLocal = timeHead[1]
+  }
+  return {
+    ...rest,
+    productName: rest.productName.trim(),
+    browserTitle: rest.browserTitle.trim(),
+    customerConsoleTitle: rest.customerConsoleTitle.trim(),
+    operatorConsoleTitle: rest.operatorConsoleTitle.trim(),
+    footer: rest.footer.trim(),
+    timezone: rest.timezone.trim(),
+    alertWebhookUrl: rest.alertWebhookUrl.trim(),
+    smtpFrom: rest.smtpFrom.trim(),
+    consolePublicUrl: rest.consolePublicUrl.trim(),
+    operatorNotifyEmail: rest.operatorNotifyEmail.trim(),
+    backupDirectory: rest.backupDirectory.trim(),
+    backupTimeLocal,
+    pageSize: Math.round(rest.pageSize),
+    trialDays: Math.round(rest.trialDays),
+    trialDeviceLimit: Math.round(rest.trialDeviceLimit),
+    trialConcurrency: Math.round(rest.trialConcurrency),
+    trialBandwidthMbps: Math.round(rest.trialBandwidthMbps),
+    backupRetentionDays: Math.round(rest.backupRetentionDays),
+  }
+}
+
 export async function updateOperatorSettings(body: OperatorSettings): Promise<void> {
   const resp = await apiFetch('/v1/operator/settings', {
     method: 'PUT',
@@ -1448,7 +1480,7 @@ export async function updateOperatorSettings(body: OperatorSettings): Promise<vo
       ...authHeaders(),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(operatorSettingsUpdatePayload(body)),
   })
   if (resp.status === 401) {
     throw new Error('unauthorized')
