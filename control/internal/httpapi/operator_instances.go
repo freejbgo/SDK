@@ -81,7 +81,7 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				ConcurrencyLimit: concurrencyLimit,
 				BandwidthMbps:    bandwidthMbps,
 				NodeGroupID:      groupIDJSON,
-				Rules:            nil,
+				Rules:            make([]instanceRuleJSON, 0),
 			})
 			instanceIDs = append(instanceIDs, id)
 		}
