@@ -255,7 +255,11 @@ export async function listInstances(cursor?: string): Promise<InstanceList> {
   if (!resp.ok) {
     throw new Error('list_instances_failed')
   }
-  return (await resp.json()) as InstanceList
+  const body = (await resp.json()) as { items?: unknown; nextCursor?: unknown }
+  return {
+    items: asItemArray<Instance>(body.items),
+    nextCursor: typeof body.nextCursor === 'string' ? body.nextCursor : '',
+  }
 }
 
 export async function getInstance(id: string): Promise<Instance> {
@@ -330,7 +334,8 @@ export async function listInstanceKeys(instanceID: string): Promise<{ items: Ins
   if (!resp.ok) {
     throw new Error('list_keys_failed')
   }
-  return (await resp.json()) as { items: InstanceKey[] }
+  const body = (await resp.json()) as { items?: unknown }
+  return { items: asItemArray<InstanceKey>(body.items) }
 }
 
 export async function createInstanceKey(instanceID: string): Promise<InstanceKeyCreate> {
@@ -373,7 +378,8 @@ export async function listInstanceRules(instanceID: string): Promise<{ items: In
   if (!resp.ok) {
     throw new Error('list_rules_failed')
   }
-  return (await resp.json()) as { items: InstanceRule[] }
+  const body = (await resp.json()) as { items?: unknown }
+  return { items: asItemArray<InstanceRule>(body.items) }
 }
 
 export async function createInstanceRule(
@@ -1131,7 +1137,8 @@ export async function listOperatorInstanceKeys(
   if (!resp.ok) {
     throw new Error('list_operator_keys_failed')
   }
-  return (await resp.json()) as { items: InstanceKey[] }
+  const body = (await resp.json()) as { items?: unknown }
+  return { items: asItemArray<InstanceKey>(body.items) }
 }
 
 export async function createOperatorInstanceKey(
@@ -1169,7 +1176,8 @@ export async function listOperatorInstanceRules(
   if (!resp.ok) {
     throw new Error('list_operator_rules_failed')
   }
-  return (await resp.json()) as { items: InstanceRule[] }
+  const body = (await resp.json()) as { items?: unknown }
+  return { items: asItemArray<InstanceRule>(body.items) }
 }
 
 export async function createOperatorInstanceRule(

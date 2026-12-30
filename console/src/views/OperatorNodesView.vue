@@ -204,7 +204,7 @@ function buildCreateBody(): CreateOperatorNodeBody | null {
 
 async function reloadGroups() {
   const data = await listOperatorNodeGroups()
-  groups.value = data.items
+  groups.value = data.items ?? []
 }
 
 async function reloadNodes() {
