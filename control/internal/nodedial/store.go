@@ -118,3 +118,14 @@ func AddressesForNodes(ctx context.Context, pool interface {
 	}
 	return dials, egress, rows.Err()
 }
+
+// ReplaceAddresses deletes existing dial/egress rows for a node and writes new ones (inside a transaction).
+func ReplaceAddresses(ctx context.Context, tx pgx.Tx, nodeID uuid.UUID, p ParsedAddressLists) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM node_egress_addresses WHERE node_id = $1`, nodeID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM node_dial_addresses WHERE node_id = $1`, nodeID); err != nil {
+		return err
+	}
+	return InsertAddresses(ctx, tx, nodeID, p)
+}
