@@ -128,6 +128,7 @@ import {
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import { controlInstallUrl } from '../controlInstallUrl'
+import { buildNodeInstallCommand } from '../buildNodeInstallCommand'
 import { formatAddressList } from '../utils/formatAddressList'
 
 const { t } = useI18n()
@@ -245,40 +246,18 @@ async function onCreate() {
   copied.value = false
   try {
     const out = await createOperatorNode(body)
-    installCommand.value = buildInstallCommand(out)
-    await reloadNodes()
-  } finally {
-    creating.value = false
-  }
-}
-
-function shellSingleQuote(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`
-}
-
-function buildInstallCommand(out: { id: string; secret: string; serverCertPem: string; serverKeyPem: string }): string {
-  const cert = btoa(out.serverCertPem)
-  const key = btoa(out.serverKeyPem)
-  const run = [
-    './node.sh',
-    '--control-url',
-    shellSingleQuote(
+    installCommand.value = buildNodeInstallCommand(
+      out,
       controlInstallUrl({
         hostname: window.location.hostname,
         port: window.location.port,
         protocol: window.location.protocol,
       }),
-    ),
-    '--node-id',
-    shellSingleQuote(out.id),
-    '--secret',
-    shellSingleQuote(out.secret),
-    '--server-cert-b64',
-    shellSingleQuote(cert),
-    '--server-key-b64',
-    shellSingleQuote(key),
-  ].join(' ')
-  return `curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ${run}`
+    )
+    await reloadNodes()
+  } finally {
+    creating.value = false
+  }
 }
 
 async function copyInstall() {

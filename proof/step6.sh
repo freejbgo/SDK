@@ -42,6 +42,7 @@ if command -v staticcheck >/dev/null 2>&1; then
   (cd sdk-core && staticcheck -tags clinkcompat ./cmd/clinkdll)
 fi
 (cd console && node check-control-install-url.mjs)
+(cd console && node check-node-install-command.mjs)
 (cd console && node check-sdk-session-url.mjs)
 ./scripts/pack-sdk.sh
 if [ -f console/package.json ]; then

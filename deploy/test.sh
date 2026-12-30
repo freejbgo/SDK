@@ -42,6 +42,7 @@ if [ ! -d ../console/node_modules ]; then
 fi
 (cd ../console && node check-locales.mjs)
 (cd ../console && node check-control-install-url.mjs)
+(cd ../console && node check-node-install-command.mjs)
 
 if ! grep -q '/usr/share/shield/console' nginx.conf; then
   echo "nginx.conf: expected console static root mount path"

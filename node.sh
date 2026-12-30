@@ -17,6 +17,8 @@ NODE_ID=""
 SECRET=""
 SERVER_CERT_B64=""
 SERVER_KEY_B64=""
+SERVER_CERT_FILE=""
+SERVER_KEY_FILE=""
 SELF_TEST=0
 
 usage() {
@@ -66,6 +68,14 @@ while [[ $# -gt 0 ]]; do
       ;;
     --server-key-b64)
       SERVER_KEY_B64="${2:-}"
+      shift 2
+      ;;
+    --server-cert-file)
+      SERVER_CERT_FILE="${2:-}"
+      shift 2
+      ;;
+    --server-key-file)
+      SERVER_KEY_FILE="${2:-}"
       shift 2
       ;;
     *)
@@ -226,8 +236,13 @@ require_args() {
     echo "--secret 格式不对。" >&2
     exit 1
   fi
-  if [[ -z "$SERVER_CERT_B64" || -z "$SERVER_KEY_B64" ]]; then
-    echo "需要 --server-cert-b64 和 --server-key-b64。" >&2
+  if [[ -n "$SERVER_CERT_FILE" && -n "$SERVER_KEY_FILE" ]]; then
+    if [[ ! -r "$SERVER_CERT_FILE" || ! -r "$SERVER_KEY_FILE" ]]; then
+      echo "无法读取 --server-cert-file 或 --server-key-file。" >&2
+      exit 1
+    fi
+  elif [[ -z "$SERVER_CERT_B64" || -z "$SERVER_KEY_B64" ]]; then
+    echo "需要 --server-cert-b64 与 --server-key-b64，或 --server-cert-file 与 --server-key-file。" >&2
     exit 1
   fi
 }
@@ -239,8 +254,13 @@ b64_decode() {
 
 write_node_files() {
   local prefix="$1" etc unit pem key
-  pem="$(b64_decode "$SERVER_CERT_B64")"
-  key="$(b64_decode "$SERVER_KEY_B64")"
+  if [[ -n "$SERVER_CERT_FILE" ]]; then
+    pem="$(cat "$SERVER_CERT_FILE")"
+    key="$(cat "$SERVER_KEY_FILE")"
+  else
+    pem="$(b64_decode "$SERVER_CERT_B64")"
+    key="$(b64_decode "$SERVER_KEY_B64")"
+  fi
   if [[ "$pem" != *"BEGIN CERTIFICATE"* || "$key" != *"PRIVATE KEY"* ]]; then
     echo "证书或私钥内容不对。" >&2
     return 1
@@ -1105,6 +1125,21 @@ self_test() {
     echo "self-test: node.json" >&2
     exit 1
   fi
+  tmp2="$(mktemp -d)"
+  SERVER_CERT_B64=""
+  SERVER_KEY_B64=""
+  SERVER_CERT_FILE="$tmp/etc/shield/server.crt"
+  SERVER_KEY_FILE="$tmp/etc/shield/server.key"
+  write_node_files "$tmp2"
+  if ! openssl x509 -in "$tmp2/etc/shield/server.crt" -noout 2>/dev/null; then
+    echo "self-test: server-cert-file path" >&2
+    exit 1
+  fi
+  rm -rf "$tmp2"
+  SERVER_CERT_FILE=""
+  SERVER_KEY_FILE=""
+  SERVER_CERT_B64="$(base64 -w 0 <"$tmp/etc/shield/server.crt" 2>/dev/null || base64 <"$tmp/etc/shield/server.crt" | tr -d '[:space:]')"
+  SERVER_KEY_B64="$(base64 -w 0 <"$tmp/etc/shield/server.key" 2>/dev/null || base64 <"$tmp/etc/shield/server.key" | tr -d '[:space:]')"
   if ! grep -q 'RestartPreventExitStatus=2' "$tmp/etc/systemd/system/shield-node-agent.service" \
     || ! grep -q 'ExecStart=/usr/local/bin/shield-node-run' "$tmp/etc/systemd/system/shield-node-agent.service" \
     || ! grep -q 'Environment=SSL_CERT_FILE=/etc/shield/control.crt' "$tmp/etc/systemd/system/shield-node-agent.service"; then
@@ -1190,7 +1225,12 @@ EOF
     echo "self-test: ipv6 control url should fail" >&2
     exit 1
   fi
-  if ! ( CONTROL_URL='https://203.0.113.10:8443' require_args ); then
+  if ! (
+    CONTROL_URL='https://203.0.113.10:8443'
+    SERVER_CERT_B64="$(base64 -w 0 <"$tmp/etc/shield/server.crt" 2>/dev/null || base64 <"$tmp/etc/shield/server.crt" | tr -d '[:space:]')"
+    SERVER_KEY_B64="$(base64 -w 0 <"$tmp/etc/shield/server.key" 2>/dev/null || base64 <"$tmp/etc/shield/server.key" | tr -d '[:space:]')"
+    require_args
+  ); then
     echo "self-test: ipv4 with port should pass" >&2
     exit 1
   fi

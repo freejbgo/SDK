@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "check-locales": "node check-locales.mjs",
     "check-control-install-url": "node check-control-install-url.mjs",
+    "check-node-install-command": "node check-node-install-command.mjs",
     "check-sdk-session-url": "node check-sdk-session-url.mjs",
     "typecheck": "vue-tsc --noEmit"
   },
