@@ -233,7 +233,8 @@ require_args() {
 }
 
 b64_decode() {
-  printf '%s' "$1" | base64 -d
+  # Strip whitespace so wrapped base64 from the control UI still decodes on CentOS 7.
+  printf '%s' "$1" | tr -d '[:space:]' | base64 -d
 }
 
 write_node_files() {
@@ -253,6 +254,14 @@ write_node_files() {
   printf '%s\n' "$key" >"${etc}/server.key"
   chmod 644 "${etc}/server.crt"
   chmod 600 "${etc}/server.key"
+  if ! openssl x509 -in "${etc}/server.crt" -noout 2>/dev/null; then
+    echo "节点服务器证书无法解析，请从主控节点页重新复制整条安装命令（--server-cert-b64 / --server-key-b64）。" >&2
+    return 1
+  fi
+  if ! openssl pkey -in "${etc}/server.key" -noout 2>/dev/null; then
+    echo "节点私钥无法解析，请从主控节点页重新复制整条安装命令。" >&2
+    return 1
+  fi
   local url
   url="${CONTROL_URL%/}"
   cat >"${etc}/node.json" <<EOF
@@ -1071,8 +1080,15 @@ self_test() {
   CONTROL_URL="https://shield.example"
   NODE_ID="11111111-1111-1111-1111-111111111111"
   SECRET="nk_$(printf 'ab%.0s' {1..32})"
-  SERVER_CERT_B64="$(printf '%s\n' '-----BEGIN CERTIFICATE-----' 'MIIB' '-----END CERTIFICATE-----' | base64 -w 0 2>/dev/null || printf '%s\n' '-----BEGIN CERTIFICATE-----' 'MIIB' '-----END CERTIFICATE-----' | base64)"
-  SERVER_KEY_B64="$(printf '%s\n' '-----BEGIN PRIVATE KEY-----' 'MIIB' '-----END PRIVATE KEY-----' | base64 -w 0 2>/dev/null || printf '%s\n' '-----BEGIN PRIVATE KEY-----' 'MIIB' '-----END PRIVATE KEY-----' | base64)"
+  pemfile="$(mktemp)"
+  keyfile="$(mktemp)"
+  if ! openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$keyfile" -out "$pemfile" -subj /CN=shield-self-test 2>/dev/null; then
+    echo "self-test: openssl fixture cert" >&2
+    exit 1
+  fi
+  SERVER_CERT_B64="$(base64 -w 0 <"$pemfile" 2>/dev/null || base64 <"$pemfile" | tr -d '[:space:]')"
+  SERVER_KEY_B64="$(base64 -w 0 <"$keyfile" 2>/dev/null || base64 <"$keyfile" | tr -d '[:space:]')"
+  rm -f "$pemfile" "$keyfile"
   require_args
   write_node_files "$tmp"
   mode="$(stat -c '%a' "$tmp/etc/shield/node.secret")"
@@ -1363,6 +1379,33 @@ EOF
   echo "node.sh self-test ok"
 }
 
+preflight_node_agent() {
+  local errf rc
+  if [[ ! -x /usr/local/bin/node-agent ]]; then
+    echo "缺少 /usr/local/bin/node-agent。" >&2
+    return 1
+  fi
+  errf="$(mktemp)"
+  echo "==> 预检 node-agent（最多 8 秒）"
+  set +e
+  timeout 8 env SSL_CERT_FILE=/etc/shield/control.crt GOST_BIN=/usr/local/bin/gost \
+    /usr/local/bin/node-agent run 2>"$errf"
+  rc=$?
+  set -e
+  if [[ "$rc" -eq 1 ]]; then
+    echo "node-agent 预检失败（退出码 1）。" >&2
+    if [[ -s "$errf" ]]; then
+      cat "$errf" >&2
+    else
+      echo "常见原因：/etc/shield/server.crt 无法解析。请从主控节点页重新复制整条安装命令。" >&2
+    fi
+    rm -f "$errf"
+    return 1
+  fi
+  rm -f "$errf"
+  return 0
+}
+
 main() {
   require_supported_os
   if [[ "$(id -u)" -ne 0 ]]; then
@@ -1380,11 +1423,13 @@ main() {
   install_gost
   build_node_agent
   ensure_control_trust
+  preflight_node_agent
   systemctl daemon-reload
   if ! systemctl enable --now shield-node-agent.service \
     || ! systemctl is-active --quiet shield-node-agent.service; then
     echo "节点服务没有保持运行。最近日志：" >&2
     journalctl -u shield-node-agent.service -n 40 --no-pager >&2 || true
+    echo "手动复现: SSL_CERT_FILE=/etc/shield/control.crt /usr/local/bin/node-agent run" >&2
     exit 1
   fi
   echo
