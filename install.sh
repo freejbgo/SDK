@@ -15,6 +15,26 @@ shield_load_docker_mirror_helpers() {
   fi
 }
 
+# 首次 bootstrap 下载源码包时尚未 source configure-docker-mirror.sh；
+# CentOS 7 等老 curl 不支持 --retry-all-errors，用手动重试循环。
+shield_bootstrap_curl_fetch() {
+  local url="$1" dest="$2"
+  local tries sleep_sec attempt max_time
+  tries="${SHIELD_CURL_RETRIES:-5}"
+  sleep_sec="${SHIELD_CURL_RETRY_SLEEP:-15}"
+  max_time="${SHIELD_CURL_MAX_TIME:-900}"
+  for ((attempt = 1; attempt <= tries; attempt++)); do
+    if curl -fsSL --connect-timeout 30 --max-time "$max_time" -o "$dest" "$url"; then
+      return 0
+    fi
+    echo "下载失败（${attempt}/${tries}），${sleep_sec}s 后重试…" >&2
+    if [[ "$attempt" -lt "$tries" ]]; then
+      sleep "$sleep_sec"
+    fi
+  done
+  return 1
+}
+
 usage() {
   cat <<'EOF'
 用法（仓库设为 Public 之后，不用安装或登录 Git）:
@@ -1076,9 +1096,8 @@ fetch_or_reuse() {
   tmp="$(mktemp -d)"
   if declare -F shield_curl_fetch_large >/dev/null 2>&1; then
     SHIELD_CURL_MAX_TIME="${SHIELD_CURL_MAX_TIME:-900}" shield_curl_fetch_large "$url" "$tmp/src.tar.gz"
-  elif ! curl -fsSL --connect-timeout 30 --max-time 900 --retry 5 --retry-delay 10 --retry-all-errors \
-    "$url" -o "$tmp/src.tar.gz"; then
-    :
+  else
+    shield_bootstrap_curl_fetch "$url" "$tmp/src.tar.gz"
   fi
   if [[ ! -s "$tmp/src.tar.gz" ]]; then
     rm -rf "$tmp"
