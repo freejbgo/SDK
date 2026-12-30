@@ -640,31 +640,20 @@ healthz_body_text() {
   printf '%s' "$text"
 }
 
-# Sets HEALTHZ_KIND and HEALTHZ_FAIL. kind is untrusted only when TLS reached
-# the control plane and the certificate was rejected.
-control_healthz() {
-  local url="$1" cacert="${2:-}" bodyfile errfile code body detail rc
+# OpenSSL 1.0.2 (CentOS 7) has no `x509 -ext`. -text prints the SAN on both
+# 1.0.2 and 3.x. Require a delimiter so 1.2.3.4 does not match 1.2.3.40.
+cert_has_ip() {
+  local crt="$1" ip="$2" text re
+  [[ -s "$crt" ]] || return 1
+  text="$(openssl x509 -in "$crt" -noout -text 2>/dev/null || true)"
+  re="${ip//./\\.}"
+  [[ "$text" =~ IP\ Address:${re}(,|[[:space:]]|$) || "$text" =~ IP:${re}(,|[[:space:]]|$) ]]
+}
+
+control_healthz_record_failure() {
+  local url="$1" rc="$2" code="$3" body="$4" detail="$5"
   HEALTHZ_KIND=""
   HEALTHZ_FAIL=""
-  bodyfile="$(mktemp)"
-  errfile="$(mktemp)"
-  if [[ -n "$cacert" ]]; then
-    code="$(curl -4 -sS --cacert "$cacert" --max-time 15 -o "$bodyfile" -w '%{http_code}' "${url}/healthz" 2>"$errfile")" && rc=0 || rc=$?
-  else
-    code="$(curl -4 -sS --max-time 15 -o "$bodyfile" -w '%{http_code}' "${url}/healthz" 2>"$errfile")" && rc=0 || rc=$?
-  fi
-  body="$(cat "$bodyfile" 2>/dev/null || true)"
-  detail="$(grep -m1 '^curl:' "$errfile" || true)"
-  if [[ -z "$detail" ]]; then
-    detail="$(awk 'NF { line=$0 } END { print line }' "$errfile")"
-  fi
-  if [[ ${#detail} -gt 200 ]]; then
-    detail="${detail:0:200}..."
-  fi
-  rm -f "$bodyfile" "$errfile"
-  if [[ "$rc" -eq 0 && "$code" == "200" ]] && healthz_ok "$body"; then
-    return 0
-  fi
   case "$rc" in
     6)
       HEALTHZ_KIND=unreachable
@@ -700,6 +689,123 @@ control_healthz() {
   elif [[ "$rc" -ne 0 ]]; then
     HEALTHZ_FAIL="${HEALTHZ_FAIL} curl 退出码 ${rc}。"
   fi
+}
+
+curl_healthz_once() {
+  local target="$1" cacert="${2:-}" resolve="${3:-}" bodyfile errfile code body detail rc
+  bodyfile="$(mktemp)"
+  errfile="$(mktemp)"
+  if [[ -n "$cacert" && -n "$resolve" ]]; then
+    # shellcheck disable=SC2086
+    code="$(curl -4 -sS --cacert "$cacert" $resolve --max-time 15 -o "$bodyfile" -w '%{http_code}' "$target" 2>"$errfile")" && rc=0 || rc=$?
+  elif [[ -n "$cacert" ]]; then
+    code="$(curl -4 -sS --cacert "$cacert" --max-time 15 -o "$bodyfile" -w '%{http_code}' "$target" 2>"$errfile")" && rc=0 || rc=$?
+  else
+    code="$(curl -4 -sS --max-time 15 -o "$bodyfile" -w '%{http_code}' "$target" 2>"$errfile")" && rc=0 || rc=$?
+  fi
+  body="$(cat "$bodyfile" 2>/dev/null || true)"
+  detail="$(grep -m1 '^curl:' "$errfile" || true)"
+  if [[ -z "$detail" ]]; then
+    detail="$(awk 'NF { line=$0 } END { print line }' "$errfile")"
+  fi
+  if [[ ${#detail} -gt 200 ]]; then
+    detail="${detail:0:200}..."
+  fi
+  rm -f "$bodyfile" "$errfile"
+  CURL_HEAL_CODE="$code"
+  CURL_HEAL_BODY="$body"
+  CURL_HEAL_RC="$rc"
+  CURL_HEAL_DETAIL="$detail"
+}
+
+http_body_after_headers() {
+  awk 'BEGIN{p=0} p { sub(/\r$/,""); print; exit } /^\r?$/ { p=1 }' "$1" 2>/dev/null || true
+}
+
+# Last resort when curl on CentOS 7/NSS rejects a pinned trial cert file.
+openssl_healthz_pinned() {
+  local url="$1" cacert="$2" host port connect raw err sni host_header target verify body
+  read -r host port < <(control_host_port "$url")
+  if ! connect="$(ipv4_connect_host "$host")"; then
+    return 1
+  fi
+  for target in \
+    "${host}|${host}|${url}/healthz" \
+    "localhost|localhost|https://localhost:${port}/healthz" \
+    "127.0.0.1|127.0.0.1|https://127.0.0.1:${port}/healthz"
+  do
+    sni="${target%%|*}"
+    host_header="${target#*|}"
+    host_header="${host_header%%|*}"
+    target="${target##*|}"
+    raw="$(mktemp)"
+    err="$(mktemp)"
+    printf 'GET /healthz HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$host_header" \
+      | openssl s_client -connect "${connect}:${port}" -servername "$sni" -CAfile "$cacert" >"$raw" 2>"$err" || true
+    verify="$(grep 'Verify return code:' "$err" | tail -n 1 || true)"
+    body="$(http_body_after_headers "$raw")"
+    rm -f "$raw" "$err"
+    if [[ "$verify" == *"Verify return code: 0 ("* ]] && healthz_ok "$body"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+control_healthz_pinned_curl() {
+  local url="$1" cacert="$2" host port connect combo bundle target
+  read -r host port < <(control_host_port "$url")
+  connect="$(ipv4_connect_host "$host")" || connect=""
+  local attempts=("${url}/healthz||")
+  if [[ -n "$connect" ]]; then
+    attempts+=(
+      "https://localhost:${port}/healthz||--resolve localhost:${port}:${connect}"
+      "https://127.0.0.1:${port}/healthz||--resolve 127.0.0.1:${port}:${connect}"
+    )
+  fi
+  combo=""
+  if bundle="$(system_ca_bundle)"; then
+    combo="$(mktemp)"
+    cat "$bundle" "$cacert" >"$combo" 2>/dev/null || true
+    if [[ -s "$combo" ]]; then
+      attempts+=("${url}/healthz|${combo}|")
+    fi
+  fi
+  for target in "${attempts[@]}"; do
+  local health_url="${target%%|*}"
+  target="${target#*|}"
+  local ca_file="${target%%|*}"
+  local resolve="${target#*|}"
+  [[ -n "$ca_file" ]] || ca_file="$cacert"
+    curl_healthz_once "$health_url" "$ca_file" "$resolve"
+    if [[ "$CURL_HEAL_RC" -eq 0 && "$CURL_HEAL_CODE" == "200" ]] && healthz_ok "$CURL_HEAL_BODY"; then
+      rm -f "$combo"
+      return 0
+    fi
+    control_healthz_record_failure "$url" "$CURL_HEAL_RC" "$CURL_HEAL_CODE" "$CURL_HEAL_BODY" "$CURL_HEAL_DETAIL"
+  done
+  rm -f "$combo"
+  if [[ -n "$connect" ]] && openssl_healthz_pinned "$url" "$cacert"; then
+    return 0
+  fi
+  return 1
+}
+
+# Sets HEALTHZ_KIND and HEALTHZ_FAIL. kind is untrusted only when TLS reached
+# the control plane and the certificate was rejected.
+control_healthz() {
+  local url="$1" cacert="${2:-}"
+  HEALTHZ_KIND=""
+  HEALTHZ_FAIL=""
+  if [[ -n "$cacert" ]]; then
+    control_healthz_pinned_curl "$url" "$cacert"
+    return $?
+  fi
+  curl_healthz_once "${url}/healthz" "" ""
+  if [[ "$CURL_HEAL_RC" -eq 0 && "$CURL_HEAL_CODE" == "200" ]] && healthz_ok "$CURL_HEAL_BODY"; then
+    return 0
+  fi
+  control_healthz_record_failure "$url" "$CURL_HEAL_RC" "$CURL_HEAL_CODE" "$CURL_HEAL_BODY" "$CURL_HEAL_DETAIL"
   return 1
 }
 
@@ -825,6 +931,11 @@ ensure_control_trust() {
     return 0
   fi
   echo "证书已写到 ${crt}，主控仍然不可用。${HEALTHZ_FAIL}" >&2
+  if valid_ipv4 "$host" && [[ -s "$crt" ]] && ! cert_has_ip "$crt" "$host"; then
+    echo "试用证书里没有主控地址 ${host}。请在主控删掉 deploy/certs/proxy.crt 和 proxy.key 后重新执行 install.sh 签发新证书。" >&2
+  else
+    echo "可在节点上试: openssl x509 -in ${crt} -noout -fingerprint -sha256 并与主控 deploy/certs/proxy.crt 比对。" >&2
+  fi
   return 1
 }
 

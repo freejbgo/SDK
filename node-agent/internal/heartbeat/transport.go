@@ -7,7 +7,10 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 )
+
+const pinnedControlCertPath = "/etc/shield/control.crt"
 
 var (
 	dialContextOverride func(ctx context.Context, network, addr string) (net.Conn, error)
@@ -22,14 +25,22 @@ func setRootCAsForTest(pool *x509.CertPool) {
 	rootCAsOverride = pool
 }
 
-func heartbeatTransport() *http.Transport {
+func loadRootCAs() *x509.CertPool {
+	if rootCAsOverride != nil {
+		return rootCAsOverride
+	}
 	pool, err := x509.SystemCertPool()
 	if err != nil {
 		pool = x509.NewCertPool()
 	}
-	if rootCAsOverride != nil {
-		pool = rootCAsOverride
+	if pem, err := os.ReadFile(pinnedControlCertPath); err == nil {
+		pool.AppendCertsFromPEM(pem)
 	}
+	return pool
+}
+
+func heartbeatTransport() *http.Transport {
+	pool := loadRootCAs()
 	tr := &http.Transport{
 		Proxy: func(*http.Request) (*url.URL, error) { return nil, nil },
 		TLSClientConfig: &tls.Config{
