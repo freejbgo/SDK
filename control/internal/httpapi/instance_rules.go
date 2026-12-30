@@ -434,10 +434,6 @@ func validOriginRulePort(p int) bool {
 	return p >= 1 && p <= 65535
 }
 
-func validRulePort(p int) bool {
-	return validLocalRulePort(p)
-}
-
 var (
 	errRuleLimit      = errors.New("rule limit")
 	errLocalPortTaken = errors.New("local port taken")

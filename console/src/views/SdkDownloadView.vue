@@ -34,6 +34,7 @@
           {{ downloading ? t('sdkDownload.downloading') : t('sdkDownload.download') }}
         </button>
       </div>
+      <p v-if="downloadError" class="error">{{ downloadError }}</p>
       <p v-else-if="loadFailed" class="error">{{ t('sdkDownload.unavailable') }}</p>
       </section>
     </main>
@@ -44,7 +45,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { downloadSdkPackage, fetchSdkPackageInfo, type SdkPackageInfo } from '../api/client'
+import { createSdkDownloadTicket, fetchSdkPackageInfo, type SdkPackageInfo } from '../api/client'
 import { readToken } from '../auth/session'
 import { controlInstallUrl } from '../controlInstallUrl'
 import { sessionUrlFromConsolePublicUrl } from '../sdkSessionUrl'
@@ -57,6 +58,7 @@ const route = useRoute()
 const info = ref<SdkPackageInfo | null>(null)
 const loadFailed = ref(false)
 const downloading = ref(false)
+const downloadError = ref('')
 
 const instanceId = computed(() => {
   const q = route.query.instanceId
@@ -98,18 +100,27 @@ function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`
 }
 
+function triggerBrowserDownload(path: string) {
+  const url = new URL(path, window.location.href).href
+  const a = document.createElement('a')
+  a.href = url
+  a.rel = 'noopener'
+  a.style.display = 'none'
+  document.body.appendChild(a)
+  a.click()
+  window.setTimeout(() => {
+    document.body.removeChild(a)
+  }, 0)
+}
+
 async function onDownload() {
   downloading.value = true
+  downloadError.value = ''
   try {
-    const blob = await downloadSdkPackage()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = info.value?.filename ?? 'shield-sdk.zip'
-    a.click()
-    URL.revokeObjectURL(url)
+    const { path } = await createSdkDownloadTicket()
+    triggerBrowserDownload(path)
   } catch {
-    loadFailed.value = true
+    downloadError.value = t('sdkDownload.downloadFailed')
   } finally {
     downloading.value = false
   }

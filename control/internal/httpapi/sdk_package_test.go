@@ -100,6 +100,69 @@ func TestSDKPackageOperatorDownload(t *testing.T) {
 	}
 }
 
+func TestSDKPackageDownloadTicket(t *testing.T) {
+	dir := t.TempDir()
+	writeTestSDKPackage(t, dir)
+
+	pool, srvURL, _ := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "sdk-ticket@example.com")
+
+	req, err := http.NewRequest(http.MethodPost, srvURL+"/v1/sdk/package/download-ticket", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+custToken)
+	resp, err := controlTestHTTPClient.Do(req)
+	if err != nil {
+		t.Fatalf("ticket: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("ticket status: %d", resp.StatusCode)
+	}
+	var out struct {
+		Path string `json:"path"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out.Path == "" {
+		t.Fatal("empty path")
+	}
+
+	req2, err := http.NewRequest(http.MethodGet, srvURL+out.Path, nil)
+	if err != nil {
+		t.Fatalf("request2: %v", err)
+	}
+	resp2, err := controlTestHTTPClient.Do(req2)
+	if err != nil {
+		t.Fatalf("download: %v", err)
+	}
+	defer resp2.Body.Close()
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("download status: %d", resp2.StatusCode)
+	}
+	body, _ := io.ReadAll(resp2.Body)
+	if string(body) != "PK-test-zip-bytes" {
+		t.Fatalf("body: %q", body)
+	}
+
+	req3, err := http.NewRequest(http.MethodGet, srvURL+out.Path, nil)
+	if err != nil {
+		t.Fatalf("request3: %v", err)
+	}
+	resp3, err := controlTestHTTPClient.Do(req3)
+	if err != nil {
+		t.Fatalf("reuse: %v", err)
+	}
+	resp3.Body.Close()
+	if resp3.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("reuse status: %d", resp3.StatusCode)
+	}
+}
+
 func TestSDKPackageUnauthenticatedForbidden(t *testing.T) {
 	dir := t.TempDir()
 	writeTestSDKPackage(t, dir)

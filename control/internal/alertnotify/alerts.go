@@ -21,8 +21,9 @@ type Alert struct {
 	NodeName      string `json:"nodeName,omitempty"`
 	InstanceID    string `json:"instanceId,omitempty"`
 	InstanceName  string `json:"instanceName,omitempty"`
-	CustomerEmail string `json:"customerEmail,omitempty"`
-	OccurredAt    string `json:"occurredAt"`
+	CustomerLoginName string `json:"customerLoginName,omitempty"`
+	CustomerEmail     string `json:"customerEmail,omitempty"`
+	OccurredAt        string `json:"occurredAt"`
 }
 
 func List(ctx context.Context, pool *pgxpool.Pool) ([]Alert, error) {
@@ -69,7 +70,7 @@ func List(ctx context.Context, pool *pgxpool.Pool) ([]Alert, error) {
 	}
 
 	instRows, err := pool.Query(ctx, `
-		SELECT i.id, i.name, u.email, i.expire_at
+		SELECT i.id, i.name, u.login_name, u.email, i.expire_at
 		FROM instances i
 		JOIN users u ON u.id = i.customer_id
 		WHERE i.status = 'active'
@@ -82,20 +83,21 @@ func List(ctx context.Context, pool *pgxpool.Pool) ([]Alert, error) {
 	}
 	for instRows.Next() {
 		var id uuid.UUID
-		var name, email string
+		var name, loginName, email string
 		var expireAt time.Time
-		if err := instRows.Scan(&id, &name, &email, &expireAt); err != nil {
+		if err := instRows.Scan(&id, &name, &loginName, &email, &expireAt); err != nil {
 			instRows.Close()
 			return nil, err
 		}
 		items = append(items, Alert{
-			Kind:          "instance.expiring",
-			Severity:      "info",
-			Summary:       name,
-			InstanceID:    id.String(),
-			InstanceName:  name,
-			CustomerEmail: email,
-			OccurredAt:    expireAt.UTC().Format(time.RFC3339Nano),
+			Kind:              "instance.expiring",
+			Severity:          "info",
+			Summary:           name,
+			InstanceID:        id.String(),
+			InstanceName:      name,
+			CustomerLoginName: loginName,
+			CustomerEmail:     email,
+			OccurredAt:        expireAt.UTC().Format(time.RFC3339Nano),
 		})
 	}
 	instRows.Close()

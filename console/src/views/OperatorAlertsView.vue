@@ -23,7 +23,22 @@
         <tbody>
           <tr v-for="(a, i) in alerts" :key="i">
             <td>{{ kindLabel(a.kind) }}</td>
-            <td>{{ detailLine(a) }}</td>
+            <td>
+              <template v-if="a.kind === 'instance.expiring'">
+                {{ a.instanceName ?? a.summary }}
+                <template v-if="customerLoginLabel(a.customerLoginName, a.customerEmail ?? '')">
+                  —
+                  {{ customerLoginLabel(a.customerLoginName, a.customerEmail ?? '') }}
+                  <span
+                    v-if="a.customerLoginName && a.customerEmail"
+                    class="muted-email"
+                  >
+                    ({{ a.customerEmail }})
+                  </span>
+                </template>
+              </template>
+              <template v-else>{{ detailLine(a) }}</template>
+            </td>
             <td>{{ formatTime(a.occurredAt) }}</td>
           </tr>
         </tbody>
@@ -46,6 +61,7 @@ import {
   type OperatorAlert,
 } from '../api/client'
 import AppShell from '../components/AppShell.vue'
+import { customerLoginLabel } from '../utils/customerDisplay'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -67,10 +83,6 @@ function kindLabel(kind: string) {
 function detailLine(a: OperatorAlert) {
   if (a.kind === 'node.offline') {
     return a.nodeName ?? a.summary
-  }
-  if (a.kind === 'instance.expiring') {
-    const email = a.customerEmail ? ` (${a.customerEmail})` : ''
-    return `${a.instanceName ?? a.summary}${email}`
   }
   return a.summary
 }

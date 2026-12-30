@@ -72,7 +72,13 @@ func formatAlertsText(items []Alert) string {
 	fmt.Fprintf(&b, "Shield: %d alert(s)\n\n", len(items))
 	for _, a := range items {
 		fmt.Fprintf(&b, "- [%s] %s", a.Kind, a.Summary)
-		if a.CustomerEmail != "" {
+		if a.CustomerLoginName != "" {
+			fmt.Fprintf(&b, " (%s", a.CustomerLoginName)
+			if a.CustomerEmail != "" {
+				fmt.Fprintf(&b, "; %s", a.CustomerEmail)
+			}
+			b.WriteString(")")
+		} else if a.CustomerEmail != "" {
 			fmt.Fprintf(&b, " (%s)", a.CustomerEmail)
 		}
 		b.WriteString("\n")
