@@ -49,8 +49,7 @@ jobs:
           go vet ./control/...
           staticcheck ./control/...
           (cd control && govulncheck ./...)
-          (cd console && node check-locales.mjs)
-          (cd console && npm ci && npm run typecheck && npm run build)
+          (cd console && npm ci && node check-locales.mjs && npm run typecheck && npm run build)
           (cd console && npm run check-control-install-url)
           (cd console && npm run check-sdk-session-url)
 

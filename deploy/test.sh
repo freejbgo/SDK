@@ -37,6 +37,9 @@ for locale in zh-Hans.json zh-Hant.json en.json; do
     exit 1
   fi
 done
+if [ ! -d ../console/node_modules ]; then
+  (cd ../console && npm ci)
+fi
 (cd ../console && node check-locales.mjs)
 (cd ../console && node check-control-install-url.mjs)
 

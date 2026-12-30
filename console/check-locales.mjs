@@ -1,6 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { baseCompile } from '@intlify/message-compiler'
+let baseCompile
+try {
+  ;({ baseCompile } = await import('@intlify/message-compiler'))
+} catch {
+  console.error('Run (cd console && npm ci) before check-locales (needs @intlify/message-compiler)')
+  process.exit(1)
+}
 
 const dir = path.join(import.meta.dirname, 'src/locales')
 const files = ['zh-Hans.json', 'zh-Hant.json', 'en.json']
