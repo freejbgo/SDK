@@ -23,13 +23,35 @@ if [ -z "$urls" ]; then
   urls="https://github.com/freejbgo/SDK/releases/latest/download/shield-sdk.zip"
 fi
 
+curl_retries="${SHIELD_CURL_RETRIES:-5}"
+curl_sleep="${SHIELD_CURL_RETRY_SLEEP:-15}"
+curl_max_time="${SHIELD_CURL_MAX_TIME:-1800}"
+
 mkdir -p "$(dirname "$dest")"
 tmp="$(mktemp "${dest}.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT HUP INT TERM
 
+try_fetch() {
+  url="$1"
+  attempt=1
+  while [ "$attempt" -le "$curl_retries" ]; do
+    if curl -fsSL --connect-timeout 30 --max-time "$curl_max_time" -o "$tmp" "$url" 2>/dev/null; then
+      return 0
+    fi
+    echo "fetch-sdk-release-zip: attempt ${attempt}/${curl_retries} failed for ${url}" >&2
+    if [ "$attempt" -lt "$curl_retries" ]; then
+      sleep "$curl_sleep"
+    fi
+    attempt=$((attempt + 1))
+  done
+  return 1
+}
+
 for url in $urls; do
   [ -z "$url" ] && continue
-  if curl -fsSL --connect-timeout 15 --max-time 600 -o "$tmp" "$url" 2>/dev/null; then
+  rm -f "$tmp"
+  : >"$tmp"
+  if try_fetch "$url"; then
     if command -v unzip >/dev/null 2>&1; then
       if unzip -l "$tmp" 2>/dev/null | grep -q 'ios/ShieldMobile.xcframework'; then
         mv "$tmp" "$dest"
@@ -45,8 +67,6 @@ for url in $urls; do
       exit 0
     fi
   fi
-  rm -f "$tmp"
-  : >"$tmp"
 done
 
 echo "fetch-sdk-release-zip: no usable prefetched zip (set SHIELD_SDK_PREFETCH_URL or publish a GitHub Release)" >&2

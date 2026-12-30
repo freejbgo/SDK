@@ -30,7 +30,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 
 脚本下载源码包，安装 Docker（若还没有），生成 `deploy/.env`，签发试用证书，构建控制台并启动。成功后打印面板地址和运营账号。
 
-国内云主机访问 Docker Hub 易超时。`install.sh` **默认**写入 `/etc/docker/daemon.json` 的 **registry-mirrors**（`SHIELD_DOCKER_MIRROR_CN=1`，可用 `SHIELD_DOCKER_MIRROR_CN=0` 关闭）。也可自设 `SHIELD_DOCKER_REGISTRY_MIRRORS=https://你的加速地址`。构建控制台时在容器内默认使用 npmmirror（`SHIELD_NPM_REGISTRY` 可覆盖）。
+国内云主机访问 Docker Hub 易超时、长时间拉取也可能被限速断连。`install.sh` **默认**写入 `/etc/docker/daemon.json` 的 **registry-mirrors**（`SHIELD_DOCKER_MIRROR_CN=1`，可用 `SHIELD_DOCKER_MIRROR_CN=0` 关闭），并设置 **max-concurrent-downloads**（默认 3）与 **max-download-attempts**（默认 5），减轻并发过高触发限速。`docker pull`、下载源码包与 `shield-sdk.zip`、容器内 `npm ci` 均有可配置重试与超时（见 `install.sh` 用法里的 `SHIELD_DOCKER_PULL_*`、`SHIELD_CURL_*`、`SHIELD_NPM_FETCH_*`）。也可自设 `SHIELD_DOCKER_REGISTRY_MIRRORS=https://你的加速地址`。构建控制台时在容器内默认使用 npmmirror（`SHIELD_NPM_REGISTRY` 可覆盖）；海外或自建 npm 代理时可把 `SHIELD_NPM_MAXSOCKETS` 调高。
 
 云主机往往只有内网地址。脚本先看本机网卡；若不是公网地址，再向 `checkip.amazonaws.com`、`api.ipify.org`、`ifconfig.me` 查询出口公网 IPv4。至少两个结果一致才写入试用证书，并在结束时打印公网面板地址。结果不一致或查不到时，证书只含本机地址。要补地址，设置 `SHIELD_CERT_IPS`（逗号分隔的 IPv4），删掉 `deploy/certs/proxy.crt` 和 `deploy/certs/proxy.key`，再执行一次。已有证书不会被覆盖。地址无效时，脚本会指出是哪一个、哪一段不对，并停止签发。
 

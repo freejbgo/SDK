@@ -63,9 +63,14 @@ vault.centos.org。已经在用其他镜像的不动。
   SHIELD_DOCKER_REGISTRY_MIRRORS  覆盖镜像列表，逗号或空格分隔 URL（设后优先于 SHIELD_DOCKER_MIRROR_CN）
   SHIELD_DOCKER_REGISTRY_MIRROR_FORCE=1  已有 daemon.json 时也覆盖 registry-mirrors
   SHIELD_NPM_REGISTRY        构建控制台时 npm 源（默认在 SHIELD_DOCKER_MIRROR_CN=1 时用 npmmirror）
+  SHIELD_DOCKER_PULL_RETRIES / SHIELD_DOCKER_PULL_RETRY_SLEEP  docker pull 次数与间隔（默认 5 / 15s）
+  SHIELD_DOCKER_MAX_CONCURRENT_DOWNLOADS  daemon 并发层下载数（默认 3，减轻被限速）
+  SHIELD_DOCKER_MAX_DOWNLOAD_ATTEMPTS   daemon 每层下载重试（默认 5）
+  SHIELD_NPM_FETCH_TIMEOUT_MS / SHIELD_NPM_FETCH_RETRIES / SHIELD_NPM_MAXSOCKETS  构建控制台 npm
+  SHIELD_CURL_RETRIES / SHIELD_CURL_RETRY_SLEEP / SHIELD_CURL_MAX_TIME  下源码包与 SDK zip
 
 已有 deploy/.env 和 deploy/certs 时不会覆盖口令和证书。
-安装时会配置 /etc/docker/daemon.json 的 registry-mirrors（拉 node/golang、compose 镜像），避免 Docker Hub 超时。
+安装时会配置 /etc/docker/daemon.json 的 registry-mirrors 与拉取并发/重试，并对 docker pull、curl、npm 做重试。
 试用证书不受系统根信任。正式给节点和玩家用时，换成受信任的
 deploy/certs/proxy.crt 与 proxy.key，再执行一次本脚本。
 EOF
@@ -922,24 +927,32 @@ build_console() {
     if declare -F shield_npm_registry_for_build >/dev/null 2>&1; then
       npm_reg="$(shield_npm_registry_for_build 2>/dev/null || true)"
     fi
+    local fetch_ms retries maxsock
+    fetch_ms="${SHIELD_NPM_FETCH_TIMEOUT_MS:-600000}"
+    retries="${SHIELD_NPM_FETCH_RETRIES:-5}"
+    maxsock="${SHIELD_NPM_MAXSOCKETS:-2}"
     if [[ -n "$npm_reg" ]]; then
-      (cd "$root/console" && npm_config_registry="$npm_reg" npm ci && npm_config_registry="$npm_reg" npm run build)
+      (cd "$root/console" \
+        && npm_config_registry="$npm_reg" npm_config_fetch_timeout="$fetch_ms" \
+        npm_config_fetch_retries="$retries" npm_config_maxsockets="$maxsock" npm ci \
+        && npm_config_registry="$npm_reg" npm run build)
     else
-      (cd "$root/console" && npm ci && npm run build)
+      (cd "$root/console" \
+        && npm_config_fetch_timeout="$fetch_ms" npm_config_fetch_retries="$retries" \
+        npm_config_maxsockets="$maxsock" npm ci && npm run build)
     fi
     return
   fi
-  local npm_env=() image=node:20-bookworm-slim reg=""
+  local npm_env=() image=node:20-bookworm-slim line
   if declare -F shield_docker_pull >/dev/null 2>&1; then
     shield_docker_pull "$image"
   else
     docker pull "$image"
   fi
-  if declare -F shield_npm_registry_for_build >/dev/null 2>&1; then
-    reg="$(shield_npm_registry_for_build 2>/dev/null || true)"
-  fi
-  if [[ -n "$reg" ]]; then
-    npm_env=(-e "npm_config_registry=${reg}")
+  if declare -F shield_npm_docker_env_flags >/dev/null 2>&1; then
+    while IFS= read -r line; do
+      [[ -n "$line" ]] && npm_env+=("$line")
+    done < <(shield_npm_docker_env_flags)
   fi
   docker run --rm \
     -e npm_config_cache=/tmp/npm-cache \
@@ -1061,7 +1074,13 @@ fetch_or_reuse() {
   url="$(archive_url)"
   echo "==> 下载源码包"
   tmp="$(mktemp -d)"
-  if ! curl -fsSL --retry 3 "$url" -o "$tmp/src.tar.gz"; then
+  if declare -F shield_curl_fetch_large >/dev/null 2>&1; then
+    SHIELD_CURL_MAX_TIME="${SHIELD_CURL_MAX_TIME:-900}" shield_curl_fetch_large "$url" "$tmp/src.tar.gz"
+  elif ! curl -fsSL --connect-timeout 30 --max-time 900 --retry 5 --retry-delay 10 --retry-all-errors \
+    "$url" -o "$tmp/src.tar.gz"; then
+    :
+  fi
+  if [[ ! -s "$tmp/src.tar.gz" ]]; then
     rm -rf "$tmp"
     echo "下载失败：${url}" >&2
     echo "仓库需要是公开的。这条命令不安装、也不登录 Git。" >&2
@@ -1336,6 +1355,10 @@ main() {
   if host_port_taken_by_others "$root" 443; then
     echo "宿主机 443 已被其他程序占用。控制面需要 443，请先停掉占用进程。" >&2
     exit 1
+  fi
+
+  if declare -F shield_prefetch_compose_images >/dev/null 2>&1; then
+    shield_prefetch_compose_images
   fi
 
   echo "==> 启动控制面"
