@@ -870,6 +870,44 @@ export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<
   return (await resp.json()) as OperatorNodeCreateResult
 }
 
+export async function deleteOperatorNode(nodeID: string): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/nodes/${encodeURIComponent(nodeID)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('delete_node_failed')
+  }
+}
+
+export async function untrustOperatorNode(nodeID: string): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/nodes/${encodeURIComponent(nodeID)}/untrust`, {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('untrust_node_failed')
+  }
+}
+
 export async function trustOperatorNode(nodeID: string): Promise<void> {
   const resp = await apiFetch(`/v1/operator/nodes/${encodeURIComponent(nodeID)}/trust`, {
     method: 'POST',

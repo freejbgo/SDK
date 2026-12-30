@@ -169,7 +169,15 @@
     "lastHeartbeat": "Last heartbeat",
     "actions": "Actions",
     "trust": "Trust",
+    "untrust": "Revoke trust",
+    "delete": "Delete",
+    "deleteConfirm": "Delete node \"{name}\"? The control record is removed; stop the agent on the machine yourself. Existing TLS listeners may accept old certs until they expire.",
+    "manageHint": "Node dial/region fields cannot be edited in v1; delete and create again to change them. Revoking trust removes the node from session bootstrap until you trust it again.",
+    "gostOk": "Forwarding OK",
+    "gostOkYes": "Yes",
+    "gostOkNo": "No",
     "trustWaitHeartbeat": "Wait for a heartbeat first",
+    "trustWaitSpki": "Heartbeat received but no certificate fingerprint yet—check /etc/shield/server.crt and node-agent on the node.",
     "nodeGroup": "Node group"
   },
   "nodeGroups": {
