@@ -755,14 +755,14 @@ openssl_healthz_pinned() {
 control_healthz_pinned_curl() {
   local url="$1" cacert="$2" host port connect combo bundle target
   read -r host port < <(control_host_port "$url")
-  if ! connect="$(ipv4_connect_host "$host")"; then
-    return 1
+  connect="$(ipv4_connect_host "$host")" || connect=""
+  local attempts=("${url}/healthz||")
+  if [[ -n "$connect" ]]; then
+    attempts+=(
+      "https://localhost:${port}/healthz||--resolve localhost:${port}:${connect}"
+      "https://127.0.0.1:${port}/healthz||--resolve 127.0.0.1:${port}:${connect}"
+    )
   fi
-  local attempts=(
-    "${url}/healthz||"
-    "https://localhost:${port}/healthz||--resolve localhost:${port}:${connect}"
-    "https://127.0.0.1:${port}/healthz||--resolve 127.0.0.1:${port}:${connect}"
-  )
   combo=""
   if bundle="$(system_ca_bundle)"; then
     combo="$(mktemp)"
@@ -785,7 +785,7 @@ control_healthz_pinned_curl() {
     control_healthz_record_failure "$url" "$CURL_HEAL_RC" "$CURL_HEAL_CODE" "$CURL_HEAL_BODY" "$CURL_HEAL_DETAIL"
   done
   rm -f "$combo"
-  if openssl_healthz_pinned "$url" "$cacert"; then
+  if [[ -n "$connect" ]] && openssl_healthz_pinned "$url" "$cacert"; then
     return 0
   fi
   return 1
