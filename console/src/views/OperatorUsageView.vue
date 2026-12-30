@@ -16,7 +16,7 @@
       <table class="list">
         <thead>
           <tr>
-            <th>{{ t('usage.customerEmail') }}</th>
+            <th>{{ t('usage.customer') }}</th>
             <th>{{ t('usage.instanceName') }}</th>
             <th>{{ t('usage.status') }}</th>
             <th>{{ t('usage.activeSessions') }}</th>
@@ -27,7 +27,7 @@
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.instanceId">
-            <td>{{ row.customerEmail }}</td>
+            <td>{{ customerLoginLabel(row.customerLoginName, row.customerEmail) }}</td>
             <td>{{ row.instanceName }}</td>
             <td>{{ row.status }}</td>
             <td>{{ row.activeSessions }}</td>
@@ -56,6 +56,7 @@ import {
   type OperatorUsageSummary,
 } from '../api/client'
 import AppShell from '../components/AppShell.vue'
+import { customerLoginLabel } from '../utils/customerDisplay'
 
 const { t } = useI18n()
 const router = useRouter()

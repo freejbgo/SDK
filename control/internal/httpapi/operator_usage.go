@@ -20,6 +20,7 @@ type operatorUsageSummaryJSON struct {
 
 type operatorUsageRowJSON struct {
 	InstanceID        string `json:"instanceId"`
+	CustomerLoginName string `json:"customerLoginName"`
 	CustomerEmail     string `json:"customerEmail"`
 	InstanceName      string `json:"instanceName"`
 	Status            string `json:"status"`
@@ -84,6 +85,7 @@ func handleGetOperatorUsageExport(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 		w.Header().Set("Content-Disposition", `attachment; filename="shield-usage.csv"`)
 		cw := csv.NewWriter(w)
 		_ = cw.Write([]string{
+			"customer_login",
 			"customer_email",
 			"instance_name",
 			"status",
@@ -96,6 +98,7 @@ func handleGetOperatorUsageExport(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 		for _, row := range items {
 			used := ""
 			_ = cw.Write([]string{
+				row.CustomerLoginName,
 				row.CustomerEmail,
 				row.InstanceName,
 				row.Status,
@@ -112,7 +115,7 @@ func handleGetOperatorUsageExport(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 
 func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operatorUsageRowJSON, error) {
 	rows, err := pool.Query(ctx, `
-		SELECT i.id, u.email, i.name, i.status,
+		SELECT i.id, u.login_name, u.email, i.name, i.status,
 			i.device_limit, i.concurrency_limit, i.bandwidth_mbps,
 			COALESCE(s.active_sessions, 0)::int
 		FROM instances i
@@ -123,7 +126,7 @@ func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operator
 			WHERE expire_at > now()
 			GROUP BY instance_id
 		) s ON s.instance_id = i.id
-		ORDER BY u.email ASC, i.name ASC, i.id ASC
+		ORDER BY u.login_name ASC, u.email ASC, i.name ASC, i.id ASC
 	`)
 	if err != nil {
 		return nil, err
@@ -133,16 +136,17 @@ func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operator
 	var items []operatorUsageRowJSON
 	for rows.Next() {
 		var (
-			id               uuid.UUID
-			email, name, st  string
+			id                 uuid.UUID
+			loginName, email, name, st string
 			device, concur, bw int
-			active           int
+			active             int
 		)
-		if err := rows.Scan(&id, &email, &name, &st, &device, &concur, &bw, &active); err != nil {
+		if err := rows.Scan(&id, &loginName, &email, &name, &st, &device, &concur, &bw, &active); err != nil {
 			return nil, err
 		}
 		items = append(items, operatorUsageRowJSON{
 			InstanceID:        id.String(),
+			CustomerLoginName: loginName,
 			CustomerEmail:     email,
 			InstanceName:      name,
 			Status:            st,

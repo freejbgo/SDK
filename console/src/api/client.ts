@@ -920,6 +920,7 @@ export type OperatorUsageSummary = {
 
 export type OperatorUsageRow = {
   instanceId: string
+  customerLoginName: string
   customerEmail: string
   instanceName: string
   status: string
