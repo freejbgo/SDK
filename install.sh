@@ -66,7 +66,9 @@ vault.centos.org。已经在用其他镜像的不动。
   OPERATOR_PASSWORD     首次写入的运营密码，8–72 字符；省略则随机生成
   POSTGRES_PASSWORD     首次写入的数据库密码；省略则随机生成
   SHIELD_REBUILD_CONSOLE=1
-                        即使已有 console/dist 也重新构建
+                        即使已有 console/dist 也重新构建（会先删除旧 dist，构建后打印 index-*.js）
+  已用 curl 安装的主控升级源码（不用 Git）:
+                        scripts/upgrade-control-source.sh 或见 docs/operator-guide.md「升级已有主控」
   SHIELD_CERT_IPS       额外写入试用证书的 IPv4，逗号分隔。脚本还会写入本机地址；
                         本机若是内网，再向三个来源查询出口公网地址，至少两个一致才写入。
                         已有证书不会改；要重签先删掉 deploy/certs/proxy.crt 和 proxy.key。

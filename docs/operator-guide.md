@@ -52,6 +52,51 @@ CentOS 7.9：
 
 实验室证明网：同一条命令最后加上 `--with-proof`。
 
+### 升级已有主控（curl 安装，不用 Git）
+
+首次用 **`curl … install.sh`** 装好的主控，目录默认在 **`/opt/shield`**。再次只执行同一条 `curl` **不会**自动从 GitHub 拉新源码：`install.sh` 发现已有安装目录后，**只复用磁盘上的旧文件**。`git pull` 对 curl 安装也**无效**（通常没有 `.git`）。要吃到仓库新修复（控制台、API、`install.sh` 等），需要 **用公开 tar.gz 覆盖源码**，再 **强制重建控制台**。
+
+**推荐（一条脚本，保留数据库与 `deploy/.env`、证书）：**
+
+```sh
+curl -fsSL https://github.com/freejbgo/SDK/raw/main/scripts/upgrade-control-source.sh -o upgrade-control-source.sh
+chmod +x upgrade-control-source.sh
+sudo ./upgrade-control-source.sh
+```
+
+脚本会：备份 `deploy/.env` 与 `deploy/certs` → `docker compose down`（**不加** `-v`，数据卷保留）→ 下载 `main` 源码包 → 覆盖 `console`、`control`、`scripts`、`install.sh` 等（**不**覆盖 `.env`、`certs`、`deploy/sdk`）→ 删除旧 `console/dist` → `SHIELD_REBUILD_CONSOLE=1 ./install.sh`。本地已有 `deploy/sdk/shield-sdk.zip` 时会设 `SHIELD_SDK_SKIP_FETCH=1`，避免重复拉 Release。
+
+| 变量 / 选项 | 含义 |
+| --- | --- |
+| `SHIELD_INSTALL_ROOT` | 安装目录，默认 `/opt/shield` |
+| `SHIELD_REF` | 分支，默认 `main` |
+| `--no-install` | 只覆盖源码，不执行 `install.sh` |
+| `--no-down` | 不停止 compose（仅换文件时用） |
+
+**自检控制台是否已换新前端包**（`console/dist` 不在 Git 里，必须在主控上构建）：
+
+```sh
+grep smtpFromPlaceholder /opt/shield/console/src/locales/zh-Hans.json
+# 新版应含 noreply{'@'}yourgame.com（vue-i18n 须转义 @）
+
+grep -o 'index-[^"]*\.js' /opt/shield/console/dist/index.html
+curl -sk https://127.0.0.1/ | grep -o 'index-[^"]*\.js'
+```
+
+两行 `index-*.js` 应一致；若页面仍报 `SyntaxError: 10` 而 hash 不变，说明仍是旧 `dist`，请确认安装日志里有 `==> 构建控制台` 与 `==> 控制台入口脚本:`。
+
+仅重建控制台、不覆盖源码时（**源码已是新版**的前提下）：
+
+```sh
+cd /opt/shield
+rm -rf console/dist console/node_modules
+sudo SHIELD_REBUILD_CONSOLE=1 ./install.sh
+```
+
+克隆仓库开发的主控可用 `git pull origin main` 后执行上一段。
+
+**整站清空重装**（实例与数据库一并删除）：先备份 `deploy/.env`，再 `cd /opt/shield/deploy && docker compose --env-file .env down -v`，然后重命名或删除 `/opt/shield`，重新执行首次安装的 `curl … install.sh`。
+
 试用证书只适合不经 CDN、直连源站时打开面板。生产上更常见的是 **CDN 对外 HTTPS、源站 HTTP 回源**，见下一节。
 
 ### CDN 回源（推荐）
