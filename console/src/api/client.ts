@@ -959,6 +959,7 @@ export type OperatorAlert = {
   nodeName?: string
   instanceId?: string
   instanceName?: string
+  customerLoginName?: string
   customerEmail?: string
   occurredAt: string
 }
@@ -1581,8 +1582,33 @@ export async function fetchSdkPackageInfo(): Promise<SdkPackageInfo> {
   return (await resp.json()) as SdkPackageInfo
 }
 
+/** One-time GET path; avoids loading large zips into memory and keeps the browser download gesture. */
+export async function createSdkDownloadTicket(): Promise<{ path: string }> {
+  const resp = await apiFetch('/v1/sdk/package/download-ticket', {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (!resp.ok) {
+    throw new Error('sdk_download_ticket_failed')
+  }
+  const body = (await resp.json()) as { path?: string }
+  if (!body.path) {
+    throw new Error('sdk_download_ticket_failed')
+  }
+  return { path: body.path }
+}
+
 export async function downloadSdkPackage(): Promise<Blob> {
-  const resp = await apiFetch('/v1/sdk/package', { headers: authHeaders() })
+  const resp = await apiFetch('/v1/sdk/package', {
+    headers: authHeaders(),
+    signal: AbortSignal.timeout(600_000),
+  })
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }

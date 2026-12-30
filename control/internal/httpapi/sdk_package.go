@@ -1,13 +1,16 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
@@ -93,33 +96,81 @@ func handleGetSDKPackageInfo(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 	}
 }
 
-func handleGetSDKPackage(rdb *redis.Client) http.HandlerFunc {
+const sdkPackageDownloadTicketTTL = 5 * time.Minute
+
+func sdkPackageDownloadTicketKey(ticket string) string {
+	return "sdkpkg:download:" + ticket
+}
+
+func handlePostSDKPackageDownloadTicket(rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r)
+			return
+		}
 		if _, ok := requireConsoleUser(w, r, rdb); !ok {
 			return
 		}
-		zipPath := sdkPackagePath()
-		f, err := os.Open(zipPath)
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				writeJSONError(w, http.StatusNotFound, "sdk_not_found", "sdk package not available")
+		ticket := uuid.NewString()
+		ctx := r.Context()
+		if err := rdb.Set(ctx, sdkPackageDownloadTicketKey(ticket), "1", sdkPackageDownloadTicketTTL).Err(); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"path": "/v1/sdk/package?ticket=" + ticket,
+		})
+	}
+}
+
+func consumeSDKPackageDownloadTicket(ctx context.Context, rdb *redis.Client, ticket string) bool {
+	ticket = strings.TrimSpace(ticket)
+	if ticket == "" {
+		return false
+	}
+	n, err := rdb.Del(ctx, sdkPackageDownloadTicketKey(ticket)).Result()
+	return err == nil && n > 0
+}
+
+func handleGetSDKPackage(rdb *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ticket := strings.TrimSpace(r.URL.Query().Get("ticket"))
+		if ticket == "" {
+			if _, ok := requireConsoleUser(w, r, rdb); !ok {
 				return
 			}
-			writeJSONError(w, http.StatusInternalServerError, "sdk_read_failed", "sdk package unavailable")
+		} else if !consumeSDKPackageDownloadTicket(r.Context(), rdb, ticket) {
+			writeJSONError(w, http.StatusUnauthorized, "unauthorized", "unauthorized")
 			return
 		}
-		defer f.Close()
-		st, err := f.Stat()
-		if err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "sdk_read_failed", "sdk package unavailable")
-			return
-		}
-		filename := "shield-sdk.zip"
-		if meta, metaErr := readSDKPackageMeta(zipPath); metaErr == nil && meta.Filename != "" {
-			filename = meta.Filename
-		}
-		w.Header().Set("Content-Type", "application/zip")
-		w.Header().Set("Content-Disposition", "attachment; filename=\""+filename+"\"")
-		http.ServeContent(w, r, filename, st.ModTime(), f)
+		serveSDKPackageZip(w, r)
 	}
+}
+
+func serveSDKPackageZip(w http.ResponseWriter, r *http.Request) {
+	zipPath := sdkPackagePath()
+	f, err := os.Open(zipPath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			writeJSONError(w, http.StatusNotFound, "sdk_not_found", "sdk package not available")
+			return
+		}
+		writeJSONError(w, http.StatusInternalServerError, "sdk_read_failed", "sdk package unavailable")
+		return
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "sdk_read_failed", "sdk package unavailable")
+		return
+	}
+	filename := "shield-sdk.zip"
+	if meta, metaErr := readSDKPackageMeta(zipPath); metaErr == nil && meta.Filename != "" {
+		filename = meta.Filename
+	}
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", "attachment; filename=\""+filename+"\"")
+	http.ServeContent(w, r, filename, st.ModTime(), f)
 }

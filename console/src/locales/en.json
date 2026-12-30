@@ -121,6 +121,7 @@
     "sha256": "SHA-256",
     "download": "Download shield-sdk.zip",
     "downloading": "Downloading…",
+    "downloadFailed": "Download failed. Retry or ask your operator to verify deploy/sdk/shield-sdk.zip.",
     "unavailable": "SDK not ready: publish a full CI release and run install.sh to populate deploy/sdk.",
     "sessionUrlHint": "PC SessionURL (in zip); game clients call",
     "sessionUrlFromSettings": "Derived from operator console public URL; matches zip after repack. Download stays on your current browser host.",

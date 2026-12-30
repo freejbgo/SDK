@@ -121,6 +121,7 @@
     "sha256": "SHA-256",
     "download": "下载 shield-sdk.zip",
     "downloading": "下载中…",
+    "downloadFailed": "下载失败，请重试或联系运营检查 deploy/sdk/shield-sdk.zip。",
     "unavailable": "SDK 包尚未就绪：须先 CI 发版并由 install.sh 安装全量 zip 到 deploy/sdk。",
     "sessionUrlHint": "PC 库 SessionURL（写入 zip）；游戏客户端连",
     "sessionUrlFromSettings": "由运营「控制台公网 URL」推导；重打包后 zip 内与此一致。下载仍在当前浏览器域名。",
