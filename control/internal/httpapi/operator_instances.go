@@ -13,6 +13,7 @@ import (
 
 type operatorInstanceJSON struct {
 	ID                string             `json:"id"`
+	CustomerLoginName string             `json:"customerLoginName"`
 	CustomerEmail     string             `json:"customerEmail"`
 	Name              string             `json:"name"`
 	Status            string             `json:"status"`
@@ -36,7 +37,7 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 
 		ctx := r.Context()
 		rows, err := pool.Query(ctx, `
-			SELECT i.id, u.email, i.name, i.status, i.expire_at,
+			SELECT i.id, u.login_name, u.email, i.name, i.status, i.expire_at,
 				i.device_limit, i.concurrency_limit, i.bandwidth_mbps, i.node_group_id
 			FROM instances i
 			JOIN users u ON u.id = i.customer_id
@@ -53,6 +54,7 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 		for rows.Next() {
 			var (
 				id               uuid.UUID
+				loginName        string
 				email            string
 				name             string
 				status           string
@@ -62,7 +64,7 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				bandwidthMbps    int
 				nodeGroupID      *uuid.UUID
 			)
-			if err := rows.Scan(&id, &email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps, &nodeGroupID); err != nil {
+			if err := rows.Scan(&id, &loginName, &email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps, &nodeGroupID); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
@@ -72,8 +74,9 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				groupIDJSON = &s
 			}
 			items = append(items, operatorInstanceJSON{
-				ID:               id.String(),
-				CustomerEmail:    email,
+				ID:                id.String(),
+				CustomerLoginName: loginName,
+				CustomerEmail:     email,
 				Name:             name,
 				Status:           status,
 				ExpireAt:         expireAt.UTC().Format(time.RFC3339Nano),

@@ -132,13 +132,14 @@ func handleGetOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			concurrencyLimit int
 			bandwidthMbps    int
 		)
+		var loginName string
 		err := pool.QueryRow(ctx, `
-			SELECT u.email, i.name, i.status, i.expire_at,
+			SELECT u.login_name, u.email, i.name, i.status, i.expire_at,
 				i.device_limit, i.concurrency_limit, i.bandwidth_mbps
 			FROM instances i
 			JOIN users u ON u.id = i.customer_id
 			WHERE i.id = $1
-		`, instanceID).Scan(&email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps)
+		`, instanceID).Scan(&loginName, &email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
@@ -150,8 +151,9 @@ func handleGetOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"id":               strings.ToLower(instanceID.String()),
-			"customerEmail":    email,
+			"id":                strings.ToLower(instanceID.String()),
+			"customerLoginName": loginName,
+			"customerEmail":     email,
 			"name":             name,
 			"status":           status,
 			"expireAt":         expireAt.UTC().Format(time.RFC3339Nano),
