@@ -366,7 +366,7 @@
     "smtpFrom": "发件人（可选，覆盖环境变量）",
     "smtpFromPlaceholder": "noreply{'@'}yourgame.com",
     "consolePublicUrl": "控制台公网 URL",
-    "consolePublicUrlPlaceholder": "https://111.aaa.com",
+    "consolePublicUrlPlaceholder": "https://panel.example.com",
     "consolePublicUrlHint": "浏览器打开控制台的 HTTPS 地址（密码重置等同域）。PC SDK 将写入 https://api.{'{'}主域{'}'}/v1/session。",
     "operatorNotifyEmail": "运营告警邮箱",
     "operatorNotifyEmailPlaceholder": "ops{'@'}yourgame.com",
