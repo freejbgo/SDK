@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -84,7 +83,7 @@ func handleGetSDKPackageInfo(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			return
 		}
 		out := sdkPackageInfoResponse{sdkPackageMeta: meta}
-		if consoleURL, err := loadConsolePublicURL(context.Background(), pool); err == nil && consoleURL != "" {
+		if consoleURL, err := loadConsolePublicURL(r.Context(), pool); err == nil && consoleURL != "" {
 			out.SessionURL = sessionURLForConsolePublic(consoleURL)
 			out.APIHost, _ = sessionurl.APIHostFromConsolePublicURL(consoleURL)
 		}

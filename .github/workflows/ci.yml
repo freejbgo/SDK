@@ -52,6 +52,7 @@ jobs:
           (cd console && node check-locales.mjs)
           (cd console && npm ci && npm run typecheck && npm run build)
           (cd console && npm run check-control-install-url)
+          (cd console && npm run check-sdk-session-url)
 
       - name: Main gate (full step 6)
         if: github.event_name != 'pull_request'
