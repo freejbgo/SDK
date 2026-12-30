@@ -28,6 +28,7 @@ type operatorNodeJSON struct {
 	LastHeartbeatAt *string  `json:"lastHeartbeatAt"`
 	ListenPorts     []int    `json:"listenPorts"`
 	NodeGroupName   string   `json:"nodeGroupName"`
+	NodeGroupID     string   `json:"nodeGroupId"`
 }
 
 func splitNodeAddressJSON(dialRows, egressRows []string) (dialV4, dialV6, egressV4, egressV6 []string) {
@@ -68,7 +69,7 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 		ctx := r.Context()
 		rows, err := pool.Query(ctx, `
 			SELECT n.id, n.name, n.host, n.region, n.isp, n.spki_sha256, n.trusted, n.gost_ok,
-				n.last_heartbeat_at, n.listen_ports, g.name
+				n.last_heartbeat_at, n.listen_ports, g.name, n.node_group_id
 			FROM access_nodes n
 			INNER JOIN node_groups g ON g.id = n.node_group_id
 			ORDER BY n.created_at ASC, n.id ASC
@@ -86,6 +87,7 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 			region          string
 			isp             string
 			nodeGroupName   string
+			nodeGroupID     uuid.UUID
 			spkiSha256      *string
 			trusted         bool
 			gostOk          bool
@@ -97,7 +99,7 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 		for rows.Next() {
 			var nr nodeRow
 			if err := rows.Scan(&nr.id, &nr.name, &nr.host, &nr.region, &nr.isp, &nr.spkiSha256,
-				&nr.trusted, &nr.gostOk, &nr.lastHeartbeatAt, &nr.listenPorts, &nr.nodeGroupName); err != nil {
+				&nr.trusted, &nr.gostOk, &nr.lastHeartbeatAt, &nr.listenPorts, &nr.nodeGroupName, &nr.nodeGroupID); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
@@ -143,6 +145,7 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 				LastHeartbeatAt: lastHB,
 				ListenPorts:     ports,
 				NodeGroupName:   nr.nodeGroupName,
+				NodeGroupID:     nr.nodeGroupID.String(),
 			})
 		}
 

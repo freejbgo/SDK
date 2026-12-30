@@ -488,6 +488,7 @@ export type OperatorNode = {
   lastHeartbeatAt: string | null
   listenPorts: number[]
   nodeGroupName: string
+  nodeGroupId: string
 }
 
 function normalizeOperatorNode(raw: Record<string, unknown>): OperatorNode {
@@ -513,6 +514,7 @@ function normalizeOperatorNode(raw: Record<string, unknown>): OperatorNode {
       ? raw.listenPorts.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
       : [],
     nodeGroupName: asString(raw.nodeGroupName),
+    nodeGroupId: asString(raw.nodeGroupId),
   }
 }
 
