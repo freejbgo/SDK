@@ -471,7 +471,7 @@ export type OperatorNodeGroup = {
 
 export type CreateOperatorNodeBody = {
   name: string
-  host: string
+  host?: string
   dialAddrs: string[]
   egressIps: string[]
   region: string

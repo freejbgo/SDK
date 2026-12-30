@@ -136,6 +136,7 @@
     "ipListPlaceholder": "203.0.113.10",
     "ip6ListPlaceholder": "2001:db8::1",
     "ipListHint": "One IPv4 per line or comma-separated. At least one IPv4 dial address; dial and egress counts must match.",
+    "egressIpHint": "Egress IP is what your origin server sees as the tunnel source (may differ from dial IP behind NAT). Not the customer game server IP. If unsure, match dial IPs first and adjust after checking origin logs.",
     "ip6ListHint": "Optional. Leave blank if unused. Same rules as IPv4: one IPv6 per line; dial and egress counts must match.",
     "ipListRequired": "Enter at least one dial and egress IPv4.",
     "ipListMismatch": "Dial and egress IPv4 counts must match.",

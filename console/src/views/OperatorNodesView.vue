@@ -12,8 +12,12 @@
           <input v-model="form.name" type="text" required maxlength="64" />
         </label>
         <label>
-          <span>{{ t('nodes.host') }}</span>
-          <input v-model="form.host" type="text" required />
+          <span>{{ t('nodes.region') }}</span>
+          <input v-model="form.region" type="text" required maxlength="32" />
+        </label>
+        <label>
+          <span>{{ t('nodes.isp') }}</span>
+          <input v-model="form.isp" type="text" maxlength="32" />
         </label>
         <label>
           <span>{{ t('nodes.dialAddrs') }}</span>
@@ -24,15 +28,8 @@
           <textarea v-model="form.egressIpsText" rows="3" required :placeholder="t('nodes.ipListPlaceholder')" />
         </label>
         <p class="hint">{{ t('nodes.ipListHint') }}</p>
+        <p class="hint">{{ t('nodes.egressIpHint') }}</p>
         <p v-if="ipListError" class="error">{{ ipListError }}</p>
-        <label>
-          <span>{{ t('nodes.region') }}</span>
-          <input v-model="form.region" type="text" required maxlength="32" />
-        </label>
-        <label>
-          <span>{{ t('nodes.isp') }}</span>
-          <input v-model="form.isp" type="text" maxlength="32" />
-        </label>
         <label>
           <span>{{ t('nodes.dialAddrs6') }}</span>
           <textarea v-model="form.dialAddrs6Text" rows="3" :placeholder="t('nodes.ip6ListPlaceholder')" />
@@ -72,6 +69,8 @@
         <thead>
           <tr>
             <th>{{ t('nodes.name') }}</th>
+            <th>{{ t('nodes.region') }}</th>
+            <th>{{ t('nodes.isp') }}</th>
             <th>{{ t('nodes.nodeGroup') }}</th>
             <th>{{ t('nodes.dialAddr') }}</th>
             <th>{{ t('nodes.egressIp') }}</th>
@@ -85,6 +84,8 @@
         <tbody>
           <tr v-for="node in nodes" :key="node.id">
             <td>{{ node.name }}</td>
+            <td>{{ node.region }}</td>
+            <td>{{ node.isp || '—' }}</td>
             <td>{{ node.nodeGroupName }}</td>
             <td>{{ node.dialAddrs.join(', ') }}</td>
             <td>{{ node.egressIps.join(', ') }}</td>
@@ -142,7 +143,6 @@ const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 
 const form = reactive({
   name: '',
-  host: '',
   dialAddrsText: '',
   egressIpsText: '',
   region: '',
@@ -186,7 +186,6 @@ function buildCreateBody(): CreateOperatorNodeBody | null {
   }
   const body: CreateOperatorNodeBody = {
     name: form.name.trim(),
-    host: form.host.trim(),
     dialAddrs,
     egressIps,
     region: form.region.trim(),

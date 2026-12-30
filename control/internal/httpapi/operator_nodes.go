@@ -87,7 +87,8 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			}
 			nodeGroupID = resolved
 		}
-		host, err := nodehost.Normalize(ctx, pool, body.Host)
+		plannedID := uuid.New()
+		host, err := nodehost.Resolve(ctx, pool, body.Host, plannedID)
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
