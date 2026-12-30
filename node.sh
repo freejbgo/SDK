@@ -741,7 +741,7 @@ openssl_healthz_pinned() {
     raw="$(mktemp)"
     err="$(mktemp)"
     printf 'GET /healthz HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$host_header" \
-      | openssl s_client -connect "${connect}:${port}" -servername "$sni" -CAfile "$cacert" </dev/null >"$raw" 2>"$err" || true
+      | openssl s_client -connect "${connect}:${port}" -servername "$sni" -CAfile "$cacert" >"$raw" 2>"$err" || true
     verify="$(grep 'Verify return code:' "$err" | tail -n 1 || true)"
     body="$(http_body_after_headers "$raw")"
     rm -f "$raw" "$err"
