@@ -130,6 +130,8 @@
     "egressIps": "Egress IPs (IPv4, multi-line)",
     "dialAddrs6": "Dial addresses (IPv6, multi-line, optional)",
     "egressIps6": "Egress IPs (IPv6, multi-line, optional)",
+    "dialAddr6": "IPv6 dial",
+    "egressIp6": "IPv6 egress",
     "ipListPlaceholder": "203.0.113.10",
     "ip6ListPlaceholder": "2001:db8::1",
     "ipListHint": "One IPv4 per line or comma-separated. At least one IPv4 dial address; dial and egress counts must match.",
