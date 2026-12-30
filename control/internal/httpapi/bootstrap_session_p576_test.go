@@ -116,7 +116,7 @@ func TestSessionClientCertSinglePEMP580(t *testing.T) {
 }
 
 func TestSessionClientCertSinglePEMDualAccessPointP581(t *testing.T) {
-	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
+	_, srvURL, _, _, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p581",
 		"host":"node-p581.example",
 		"dialAddrs":["203.0.113.10"],

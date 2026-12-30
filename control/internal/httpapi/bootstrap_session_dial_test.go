@@ -19,8 +19,39 @@ func postSession150DialAddrs(t *testing.T, srvURL, instanceID, keyPlain string, 
 	return decodeSession150DialAddrs(t, raw)
 }
 
+func TestSessionAccessPointDialAfterPatch(t *testing.T) {
+	_, srvURL, opToken, nodeID, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
+		"name":"node-patch-dial",
+		"host":"node-patch-dial.example",
+		"dialAddrs":["203.0.113.77"],
+		"egressIps":["203.0.113.78"],
+		"region":"cn",
+		"isp":""
+	}`))
+	addrs := postSession150DialAddrs(t, srvURL, instanceID, keyPlain, nil)
+	if len(addrs) == 0 || addrs[0] != "203.0.113.77" {
+		t.Fatalf("before patch dialAddrs: %v", addrs)
+	}
+	patchBody := []byte(`{
+		"name":"node-patch-dial",
+		"dialAddrs":["203.0.113.88"],
+		"egressIps":["203.0.113.89"],
+		"region":"cn",
+		"isp":""
+	}`)
+	patchResp := patchOperatorNode(t, srvURL, opToken, nodeID, patchBody)
+	patchResp.Body.Close()
+	if patchResp.StatusCode != http.StatusNoContent {
+		t.Fatalf("patch status: %d", patchResp.StatusCode)
+	}
+	addrs = postSession150DialAddrs(t, srvURL, instanceID, keyPlain, nil)
+	if len(addrs) == 0 || addrs[0] != "203.0.113.88" {
+		t.Fatalf("after patch dialAddrs: %v", addrs)
+	}
+}
+
 func TestSessionAccessPointDialAddrP568(t *testing.T) {
-	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
+	_, srvURL, _, _, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p568",
 		"host":"node-p568.example",
 		"dialAddrs":["203.0.113.10"],
@@ -35,7 +66,7 @@ func TestSessionAccessPointDialAddrP568(t *testing.T) {
 }
 
 func TestSessionAccessPointDialAddrIPv6P569(t *testing.T) {
-	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
+	_, srvURL, _, _, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p569",
 		"host":"node-p569.example",
 		"dialAddrs":["203.0.113.20"],
@@ -52,7 +83,7 @@ func TestSessionAccessPointDialAddrIPv6P569(t *testing.T) {
 }
 
 func TestSessionSingleAccessPointP570(t *testing.T) {
-	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
+	_, srvURL, _, _, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p570",
 		"host":"node-p570.example",
 		"dialAddrs":["203.0.113.10"],
@@ -70,7 +101,7 @@ func TestSessionSingleAccessPointP570(t *testing.T) {
 }
 
 func TestSessionDualAccessPointP571(t *testing.T) {
-	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
+	_, srvURL, _, _, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p571",
 		"host":"node-p571.example",
 		"dialAddrs":["203.0.113.10"],
@@ -110,7 +141,7 @@ func TestSessionDualAccessPointP571(t *testing.T) {
 }
 
 func TestSessionSecondAccessPointIPv4P572(t *testing.T) {
-	_, srvURL, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
+	_, srvURL, _, _, instanceID, keyPlain := setupSessionBootstrap150WithNodeBody(t, []byte(`{
 		"name":"node-p572",
 		"host":"node-p572.example",
 		"dialAddrs":["203.0.113.20"],
