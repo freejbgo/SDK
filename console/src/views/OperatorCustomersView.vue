@@ -4,6 +4,30 @@
       <header class="page-header">
         <h1>{{ title }}</h1>
       </header>
+      <section class="panel">
+        <h2 class="panel-title">{{ t('customers.createAccountHeading') }}</h2>
+        <p class="hint">{{ t('customers.createAccountHint') }}</p>
+        <form class="create-inline" @submit.prevent="onCreateAccount">
+          <label>
+            <span>{{ t('customers.email') }}</span>
+            <input v-model="createEmail" type="email" required autocomplete="off" />
+          </label>
+          <label>
+            <span>{{ t('customers.createPassword') }}</span>
+            <input
+              v-model="createPassword"
+              type="password"
+              required
+              minlength="8"
+              maxlength="72"
+              autocomplete="new-password"
+            />
+          </label>
+          <button type="submit" :disabled="creatingAccount">{{ t('customers.createAccountSubmit') }}</button>
+        </form>
+        <p v-if="createError === 'email_taken'" class="error">{{ t('customers.createEmailTaken') }}</p>
+        <p v-else-if="createError" class="error">{{ t('customers.createAccountFailed') }}</p>
+      </section>
       <div v-if="customers.length" class="table-wrap">
       <table class="list">
         <thead>
@@ -109,6 +133,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
   clearOperatorCustomerNewInstanceDefaults,
+  createOperatorCustomer,
   createOperatorCustomerInstance,
   deleteOperatorCustomer,
   fetchBranding,
@@ -130,6 +155,28 @@ const customers = ref<OperatorCustomer[]>([])
 const nextCursor = ref('')
 const loadingMore = ref(false)
 const busyId = ref('')
+const createEmail = ref('')
+const createPassword = ref('')
+const creatingAccount = ref(false)
+const createError = ref('')
+
+async function onCreateAccount() {
+  if (creatingAccount.value) {
+    return
+  }
+  creatingAccount.value = true
+  createError.value = ''
+  try {
+    await createOperatorCustomer(createEmail.value.trim(), createPassword.value)
+    createEmail.value = ''
+    createPassword.value = ''
+    await reload()
+  } catch (e) {
+    createError.value = e instanceof Error && e.message === 'email_taken' ? 'email_taken' : 'failed'
+  } finally {
+    creatingAccount.value = false
+  }
+}
 
 function hasCustomDefaults(c: OperatorCustomer): boolean {
   const d = c.newInstanceDefaults

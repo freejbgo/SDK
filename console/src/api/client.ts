@@ -521,6 +521,33 @@ export async function listOperatorCustomers(
   return (await resp.json()) as { items: OperatorCustomer[]; nextCursor: string }
 }
 
+export async function createOperatorCustomer(
+  email: string,
+  password: string,
+): Promise<OperatorCustomer> {
+  const resp = await apiFetch('/v1/operator/customers', {
+    method: 'POST',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email, password }),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 409) {
+    throw new Error('email_taken')
+  }
+  if (resp.status !== 201) {
+    throw new Error('create_customer_failed')
+  }
+  return (await resp.json()) as OperatorCustomer
+}
+
 export async function listAllOperatorCustomers(): Promise<OperatorCustomer[]> {
   const all: OperatorCustomer[] = []
   let cursor: string | undefined
