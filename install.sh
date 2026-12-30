@@ -982,9 +982,13 @@ pack_sdk() {
 }
 
 build_console() {
-  local root="$1"
+  local root="$1" js
   if [[ -f "$root/console/dist/index.html" && "${SHIELD_REBUILD_CONSOLE:-}" != "1" ]]; then
     return
+  fi
+  if [[ "${SHIELD_REBUILD_CONSOLE:-}" == "1" && -d "$root/console/dist" ]]; then
+    echo "==> SHIELD_REBUILD_CONSOLE=1：删除旧 console/dist"
+    rm -rf "$root/console/dist"
   fi
   echo "==> 构建控制台"
   if host_node_ok; then
@@ -1006,8 +1010,7 @@ build_console() {
         && npm_config_fetch_timeout="$fetch_ms" npm_config_fetch_retries="$retries" \
         npm_config_maxsockets="$maxsock" npm ci && npm run build)
     fi
-    return
-  fi
+  else
   local npm_env=() image=node:20-bookworm-slim line
   if declare -F shield_docker_pull >/dev/null 2>&1; then
     shield_docker_pull "$image"
@@ -1019,13 +1022,22 @@ build_console() {
       [[ -n "$line" ]] && npm_env+=("$line")
     done < <(shield_npm_docker_env_flags)
   fi
-  docker run --rm \
+    docker run --rm \
     -e npm_config_cache=/tmp/npm-cache \
     "${npm_env[@]}" \
     -v "$root/console:/src" \
     -w /src \
     "$image" \
     sh -c 'npm ci && npm run build'
+  fi
+  if [[ ! -f "$root/console/dist/index.html" ]]; then
+    echo "控制台构建失败：缺少 console/dist/index.html" >&2
+    exit 1
+  fi
+  js="$(grep -Eo 'index-[^"]+\.js' "$root/console/dist/index.html" | head -n 1 || true)"
+  if [[ -n "$js" ]]; then
+    echo "==> 控制台入口脚本: ${js}"
+  fi
 }
 
 host_port_taken_by_others() {
