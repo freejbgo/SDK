@@ -61,9 +61,9 @@ func setupSessionBootstrap150Fixtures(t *testing.T) (pool *pgxpool.Pool, srvURL,
 	return pool, srvURL, instanceID, keyPlain
 }
 
-func setupSessionBootstrap150WithNodeBody(t *testing.T, nodeBody []byte) (pool *pgxpool.Pool, srvURL, instanceID, keyPlain string) {
+func setupSessionBootstrap150WithNodeBody(t *testing.T, nodeBody []byte) (pool *pgxpool.Pool, srvURL, opToken, nodeID, instanceID, keyPlain string) {
 	t.Helper()
-	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	pool, srvURL, opToken = setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()
 	enableRegistration(t, pool, ctx)
 	custToken := registerCustomer(t, srvURL, "session-bootstrap@example.com")
@@ -97,7 +97,7 @@ func setupSessionBootstrap150WithNodeBody(t *testing.T, nodeBody []byte) (pool *
 	}
 
 	sessionHeartbeatAndTrust(t, srvURL, opToken, nodeOut.ID, nodeOut.Secret, ruleOut.NodePort, strings.Repeat("f", 64))
-	return pool, srvURL, instanceID, keyPlain
+	return pool, srvURL, opToken, nodeOut.ID, instanceID, keyPlain
 }
 
 func sessionHeartbeatAndTrust(t *testing.T, srvURL, opToken, nodeID, secret string, nodePort int, spki string) {
