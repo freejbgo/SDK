@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	"shield/control/internal/nodegroup"
 	"shield/control/internal/nodedial"
 )
 
@@ -38,8 +39,9 @@ func handlePatchOperatorNode(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			EgressIPs  []string `json:"egressIps"`
 			Region     string   `json:"region"`
 			ISP        string   `json:"isp"`
-			DialAddrs6 []string `json:"dialAddrs6"`
-			EgressIPs6 []string `json:"egressIps6"`
+			DialAddrs6  []string `json:"dialAddrs6"`
+			EgressIPs6  []string `json:"egressIps6"`
+			NodeGroupID string   `json:"nodeGroupId"`
 		}
 		dec := json.NewDecoder(limitRequestBody(w, r.Body))
 		dec.DisallowUnknownFields()
@@ -78,6 +80,19 @@ func handlePatchOperatorNode(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		ctx := r.Context()
+		nodeGroupID := nodegroup.PublicGroupID
+		if raw := strings.TrimSpace(body.NodeGroupID); raw != "" {
+			resolved, err := resolveNodeGroupID(ctx, pool, raw)
+			if err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			if !validateDedicatedNodeGroup(ctx, pool, resolved) {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			nodeGroupID = resolved
+		}
 		var host string
 		err = pool.QueryRow(ctx, `SELECT host FROM access_nodes WHERE id = $1`, nodeID).Scan(&host)
 		if err != nil {
@@ -114,8 +129,8 @@ func handlePatchOperatorNode(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		defer func() { _ = tx.Rollback(ctx) }()
 
 		tag, err := tx.Exec(ctx, `
-			UPDATE access_nodes SET name = $1, region = $2, isp = $3 WHERE id = $4
-		`, name, region, isp, nodeID)
+			UPDATE access_nodes SET name = $1, region = $2, isp = $3, node_group_id = $4 WHERE id = $5
+		`, name, region, isp, nodeGroupID, nodeID)
 		if err != nil {
 			if handled := writeNodeInsertConflict(w, err); handled {
 				return

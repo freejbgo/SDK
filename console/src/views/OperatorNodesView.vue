@@ -161,6 +161,15 @@
             <span>{{ t('nodes.egressIps6') }}</span>
             <textarea v-model="editForm.egressIps6Text" rows="3" :placeholder="t('nodes.ip6ListPlaceholder')" />
           </label>
+          <label>
+            <span>{{ t('nodes.nodeGroup') }}</span>
+            <select v-model="editForm.nodeGroupId">
+              <option value="">{{ t('nodeGroups.publicPool') }}</option>
+              <option v-for="g in dedicatedGroups" :key="g.id" :value="g.id">
+                {{ g.name }}
+              </option>
+            </select>
+          </label>
           <button type="submit" :disabled="savingEdit">{{ t('nodes.saveEdit') }}</button>
           <button type="button" :disabled="savingEdit" @click="closeEdit">
             {{ t('nodes.cancelEdit') }}
@@ -199,6 +208,7 @@ import {
   joinAddressList,
   type OperatorNodeBodyErrorKey,
 } from '../operatorNodeBody'
+import { nodeGroupSelectValue } from '../publicNodeGroup'
 import { formatAddressList } from '../utils/formatAddressList'
 
 const { t } = useI18n()
@@ -237,6 +247,7 @@ const editForm = reactive({
   isp: '',
   dialAddrs6Text: '',
   egressIps6Text: '',
+  nodeGroupId: '',
 })
 
 function nodeBodyErrorMessage(key: OperatorNodeBodyErrorKey): string {
@@ -379,6 +390,7 @@ function openEdit(node: OperatorNode) {
   editForm.egressIpsText = joinAddressList(node.egressIps)
   editForm.dialAddrs6Text = joinAddressList(node.dialAddrs6)
   editForm.egressIps6Text = joinAddressList(node.egressIps6)
+  editForm.nodeGroupId = nodeGroupSelectValue(node.nodeGroupId)
 }
 
 function closeEdit() {
@@ -399,7 +411,11 @@ async function onSaveEdit() {
   const nodeID = editingNode.value.id
   savingEdit.value = true
   try {
-    await patchOperatorNode(nodeID, body)
+    const payload: PatchOperatorNodeBody = { ...body }
+    if (editForm.nodeGroupId) {
+      payload.nodeGroupId = editForm.nodeGroupId
+    }
+    await patchOperatorNode(nodeID, payload)
     await reloadNodes()
     closeEdit()
   } finally {

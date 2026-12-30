@@ -16,6 +16,7 @@ export type OperatorNodeAddressBody = {
   isp: string
   dialAddrs6?: string[]
   egressIps6?: string[]
+  nodeGroupId?: string
 }
 
 export type OperatorNodeBodyErrorKey =
