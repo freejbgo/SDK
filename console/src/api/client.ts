@@ -19,7 +19,7 @@ export type Branding = {
   browserTitle: string
   customerConsoleTitle?: string
   operatorConsoleTitle?: string
-  logoUrl: string
+  logoUrl?: string
   faviconUrl?: string
   footer?: string
   showVersion?: boolean

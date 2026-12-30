@@ -58,7 +58,7 @@ onMounted(async () => {
     branding.value = {
       productName: 'Shield',
       browserTitle: 'Shield',
-      logoUrl: '/v1/branding/logo',
+      logoUrl: '',
     }
   }
 })
@@ -69,7 +69,7 @@ onMounted(async () => {
     <aside class="app-sidebar">
       <div class="app-sidebar-brand">
         <img
-          v-if="branding && !logoFailed"
+          v-if="branding?.logoUrl && !logoFailed"
           class="logo"
           :src="branding.logoUrl"
           :alt="branding.productName"

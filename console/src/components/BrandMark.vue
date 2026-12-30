@@ -16,7 +16,7 @@ function onLogoError() {
 <template>
   <div v-if="branding" class="brand-mark">
     <img
-      v-if="!logoFailed"
+      v-if="branding.logoUrl && !logoFailed"
       class="logo"
       :src="branding.logoUrl"
       :alt="branding.productName"

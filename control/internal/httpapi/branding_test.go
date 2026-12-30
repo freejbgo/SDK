@@ -182,8 +182,8 @@ func TestGetBrandingFaviconURL(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out.FaviconURL != "/v1/branding/favicon" {
-		t.Fatalf("faviconUrl: %q", out.FaviconURL)
+	if out.FaviconURL != "" {
+		t.Fatalf("faviconUrl without upload: %q", out.FaviconURL)
 	}
 }
 
@@ -220,8 +220,8 @@ func TestGetBrandingLogoURL(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out.LogoURL != "/v1/branding/logo" {
-		t.Fatalf("logoUrl: %q", out.LogoURL)
+	if out.LogoURL != "" {
+		t.Fatalf("logoUrl without upload: %q", out.LogoURL)
 	}
 }
 

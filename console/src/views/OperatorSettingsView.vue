@@ -295,7 +295,7 @@ async function reloadLogo() {
     const branding = await fetchBranding()
     applyBrandingTitles(branding)
     logoVersion += 1
-    logoSrc.value = `${branding.logoUrl}?v=${logoVersion}`
+    logoSrc.value = branding.logoUrl ? `${branding.logoUrl}?v=${logoVersion}` : ''
   } catch {
     logoSrc.value = ''
   }
