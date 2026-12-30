@@ -534,6 +534,16 @@ export type CreateOperatorNodeBody = {
   nodeGroupId?: string
 }
 
+export type PatchOperatorNodeBody = {
+  name: string
+  dialAddrs: string[]
+  egressIps: string[]
+  region: string
+  isp?: string
+  dialAddrs6?: string[]
+  egressIps6?: string[]
+}
+
 export type OperatorNodeCreateResult = {
   id: string
   secret: string
@@ -868,6 +878,35 @@ export async function createOperatorNode(body: CreateOperatorNodeBody): Promise<
     throw new Error('create_node_failed')
   }
   return (await resp.json()) as OperatorNodeCreateResult
+}
+
+export async function patchOperatorNode(nodeID: string, body: PatchOperatorNodeBody): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/nodes/${encodeURIComponent(nodeID)}`, {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status === 409) {
+    throw new Error('node_conflict')
+  }
+  if (resp.status === 400) {
+    throw new Error('invalid_body')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('patch_node_failed')
+  }
 }
 
 export async function deleteOperatorNode(nodeID: string): Promise<void> {

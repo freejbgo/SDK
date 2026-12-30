@@ -112,6 +112,9 @@
               >
                 {{ t('nodes.untrust') }}
               </button>
+              <button type="button" :disabled="busyId === node.id" @click="openEdit(node)">
+                {{ t('nodes.edit') }}
+              </button>
               <button type="button" :disabled="busyId === node.id" @click="onDelete(node)">
                 {{ t('nodes.delete') }}
               </button>
@@ -125,6 +128,46 @@
       </table>
       <p v-if="nodes.length" class="hint">{{ t('nodes.manageHint') }}</p>
       </div>
+      <section v-if="editingNode" class="panel edit-panel">
+        <h2 class="panel-title">{{ t('nodes.editTitle', { name: editingNode.name }) }}</h2>
+        <p class="hint">{{ t('nodes.hostReadonly', { host: editingNode.host }) }}</p>
+        <form class="create" @submit.prevent="onSaveEdit">
+          <label>
+            <span>{{ t('nodes.name') }}</span>
+            <input v-model="editForm.name" type="text" required maxlength="64" />
+          </label>
+          <label>
+            <span>{{ t('nodes.region') }}</span>
+            <input v-model="editForm.region" type="text" required maxlength="32" />
+          </label>
+          <label>
+            <span>{{ t('nodes.isp') }}</span>
+            <input v-model="editForm.isp" type="text" maxlength="32" />
+          </label>
+          <label>
+            <span>{{ t('nodes.dialAddrs') }}</span>
+            <textarea v-model="editForm.dialAddrsText" rows="3" required :placeholder="t('nodes.ipListPlaceholder')" />
+          </label>
+          <label>
+            <span>{{ t('nodes.egressIps') }}</span>
+            <textarea v-model="editForm.egressIpsText" rows="3" required :placeholder="t('nodes.ipListPlaceholder')" />
+          </label>
+          <p v-if="editIpListError" class="error">{{ editIpListError }}</p>
+          <label>
+            <span>{{ t('nodes.dialAddrs6') }}</span>
+            <textarea v-model="editForm.dialAddrs6Text" rows="3" :placeholder="t('nodes.ip6ListPlaceholder')" />
+          </label>
+          <label>
+            <span>{{ t('nodes.egressIps6') }}</span>
+            <textarea v-model="editForm.egressIps6Text" rows="3" :placeholder="t('nodes.ip6ListPlaceholder')" />
+          </label>
+          <button type="submit" :disabled="savingEdit">{{ t('nodes.saveEdit') }}</button>
+          <button type="button" :disabled="savingEdit" @click="closeEdit">
+            {{ t('nodes.cancelEdit') }}
+          </button>
+        </form>
+        <p class="hint">{{ t('nodes.editEffectHint') }}</p>
+      </section>
     </main>
   </AppShell>
 </template>
@@ -139,10 +182,12 @@ import {
   listOperatorNodeGroups,
   deleteOperatorNode,
   listOperatorNodes,
+  patchOperatorNode,
   trustOperatorNode,
   untrustOperatorNode,
   type OperatorNodeGroup,
   type CreateOperatorNodeBody,
+  type PatchOperatorNodeBody,
   type OperatorNode,
 } from '../api/client'
 import { readToken } from '../auth/session'
@@ -160,6 +205,8 @@ const installCommand = ref('')
 const copied = ref(false)
 const nodes = ref<OperatorNode[]>([])
 const busyId = ref('')
+const editingNode = ref<OperatorNode | null>(null)
+const savingEdit = ref(false)
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 
@@ -175,6 +222,24 @@ const form = reactive({
 })
 
 const ipListError = ref('')
+const editIpListError = ref('')
+
+const editForm = reactive({
+  name: '',
+  dialAddrsText: '',
+  egressIpsText: '',
+  region: '',
+  isp: '',
+  dialAddrs6Text: '',
+  egressIps6Text: '',
+})
+
+function joinAddressList(addrs: string[] | null | undefined): string {
+  if (!addrs || addrs.length === 0) {
+    return ''
+  }
+  return addrs.join('\n')
+}
 
 function parseIpList(raw: string): string[] {
   return raw
@@ -183,40 +248,65 @@ function parseIpList(raw: string): string[] {
     .filter((s) => s.length > 0)
 }
 
-function buildCreateBody(): CreateOperatorNodeBody | null {
-  ipListError.value = ''
-  const dialAddrs = parseIpList(form.dialAddrsText)
-  const egressIps = parseIpList(form.egressIpsText)
+type NodeAddressForm = {
+  name: string
+  region: string
+  isp: string
+  dialAddrsText: string
+  egressIpsText: string
+  dialAddrs6Text: string
+  egressIps6Text: string
+  nodeGroupId?: string
+}
+
+function buildNodeAddressBody(
+  src: NodeAddressForm,
+  setError: (msg: string) => void,
+): PatchOperatorNodeBody | null {
+  setError('')
+  const dialAddrs = parseIpList(src.dialAddrsText)
+  const egressIps = parseIpList(src.egressIpsText)
   if (dialAddrs.length === 0 || egressIps.length === 0) {
-    ipListError.value = t('nodes.ipListRequired')
+    setError(t('nodes.ipListRequired'))
     return null
   }
   if (dialAddrs.length !== egressIps.length) {
-    ipListError.value = t('nodes.ipListMismatch')
+    setError(t('nodes.ipListMismatch'))
     return null
   }
-  const dialAddrs6 = parseIpList(form.dialAddrs6Text)
-  const egressIps6 = parseIpList(form.egressIps6Text)
+  const dialAddrs6 = parseIpList(src.dialAddrs6Text)
+  const egressIps6 = parseIpList(src.egressIps6Text)
   const hasV6 = dialAddrs6.length > 0 || egressIps6.length > 0
   if (hasV6 && (dialAddrs6.length === 0 || egressIps6.length === 0)) {
-    ipListError.value = t('nodes.ip6ListRequired')
+    setError(t('nodes.ip6ListRequired'))
     return null
   }
   if (dialAddrs6.length !== egressIps6.length) {
-    ipListError.value = t('nodes.ip6ListMismatch')
+    setError(t('nodes.ip6ListMismatch'))
     return null
   }
-  const body: CreateOperatorNodeBody = {
-    name: form.name.trim(),
+  const body: PatchOperatorNodeBody = {
+    name: src.name.trim(),
     dialAddrs,
     egressIps,
-    region: form.region.trim(),
-    isp: form.isp.trim(),
+    region: src.region.trim(),
+    isp: src.isp.trim(),
   }
   if (dialAddrs6.length > 0) {
     body.dialAddrs6 = dialAddrs6
     body.egressIps6 = egressIps6
   }
+  return body
+}
+
+function buildCreateBody(): CreateOperatorNodeBody | null {
+  const base = buildNodeAddressBody(form, (msg) => {
+    ipListError.value = msg
+  })
+  if (!base) {
+    return null
+  }
+  const body: CreateOperatorNodeBody = { ...base }
   if (form.nodeGroupId) {
     body.nodeGroupId = form.nodeGroupId
   }
@@ -311,6 +401,44 @@ async function onUntrust(nodeID: string) {
     await reloadNodes()
   } finally {
     busyId.value = ''
+  }
+}
+
+function openEdit(node: OperatorNode) {
+  editingNode.value = node
+  editIpListError.value = ''
+  editForm.name = node.name
+  editForm.region = node.region
+  editForm.isp = node.isp ?? ''
+  editForm.dialAddrsText = joinAddressList(node.dialAddrs)
+  editForm.egressIpsText = joinAddressList(node.egressIps)
+  editForm.dialAddrs6Text = joinAddressList(node.dialAddrs6)
+  editForm.egressIps6Text = joinAddressList(node.egressIps6)
+}
+
+function closeEdit() {
+  editingNode.value = null
+  editIpListError.value = ''
+}
+
+async function onSaveEdit() {
+  if (!editingNode.value || savingEdit.value) {
+    return
+  }
+  const body = buildNodeAddressBody(editForm, (msg) => {
+    editIpListError.value = msg
+  })
+  if (!body) {
+    return
+  }
+  const nodeID = editingNode.value.id
+  savingEdit.value = true
+  try {
+    await patchOperatorNode(nodeID, body)
+    await reloadNodes()
+    closeEdit()
+  } finally {
+    savingEdit.value = false
   }
 }
 
