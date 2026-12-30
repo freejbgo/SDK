@@ -180,6 +180,12 @@
   "customers": {
     "nav": "客戶管理",
     "backToNodes": "返回節點列表",
+    "createAccountHeading": "建立客戶帳號",
+    "createAccountHint": "不依賴開放註冊。帳號建立後信箱視為已驗證，客戶可直接用此密碼登入；也可關閉註冊後僅由營運開戶。",
+    "createPassword": "初始密碼（8–72 位）",
+    "createAccountSubmit": "建立客戶",
+    "createAccountFailed": "建立失敗，請檢查信箱與密碼。",
+    "createEmailTaken": "該信箱已被使用。",
     "email": "信箱",
     "status": "狀態",
     "statusActive": "正常",
