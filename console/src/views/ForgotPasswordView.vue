@@ -26,7 +26,6 @@ onMounted(async () => {
     branding.value = {
       productName: 'Shield',
       browserTitle: 'Shield',
-      logoUrl: '/v1/branding/logo',
     }
   }
 })
