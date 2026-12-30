@@ -81,6 +81,8 @@ vault.centos.org。已经在用其他镜像的不动。
   SHIELD_CONSOLE_PUBLIC_URL  控制台登录公网 URL（如 https://111.aaa.com）；默认据此推导 PC SessionURL 为 https://api.aaa.com/v1/session
   SHIELD_PANEL_PUBLIC_URL    直接指定 PC SessionURL 的根（不含 /v1/session）；设了则优先于 api 子域推导
   SHIELD_SDK_USE_API_SUBDOMAIN  为 0 时不从 SHIELD_CONSOLE_PUBLIC_URL 推导 api 子域（默认 1）
+  域名变更后可在主控执行: sudo SHIELD_CONSOLE_PUBLIC_URL=https://控制台域名 /opt/shield/scripts/repack-sdk-pc-sessionurl.sh
+                        或在运营设置「一键重打包 SDK」（覆盖 deploy/sdk/shield-sdk.zip，不经 GitHub）
   SHIELD_DOCKER_MIRROR_CN    默认 1：写入国内常用 Docker registry-mirrors（海外装主控设 0）
   SHIELD_DOCKER_REGISTRY_MIRRORS  覆盖镜像列表，逗号或空格分隔 URL（设后优先于 SHIELD_DOCKER_MIRROR_CN）
   SHIELD_DOCKER_REGISTRY_MIRROR_FORCE=1  已有 daemon.json 时也覆盖 registry-mirrors

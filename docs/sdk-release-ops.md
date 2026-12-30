@@ -33,11 +33,22 @@ curl -fsSL .../install.sh | bash
 
 1. 下载（或 `SHIELD_SDK_SKIP_FETCH=1` 使用 `deploy/sdk/shield-sdk.zip`）  
 2. `verify-sdk-zip-contents.sh` 校验  
-3. **默认**按主控地址重链 Win/Linux 库中的 `SessionURL`（CDN 域名用 `SHIELD_PANEL_PUBLIC_URL=https://你的域名`；`SHIELD_SDK_SKIP_REPACK_PC=1` 可关闭）
+3. **默认**重链 Win/Linux 库中的 `SessionURL`：设 `SHIELD_CONSOLE_PUBLIC_URL=https://控制台登录域名` 时推导为 `https://api.{主域}/v1/session`；或直接 `SHIELD_PANEL_PUBLIC_URL`；`SHIELD_SDK_SKIP_REPACK_PC=1` 可关闭
 
 无全量 Release → **安装失败**（不会回退到半成品本地编包）。
 
-## 3. 未开 Actions / 离线时
+## 3. 域名就绪后只改 SessionURL（不重新下 GitHub）
+
+控制台 **运营设置 → 一键重打包 SDK**，或在主控机：
+
+```bash
+sudo SHIELD_CONSOLE_PUBLIC_URL=https://111.aaa.com \
+  /opt/shield/scripts/repack-sdk-pc-sessionurl.sh
+```
+
+在**本机同名覆盖** `deploy/sdk/shield-sdk.zip` 与 `shield-sdk.json`（GitHub Release 不变）。需 `deploy/.env` 中 `SHIELD_INSTALL_ROOT=/opt/shield`，且 control 容器挂载 Docker 与安装目录（见 `deploy/compose.yaml`）。
+
+## 4. 未开 Actions / 离线时
 
 | 场景 | 做法 |
 | --- | --- |
@@ -45,7 +56,7 @@ curl -fsSL .../install.sh | bash
 | 内网镜像 | `SHIELD_SDK_PREFETCH_URL`（`https://` 或 `file://`） |
 | 仅改脚本、无 zip | **不能**装出可交付主控；本地用 `scripts/pack-sdk.sh` 仅用于维护打包脚本，不是客户包 |
 
-## 4. 验收
+## 5. 验收
 
 1. 控制台 **下载 SDK** → 体积 **数十 MB**。  
 2. `./scripts/verify-sdk-zip-contents.sh deploy/sdk/shield-sdk.zip`  

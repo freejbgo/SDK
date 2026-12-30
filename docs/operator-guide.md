@@ -177,6 +177,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 | SDK | 说明 |
 | --- | --- |
 | 控制台下载 | 登录后顶部 **「下载 SDK」** 或实例详情页：统一下载 `shield-sdk.zip`（客户与运营均可） |
+| 多客户/多实例 | 同一主控共用 **一个** SessionURL（如 `https://api.你的主域/v1/session`）；**实例 UUID + 密钥** 在 `Shield_Init` 区分租户，主控只返回该实例的规则与节点，不会串数据 |
 | `Shield_*` | Windows/Android/iOS demo：`demo/windows` 等 |
 | clink 兼容 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
 | 鸿蒙 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) |
