@@ -5,14 +5,18 @@
         <h1>{{ title }}</h1>
       </header>
       <section class="panel">
+        <h2 class="panel-title">{{ t('nodeGroups.sectionTitle') }}</h2>
+        <p class="hint">{{ t('nodeGroups.intro') }}</p>
+        <form class="create-inline" @submit.prevent="onCreateGroup">
+          <label>
+            <span>{{ t('nodeGroups.newName') }}</span>
+            <input v-model="newGroupName" type="text" maxlength="64" required />
+          </label>
+          <button type="submit" :disabled="creatingGroup">{{ t('nodeGroups.create') }}</button>
+        </form>
+      </section>
+      <section class="panel">
         <h2 class="panel-title">{{ t('nodes.create') }}</h2>
-      <form class="create-inline" @submit.prevent="onCreateGroup">
-        <label>
-          <span>{{ t('nodeGroups.newName') }}</span>
-          <input v-model="newGroupName" type="text" maxlength="64" required />
-        </label>
-        <button type="submit" :disabled="creatingGroup">{{ t('nodeGroups.create') }}</button>
-      </form>
       <form class="create" @submit.prevent="onCreate">
         <label>
           <span>{{ t('nodes.name') }}</span>
@@ -41,13 +45,14 @@
           <input v-model="form.isp" type="text" maxlength="32" />
         </label>
         <label>
-          <span>{{ t('nodes.dialAddr6') }}</span>
-          <input v-model="form.dialAddr6" type="text" />
+          <span>{{ t('nodes.dialAddrs6') }}</span>
+          <textarea v-model="form.dialAddrs6Text" rows="3" :placeholder="t('nodes.ip6ListPlaceholder')" />
         </label>
         <label>
-          <span>{{ t('nodes.egressIp6') }}</span>
-          <input v-model="form.egressIp6" type="text" />
+          <span>{{ t('nodes.egressIps6') }}</span>
+          <textarea v-model="form.egressIps6Text" rows="3" :placeholder="t('nodes.ip6ListPlaceholder')" />
         </label>
+        <p class="hint">{{ t('nodes.ip6ListHint') }}</p>
         <label>
           <span>{{ t('nodes.nodeGroup') }}</span>
           <select v-model="form.nodeGroupId">
@@ -57,6 +62,7 @@
             </option>
           </select>
         </label>
+        <p class="hint">{{ t('nodes.nodeGroupHint') }}</p>
         <button type="submit" :disabled="creating">{{ t('nodes.create') }}</button>
       </form>
       <div v-if="installCommand" class="revealed">
@@ -152,8 +158,8 @@ const form = reactive({
   egressIpsText: '',
   region: '',
   isp: '',
-  dialAddr6: '',
-  egressIp6: '',
+  dialAddrs6Text: '',
+  egressIps6Text: '',
   nodeGroupId: '',
 })
 
@@ -178,12 +184,15 @@ function buildCreateBody(): CreateOperatorNodeBody | null {
     ipListError.value = t('nodes.ipListMismatch')
     return null
   }
-  const d6 = form.dialAddr6.trim()
-  const e6 = form.egressIp6.trim()
-  const hasD6 = d6 !== ''
-  const hasE6 = e6 !== ''
-  if (hasD6 !== hasE6) {
-    ipListError.value = t('nodes.ipv6PairRequired')
+  const dialAddrs6 = parseIpList(form.dialAddrs6Text)
+  const egressIps6 = parseIpList(form.egressIps6Text)
+  const hasV6 = dialAddrs6.length > 0 || egressIps6.length > 0
+  if (hasV6 && (dialAddrs6.length === 0 || egressIps6.length === 0)) {
+    ipListError.value = t('nodes.ip6ListRequired')
+    return null
+  }
+  if (dialAddrs6.length !== egressIps6.length) {
+    ipListError.value = t('nodes.ip6ListMismatch')
     return null
   }
   const body: CreateOperatorNodeBody = {
@@ -194,9 +203,9 @@ function buildCreateBody(): CreateOperatorNodeBody | null {
     region: form.region.trim(),
     isp: form.isp.trim(),
   }
-  if (hasD6 && hasE6) {
-    body.dialAddrs6 = [d6]
-    body.egressIps6 = [e6]
+  if (dialAddrs6.length > 0) {
+    body.dialAddrs6 = dialAddrs6
+    body.egressIps6 = egressIps6
   }
   if (form.nodeGroupId) {
     body.nodeGroupId = form.nodeGroupId
