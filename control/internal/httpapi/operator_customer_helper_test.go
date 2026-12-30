@@ -17,7 +17,7 @@ func enableRegistration(t *testing.T, pool *pgxpool.Pool, ctx context.Context) {
 
 func registerCustomer(t *testing.T, srvURL, email string) string {
 	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(
-		`{"email":"`+email+`","password":"secret-12"}`,
+		registerCustomerJSON(email),
 	)))
 	if err != nil {
 		t.Fatalf("register: %v", err)

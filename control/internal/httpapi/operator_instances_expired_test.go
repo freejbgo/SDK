@@ -15,7 +15,7 @@ func TestGetOperatorInstancesIncludesExpiredInstance(t *testing.T) {
 		t.Fatalf("registration: %v", err)
 	}
 
-	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"expired-op@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"loginName":"expired_op","email":"expired-op@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

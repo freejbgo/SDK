@@ -74,6 +74,7 @@ func setupSessionHTTPServerWithRedis(t *testing.T, rdb *redis.Client) (*pgxpool.
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)

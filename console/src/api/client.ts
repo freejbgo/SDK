@@ -125,11 +125,11 @@ export async function fetchBranding(): Promise<Branding> {
   return normalizeBranding((await resp.json()) as Branding)
 }
 
-export async function login(email: string, password: string): Promise<AuthResult> {
+export async function login(loginName: string, password: string): Promise<AuthResult> {
   const resp = await apiFetch('/v1/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ loginName, password }),
   })
   if (resp.status === 403) {
     try {
@@ -154,11 +154,15 @@ export async function login(email: string, password: string): Promise<AuthResult
 
 export type RegisterResult = AuthResult | { pendingVerification: true }
 
-export async function register(email: string, password: string): Promise<RegisterResult> {
+export async function register(
+  loginName: string,
+  email: string,
+  password: string,
+): Promise<RegisterResult> {
   const resp = await apiFetch('/v1/auth/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ loginName, email, password }),
   })
   if (resp.status === 503) {
     throw new Error('mail_unavailable')
@@ -493,6 +497,7 @@ export type NewInstanceDefaults = {
 
 export type OperatorCustomer = {
   id: string
+  loginName: string
   email: string
   status: 'active' | 'frozen'
   createdAt: string
@@ -522,6 +527,7 @@ export async function listOperatorCustomers(
 }
 
 export async function createOperatorCustomer(
+  loginName: string,
   email: string,
   password: string,
 ): Promise<OperatorCustomer> {
@@ -531,7 +537,7 @@ export async function createOperatorCustomer(
       ...authHeaders(),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ loginName, email, password }),
   })
   if (resp.status === 401) {
     throw new Error('unauthorized')
@@ -540,7 +546,15 @@ export async function createOperatorCustomer(
     throw new Error('forbidden')
   }
   if (resp.status === 409) {
-    throw new Error('email_taken')
+    try {
+      const err = (await resp.json()) as { error?: { code?: string } }
+      throw new Error(err.error?.code ?? 'customer_conflict')
+    } catch (e) {
+      if (e instanceof Error && (e.message === 'email_taken' || e.message === 'login_name_taken')) {
+        throw e
+      }
+      throw new Error('customer_conflict')
+    }
   }
   if (resp.status !== 201) {
     throw new Error('create_customer_failed')

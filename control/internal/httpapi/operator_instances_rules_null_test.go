@@ -12,7 +12,7 @@ import (
 func TestGetOperatorInstancesRulesNeverNullInJSON(t *testing.T) {
 	_, srvURL, opToken := setupOperatorHTTPServer(t)
 
-	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"email":"no-rules-op@example.com","password":"secret-12"}`)))
+	regResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/register", "application/json", bytes.NewReader([]byte(`{"loginName":"no_rules_op","email":"no-rules-op@example.com","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("register: %v", err)
 	}

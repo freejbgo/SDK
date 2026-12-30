@@ -33,13 +33,19 @@ func handlePostOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 		dec := json.NewDecoder(limitRequestBody(w, r.Body))
 		dec.DisallowUnknownFields()
 		var body struct {
-			Email    string `json:"email"`
-			Password string `json:"password"`
+			LoginName string `json:"loginName"`
+			Email     string `json:"email"`
+			Password  string `json:"password"`
 		}
 		if err := dec.Decode(&body); err != nil {
 			if writeBodyTooLargeIfNeeded(w, err) {
 				return
 			}
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		loginName, err := auth.NormalizeLoginName(body.LoginName)
+		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -67,13 +73,17 @@ func handlePostOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			createdAt time.Time
 		)
 		err = pool.QueryRow(ctx, `
-			INSERT INTO users (email, password_hash, role, email_verified, status)
-			VALUES ($1, $2, 'customer', true, 'active')
+			INSERT INTO users (login_name, email, password_hash, role, email_verified, status)
+			VALUES ($1, $2, $3, 'customer', true, 'active')
 			RETURNING id, status, created_at
-		`, email, hash).Scan(&id, &status, &createdAt)
+		`, loginName, email, hash).Scan(&id, &status, &createdAt)
 		if err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+				if pgErr.ConstraintName == "users_login_name_key" {
+					writeJSONError(w, http.StatusConflict, "login_name_taken", "login name taken")
+					return
+				}
 				writeJSONError(w, http.StatusConflict, "email_taken", "email taken")
 				return
 			}
@@ -81,10 +91,14 @@ func handlePostOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			return
 		}
 
-		writeOperatorAudit(ctx, pool, sess.UserID, "customer.create", "customer", id.String(), map[string]string{"email": email})
+		writeOperatorAudit(ctx, pool, sess.UserID, "customer.create", "customer", id.String(), map[string]string{
+			"email":     email,
+			"loginName": loginName,
+		})
 
 		out := operatorCustomerJSON{
 			ID:                  strings.ToLower(id.String()),
+			LoginName:           loginName,
 			Email:               email,
 			Status:              status,
 			CreatedAt:           createdAt.UTC().Format(time.RFC3339Nano),

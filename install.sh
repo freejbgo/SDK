@@ -61,7 +61,8 @@ vault.centos.org。已经在用其他镜像的不动。
   --help          显示本说明
 
 环境变量（可选）:
-  OPERATOR_EMAIL        首次写入 deploy/.env 的运营邮箱，默认 admin@example.com
+  OPERATOR_EMAIL        首次写入 deploy/.env 的运营联系邮箱，默认 admin@example.com
+  OPERATOR_LOGIN_NAME   运营控制台登录名，默认 admin（3–32，字母数字下划线）
   OPERATOR_PASSWORD     首次写入的运营密码，8–72 字符；省略则随机生成
   POSTGRES_PASSWORD     首次写入的数据库密码；省略则随机生成
   SHIELD_REBUILD_CONSOLE=1
@@ -326,6 +327,14 @@ validate_email() {
     return 1
   fi
   [[ "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]]
+}
+
+validate_login_name() {
+  local name="$1"
+  if [[ ${#name} -lt 3 || ${#name} -gt 32 ]]; then
+    return 1
+  fi
+  [[ "$name" =~ ^[a-z0-9_]+$ ]]
 }
 
 validate_password() {
@@ -749,6 +758,13 @@ write_env() {
     return
   fi
 
+  login_name="${OPERATOR_LOGIN_NAME:-admin}"
+  login_name="${login_name,,}"
+  login_name="$(printf '%s' "$login_name" | tr -d '[:space:]')"
+  if ! validate_login_name "$login_name"; then
+    echo "OPERATOR_LOGIN_NAME 无效: ${OPERATOR_LOGIN_NAME:-}" >&2
+    return 1
+  fi
   email="${OPERATOR_EMAIL:-admin@example.com}"
   email="${email,,}"
   email="$(printf '%s' "$email" | tr -d '[:space:]')"
@@ -775,6 +791,7 @@ write_env() {
   {
     printf 'POSTGRES_PASSWORD=%s\n' "$pg"
     printf 'OPERATOR_EMAIL=%s\n' "$email"
+    printf 'OPERATOR_LOGIN_NAME=%s\n' "$login_name"
     printf 'OPERATOR_PASSWORD=%s\n' "$op"
   } >"$tmp"
   mv "$tmp" "$env_file"
@@ -956,9 +973,9 @@ pack_sdk() {
   fi
 
   echo "未获取全平台 SDK 包（新发版系统须先有 CI Release 全量 zip）。" >&2
-  echo "1) 在 GitHub 启用 Actions，打并推送 v* 标签（如 v0.1.0）触发「SDK unified pack」；" >&2
+  echo "1) 在 GitHub 启用 Actions，打并推送 v* 标签（如 v1.0.0）触发「SDK unified pack」；" >&2
   echo "   或 Actions 页手动 workflow_dispatch 该工作流，再用产物 / Release。" >&2
-  echo "2) 装主控时设 SHIELD_SDK_RELEASE_TAG=v0.1.0，或 SHIELD_SDK_PREFETCH_URL=全量 zip 直链。" >&2
+  echo "2) 装主控时设 SHIELD_SDK_RELEASE_TAG=v1.0.0，或 SHIELD_SDK_PREFETCH_URL=全量 zip 直链。" >&2
   echo "3) 或将 CI 全量 zip 放入 deploy/sdk/ 后 SHIELD_SDK_SKIP_FETCH=1 重跑 install。" >&2
   echo "步骤见仓库 docs/sdk-release-ops.md。" >&2
   exit 1
@@ -1057,7 +1074,7 @@ cert_has_ip() {
 }
 
 print_banner() {
-  local root="$1" email="$2" fresh="$3" panel_pw crt
+  local root="$1" email="$2" fresh="$3" panel_pw crt login_name
   echo
   echo "控制面已安装。"
   echo
@@ -1068,7 +1085,9 @@ print_banner() {
   if [[ -n "${PANEL_LOCAL_IPV4:-}" && "$PANEL_LOCAL_IPV4" != "127.0.0.1" && "$PANEL_LOCAL_IPV4" != "${PANEL_PUBLIC_IPV4:-}" ]]; then
     echo "  内网面板: https://${PANEL_LOCAL_IPV4}/"
   fi
-  echo "  运营账号: ${email}"
+  login_name="$(env_get OPERATOR_LOGIN_NAME "$root/deploy/.env")"
+  echo "  运营登录名: ${login_name:-admin}"
+  echo "  运营联系邮箱: ${email}"
   if [[ "$fresh" == "1" ]]; then
     panel_pw="$(env_get OPERATOR_PASSWORD "$root/deploy/.env")"
     echo "  运营密码: ${panel_pw}"

@@ -36,7 +36,7 @@ func TestPostOperatorCustomersCreatesCustomerWhenRegistrationClosed(t *testing.T
 		t.Fatalf("registration: %v", err)
 	}
 
-	body := []byte(`{"email":"ops-created@example.com","password":"secret-12"}`)
+	body := []byte(`{"loginName":"ops_created","email":"ops-created@example.com","password":"secret-12"}`)
 	resp, raw := postOperatorCustomer(t, srvURL, opToken, body)
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
@@ -52,7 +52,7 @@ func TestPostOperatorCustomersCreatesCustomerWhenRegistrationClosed(t *testing.T
 	}
 
 	loginResp, err := controlTestHTTPClient.Post(srvURL+"/v1/auth/login", "application/json",
-		bytes.NewReader([]byte(`{"email":"ops-created@example.com","password":"secret-12"}`)))
+		bytes.NewReader([]byte(`{"loginName":"ops_created","password":"secret-12"}`)))
 	if err != nil {
 		t.Fatalf("login: %v", err)
 	}
@@ -67,7 +67,7 @@ func TestPostOperatorCustomersEmailTaken(t *testing.T) {
 	_, srvURL, opToken := setupOperatorHTTPServer(t)
 	_ = registerCustomer(t, srvURL, "taken@example.com")
 
-	resp, _ := postOperatorCustomer(t, srvURL, opToken, []byte(`{"email":"taken@example.com","password":"secret-12"}`))
+	resp, _ := postOperatorCustomer(t, srvURL, opToken, []byte(`{"loginName":"taken","email":"taken@example.com","password":"secret-12"}`))
 	if resp.StatusCode != http.StatusConflict {
 		t.Fatalf("status: %d", resp.StatusCode)
 	}
@@ -77,7 +77,7 @@ func TestPostOperatorCustomersCustomerForbidden(t *testing.T) {
 	_, srvURL, _ := setupOperatorHTTPServer(t)
 	custToken := registerCustomer(t, srvURL, "forbid-create@example.com")
 
-	resp, _ := postOperatorCustomer(t, srvURL, custToken, []byte(`{"email":"new@example.com","password":"secret-12"}`))
+	resp, _ := postOperatorCustomer(t, srvURL, custToken, []byte(`{"loginName":"new","email":"new@example.com","password":"secret-12"}`))
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("status: %d", resp.StatusCode)
 	}

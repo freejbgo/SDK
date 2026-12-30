@@ -72,6 +72,7 @@ services:
       SDK_PACKAGE_PATH: /usr/share/shield/sdk/shield-sdk.zip
       SHIELD_INSTALL_ROOT: /shield-install
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
+      OPERATOR_LOGIN_NAME: ${OPERATOR_LOGIN_NAME:-}
       OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
     volumes:
       - shield-ca:/var/lib/shield

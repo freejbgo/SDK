@@ -13,6 +13,7 @@ import { persistLocale, resolveLocale } from '../i18n/locale'
 const { t, locale } = useI18n()
 const router = useRouter()
 
+const loginName = ref('')
 const email = ref('')
 const password = ref('')
 const submitting = ref(false)
@@ -49,7 +50,7 @@ async function onSubmit() {
   registerError.value = ''
   pendingVerification.value = false
   try {
-    const out = await register(email.value, password.value)
+    const out = await register(loginName.value.trim(), email.value.trim(), password.value)
     if ('pendingVerification' in out) {
       pendingVerification.value = true
       return
@@ -81,8 +82,21 @@ async function onSubmit() {
       </header>
       <form class="auth-form" @submit.prevent="onSubmit">
       <label>
+        <span>{{ t('register.loginName') }}</span>
+        <input
+          v-model="loginName"
+          type="text"
+          name="loginName"
+          autocomplete="username"
+          required
+          minlength="3"
+          maxlength="32"
+          pattern="[a-zA-Z0-9_]+"
+        />
+      </label>
+      <label>
         <span>{{ t('register.email') }}</span>
-        <input v-model="email" type="email" name="email" autocomplete="username" required />
+        <input v-model="email" type="email" name="email" autocomplete="email" required />
       </label>
       <label>
         <span>{{ t('register.password') }}</span>

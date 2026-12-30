@@ -55,6 +55,7 @@ func setupOperatorPool(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -68,7 +69,7 @@ func TestLoginRedisUnavailable(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	body := []byte(`{"email":"op@example.com","password":"op-secret-91"}`)
+	body := []byte(`{"loginName":"admin","password":"op-secret-91"}`)
 	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)
@@ -87,7 +88,7 @@ func TestRegisterRedisUnavailable(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	body := []byte(`{"email":"redis-roll@example.com","password":"secret-12"}`)
+	body := []byte(`{"loginName":"redis_roll","email":"redis-roll@example.com","password":"secret-12"}`)
 	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/register", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("post: %v", err)

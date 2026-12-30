@@ -18,6 +18,7 @@ import (
 
 type operatorCustomerJSON struct {
 	ID                   string                  `json:"id"`
+	LoginName            string                  `json:"loginName"`
 	Email                string                  `json:"email"`
 	Status               string                  `json:"status"`
 	CreatedAt            string                  `json:"createdAt"`
@@ -73,7 +74,7 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 		}
 
 		query := `
-			SELECT u.id, u.email, u.status, u.created_at,
+			SELECT u.id, u.login_name, u.email, u.status, u.created_at,
 				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id),
 				u.default_trial_days, u.default_device_limit,
 				u.default_concurrency_limit, u.default_bandwidth_mbps
@@ -104,6 +105,7 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 		for rows.Next() {
 			var (
 				id        uuid.UUID
+				loginName string
 				email     string
 				status    string
 				createdAt time.Time
@@ -113,12 +115,13 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				concur    *int
 				bw        *int
 			)
-			if err := rows.Scan(&id, &email, &status, &createdAt, &count, &trial, &device, &concur, &bw); err != nil {
+			if err := rows.Scan(&id, &loginName, &email, &status, &createdAt, &count, &trial, &device, &concur, &bw); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
 			items = append(items, operatorCustomerJSON{
 				ID:                  strings.ToLower(id.String()),
+				LoginName:           loginName,
 				Email:               email,
 				Status:              status,
 				CreatedAt:           createdAt.UTC().Format(time.RFC3339Nano),

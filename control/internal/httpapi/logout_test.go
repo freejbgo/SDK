@@ -32,6 +32,7 @@ func TestLogoutSuccess(t *testing.T) {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -44,7 +45,7 @@ func TestLogoutSuccess(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	loginBody := []byte(`{"email":"op@example.com","password":"op-secret-91"}`)
+	loginBody := []byte(`{"loginName":"admin","password":"op-secret-91"}`)
 	loginResp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(loginBody))
 	if err != nil {
 		t.Fatalf("login: %v", err)
@@ -116,6 +117,7 @@ func TestLogoutOtherTokenRemainsValid(t *testing.T) {
 		t.Fatalf("truncate: %v", err)
 	}
 	t.Setenv("OPERATOR_EMAIL", "op@example.com")
+	t.Setenv("OPERATOR_LOGIN_NAME", "admin")
 	t.Setenv("OPERATOR_PASSWORD", "op-secret-91")
 	if err := bootstrap.EnsureOperator(ctx, pool); err != nil {
 		t.Fatalf("bootstrap: %v", err)
@@ -128,7 +130,7 @@ func TestLogoutOtherTokenRemainsValid(t *testing.T) {
 	srv := httptest.NewServer(httpapi.New(pool, rdb))
 	defer srv.Close()
 
-	loginBody := []byte(`{"email":"op@example.com","password":"op-secret-91"}`)
+	loginBody := []byte(`{"loginName":"admin","password":"op-secret-91"}`)
 	tokenA := loginToken(t, srv.URL, loginBody)
 	tokenB := loginToken(t, srv.URL, loginBody)
 	if tokenA == tokenB {

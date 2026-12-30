@@ -1,9 +1,9 @@
 {
   "login": {
-    "email": "Email",
+    "loginName": "Login name",
     "password": "Password",
     "submit": "Sign in",
-    "errorInvalid": "Invalid email or password",
+    "errorInvalid": "Invalid login name or password",
     "errorEmailNotVerified": "Verify your email from the message we sent, then sign in.",
     "forgotPassword": "Forgot password?"
   },
@@ -26,7 +26,8 @@
     "backLogin": "Back to sign in"
   },
   "register": {
-    "email": "Email",
+    "loginName": "Login name",
+    "email": "Email (verification & password reset)",
     "password": "Password",
     "submit": "Create account",
     "pendingVerification": "Check your email for a verification link, then sign in.",
@@ -183,11 +184,13 @@
     "nav": "Customers",
     "backToNodes": "Back to nodes",
     "createAccountHeading": "Create customer account",
-    "createAccountHint": "Works even when public registration is off. Email is marked verified; the customer can sign in with the password you set here.",
+    "createAccountHint": "Works even when public registration is off. Customer signs in with the login name and password you set; email is marked verified for contact.",
     "createPassword": "Initial password (8–72 chars)",
     "createAccountSubmit": "Create customer",
     "createAccountFailed": "Create failed. Check email and password.",
     "createEmailTaken": "Email is already in use.",
+    "createLoginNameTaken": "Login name is already in use.",
+    "loginName": "Login name",
     "email": "Email",
     "status": "Status",
     "statusActive": "Active",
