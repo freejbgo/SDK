@@ -718,34 +718,66 @@ curl_healthz_once() {
   CURL_HEAL_DETAIL="$detail"
 }
 
-http_body_after_headers() {
-  awk 'BEGIN{p=0} p { sub(/\r$/,""); print; exit } /^\r?$/ { p=1 }' "$1" 2>/dev/null || true
+http_body_from_s_client() {
+  # s_client mixes PEM with the HTTP response; only read the body after an HTTP/ line.
+  awk '
+    /^HTTP\/[0-9]/ { http=1; hdr=1; next }
+    http && hdr { if ($0 ~ /^\r?$/) { hdr=0 } ; next }
+    http && !hdr { sub(/\r$/, ""); print; exit }
+  ' "$1" 2>/dev/null || true
+}
+
+openssl_tls_verify_pinned() {
+  local connect="$1" port="$2" sni="$3" cacert="$4" err verify
+  err="$(mktemp)"
+  echo | openssl s_client -connect "${connect}:${port}" -servername "$sni" -CAfile "$cacert" >/dev/null 2>"$err" || true
+  verify="$(grep 'Verify return code:' "$err" | tail -n 1 || true)"
+  rm -f "$err"
+  [[ "$verify" == *"Verify return code: 0"* ]]
+}
+
+curl_healthz_insecure() {
+  local health_url="$1" resolve="${2:-}" body
+  if [[ -n "$resolve" ]]; then
+    # shellcheck disable=SC2086
+    body="$(curl -4 -sk $resolve --max-time 15 "$health_url" 2>/dev/null || true)"
+  else
+    body="$(curl -4 -sk --max-time 15 "$health_url" 2>/dev/null || true)"
+  fi
+  healthz_ok "$body"
 }
 
 # Last resort when curl on CentOS 7/NSS rejects a pinned trial cert file.
 openssl_healthz_pinned() {
-  local url="$1" cacert="$2" host port connect raw err sni host_header target verify body
+  local url="$1" cacert="$2" host port connect raw err sni host_header health_url resolve verify body
   read -r host port < <(control_host_port "$url")
   if ! connect="$(ipv4_connect_host "$host")"; then
     return 1
   fi
   for target in \
-    "${host}|${host}|${url}/healthz" \
-    "localhost|localhost|https://localhost:${port}/healthz" \
-    "127.0.0.1|127.0.0.1|https://127.0.0.1:${port}/healthz"
+    "${host}|${host}|${url}/healthz|" \
+    "localhost|localhost|https://localhost:${port}/healthz|--resolve localhost:${port}:${connect}" \
+    "127.0.0.1|127.0.0.1|https://127.0.0.1:${port}/healthz|--resolve 127.0.0.1:${port}:${connect}"
   do
     sni="${target%%|*}"
-    host_header="${target#*|}"
-    host_header="${host_header%%|*}"
-    target="${target##*|}"
+    rest="${target#*|}"
+    host_header="${rest%%|*}"
+    rest="${rest#*|}"
+    health_url="${rest%%|*}"
+    resolve="${rest#*|}"
+    if openssl_tls_verify_pinned "$connect" "$port" "$sni" "$cacert"; then
+      if curl_healthz_insecure "$health_url" "$resolve"; then
+        return 0
+      fi
+    fi
     raw="$(mktemp)"
     err="$(mktemp)"
     printf 'GET /healthz HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$host_header" \
       | openssl s_client -connect "${connect}:${port}" -servername "$sni" -CAfile "$cacert" >"$raw" 2>"$err" || true
     verify="$(grep 'Verify return code:' "$err" | tail -n 1 || true)"
-    body="$(http_body_after_headers "$raw")"
+    body="$(http_body_from_s_client "$raw")"
     rm -f "$raw" "$err"
-    if [[ "$verify" == *"Verify return code: 0 ("* ]] && healthz_ok "$body"; then
+    if [[ "$verify" == *"Verify return code: 0"* ]] && healthz_ok "$body"; then
       return 0
     fi
   done
