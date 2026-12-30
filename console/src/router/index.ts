@@ -12,6 +12,7 @@ import OperatorInstancesView from '../views/OperatorInstancesView.vue'
 import OperatorInstanceDetailView from '../views/OperatorInstanceDetailView.vue'
 import OperatorCustomersView from '../views/OperatorCustomersView.vue'
 import OperatorNodesView from '../views/OperatorNodesView.vue'
+import OperatorNodeGroupsView from '../views/OperatorNodeGroupsView.vue'
 import OperatorUsageView from '../views/OperatorUsageView.vue'
 import OperatorAuditView from '../views/OperatorAuditView.vue'
 import OperatorAlertsView from '../views/OperatorAlertsView.vue'
@@ -33,6 +34,7 @@ export const router = createRouter({
     { path: '/account/password', name: 'change-password', component: ChangePasswordView },
     { path: '/sdk', name: 'sdk-download', component: SdkDownloadView },
     { path: '/operator/nodes', name: 'operator-nodes', component: OperatorNodesView },
+    { path: '/operator/node-groups', name: 'operator-node-groups', component: OperatorNodeGroupsView },
     { path: '/operator/customers', name: 'operator-customers', component: OperatorCustomersView },
     { path: '/operator/instances', name: 'operator-instances', component: OperatorInstancesView },
     {

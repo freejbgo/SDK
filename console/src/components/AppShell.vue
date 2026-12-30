@@ -82,6 +82,7 @@ onMounted(async () => {
         <p class="app-nav-label">{{ t('nav.operatorSection') }}</p>
         <nav class="app-nav" :aria-label="t('nav.operatorSection')">
           <RouterLink to="/operator/nodes">{{ t('nav.nodes') }}</RouterLink>
+          <RouterLink to="/operator/node-groups">{{ t('nav.nodeGroups') }}</RouterLink>
           <RouterLink to="/operator/customers">{{ t('customers.nav') }}</RouterLink>
           <RouterLink to="/operator/instances">{{ t('operatorInstances.viewInstances') }}</RouterLink>
           <RouterLink to="/operator/usage">{{ t('usage.nav') }}</RouterLink>

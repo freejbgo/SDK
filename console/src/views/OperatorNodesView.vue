@@ -5,17 +5,6 @@
         <h1>{{ title }}</h1>
       </header>
       <section class="panel">
-        <h2 class="panel-title">{{ t('nodeGroups.sectionTitle') }}</h2>
-        <p class="hint">{{ t('nodeGroups.intro') }}</p>
-        <form class="create-inline" @submit.prevent="onCreateGroup">
-          <label>
-            <span>{{ t('nodeGroups.newName') }}</span>
-            <input v-model="newGroupName" type="text" maxlength="64" required />
-          </label>
-          <button type="submit" :disabled="creatingGroup">{{ t('nodeGroups.create') }}</button>
-        </form>
-      </section>
-      <section class="panel">
         <h2 class="panel-title">{{ t('nodes.create') }}</h2>
       <form class="create" @submit.prevent="onCreate">
         <label>
@@ -62,7 +51,10 @@
             </option>
           </select>
         </label>
-        <p class="hint">{{ t('nodes.nodeGroupHint') }}</p>
+        <p class="hint">
+          {{ t('nodes.nodeGroupHint') }}
+          <RouterLink to="/operator/node-groups">{{ t('nodes.manageNodeGroups') }}</RouterLink>
+        </p>
         <button type="submit" :disabled="creating">{{ t('nodes.create') }}</button>
       </form>
       <div v-if="installCommand" class="revealed">
@@ -121,10 +113,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import {
   createOperatorNode,
-  createOperatorNodeGroup,
   fetchBranding,
   listOperatorNodeGroups,
   listOperatorNodes,
@@ -146,8 +137,6 @@ const installCommand = ref('')
 const copied = ref(false)
 const nodes = ref<OperatorNode[]>([])
 const trustingId = ref('')
-const creatingGroup = ref(false)
-const newGroupName = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 
@@ -216,24 +205,6 @@ function buildCreateBody(): CreateOperatorNodeBody | null {
 async function reloadGroups() {
   const data = await listOperatorNodeGroups()
   groups.value = data.items
-}
-
-async function onCreateGroup() {
-  if (creatingGroup.value) {
-    return
-  }
-  const name = newGroupName.value.trim()
-  if (!name) {
-    return
-  }
-  creatingGroup.value = true
-  try {
-    await createOperatorNodeGroup(name)
-    newGroupName.value = ''
-    await reloadGroups()
-  } finally {
-    creatingGroup.value = false
-  }
 }
 
 async function reloadNodes() {
