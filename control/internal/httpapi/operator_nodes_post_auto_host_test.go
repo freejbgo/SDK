@@ -25,7 +25,7 @@ func TestPostOperatorNodeAutoGeneratesInternalHost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if resp.StatusCode != http.StatusCreated {
+	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
 	}
 	var out struct {

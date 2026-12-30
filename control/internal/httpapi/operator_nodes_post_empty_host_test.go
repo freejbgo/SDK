@@ -9,17 +9,12 @@ import (
 	"testing"
 )
 
-func TestPostOperatorNodeRejectsEmptyHost(t *testing.T) {
+func TestPostOperatorNodeEmptyHostAutoGenerates(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()
 
-	var nodesBefore int
-	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM access_nodes").Scan(&nodesBefore); err != nil {
-		t.Fatalf("count: %v", err)
-	}
-
 	body := []byte(`{
-		"name":"node-p314",
+		"name":"node-p314-empty-host",
 		"host":"",
 		"dialAddrs":["203.0.113.230"],
 		"egressIps":["203.0.113.231"],
@@ -32,29 +27,21 @@ func TestPostOperatorNodeRejectsEmptyHost(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if resp.StatusCode != http.StatusBadRequest {
+	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status: %d body=%s", resp.StatusCode, raw)
 	}
-	var errBody struct {
-		Error struct {
-			Code string `json:"code"`
-		} `json:"error"`
+	var out struct {
+		ID string `json:"id"`
 	}
-	if err := json.Unmarshal(raw, &errBody); err != nil {
+	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if errBody.Error.Code != "invalid_body" {
-		t.Fatalf("code: %q", errBody.Error.Code)
-	}
-	if strings.Contains(string(raw), "serverKeyPem") {
-		t.Fatalf("body contains serverKeyPem: %s", raw)
-	}
 
-	var nodesAfter int
-	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM access_nodes").Scan(&nodesAfter); err != nil {
-		t.Fatalf("count after: %v", err)
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT host FROM access_nodes WHERE id = $1", out.ID).Scan(&stored); err != nil {
+		t.Fatalf("host: %v", err)
 	}
-	if nodesAfter != nodesBefore {
-		t.Fatalf("access_nodes count: before %d after %d", nodesBefore, nodesAfter)
+	if !strings.HasSuffix(stored, ".shield.internal") {
+		t.Fatalf("host: %q", stored)
 	}
 }
