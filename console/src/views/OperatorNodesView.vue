@@ -77,6 +77,7 @@
             <th>{{ t('nodes.dialAddr6') }}</th>
             <th>{{ t('nodes.egressIp6') }}</th>
             <th>{{ t('nodes.trusted') }}</th>
+            <th>{{ t('nodes.gostOk') }}</th>
             <th>{{ t('nodes.lastHeartbeat') }}</th>
             <th>{{ t('nodes.actions') }}</th>
           </tr>
@@ -92,20 +93,37 @@
             <td>{{ formatAddressList(node.dialAddrs6) }}</td>
             <td>{{ formatAddressList(node.egressIps6) }}</td>
             <td>{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
+            <td>{{ node.gostOk ? t('nodes.gostOkYes') : t('nodes.gostOkNo') }}</td>
             <td>{{ node.lastHeartbeatAt ?? '' }}</td>
-            <td>
+            <td class="actions">
               <button
+                v-if="!node.trusted"
                 type="button"
-                :disabled="!node.spkiSha256 || node.trusted || trustingId === node.id"
+                :disabled="!node.spkiSha256 || busyId === node.id"
                 @click="onTrust(node.id)"
               >
                 {{ t('nodes.trust') }}
               </button>
-              <span v-if="!node.spkiSha256" class="hint">{{ t('nodes.trustWaitHeartbeat') }}</span>
+              <button
+                v-else
+                type="button"
+                :disabled="busyId === node.id"
+                @click="onUntrust(node.id)"
+              >
+                {{ t('nodes.untrust') }}
+              </button>
+              <button type="button" :disabled="busyId === node.id" @click="onDelete(node)">
+                {{ t('nodes.delete') }}
+              </button>
+              <p v-if="!node.spkiSha256 && !node.lastHeartbeatAt" class="hint">
+                {{ t('nodes.trustWaitHeartbeat') }}
+              </p>
+              <p v-else-if="!node.spkiSha256" class="hint">{{ t('nodes.trustWaitSpki') }}</p>
             </td>
           </tr>
         </tbody>
       </table>
+      <p v-if="nodes.length" class="hint">{{ t('nodes.manageHint') }}</p>
       </div>
     </main>
   </AppShell>
@@ -119,8 +137,10 @@ import {
   createOperatorNode,
   fetchBranding,
   listOperatorNodeGroups,
+  deleteOperatorNode,
   listOperatorNodes,
   trustOperatorNode,
+  untrustOperatorNode,
   type OperatorNodeGroup,
   type CreateOperatorNodeBody,
   type OperatorNode,
@@ -139,7 +159,7 @@ const creating = ref(false)
 const installCommand = ref('')
 const copied = ref(false)
 const nodes = ref<OperatorNode[]>([])
-const trustingId = ref('')
+const busyId = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 
@@ -269,15 +289,44 @@ async function copyInstall() {
 }
 
 async function onTrust(nodeID: string) {
-  if (trustingId.value) {
+  if (busyId.value) {
     return
   }
-  trustingId.value = nodeID
+  busyId.value = nodeID
   try {
     await trustOperatorNode(nodeID)
     await reloadNodes()
   } finally {
-    trustingId.value = ''
+    busyId.value = ''
+  }
+}
+
+async function onUntrust(nodeID: string) {
+  if (busyId.value) {
+    return
+  }
+  busyId.value = nodeID
+  try {
+    await untrustOperatorNode(nodeID)
+    await reloadNodes()
+  } finally {
+    busyId.value = ''
+  }
+}
+
+async function onDelete(node: OperatorNode) {
+  if (busyId.value) {
+    return
+  }
+  if (!window.confirm(t('nodes.deleteConfirm', { name: node.name }))) {
+    return
+  }
+  busyId.value = node.id
+  try {
+    await deleteOperatorNode(node.id)
+    await reloadNodes()
+  } finally {
+    busyId.value = ''
   }
 }
 </script>

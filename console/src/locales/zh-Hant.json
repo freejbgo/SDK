@@ -169,7 +169,15 @@
     "lastHeartbeat": "最近心跳",
     "actions": "操作",
     "trust": "信任",
+    "untrust": "取消信任",
+    "delete": "刪除",
+    "deleteConfirm": "確定刪除節點「{name}」？主控記錄會刪除；機器上的 agent 需自行停服。證書到期前舊連線仍可能連上未關埠口。",
+    "manageHint": "第一版不能修改已有節點的撥號、區域等屬性；要改請刪除後重新建立。取消信任後節點不再進入玩家引導；信任後才接入。",
+    "gostOk": "轉發正常",
+    "gostOkYes": "是",
+    "gostOkNo": "否",
     "trustWaitHeartbeat": "先等待心跳",
+    "trustWaitSpki": "有心跳但尚未上報證書指紋，請檢查節點 /etc/shield/server.crt 與 node-agent 是否正常。",
     "nodeGroup": "節點組"
   },
   "nodeGroups": {
