@@ -180,6 +180,12 @@
   "customers": {
     "nav": "Customers",
     "backToNodes": "Back to nodes",
+    "createAccountHeading": "Create customer account",
+    "createAccountHint": "Works even when public registration is off. Email is marked verified; the customer can sign in with the password you set here.",
+    "createPassword": "Initial password (8–72 chars)",
+    "createAccountSubmit": "Create customer",
+    "createAccountFailed": "Create failed. Check email and password.",
+    "createEmailTaken": "Email is already in use.",
     "email": "Email",
     "status": "Status",
     "statusActive": "Active",

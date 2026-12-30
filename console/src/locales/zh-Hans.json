@@ -180,6 +180,12 @@
   "customers": {
     "nav": "客户管理",
     "backToNodes": "返回节点列表",
+    "createAccountHeading": "创建客户账号",
+    "createAccountHint": "不依赖开放注册。账号创建后邮箱视为已验证，客户可直接用此处密码登录；也可关闭注册后仅由运营开户。",
+    "createPassword": "初始密码（8–72 位）",
+    "createAccountSubmit": "创建客户",
+    "createAccountFailed": "创建失败，请检查邮箱与密码。",
+    "createEmailTaken": "该邮箱已被使用。",
     "email": "邮箱",
     "status": "状态",
     "statusActive": "正常",
