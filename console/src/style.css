@@ -368,10 +368,14 @@ button[type='submit']:hover:not(:disabled),
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 1.25rem 1.35rem;
-  margin-top: 1rem;
   max-width: 28rem;
+  width: min(28rem, calc(100vw - 2rem));
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+}
+
+.edit-dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
 }
 
 .edit-dialog label {

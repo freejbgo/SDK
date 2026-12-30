@@ -900,6 +900,7 @@ export type OperatorInstanceRule = {
 
 export type OperatorInstance = {
   id: string
+  customerLoginName: string
   customerEmail: string
   name: string
   status: string
@@ -1106,7 +1107,7 @@ export async function deleteOperatorInstance(id: string): Promise<void> {
   }
 }
 
-export type OperatorInstanceDetail = Instance & { customerEmail: string }
+export type OperatorInstanceDetail = Instance & { customerLoginName: string; customerEmail: string }
 
 export async function getOperatorInstance(id: string): Promise<OperatorInstanceDetail> {
   const resp = await apiFetch(`/v1/operator/instances/${encodeURIComponent(id)}`, {
@@ -1290,6 +1291,7 @@ export async function patchOperatorInstance(
   }
   return {
     id: out.id,
+    customerLoginName: '',
     customerEmail: '',
     name: out.name,
     status: out.status,
@@ -1371,6 +1373,7 @@ function normalizeOperatorInstance(raw: OperatorInstance): OperatorInstance {
   const rules = Array.isArray(raw.rules) ? raw.rules : []
   return {
     ...raw,
+    customerLoginName: asString(raw.customerLoginName),
     customerEmail: asString(raw.customerEmail),
     name: asString(raw.name),
     status: asString(raw.status),

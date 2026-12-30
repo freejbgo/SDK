@@ -11,7 +11,9 @@
           <span>{{ t('operatorInstances.selectCustomer') }}</span>
           <select v-model="createCustomerId" required>
             <option disabled value="">{{ t('operatorInstances.selectCustomerPlaceholder') }}</option>
-            <option v-for="c in customers" :key="c.id" :value="c.id">{{ c.email }}</option>
+            <option v-for="c in customers" :key="c.id" :value="c.id" :title="c.email">
+              {{ c.loginName }}
+            </option>
           </select>
         </label>
         <label>
@@ -28,7 +30,7 @@
       <table class="list">
         <thead>
           <tr>
-            <th>{{ t('operatorInstances.customerEmail') }}</th>
+            <th>{{ t('operatorInstances.customer') }}</th>
             <th>{{ t('operatorInstances.instanceName') }}</th>
             <th>{{ t('operatorInstances.status') }}</th>
             <th>{{ t('operatorInstances.expireAt') }}</th>
@@ -41,7 +43,7 @@
         </thead>
         <tbody>
           <tr v-for="inst in items" :key="inst.id">
-            <td>{{ inst.customerEmail }}</td>
+            <td>{{ customerLabel(inst) }}</td>
             <td>
               <RouterLink :to="`/operator/instances/${inst.id}/manage`">{{ inst.name }}</RouterLink>
             </td>
@@ -84,7 +86,7 @@
       </table>
       </div>
 
-      <dialog v-if="editInst" ref="editDialog" class="edit-dialog" open @cancel.prevent="closeEdit">
+      <dialog v-if="editInst" ref="editDialog" class="edit-dialog" @cancel.prevent="closeEdit">
         <form method="dialog" @submit.prevent="onSaveEdit">
           <h3>{{ t('operatorInstances.editTitle', { name: editInst.name }) }}</h3>
           <label>
@@ -120,30 +122,36 @@
       </dialog>
 
       <h2>{{ t('operatorInstances.rulesHeading') }}</h2>
+      <p class="hint">{{ t('operatorInstances.rulesHint') }}</p>
       <div v-if="displayRows.length" class="table-wrap">
       <table class="list">
         <thead>
           <tr>
-            <th>{{ t('operatorInstances.customerEmail') }}</th>
+            <th>{{ t('operatorInstances.customer') }}</th>
             <th>{{ t('operatorInstances.instanceName') }}</th>
-            <th>{{ t('operatorInstances.originHost') }}</th>
+            <th>{{ t('operatorInstances.ruleName') }}</th>
+            <th>{{ t('operatorInstances.originEndpoint') }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in displayRows" :key="row.key">
-            <td v-if="row.showInstance" :rowspan="row.rowSpan">{{ row.email }}</td>
-            <td v-if="row.showInstance" :rowspan="row.rowSpan">{{ row.name }}</td>
-            <td>{{ row.originHost }}</td>
+            <td v-if="row.showInstance" :rowspan="row.rowSpan">{{ row.customer }}</td>
+            <td v-if="row.showInstance" :rowspan="row.rowSpan">
+              <RouterLink :to="`/operator/instances/${row.instanceId}/manage`">{{ row.name }}</RouterLink>
+            </td>
+            <td>{{ row.ruleName }}</td>
+            <td>{{ row.originEndpoint }}</td>
           </tr>
         </tbody>
       </table>
       </div>
+      <p v-else class="hint">{{ t('operatorInstances.rulesEmpty') }}</p>
     </main>
   </AppShell>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import {
@@ -162,6 +170,7 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import { customerLoginLabel } from '../utils/customerDisplay'
 import { formatInstant } from '../utils/formatTime'
 
 const { t, locale } = useI18n()
@@ -178,6 +187,7 @@ const createError = ref(false)
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 const busyId = ref('')
+const editDialog = ref<HTMLDialogElement | null>(null)
 const editInst = ref<OperatorInstance | null>(null)
 const savingEdit = ref(false)
 const editForm = ref({
@@ -190,23 +200,43 @@ const editForm = ref({
 
 type DisplayRow = {
   key: string
-  email: string
+  instanceId: string
+  customer: string
   name: string
-  originHost: string
+  ruleName: string
+  originEndpoint: string
   showInstance: boolean
   rowSpan: number
+}
+
+function customerLabel(inst: OperatorInstance): string {
+  return customerLoginLabel(inst.customerLoginName, inst.customerEmail)
+}
+
+function formatOriginEndpoint(host: string, port: number): string {
+  const h = host.trim()
+  if (!h) {
+    return ''
+  }
+  if (port > 0) {
+    return `${h}:${port}`
+  }
+  return h
 }
 
 const displayRows = computed(() => {
   const rows: DisplayRow[] = []
   for (const inst of items.value) {
     const rules = inst.rules ?? []
+    const customer = customerLabel(inst)
     if (rules.length === 0) {
       rows.push({
         key: inst.id,
-        email: inst.customerEmail,
+        instanceId: inst.id,
+        customer,
         name: inst.name,
-        originHost: '',
+        ruleName: t('operatorInstances.noRulesYet'),
+        originEndpoint: '—',
         showInstance: true,
         rowSpan: 1,
       })
@@ -214,11 +244,14 @@ const displayRows = computed(() => {
     }
     for (let idx = 0; idx < rules.length; idx++) {
       const rule = rules[idx]
+      const endpoint = formatOriginEndpoint(rule.originHost, rule.originPort)
       rows.push({
         key: `${inst.id}-${rule.id}`,
-        email: inst.customerEmail,
+        instanceId: inst.id,
+        customer,
         name: inst.name,
-        originHost: rule.originHost,
+        ruleName: rule.name,
+        originEndpoint: endpoint || '—',
         showInstance: idx === 0,
         rowSpan: rules.length,
       })
@@ -245,7 +278,7 @@ function statusLabel(status: string): string {
   return t('operatorInstances.statusActive')
 }
 
-function openEdit(inst: OperatorInstance) {
+async function openEdit(inst: OperatorInstance) {
   editInst.value = inst
   const expireAt = inst.expireAt ?? ''
   editForm.value = {
@@ -255,9 +288,12 @@ function openEdit(inst: OperatorInstance) {
     bandwidthMbps: inst.bandwidthMbps,
     nodeGroupId: inst.nodeGroupId ?? '',
   }
+  await nextTick()
+  editDialog.value?.showModal()
 }
 
 function closeEdit() {
+  editDialog.value?.close()
   editInst.value = null
 }
 

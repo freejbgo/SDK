@@ -72,8 +72,9 @@ func TestGetOperatorInstancesListsRulesAndDisabled(t *testing.T) {
 
 	var out struct {
 		Items []struct {
-			Status string `json:"status"`
-			Rules  []struct {
+			CustomerLoginName string `json:"customerLoginName"`
+			Status            string `json:"status"`
+			Rules             []struct {
 				OriginHost string `json:"originHost"`
 			} `json:"rules"`
 		} `json:"items"`
@@ -86,6 +87,9 @@ func TestGetOperatorInstancesListsRulesAndDisabled(t *testing.T) {
 	}
 	var sawActive, sawDisabled bool
 	for _, item := range out.Items {
+		if item.CustomerLoginName != "op_inst" {
+			t.Fatalf("customerLoginName: %q", item.CustomerLoginName)
+		}
 		if item.Status == "active" {
 			sawActive = true
 		}

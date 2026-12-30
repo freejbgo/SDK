@@ -5,8 +5,12 @@
         <RouterLink to="/operator/instances">{{ t('operatorInstances.backToInstances') }}</RouterLink>
       </p>
       <h1>{{ instance?.name ?? '…' }}</h1>
-      <p v-if="instance?.customerEmail" class="hint">
-        {{ t('operatorInstances.customerEmail') }}: {{ instance.customerEmail }}
+      <p v-if="instance?.customerEmail || instance?.customerLoginName" class="hint">
+        {{ t('operatorInstances.customer') }}:
+        {{ customerLoginLabel(instance.customerLoginName, instance.customerEmail) }}
+        <span v-if="instance.customerLoginName && instance.customerEmail" class="muted-email">
+          ({{ instance.customerEmail }})
+        </span>
       </p>
       <section class="keys">
         <h2>{{ t('instances.keysHeading') }}</h2>
@@ -144,6 +148,7 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import { customerLoginLabel } from '../utils/customerDisplay'
 import { formatInstant } from '../utils/formatTime'
 
 const { t, locale } = useI18n()
