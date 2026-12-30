@@ -534,15 +534,9 @@ export type CreateOperatorNodeBody = {
   nodeGroupId?: string
 }
 
-export type PatchOperatorNodeBody = {
-  name: string
-  dialAddrs: string[]
-  egressIps: string[]
-  region: string
-  isp?: string
-  dialAddrs6?: string[]
-  egressIps6?: string[]
-}
+import type { OperatorNodeAddressBody } from '../operatorNodeBody'
+
+export type PatchOperatorNodeBody = OperatorNodeAddressBody
 
 export type OperatorNodeCreateResult = {
   id: string

@@ -194,6 +194,11 @@ import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import { controlInstallUrl } from '../controlInstallUrl'
 import { buildNodeInstallCommand } from '../buildNodeInstallCommand'
+import {
+  buildOperatorNodeAddressBody,
+  joinAddressList,
+  type OperatorNodeBodyErrorKey,
+} from '../operatorNodeBody'
 import { formatAddressList } from '../utils/formatAddressList'
 
 const { t } = useI18n()
@@ -234,69 +239,29 @@ const editForm = reactive({
   egressIps6Text: '',
 })
 
-function joinAddressList(addrs: string[] | null | undefined): string {
-  if (!addrs || addrs.length === 0) {
-    return ''
+function nodeBodyErrorMessage(key: OperatorNodeBodyErrorKey): string {
+  switch (key) {
+    case 'ipListRequired':
+      return t('nodes.ipListRequired')
+    case 'ipListMismatch':
+      return t('nodes.ipListMismatch')
+    case 'ip6ListRequired':
+      return t('nodes.ip6ListRequired')
+    case 'ip6ListMismatch':
+      return t('nodes.ip6ListMismatch')
   }
-  return addrs.join('\n')
-}
-
-function parseIpList(raw: string): string[] {
-  return raw
-    .split(/[\n,]+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-}
-
-type NodeAddressForm = {
-  name: string
-  region: string
-  isp: string
-  dialAddrsText: string
-  egressIpsText: string
-  dialAddrs6Text: string
-  egressIps6Text: string
-  nodeGroupId?: string
 }
 
 function buildNodeAddressBody(
-  src: NodeAddressForm,
+  src: typeof form | typeof editForm,
   setError: (msg: string) => void,
 ): PatchOperatorNodeBody | null {
-  setError('')
-  const dialAddrs = parseIpList(src.dialAddrsText)
-  const egressIps = parseIpList(src.egressIpsText)
-  if (dialAddrs.length === 0 || egressIps.length === 0) {
-    setError(t('nodes.ipListRequired'))
+  const built = buildOperatorNodeAddressBody(src)
+  if (!built.ok) {
+    setError(nodeBodyErrorMessage(built.errorKey))
     return null
   }
-  if (dialAddrs.length !== egressIps.length) {
-    setError(t('nodes.ipListMismatch'))
-    return null
-  }
-  const dialAddrs6 = parseIpList(src.dialAddrs6Text)
-  const egressIps6 = parseIpList(src.egressIps6Text)
-  const hasV6 = dialAddrs6.length > 0 || egressIps6.length > 0
-  if (hasV6 && (dialAddrs6.length === 0 || egressIps6.length === 0)) {
-    setError(t('nodes.ip6ListRequired'))
-    return null
-  }
-  if (dialAddrs6.length !== egressIps6.length) {
-    setError(t('nodes.ip6ListMismatch'))
-    return null
-  }
-  const body: PatchOperatorNodeBody = {
-    name: src.name.trim(),
-    dialAddrs,
-    egressIps,
-    region: src.region.trim(),
-    isp: src.isp.trim(),
-  }
-  if (dialAddrs6.length > 0) {
-    body.dialAddrs6 = dialAddrs6
-    body.egressIps6 = egressIps6
-  }
-  return body
+  return built.body
 }
 
 function buildCreateBody(): CreateOperatorNodeBody | null {
