@@ -904,10 +904,7 @@ repack_sdk_pc_libs() {
     return 1
   fi
   meta_tmp="$root/deploy/sdk/shield-sdk.json"
-  if [[ -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
-    SHIELD_SDK_VERSION="${SHIELD_SDK_RELEASE_TAG:-${SHIELD_REF:-main}}" \
-      "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$meta_tmp"
-  fi
+  # pack-sdk.sh already refreshed shield-sdk.json (sha256/size); preserve release version when present.
 }
 
 verify_sdk_zip_or_exit() {
@@ -964,7 +961,12 @@ pack_sdk() {
           -o "$meta_tmp" 2>/dev/null; then
         echo "    已下载 Release 元数据 shield-sdk.json"
       elif [[ -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
-        SHIELD_SDK_VERSION="${SHIELD_SDK_RELEASE_TAG:-${SHIELD_REF:-main}}" \
+        sdk_ver="${SHIELD_SDK_RELEASE_TAG:-}"
+        if [[ -z "$sdk_ver" && -x "$root/scripts/shield-sdk-meta-version.sh" && -s "$meta_tmp" ]]; then
+          sdk_ver="$("$root/scripts/shield-sdk-meta-version.sh" "$meta_tmp")"
+        fi
+        sdk_ver="${sdk_ver:-${SHIELD_REF:-dev}}"
+        SHIELD_SDK_VERSION="$sdk_ver" \
           "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$meta_tmp"
       fi
       repack_sdk_pc_libs "$root" "$zip_path" || exit 1

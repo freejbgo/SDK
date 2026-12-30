@@ -43,6 +43,15 @@ function asItemArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : []
 }
 
+export async function apiErrorCode(resp: Response): Promise<string> {
+  try {
+    const body = (await resp.json()) as ApiErrorBody
+    return body.error?.code ?? ''
+  } catch {
+    return ''
+  }
+}
+
 function normalizeBranding(raw: Branding): Branding {
   const productName = asString(raw.productName, 'Shield')
   const browserTitle = asString(raw.browserTitle, productName)
@@ -398,7 +407,8 @@ export async function createInstanceRule(
     throw new Error('unauthorized')
   }
   if (!resp.ok) {
-    throw new Error('create_rule_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'create_rule_failed')
   }
   return (await resp.json()) as InstanceRule
 }
@@ -1195,7 +1205,8 @@ export async function createOperatorInstanceRule(
     body: JSON.stringify(body),
   })
   if (!resp.ok) {
-    throw new Error('create_operator_rule_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'create_operator_rule_failed')
   }
   return (await resp.json()) as InstanceRule
 }

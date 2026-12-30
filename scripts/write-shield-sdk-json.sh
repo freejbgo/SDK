@@ -4,7 +4,12 @@ set -eu
 
 zip_path="${1:-}"
 meta_path="${2:-}"
-version="${SHIELD_SDK_VERSION:-dev}"
+version="${SHIELD_SDK_VERSION:-}"
+script_dir="$(cd "$(dirname "$0")" && pwd)"
+if [ -z "$version" ] && [ -n "$meta_path" ] && [ -f "$meta_path" ] && [ -x "$script_dir/shield-sdk-meta-version.sh" ]; then
+  version="$("$script_dir/shield-sdk-meta-version.sh" "$meta_path")"
+fi
+version="${version:-dev}"
 
 if [ -z "$zip_path" ] || [ ! -f "$zip_path" ]; then
   echo "write-shield-sdk-json: usage: $0 <shield-sdk.zip> [shield-sdk.json]" >&2

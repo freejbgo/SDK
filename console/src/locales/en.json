@@ -80,6 +80,14 @@
     "ruleDelete": "Delete",
     "ruleCreate": "Create rule",
     "ruleCreateFailed": "Could not create rule (check ports, name, or origin host).",
+    "ruleOriginHostHint": "Game server IP or hostname — not node or panel IP. Port can be separate or host:port (we split it).",
+    "ruleError": {
+      "invalid_body": "Invalid input: local port 1024–65535, origin port 1–65535; origin cannot be a node address, loopback, or contain spaces/non-ASCII.",
+      "local_port_taken": "That local port is already used on this instance.",
+      "rule_limit": "Rule limit reached.",
+      "port_exhausted": "No public map ports left — contact your operator.",
+      "instance_inactive": "Instance is disabled or expired; cannot add rules."
+    },
     "ruleDeleteConfirm": "The next heartbeat will close this public port. Delete this rule?",
     "statusValues": {
       "active": "Active",
@@ -116,6 +124,8 @@
     "unavailable": "SDK not ready: publish a full CI release and run install.sh to populate deploy/sdk.",
     "sessionUrlHint": "PC SessionURL (in zip); game clients call",
     "sessionUrlFromSettings": "Derived from operator console public URL; matches zip after repack. Download stays on your current browser host.",
+    "sessionUrlIpHint": "Showing IP form: open the console via your domain, or save operator console public URL (https://panel.example.com) and repack SDK for https://api.example.com/v1/session.",
+    "versionBranchHint": "This is a branch/ref label, not a release tag. Set SHIELD_SDK_RELEASE_TAG=v* at install time to match GitHub Release version.",
     "instanceHint": "Instance UUID (clink link-time InstanceID)",
     "platforms": "Platforms in the zip",
     "platformList": "windows, android, ios, flutter, unity, harmonyos (see README inside)",

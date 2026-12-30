@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"testing"
 )
 
-func TestPostInstanceRuleRejectsOriginPort80(t *testing.T) {
+func TestPostInstanceRuleAllowsOriginPort80(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
 
@@ -26,13 +27,16 @@ func TestPostInstanceRuleRejectsOriginPort80(t *testing.T) {
 	}
 
 	resp := postInstanceRule(t, srvURL, token, created.ID, []byte(fmt.Sprintf(`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":80}`, testLocalRulePort0)))
-	assertInvalidBody(t, resp)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
 
 	var ruleCount int
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if ruleCount != 0 {
+	if ruleCount != 1 {
 		t.Fatalf("forward_rules rows: %d", ruleCount)
 	}
 

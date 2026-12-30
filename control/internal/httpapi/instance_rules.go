@@ -179,7 +179,7 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if !validRulePort(body.LocalPort) || !validRulePort(body.OriginPort) {
+		if !validLocalRulePort(body.LocalPort) || !validOriginRulePort(body.OriginPort) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -297,7 +297,7 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if !validRulePort(body.OriginPort) {
+		if !validOriginRulePort(body.OriginPort) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -426,8 +426,16 @@ func handleDeleteInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 	}
 }
 
-func validRulePort(p int) bool {
+func validLocalRulePort(p int) bool {
 	return p >= 1024 && p <= 65535
+}
+
+func validOriginRulePort(p int) bool {
+	return p >= 1 && p <= 65535
+}
+
+func validRulePort(p int) bool {
+	return validLocalRulePort(p)
 }
 
 var (
