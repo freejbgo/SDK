@@ -28,6 +28,28 @@ export type Branding = {
   emailVerificationRequired?: boolean
 }
 
+function asString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback
+}
+
+function normalizeBranding(raw: Branding): Branding {
+  const productName = asString(raw.productName, 'Shield')
+  const browserTitle = asString(raw.browserTitle, productName)
+  const logoUrl = asString(raw.logoUrl)
+  const faviconUrl = asString(raw.faviconUrl)
+  return {
+    ...raw,
+    productName,
+    browserTitle,
+    customerConsoleTitle: raw.customerConsoleTitle != null ? asString(raw.customerConsoleTitle) : undefined,
+    operatorConsoleTitle: raw.operatorConsoleTitle != null ? asString(raw.operatorConsoleTitle) : undefined,
+    footer: raw.footer != null ? asString(raw.footer) : undefined,
+    timezone: raw.timezone != null ? asString(raw.timezone) : undefined,
+    logoUrl: logoUrl === '' ? undefined : logoUrl,
+    faviconUrl: faviconUrl === '' ? undefined : faviconUrl,
+  }
+}
+
 export type AuthResult = {
   token: string
   role: string
@@ -100,7 +122,7 @@ export async function fetchBranding(): Promise<Branding> {
   if (!resp.ok) {
     throw new Error('branding unavailable')
   }
-  return (await resp.json()) as Branding
+  return normalizeBranding((await resp.json()) as Branding)
 }
 
 export async function login(email: string, password: string): Promise<AuthResult> {
@@ -1109,7 +1131,9 @@ export async function listOperatorInstances(): Promise<{ items: OperatorInstance
   if (!resp.ok) {
     throw new Error('list_operator_instances_failed')
   }
-  return (await resp.json()) as { items: OperatorInstance[] }
+  const raw = (await resp.json()) as { items?: OperatorInstance[] | null }
+  const items = Array.isArray(raw.items) ? raw.items.map(normalizeOperatorInstance) : []
+  return { items }
 }
 
 export type PatchOperatorInstanceBody = {
@@ -1230,6 +1254,38 @@ export type OperatorSettings = {
   backupLastSuccessAt?: string
 }
 
+function normalizeOperatorInstance(raw: OperatorInstance): OperatorInstance {
+  const rules = Array.isArray(raw.rules) ? raw.rules : []
+  return {
+    ...raw,
+    customerEmail: asString(raw.customerEmail),
+    name: asString(raw.name),
+    status: asString(raw.status),
+    expireAt: asString(raw.expireAt),
+    nodeGroupId: raw.nodeGroupId ?? null,
+    rules,
+  }
+}
+
+function normalizeOperatorSettings(raw: OperatorSettings): OperatorSettings {
+  return {
+    ...raw,
+    productName: asString(raw.productName),
+    browserTitle: asString(raw.browserTitle),
+    customerConsoleTitle: asString(raw.customerConsoleTitle),
+    operatorConsoleTitle: asString(raw.operatorConsoleTitle),
+    footer: asString(raw.footer),
+    timezone: asString(raw.timezone),
+    alertWebhookUrl: asString(raw.alertWebhookUrl),
+    smtpFrom: asString(raw.smtpFrom),
+    consolePublicUrl: asString(raw.consolePublicUrl),
+    operatorNotifyEmail: asString(raw.operatorNotifyEmail),
+    backupDirectory: asString(raw.backupDirectory),
+    backupTimeLocal: asString(raw.backupTimeLocal),
+    backupLastSuccessAt: raw.backupLastSuccessAt != null ? asString(raw.backupLastSuccessAt) : undefined,
+  }
+}
+
 export async function postForgotPassword(email: string): Promise<void> {
   const resp = await apiFetch('/v1/auth/forgot-password', {
     method: 'POST',
@@ -1269,7 +1325,7 @@ export async function getOperatorSettings(): Promise<OperatorSettings> {
   if (!resp.ok) {
     throw new Error('get_settings_failed')
   }
-  return (await resp.json()) as OperatorSettings
+  return normalizeOperatorSettings((await resp.json()) as OperatorSettings)
 }
 
 export async function updateOperatorSettings(body: OperatorSettings): Promise<void> {

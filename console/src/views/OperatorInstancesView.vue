@@ -200,7 +200,8 @@ type DisplayRow = {
 const displayRows = computed(() => {
   const rows: DisplayRow[] = []
   for (const inst of items.value) {
-    if (inst.rules.length === 0) {
+    const rules = inst.rules ?? []
+    if (rules.length === 0) {
       rows.push({
         key: inst.id,
         email: inst.customerEmail,
@@ -211,15 +212,15 @@ const displayRows = computed(() => {
       })
       continue
     }
-    for (let idx = 0; idx < inst.rules.length; idx++) {
-      const rule = inst.rules[idx]
+    for (let idx = 0; idx < rules.length; idx++) {
+      const rule = rules[idx]
       rows.push({
         key: `${inst.id}-${rule.id}`,
         email: inst.customerEmail,
         name: inst.name,
         originHost: rule.originHost,
         showInstance: idx === 0,
-        rowSpan: inst.rules.length,
+        rowSpan: rules.length,
       })
     }
   }
@@ -246,8 +247,9 @@ function statusLabel(status: string): string {
 
 function openEdit(inst: OperatorInstance) {
   editInst.value = inst
+  const expireAt = inst.expireAt ?? ''
   editForm.value = {
-    expireAtLocal: inst.expireAt.length >= 16 ? inst.expireAt.slice(0, 16) : inst.expireAt,
+    expireAtLocal: expireAt.length >= 16 ? expireAt.slice(0, 16) : expireAt,
     deviceLimit: inst.deviceLimit,
     concurrencyLimit: inst.concurrencyLimit,
     bandwidthMbps: inst.bandwidthMbps,
@@ -261,7 +263,7 @@ function closeEdit() {
 
 async function reload() {
   const data = await listOperatorInstances()
-  items.value = data.items
+  items.value = data.items ?? []
 }
 
 async function onSaveEdit() {
