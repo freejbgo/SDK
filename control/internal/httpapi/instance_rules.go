@@ -20,20 +20,20 @@ import (
 )
 
 type instanceRuleJSON struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	LocalPort   int    `json:"localPort"`
-	NodePort    int    `json:"nodePort"`
-	OriginHost  string `json:"originHost"`
-	OriginPort  int    `json:"originPort"`
-	CreatedAt   string `json:"createdAt"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	LocalPort  int    `json:"localPort"`
+	NodePort   int    `json:"nodePort"`
+	OriginHost string `json:"originHost"`
+	OriginPort int    `json:"originPort"`
+	CreatedAt  string `json:"createdAt"`
 }
 
 type postInstanceRuleBody struct {
-	Name        string `json:"name"`
-	LocalPort   int    `json:"localPort"`
-	OriginHost  string `json:"originHost"`
-	OriginPort  int    `json:"originPort"`
+	Name       string `json:"name"`
+	LocalPort  int    `json:"localPort"`
+	OriginHost string `json:"originHost"`
+	OriginPort int    `json:"originPort"`
 }
 
 type putInstanceRuleBody struct {
@@ -170,7 +170,7 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if err := dec.Decode(&struct{}{}); err != ioEOFOrNil(err) {
+		if jsonDecoderHasTrailing(dec) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -290,7 +290,7 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if err := dec.Decode(&struct{}{}); err != ioEOFOrNil(err) {
+		if jsonDecoderHasTrailing(dec) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
@@ -320,9 +320,9 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 		defer func() { _ = tx.Rollback(ctx) }()
 
 		var (
-			localPort  int
-			nodePort   int
-			createdAt  time.Time
+			localPort int
+			nodePort  int
+			createdAt time.Time
 		)
 		err = tx.QueryRow(ctx, `
 			UPDATE forward_rules fr
@@ -463,14 +463,11 @@ func SetBeforeForwardRuleInsert(fn func(ctx context.Context, tx pgx.Tx, instance
 	beforeForwardRuleInsert = fn
 }
 
-func ioEOFOrNil(err error) error {
-	if err == nil {
-		return nil
-	}
-	if errors.Is(err, io.EOF) {
-		return nil
-	}
-	return err
+// jsonDecoderHasTrailing reports whether dec has another JSON value or junk after the first value.
+// A clean end-of-body (EOF) is not trailing data.
+func jsonDecoderHasTrailing(dec *json.Decoder) bool {
+	err := dec.Decode(&struct{}{})
+	return !errors.Is(err, io.EOF)
 }
 
 func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, name string, localPort int, originHost string, originPort int) (instanceRuleJSON, error) {
@@ -498,7 +495,7 @@ func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.
 
 		var nodePort int
 		err = tx.QueryRow(ctx, `
-			SELECT p FROM generate_series($1, $2) AS p
+			SELECT p FROM generate_series($1::int, $2::int) AS p
 			WHERE NOT EXISTS (SELECT 1 FROM forward_rules WHERE node_port = p)
 			ORDER BY p
 			LIMIT 1

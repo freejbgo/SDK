@@ -100,7 +100,7 @@ func handlePostOperatorInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
-		if err := dec.Decode(&struct{}{}); err != ioEOFOrNil(err) {
+		if jsonDecoderHasTrailing(dec) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return
 		}
