@@ -58,7 +58,9 @@ async function onSubmit() {
     saveSession(out.token, out.role)
     await router.push('/instances')
   } catch (e) {
-    if (e instanceof Error && e.message === 'mail_unavailable') {
+    if (e instanceof Error && e.message === 'mail_send_failed') {
+      registerError.value = t('register.mailSendFailed')
+    } else if (e instanceof Error && e.message === 'mail_unavailable') {
       registerError.value = t('register.mailUnavailable')
     } else {
       registerError.value = t('register.registerFailed')

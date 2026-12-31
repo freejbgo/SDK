@@ -38,7 +38,9 @@ async function onSubmit() {
     await postForgotPassword(email.value.trim())
     done.value = true
   } catch (e) {
-    if (e instanceof Error && e.message === 'mail_unavailable') {
+    if (e instanceof Error && e.message === 'mail_send_failed') {
+      error.value = t('forgotPassword.mailSendFailed')
+    } else if (e instanceof Error && e.message === 'mail_unavailable') {
       error.value = t('forgotPassword.mailUnavailable')
     } else {
       error.value = t('forgotPassword.failed')
