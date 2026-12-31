@@ -17,6 +17,8 @@
 
 你**不需要**向运营索取节点 IP 列表，也**不用**在客户端配置接入点。线路由主控在引导里下发（`accessPoints` 的拨号地址）；运营增删节点或调整拨号 IP 后，一般只需 **重新 Init**（改转发规则后通常也必须重新 Init），**不必**改 SessionURL 或实例 UUID。
 
+运营在控制台/API 登记节点时使用四数组 `dialAddrs` / `egressIps` / `dialAddrs6` / `egressIps6`（与引导里的 `dialAddr` 不是同一层 JSON）。速查见仓库 [platform-integration.md](platform-integration.md#运营节点四数组速查)（仅全栈/运维）。
+
 **硬约束（必须遵守）**
 
 1. 游戏客户端 **只连接 `127.0.0.1`（或 `::1`）+ SDK 返回的本地 TCP 端口**。  
