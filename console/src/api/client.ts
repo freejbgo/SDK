@@ -1743,10 +1743,13 @@ export type SdkRepackResult = {
   message: string
 }
 
+const sdkRepackTimeoutMs = 1_800_000 // PC relink via Docker often exceeds default apiFetch (2m)
+
 export async function postOperatorSdkRepack(): Promise<SdkRepackResult> {
   const resp = await apiFetch('/v1/operator/sdk/repack', {
     method: 'POST',
     headers: authHeaders(),
+    signal: AbortSignal.timeout(sdkRepackTimeoutMs),
   })
   if (resp.status === 401) {
     throw new Error('unauthorized')
