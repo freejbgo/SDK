@@ -83,7 +83,11 @@ func handlePostForgotPassword(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 		link := passwordreset.ResetLink(consoleURL, token)
 		subject := "Password reset"
 		bodyText := "Use this link within 1 hour to set a new password:\n\n" + link + "\n"
-		_ = mail.SendWithTransport(smtpTr, smtpFrom, email, subject, bodyText)
+		if err := mail.SendWithTransport(smtpTr, smtpFrom, email, subject, bodyText); err != nil {
+			_ = rdb.Del(ctx, "pwdreset:"+token).Err()
+			writeJSONError(w, http.StatusServiceUnavailable, "mail_send_failed", "mail send failed")
+			return
+		}
 
 		w.WriteHeader(http.StatusNoContent)
 	}
