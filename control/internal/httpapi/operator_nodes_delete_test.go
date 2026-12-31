@@ -67,6 +67,31 @@ func TestDeleteOperatorNodeReturnsNoContentP442(t *testing.T) {
 	}
 }
 
+func TestDeleteOperatorNodeBumpsConfigEpochP859(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+
+	var epochBefore int64
+	if err := pool.QueryRow(ctx, "SELECT config_epoch FROM system_settings WHERE id = 1").Scan(&epochBefore); err != nil {
+		t.Fatalf("epoch: %v", err)
+	}
+
+	nodeID := createOperatorNodeID(t, srvURL, token, "node-p859", "node-p859.example")
+	resp := deleteOperatorNode(t, srvURL, token, nodeID)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var epochAfter int64
+	if err := pool.QueryRow(ctx, "SELECT config_epoch FROM system_settings WHERE id = 1").Scan(&epochAfter); err != nil {
+		t.Fatalf("epoch after: %v", err)
+	}
+	if epochAfter != epochBefore+1 {
+		t.Fatalf("config_epoch: before=%d after=%d", epochBefore, epochAfter)
+	}
+}
+
 func TestDeleteOperatorNodeNotFoundP443(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()

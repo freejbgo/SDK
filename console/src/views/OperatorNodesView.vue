@@ -264,6 +264,7 @@ const NODE_API_ERROR_CODES = new Set([
   'name_taken',
   'host_taken',
   'dial_addr_taken',
+  'address_limit',
   'invalid_body',
   'node_conflict',
   'create_node_failed',
@@ -300,6 +301,12 @@ function nodeBodyErrorMessage(key: OperatorNodeBodyErrorKey): string {
       return t('nodes.ip6ListRequired')
     case 'ip6ListMismatch':
       return t('nodes.ip6ListMismatch')
+    case 'addressLimitV4':
+      return t('nodes.addressLimitV4')
+    case 'addressLimitV6':
+      return t('nodes.addressLimitV6')
+    case 'addressLimitTotal':
+      return t('nodes.addressLimitTotal')
   }
 }
 

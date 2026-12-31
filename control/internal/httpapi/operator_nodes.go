@@ -96,7 +96,7 @@ func handlePostOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 
 		addrs, err := nodedial.ParseCreate(body.DialAddrs, body.DialAddrs6, body.EgressIPs, body.EgressIPs6)
 		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			writeNodeAddressParseError(w, err)
 			return
 		}
 
