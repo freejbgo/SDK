@@ -64,7 +64,7 @@ chmod +x upgrade-control-source.sh
 sudo ./upgrade-control-source.sh
 ```
 
-脚本会：备份 `deploy/.env`、`deploy/certs`，并在 Postgres 还在跑时 **pg_dump** 到同目录 `shield-pre-upgrade.sql` → **不**执行整栈 `docker compose down`（旧版未给 Postgres 挂数据卷时，`down` 会删掉容器内库）→ 下载 `main` 源码包 → 覆盖 `console`、`control`、`scripts`、`install.sh` 等（**不**覆盖 `.env`、`certs`、`deploy/sdk`）→ 删除旧 `console/dist` → `SHIELD_REBUILD_CONSOLE=1 ./install.sh`。升级后若发现实例/节点数为 0 且备份存在，会**自动尝试恢复**该 SQL。新版 `compose.yaml` 为 Postgres/Redis 使用命名数据卷，此后重启不再丢库。
+脚本会：备份 `deploy/.env`、`deploy/certs` 到 **`/root/shield-backup-时间戳/`**，Postgres 还在跑时同目录写入 **`shield-pre-upgrade.sql`** → **不**执行整栈 `docker compose down`（旧版未给 Postgres 挂数据卷时，`down` 会删掉容器内库）→ 下载 `main` 源码包 → 覆盖 `console`、`control`、`scripts`、`install.sh` 等（**不**覆盖 `.env`、`certs`、`deploy/sdk`）→ 删除旧 `console/dist` → `SHIELD_REBUILD_CONSOLE=1 ./install.sh`。升级后若发现**客户与实例均为 0**（空库）且备份存在，会**自动尝试恢复**该 SQL。新版 `compose.yaml` 为 Postgres/Redis 使用命名数据卷，此后重启不再丢库。
 
 若你**已经**因旧脚本升级导致后台变空：到 `/root/shield-backup-时间戳/` 找 `shield-pre-upgrade.sql`（若有），在主控执行  
 `docker compose -f /opt/shield/deploy/compose.yaml --env-file /opt/shield/deploy/.env exec -T postgres psql -U shield -d shield < /root/shield-backup-…/shield-pre-upgrade.sql`  
