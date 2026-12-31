@@ -7,7 +7,7 @@
 | 目的 | 正确做法 | 错误做法 |
 | --- | --- | --- |
 | **首次装主控** | `curl … install.sh && ./install.sh` | 手工只 `docker compose up` 而没生成 `.env`/证书/SDK |
-| **已装主控，吃新代码** | 任意目录：`curl …/upgrade-control-source.sh` → `sudo ./upgrade-control-source.sh`（默认改 `/opt/shield`） | 先 `cd /opt/shield` 再执行（多余）；或再跑首次 `install.sh`（不会拉新 tar） |
+| **已装主控，吃新代码** | 任意目录：`curl …/upgrade-control-source.sh` → `sudo ./upgrade-control-source.sh`（默认改 `/opt/shield`；脚本会 **restart proxy** 使 `nginx.conf` 生效） | 先 `cd /opt/shield` 再执行（多余）；或再跑首次 `install.sh`（不会拉新 tar） |
 | **只重建控制台** | 源码已新：`SHIELD_REBUILD_CONSOLE=1 ./install.sh` | 以为重跑 `curl install.sh` 会更新 GitHub 上的 main |
 | **换节点/重装节点** | 主控新建节点 → 复制**新**整行 `node.sh` 到节点机 root 执行 | 删主控记录后仍用旧安装命令（旧 secret 已作废） |
 | **整站废弃重来** | 备份 `.env` → `compose down -v` → 删 `/opt/shield` → 首次 install | 日常升级时执行 `down -v`（**会删 Postgres/Redis 命名卷**） |
@@ -42,6 +42,13 @@
 
 - `control/migrations/*.sql` 只在 **空库** 上顺序执行；**不支持**旧生产库在线升级。
 - 绿场策略：停服 → 备份 → 新装或恢复 SQL → 控制台里 **重建** 客户/实例/节点；节点机 **重新执行** `node.sh`。
+
+## 控制台 `/` 返回 403
+
+| 现象 | 处理 |
+| --- | --- |
+| nginx 日志 `directory index of .../console/ is forbidden` | `deploy/nginx.conf` 的 `location /` 须有 **`index index.html;`**（main 已含）；改完后 **`docker compose … restart proxy`**，或跑最新升级脚本（会自动 restart proxy）。 |
+| `curl /v1/branding` 为 200 但 `/` 为 403 | 同上，是静态页配置问题，不是数据库或 control。 |
 
 ## 相关脚本
 
