@@ -74,7 +74,9 @@ def fix_null_wording(text: str) -> str:
     text = text.replace("`egressIps6` 是 NULL", "无 IPv6 出口行（`egressIps6` 为空数组）")
     text = text.replace("两列都是 NULL", "`dialAddrs6` 与 `egressIps6` 在响应中均为空数组，库中无 IPv6 地址行")
     text = text.replace("都是 NULL", "均为空数组且库中无对应 IPv6 行")
-    text = text.replace("第二对地址", "IPv6 地址列表")
+    text = text.replace("第二对地址", "`dialAddrs6`/`egressIps6`")
+    text = text.replace("第二地址", "`dialAddrs6`/`egressIps6`")
+    text = text.replace("第一对地址", "`dialAddrs`/`egressIps`")
     text = text.replace("这两列都是空字符串", "`dialAddrs6` 与 `egressIps6` 都是空数组")
     text = text.replace("都是空字符串", "都是空数组")
     return text

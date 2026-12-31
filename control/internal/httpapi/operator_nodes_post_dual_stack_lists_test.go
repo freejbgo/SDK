@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func rejectOperatorNodeSecondPairBody(t *testing.T, body []byte) {
+func rejectOperatorNodeBadRequestBody(t *testing.T, body []byte) {
 	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()
 
@@ -42,7 +42,7 @@ func rejectOperatorNodeSecondPairBody(t *testing.T, body []byte) {
 	}
 }
 
-func assertSecondAddrsNull(t *testing.T, pool *pgxpool.Pool, nodeID string) {
+func assertNoV6DialRows(t *testing.T, pool *pgxpool.Pool, nodeID string) {
 	ctx := context.Background()
 	var v6Count int
 	err := pool.QueryRow(ctx, `
@@ -56,7 +56,7 @@ func assertSecondAddrsNull(t *testing.T, pool *pgxpool.Pool, nodeID string) {
 	}
 }
 
-func TestPostOperatorNodeSecondPairEmptyStringsStoreNull(t *testing.T) {
+func TestPostOperatorNodeEmptyDialAddrs6ListsP371(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
 
 	body := []byte(`{
@@ -80,10 +80,10 @@ func TestPostOperatorNodeSecondPairEmptyStringsStoreNull(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	assertSecondAddrsNull(t, pool, out.ID)
+	assertNoV6DialRows(t, pool, out.ID)
 }
 
-func TestPostOperatorNodeOmittingSecondPairStoresNull(t *testing.T) {
+func TestPostOperatorNodeOmittingDialAddrs6P372(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
 
 	body := []byte(`{
@@ -105,10 +105,10 @@ func TestPostOperatorNodeOmittingSecondPairStoresNull(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	assertSecondAddrsNull(t, pool, out.ID)
+	assertNoV6DialRows(t, pool, out.ID)
 }
 
-func TestPostOperatorNodeRejectsNullDialAddr6Only(t *testing.T) {
+func TestPostOperatorNodeRejectsLegacyDialAddr6Field(t *testing.T) {
 	body := []byte(`{
 		"name":"node-null-dial",
 		"host":"null-dial.example",
@@ -117,10 +117,10 @@ func TestPostOperatorNodeRejectsNullDialAddr6Only(t *testing.T) {
 		"region":"cn",
 		"dialAddr6":null
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsNullEgressIP6Only(t *testing.T) {
+func TestPostOperatorNodeRejectsLegacyEgressIp6Field(t *testing.T) {
 	body := []byte(`{
 		"name":"node-null-egress",
 		"host":"null-egress.example",
@@ -129,24 +129,23 @@ func TestPostOperatorNodeRejectsNullEgressIP6Only(t *testing.T) {
 		"region":"cn",
 		"egressIp6":null
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsDialAddr6OnlyNonempty(t *testing.T) {
+func TestPostOperatorNodeRejectsDialAddrs6WithoutEgressIps6P375(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p375",
 		"host":"node-p375.example",
 		"dialAddrs":["203.0.113.10"],
 		"egressIps":["203.0.113.11"],
 		"dialAddrs6":["2001:db8::1"],
-		"egressIp6":"",
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsEgressIP6OnlyNonempty(t *testing.T) {
+func TestPostOperatorNodeRejectsEgressIps6WithoutDialAddrs6P376(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p376",
 		"host":"node-p376.example",
@@ -156,10 +155,10 @@ func TestPostOperatorNodeRejectsEgressIP6OnlyNonempty(t *testing.T) {
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsMissingEgressIP6Key(t *testing.T) {
+func TestPostOperatorNodeRejectsMissingEgressIps6KeyP377(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p377",
 		"host":"node-p377.example",
@@ -169,10 +168,10 @@ func TestPostOperatorNodeRejectsMissingEgressIP6Key(t *testing.T) {
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsMissingDialAddr6Key(t *testing.T) {
+func TestPostOperatorNodeRejectsMissingDialAddrs6KeyP378(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p378",
 		"host":"node-p378.example",
@@ -182,10 +181,10 @@ func TestPostOperatorNodeRejectsMissingDialAddr6Key(t *testing.T) {
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsSameFamilySecondPairIPv4(t *testing.T) {
+func TestPostOperatorNodeRejectsSameFamilyDialAddrs6IPv4P379a(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p379a",
 		"host":"node-p379a.example",
@@ -196,10 +195,10 @@ func TestPostOperatorNodeRejectsSameFamilySecondPairIPv4(t *testing.T) {
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsSameFamilySecondPairIPv6(t *testing.T) {
+func TestPostOperatorNodeRejectsSameFamilyDialAddrs6IPv6P379b(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p379b",
 		"host":"node-p379b.example",
@@ -210,10 +209,10 @@ func TestPostOperatorNodeRejectsSameFamilySecondPairIPv6(t *testing.T) {
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsMappedSameFamilySecondPair(t *testing.T) {
+func TestPostOperatorNodeRejectsMappedSameFamilyDialAddrs6P380(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p380",
 		"host":"node-p380.example",
@@ -224,10 +223,10 @@ func TestPostOperatorNodeRejectsMappedSameFamilySecondPair(t *testing.T) {
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsMismatchedEgressIP6FamilyIPv4Dial6(t *testing.T) {
+func TestPostOperatorNodeRejectsMismatchedEgressIps6FamilyP381a(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p381a",
 		"host":"node-p381a.example",
@@ -238,10 +237,10 @@ func TestPostOperatorNodeRejectsMismatchedEgressIP6FamilyIPv4Dial6(t *testing.T)
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeRejectsMismatchedEgressIP6FamilyIPv6Dial6(t *testing.T) {
+func TestPostOperatorNodeRejectsMismatchedEgressIps6FamilyP381b(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p381b",
 		"host":"node-p381b.example",
@@ -252,10 +251,10 @@ func TestPostOperatorNodeRejectsMismatchedEgressIP6FamilyIPv6Dial6(t *testing.T)
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeSecondPairBody(t, body)
+	rejectOperatorNodeBadRequestBody(t, body)
 }
 
-func TestPostOperatorNodeAcceptsMixedFirstPairWithoutSecond(t *testing.T) {
+func TestPostOperatorNodeAcceptsMixedDialAddrsWithoutDialAddrs6P382(t *testing.T) {
 	_, srvURL, token := setupOperatorHTTPServerWithCA(t)
 	body := []byte(`{
 		"name":"node-p382",

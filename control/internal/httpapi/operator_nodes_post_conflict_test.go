@@ -345,7 +345,7 @@ func TestPostOperatorNodeNameBeforeDialConflictP431(t *testing.T) {
 	assertPostOperatorNodeConflict(t, body, "name_taken")
 }
 
-func TestPostOperatorNodeNameBeforeSecondDialConflictP432(t *testing.T) {
+func TestPostOperatorNodeNameBeforeDialAddrs6ConflictP432(t *testing.T) {
 	pool, _, _ := setupOperatorHTTPServerWithCA(t)
 	insertTestAccessNode(t, pool, context.Background(), "same-name", "existing.example", "203.0.113.80", "203.0.113.81")
 
@@ -362,7 +362,7 @@ func TestPostOperatorNodeNameBeforeSecondDialConflictP432(t *testing.T) {
 	assertPostOperatorNodeConflict(t, body, "name_taken")
 }
 
-func TestPostOperatorNodeHostBeforeSecondDialConflictP433(t *testing.T) {
+func TestPostOperatorNodeHostBeforeDialAddrs6ConflictP433(t *testing.T) {
 	pool, _, _ := setupOperatorHTTPServerWithCA(t)
 	insertTestAccessNodeAddrs(t, pool, context.Background(), "host-p433", "same.example",
 		"2001:db8::90", "2001:db8::91", "203.0.113.90", "203.0.113.92")
@@ -397,7 +397,7 @@ func TestPostOperatorNodeMappedDialAddr6HitsPrimaryDialP434(t *testing.T) {
 	assertPostOperatorNodeConflict(t, body, "dial_addr_taken")
 }
 
-func TestPostOperatorNodeMappedDialAddr6HitsSecondDialP435(t *testing.T) {
+func TestPostOperatorNodeMappedDialAddrs6HitsDialAddrs6P435(t *testing.T) {
 	pool, _, _ := setupOperatorHTTPServerWithCA(t)
 	insertTestAccessNodeAddrs(t, pool, context.Background(), "existing-p435", "existing-p435.example",
 		"2001:db8::66", "2001:db8::67", "198.51.100.66", "198.51.100.68")
@@ -415,7 +415,7 @@ func TestPostOperatorNodeMappedDialAddr6HitsSecondDialP435(t *testing.T) {
 	assertPostOperatorNodeConflict(t, body, "dial_addr_taken")
 }
 
-func TestPostOperatorNodeMappedDialAddrHitsSecondDialP436(t *testing.T) {
+func TestPostOperatorNodeMappedDialAddrHitsDialAddrs6P436(t *testing.T) {
 	pool, _, _ := setupOperatorHTTPServerWithCA(t)
 	insertTestAccessNodeAddrs(t, pool, context.Background(), "existing-p436", "existing-p436.example",
 		"2001:db8::76", "2001:db8::77", "198.51.100.70", "2001:db8::78")

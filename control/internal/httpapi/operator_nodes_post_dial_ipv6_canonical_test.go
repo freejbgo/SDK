@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestPostOperatorNodeStoresCanonicalDialAddrIPv6WithSecondPair(t *testing.T) {
+func TestPostOperatorNodeStoresCanonicalDialAddrs6WithDualStackLists(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()
 
