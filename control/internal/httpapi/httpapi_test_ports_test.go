@@ -18,16 +18,16 @@ const (
 	testNodePortC = 20003
 	testNodePortD = 20004
 
-	testListenPortBelowForwardRange = 19999
-	testListenPortAboveForwardRange = 30000
+	testListenPortBelowForwardRange = 14335
+	testListenPortAboveForwardRange = 65536
 	testListenPortAltInForwardRange = 21000
 
 	testWellKnownHTTPPort = 80
 
-	testForwardNodePortMin       = 20000
-	testForwardNodePortMax       = 71199
+	testForwardNodePortMin       = 14336
+	testForwardNodePortMax       = 65535
 	testGlobalLimitLocalPortBase = 14000
-	testGlobalLimitNodePortBase  = 20000
+	testGlobalLimitNodePortBase  = 14336
 	testListOriginSeedLocalPort  = 15010
 
 	testOriginTrimLocalPortA = 15020

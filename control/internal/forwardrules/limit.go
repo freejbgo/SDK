@@ -2,10 +2,10 @@
 package forwardrules
 
 // NodePortMin and NodePortMax bound the global player-facing listen port pool.
-// MaxGlobalRules must not exceed (NodePortMax - NodePortMin + 1).
+// MaxGlobalRules must not exceed (NodePortMax - NodePortMin + 1). Ports must stay ≤ 65535 (TCP).
 const (
-	NodePortMin    = 20000
-	NodePortMax    = 71199 // 20000..71199 → 51200 ports
+	NodePortMin    = 14336 // 14336..65535 → 51200 ports
+	NodePortMax    = 65535
 	MaxGlobalRules = 51200
 )
 
