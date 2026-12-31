@@ -127,6 +127,8 @@ func handlePostOperatorInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http
 				writeJSONError(w, http.StatusConflict, "local_port_taken", "local port taken")
 			case errors.Is(err, errPortExhausted):
 				writeJSONError(w, http.StatusConflict, "port_exhausted", "port exhausted")
+			case errors.Is(err, errInvalidRuleBody):
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			default:
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			}

@@ -199,6 +199,8 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 				writeJSONError(w, http.StatusConflict, "local_port_taken", "local port taken")
 			case errors.Is(err, errPortExhausted):
 				writeJSONError(w, http.StatusConflict, "port_exhausted", "port exhausted")
+			case errors.Is(err, errInvalidRuleBody):
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			default:
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			}
@@ -427,6 +429,10 @@ func handleDeleteInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 }
 
 func writeOriginHostNormalizeError(w http.ResponseWriter, err error) {
+	if errors.Is(err, originhost.ErrLookup) {
+		writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+		return
+	}
 	if errors.Is(err, originhost.ErrNodeAddress) {
 		writeJSONError(w, http.StatusBadRequest, "origin_is_node", "origin is node address")
 		return
@@ -439,13 +445,14 @@ func validLocalRulePort(p int) bool {
 }
 
 func validOriginRulePort(p int) bool {
-	return p >= 1 && p <= 65535
+	return p >= 1024 && p <= 65535
 }
 
 var (
-	errRuleLimit      = errors.New("rule limit")
-	errLocalPortTaken = errors.New("local port taken")
-	errPortExhausted  = errors.New("port exhausted")
+	errRuleLimit       = errors.New("rule limit")
+	errLocalPortTaken  = errors.New("local port taken")
+	errPortExhausted   = errors.New("port exhausted")
+	errInvalidRuleBody = errors.New("invalid rule body")
 )
 
 var beforeForwardRuleInsert func(ctx context.Context, tx pgx.Tx, instanceID uuid.UUID, nodePort int) error
@@ -521,12 +528,18 @@ func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.
 		`, instanceID, name, localPort, nodePort, originHost, originPort).Scan(&ruleID, &createdAt)
 		if err != nil {
 			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-				_ = tx.Rollback(ctx)
-				if strings.Contains(pgErr.ConstraintName, "local_port") {
-					return instanceRuleJSON{}, errLocalPortTaken
+			if errors.As(err, &pgErr) {
+				if pgErr.Code == "23505" {
+					_ = tx.Rollback(ctx)
+					if strings.Contains(pgErr.ConstraintName, "local_port") {
+						return instanceRuleJSON{}, errLocalPortTaken
+					}
+					continue
 				}
-				continue
+				if pgErr.Code == "23514" {
+					_ = tx.Rollback(ctx)
+					return instanceRuleJSON{}, errInvalidRuleBody
+				}
 			}
 			_ = tx.Rollback(ctx)
 			return instanceRuleJSON{}, err
