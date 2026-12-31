@@ -130,7 +130,7 @@
     "unavailable": "SDK 包尚未就緒：須先 CI 發版並由 install.sh 安裝全量 zip 至 deploy/sdk。",
     "sessionUrlHint": "PC 庫 SessionURL（寫入 zip）；遊戲客戶端連",
     "sessionUrlFromSettings": "由營運「控制台公網 URL」推導；重打包後 zip 內與此一致。下載仍在當前瀏覽器域名。",
-    "sessionUrlIpHint": "目前為 IP 形式：請用域名開啟控制台，或在營運設定儲存「控制台公網 URL」（https://你的面板域名），並重打包 SDK，即可顯示 https://api.主域/v1/session。",
+    "sessionUrlOperatorIpHint": "目前為 IP 形式：請到「營運設定」填寫並儲存「控制台公網 URL」，再重打包 SDK，即可寫入 https://api.主域/v1/session。",
     "versionBranchHint": "目前為安裝分支名而非發版號；安裝時設定 SHIELD_SDK_RELEASE_TAG=v*（與 GitHub Release 一致）可顯示正式版本號。",
     "instanceHint": "實例 UUID（clink 單參或連結期 InstanceID）",
     "platforms": "包內平台目錄",

@@ -11,7 +11,7 @@
         <p>
           <strong>{{ t('sdkDownload.version') }}:</strong> {{ info.version }}
         </p>
-        <p v-if="showVersionBranchHint" class="hint">{{ t('sdkDownload.versionBranchHint') }}</p>
+        <p v-if="isOperator && showVersionBranchHint" class="hint">{{ t('sdkDownload.versionBranchHint') }}</p>
         <p>
           <strong>{{ t('sdkDownload.size') }}:</strong> {{ formatSize(info.sizeBytes) }}
         </p>
@@ -25,8 +25,8 @@
           {{ t('sdkDownload.sessionUrlHint') }}:
           <code>{{ pcSessionUrl }}</code>
         </p>
-        <p v-if="info?.sessionUrl" class="hint">{{ t('sdkDownload.sessionUrlFromSettings') }}</p>
-        <p v-else-if="sessionUrlLooksLikeIp" class="hint">{{ t('sdkDownload.sessionUrlIpHint') }}</p>
+        <p v-if="isOperator && info?.sessionUrl" class="hint">{{ t('sdkDownload.sessionUrlFromSettings') }}</p>
+        <p v-else-if="isOperator && sessionUrlLooksLikeIp" class="hint">{{ t('sdkDownload.sessionUrlOperatorIpHint') }}</p>
         <p v-if="instanceId" class="hint">
           {{ t('sdkDownload.instanceHint') }}: <code>{{ instanceId }}</code>
         </p>
@@ -46,7 +46,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { createSdkDownloadTicket, fetchSdkPackageInfo, type SdkPackageInfo } from '../api/client'
-import { readToken } from '../auth/session'
+import { readRole, readToken } from '../auth/session'
 import { controlInstallUrl } from '../controlInstallUrl'
 import { sessionUrlFromConsolePublicUrl } from '../sdkSessionUrl'
 import AppShell from '../components/AppShell.vue'
@@ -59,6 +59,8 @@ const info = ref<SdkPackageInfo | null>(null)
 const loadFailed = ref(false)
 const downloading = ref(false)
 const downloadError = ref('')
+
+const isOperator = computed(() => readRole() === 'operator')
 
 const instanceId = computed(() => {
   const q = route.query.instanceId

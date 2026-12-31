@@ -57,6 +57,7 @@ jobs:
           (cd console && npm run check-login-register-entry)
           (cd console && npm run check-copy-to-clipboard)
           (cd console && npm run check-sdk-session-url)
+          (cd console && npm run check-sdk-download-hints)
 
       - name: Main gate (full step 6)
         if: github.event_name != 'pull_request'
