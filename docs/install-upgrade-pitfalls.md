@@ -49,6 +49,7 @@
 | --- | --- |
 | nginx 日志 `directory index of .../console/ is forbidden` | `deploy/nginx.conf` 的 `location /` 须有 **`index index.html;`**（main 已含）；改完后 **`docker compose … restart proxy control`**（勿只 restart proxy）。 |
 | 只执行了 `restart proxy` 后 **`/v1/*` 502** | `control` 与 `proxy` **共用网络命名空间**；执行 **`docker compose … restart proxy control`** 或 **`up -d`**。 |
+| 恢复 SQL 后运营密码不对 | 库内哈希与 `.env` 不一致；用 **`scripts/reset-operator-password.sh`**（登录名常见 `admin`，见 [operator-guide.md](operator-guide.md#运营密码从备份恢复库后登不上)）。 |
 | `curl /v1/branding` 为 200 但 `/` 为 403 | 同上，是静态页配置问题，不是数据库或 control。 |
 
 ## 相关脚本
@@ -60,4 +61,5 @@
 | `scripts/upgrade-backup-postgres.sh` | 仅 pg_dump（被 upgrade 调用） |
 | `scripts/upgrade-restore-postgres-if-empty.sh` | 客户/实例数为 0 时尝试恢复 |
 | `node.sh` | 节点一条命令安装/覆盖 |
+| `scripts/reset-operator-password.sh` | 恢复库后重置运营控制台密码 |
 | `scripts/status.sh` | 本机栈与目录粗检 |

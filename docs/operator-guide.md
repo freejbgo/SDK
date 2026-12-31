@@ -82,6 +82,35 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env restart proxy contr
 
 首次挂上命名卷时日志可能出现 `Volume … Created`，Postgres 会是**新空库**；此时应依赖升级前备份按上法整库恢复。若备份也没有，只能从旧匿名卷迁数据（需运维自行 `docker volume` 排查），或控制台里重建客户/实例/节点。
 
+### 运营密码（从备份恢复库后登不上）
+
+从 `pg_dump` 恢复后，**登录校验以库内 `users.password_hash` 为准**，与 `deploy/.env` 里的 `OPERATOR_PASSWORD` **可能不一致**（`.env` 不会被恢复进 SQL）。控制台登录框填 **运营登录名**（`login_name`，常见 `admin`），**不是邮箱**。
+
+查当前运营账号：
+
+```sh
+cd /opt/shield
+docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres \
+  psql -U shield -d shield -c "SELECT login_name, email, role FROM users WHERE role = 'operator';"
+```
+
+**推荐：一条脚本重置**（与 control 启动建运营同一套 argon2id 参数）：
+
+```sh
+cd /opt/shield
+sudo ./scripts/reset-operator-password.sh '你的新密码8到72位'
+# 或指定登录名: sudo OPERATOR_LOGIN_NAME=admin ./scripts/reset-operator-password.sh
+```
+
+改 nginx 后若 `/v1/auth/login` 报 **502**，先恢复 API（`control` 与 `proxy` 共用网络栈，勿只 restart proxy）：
+
+```sh
+docker compose -f deploy/compose.yaml --env-file deploy/.env restart proxy control
+curl -sS http://127.0.0.1/healthz
+```
+
+运营**没有**自助忘密邮件；客户忘密见登录页「忘记密码」（须配置 SMTP）。更多陷阱见 [install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)。
+
 | 变量 / 选项 | 含义 |
 | --- | --- |
 | `SHIELD_INSTALL_ROOT` | 安装目录，默认 `/opt/shield` |
