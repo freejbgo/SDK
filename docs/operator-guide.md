@@ -70,9 +70,17 @@ sudo ./upgrade-control-source.sh
 
 脚本会：备份 `deploy/.env`、`deploy/certs` 到 **`/root/shield-backup-时间戳/`**，Postgres 还在跑时同目录写入 **`shield-pre-upgrade.sql`** → **不**执行整栈 `docker compose down`（旧版未给 Postgres 挂数据卷时，`down` 会删掉容器内库）→ 下载 `main` 源码包 → 覆盖 `console`、`control`、`scripts`、`install.sh` 等（**不**覆盖 `.env`、`certs`、`deploy/sdk`）→ 删除旧 `console/dist` → `SHIELD_REBUILD_CONSOLE=1 ./install.sh`。若 `shield-sdk.json` 仍是 `main` 等占位，会**自动**从 GitHub Release 拉全量 zip（主控需能访问 github.com）。升级后若**客户与实例均为 0**且备份存在，会**自动尝试恢复**该 SQL。`compose.yaml` 为 Postgres/Redis 使用命名卷 `shield-pg-data` / `shield-redis-data`；日常升级不要用 `compose down -v`（见 [install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)）。
 
-若你**已经**因旧脚本升级导致后台变空：到 `/root/shield-backup-时间戳/` 找 `shield-pre-upgrade.sql`（若有），在主控执行  
-`docker compose -f /opt/shield/deploy/compose.yaml --env-file /opt/shield/deploy/.env exec -T postgres psql -U shield -d shield < /root/shield-backup-…/shield-pre-upgrade.sql`  
-恢复（先停写、确认备份文件大小非 0）。
+若升级后后台变空或自动恢复日志里大量 `already exists`：**不要**把整份 `pg_dump` 直接灌进**已有表**的库。到 `/root/shield-backup-时间戳/` 找 `shield-pre-upgrade.sql`（确认非 0 字节），在主控执行（将 **DROP 并重建** `shield` 库后再导入）：
+
+```sh
+SQL=/root/shield-backup-时间戳/shield-pre-upgrade.sql
+cd /opt/shield
+docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres psql -U shield -d postgres -v ON_ERROR_STOP=1 -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'shield' AND pid <> pg_backend_pid();" -c "DROP DATABASE shield;" -c "CREATE DATABASE shield OWNER shield;"
+docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres psql -U shield -d shield -v ON_ERROR_STOP=1 < "$SQL"
+docker compose -f deploy/compose.yaml --env-file deploy/.env restart control
+```
+
+首次挂上命名卷时日志可能出现 `Volume … Created`，Postgres 会是**新空库**；此时应依赖升级前备份按上法整库恢复。若备份也没有，只能从旧匿名卷迁数据（需运维自行 `docker volume` 排查），或控制台里重建客户/实例/节点。
 
 | 变量 / 选项 | 含义 |
 | --- | --- |

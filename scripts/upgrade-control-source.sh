@@ -163,7 +163,8 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
   fi
   (cd "$ROOT" && ./install.sh)
   if [[ -x "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" && -s "${backup}/shield-pre-upgrade.sql" ]]; then
-    "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" "$ROOT" "${backup}/shield-pre-upgrade.sql"
+    "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" "$ROOT" "${backup}/shield-pre-upgrade.sql" \
+      || echo "警告: 自动恢复未成功，见 docs/operator-guide.md 手工 DROP DATABASE 后导入备份 SQL。" >&2
   fi
   if [[ -f "$ROOT/deploy/sdk/shield-sdk.json" ]]; then
     sdk_ver="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/deploy/sdk/shield-sdk.json" | head -n 1)"
