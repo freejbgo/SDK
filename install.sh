@@ -894,6 +894,7 @@ repack_sdk_pc_libs() {
         apk add --no-cache zip unzip build-base mingw-w64-gcc
         chmod +x scripts/pack-sdk.sh scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh \
           scripts/overlay-sdk-customer-platform-docs.sh scripts/sanitize-sdk-staging-customer.sh \
+          scripts/verify-sdk-zip-contents.sh scripts/verify-sdk-zip-customer-leaks.sh \
           scripts/write-shield-sdk-json.sh
         export GOTOOLCHAIN=go1.26.12 CGO_ENABLED=1
         (cd sdk-core && go mod download)

@@ -131,6 +131,13 @@ fi
 echo "==> 覆盖源码（保留 deploy/.env、deploy/certs、deploy/sdk）"
 cp -a "$src/install.sh" "$ROOT/"
 cp -a "$src/console" "$src/control" "$src/scripts" "$src/docs" "$ROOT/"
+# pack-sdk / PC 重链依赖 demo 引擎目录与 sdk-release 客户文档模板（升级须同步，不能只更新 scripts）
+for extra in sdk-release sdk-core demo; do
+  if [[ -d "$src/$extra" ]]; then
+    rm -rf "$ROOT/$extra"
+    cp -a "$src/$extra" "$ROOT/"
+  fi
+done
 if [[ -d "$src/proof" ]]; then
   cp -a "$src/proof" "$ROOT/"
 fi

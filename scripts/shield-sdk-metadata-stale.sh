@@ -22,6 +22,32 @@ case "$(printf '%s' "$ver" | tr '[:upper:]' '[:lower:]')" in
   '' | main | master | dev | head) exit 0 ;;
 esac
 
+# Customer zip layout (2.x): per-platform README.txt + single integration guide.
+if command -v unzip >/dev/null 2>&1; then
+  list="$(unzip -l "$zip_path" 2>/dev/null || true)"
+  if ! printf '%s\n' "$list" | grep -qF 'docs/sdk-integration-guide.md'; then
+    exit 0
+  fi
+  for marker in \
+    linux-x64/README.txt \
+    cocos/README.txt \
+    uni-app/README.txt \
+    harmonyos/clink_entry/README.txt
+  do
+    if ! printf '%s\n' "$list" | grep -qF "$marker"; then
+      exit 0
+    fi
+  done
+fi
+
+latest=""
+if [ -x "$script_dir/github-latest-sdk-release-tag.sh" ]; then
+  latest="$("$script_dir/github-latest-sdk-release-tag.sh" || true)"
+fi
+if [ -n "$latest" ] && [ -n "$ver" ] && [ "$ver" != "$latest" ]; then
+  exit 0
+fi
+
 sha="$(sed -n 's/.*"sha256"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$meta_path" | head -n 1)"
 if [ -n "$sha" ]; then
   actual=""
