@@ -48,7 +48,7 @@
               <RouterLink :to="`/operator/instances/${inst.id}/manage`">{{ inst.name }}</RouterLink>
             </td>
             <td>{{ statusLabel(inst.status) }}</td>
-            <td>{{ formatInstant(inst.expireAt, timezone, locale) }}</td>
+            <td :title="inst.expireAt">{{ formatInstant(inst.expireAt, timezone, locale) }}</td>
             <td>{{ inst.deviceLimit }}</td>
             <td>{{ inst.concurrencyLimit }}</td>
             <td>{{ inst.bandwidthMbps }}</td>
@@ -171,7 +171,11 @@ import {
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import { customerLoginLabel } from '../utils/customerDisplay'
-import { formatInstant } from '../utils/formatTime'
+import {
+  datetimeLocalValueToInstant,
+  formatInstant,
+  instantToDatetimeLocalValue,
+} from '../utils/formatTime'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -282,7 +286,7 @@ async function openEdit(inst: OperatorInstance) {
   editInst.value = inst
   const expireAt = inst.expireAt ?? ''
   editForm.value = {
-    expireAtLocal: expireAt.length >= 16 ? expireAt.slice(0, 16) : expireAt,
+    expireAtLocal: expireAt ? instantToDatetimeLocalValue(expireAt, timezone.value) : '',
     deviceLimit: inst.deviceLimit,
     concurrencyLimit: inst.concurrencyLimit,
     bandwidthMbps: inst.bandwidthMbps,
@@ -310,7 +314,7 @@ async function onSaveEdit() {
   const id = editInst.value.id
   busyId.value = id
   try {
-    const expireAt = `${editForm.value.expireAtLocal}:00.000000000Z`
+    const expireAt = datetimeLocalValueToInstant(editForm.value.expireAtLocal, timezone.value)
     const patchBody: Parameters<typeof patchOperatorInstance>[1] = {
       expireAt,
       deviceLimit: editForm.value.deviceLimit,

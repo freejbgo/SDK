@@ -60,7 +60,7 @@
             <td>{{ c.email }}</td>
             <td>{{ c.status === 'frozen' ? t('customers.statusFrozen') : t('customers.statusActive') }}</td>
             <td>{{ c.instanceCount }}</td>
-            <td>{{ c.createdAt }}</td>
+            <td :title="c.createdAt">{{ formatAt(c.createdAt) }}</td>
             <td>{{ defaultsLabel(c) }}</td>
             <td class="actions">
               <button
@@ -161,9 +161,11 @@ import {
 } from '../api/client'
 import { beginImpersonation, readRole, readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import { useBrandingTimeFormat } from '../composables/useBrandingTimeFormat'
 
 const { t } = useI18n()
 const router = useRouter()
+const { formatAt, setTimezone } = useBrandingTimeFormat()
 
 const title = ref('')
 const customers = ref<OperatorCustomer[]>([])
@@ -369,6 +371,7 @@ onMounted(async () => {
     const branding = await fetchBranding()
     title.value = branding.operatorConsoleTitle ?? branding.productName
     document.title = branding.operatorConsoleTitle ?? branding.productName
+    setTimezone(branding.timezone)
   } catch {
     title.value = 'Customers'
   }
