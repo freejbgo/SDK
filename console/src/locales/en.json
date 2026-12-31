@@ -180,6 +180,7 @@
     "untrust": "Revoke trust",
     "delete": "Delete",
     "deleteConfirm": "Delete node \"{name}\"? The control record is removed; stop the agent on the machine yourself. Existing TLS listeners may accept old certs until they expire.",
+    "tableScrollHint": "Address columns stay on one line; scroll the table horizontally when needed.",
     "manageHint": "You can edit name, dial, egress, region, and ISP. Host is tied to the node certificate and cannot change here. After saving, clients pick up new dial addresses on the next Init; no cert reinstall on the node. Revoking trust removes the node from bootstrap until you trust it again.",
     "edit": "Edit",
     "editTitle": "Edit node “{name}”",
