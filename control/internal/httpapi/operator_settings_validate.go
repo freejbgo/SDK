@@ -4,6 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"shield/control/internal/alertnotify"
 	"shield/control/internal/databackup"
 )
 
@@ -154,12 +155,5 @@ func smtpUserOK(raw string) bool {
 }
 
 func alertWebhookURLOK(raw string) bool {
-	s := strings.TrimSpace(raw)
-	if s == "" {
-		return true
-	}
-	if len(s) > 2048 {
-		return false
-	}
-	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
+	return alertnotify.WebhookURLOK(raw)
 }

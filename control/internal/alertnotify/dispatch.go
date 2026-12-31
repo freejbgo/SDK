@@ -102,6 +102,10 @@ func dedupeKey(a Alert) string {
 var webhookHTTP = http.DefaultClient
 
 func postWebhook(ctx context.Context, url string, payload any) error {
+	url = strings.TrimSpace(url)
+	if !WebhookURLOK(url) {
+		return fmt.Errorf("webhook url not allowed")
+	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return err
