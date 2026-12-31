@@ -60,6 +60,6 @@ sudo SHIELD_CONSOLE_PUBLIC_URL=https://111.aaa.com \
 
 1. 控制台 **下载 SDK** → 体积 **数十 MB**。  
 2. `./scripts/verify-sdk-zip-contents.sh deploy/sdk/shield-sdk.zip`  
-3. 客户读包内 `docs/sdk-integration-guide.md`。
+3. 客户**仅**按包内 `docs/sdk-integration-guide.md` 对接；各目录 `README.txt` 只做索引。
 
 相关：[sdk-unified-pack.md](sdk-unified-pack.md) · [development-report.md](development-report.md)

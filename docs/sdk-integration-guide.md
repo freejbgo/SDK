@@ -1,124 +1,96 @@
 # Shield SDK 对接指南
 
-本文档随 **shield-sdk.zip** 分发。按目标平台阅读对应章节即可完成接入。  
-文中路径均相对 zip 根目录（与 `README.md` 同级）。
+**请只以本文档为准完成接入。** 解压 `shield-sdk.zip` 后，从下方选你的平台，按步骤做到「返回值 150 → 游戏连上 127.0.0.1:端口」即成功。  
+文中 `{实例UUID}`、`{密钥}` 向运营方索取；路径均相对 zip 根目录。
 
 ---
 
-## 0. 接入前准备（向运营方索取）
+## 接入检查清单（全部平台通用）
 
-| 项 | 说明 | 示例 |
+| 步骤 | 你要做的 | 成功标志 |
 | --- | --- | --- |
-| **控制面地址** | HTTPS，用于会话引导 | `https://game-shield.example.com` |
-| **SessionURL** | 一般为 `{控制面}/v1/session` | `https://game-shield.example.com/v1/session` |
-| **实例 UUID** | 控制台「实例」 | `550e8400-e29b-41d4-a716-446655440000` |
-| **实例密钥 Key** | 控制台「密钥」，仅客户端使用 | `sk-live-…`（勿写进公开 UI） |
-| **转发规则** | 运营在后台配置「本地端口」↔ 源站 | 游戏只连 **127.0.0.1 + 本地端口** |
+| 1 | 向运营拿到：控制面 HTTPS、**实例 UUID**、**密钥**、已配好的转发规则 | 信息齐全 |
+| 2 | 从本 zip 拷贝对应平台的库文件到你的工程 | 编译通过 |
+| 3 | 在进游戏服**之前**调用 `Init(实例, 密钥)` 或 `clinkStart(密钥)` | 返回 **150** |
+| 4 | 取 `localPort(0)`（或 `Shield_LocalPort(0)` 等） | 端口 > 0 |
+| 5 | 游戏 TCP/UDP **只连 `127.0.0.1` + 该端口** | 能进游戏 / 业务通 |
+| 6 | 退出或下线时调用 `Stop` / `clinkStop`（可选） | 无残留监听 |
 
-你**不需要**在客户端配置节点 IP 列表。线路由主控在引导里下发；运营调整节点后，通常只需 **重新 Init**（改转发规则后一般也要重新 Init）。
+**三条铁律**
 
-**必须遵守**
-
-1. 游戏 **只连接 `127.0.0.1`（或 `::1`）+ SDK 返回的本地 TCP 端口**。  
-2. **不要**在安装包、日志、UI 中暴露真实源站 IP/域名/端口。  
-3. 同一进程 **不要**同时加载 `shield.dll` 与 `libclink.dll`（或 Shield 与 clink 两套移动 API）。
-
----
-
-## 1. 工作原理（简要）
-
-```text
-[游戏进程]  Init(实例, 密钥) 或 clinkStart(密钥)
-    → SDK 监听 127.0.0.1:localPort
-    → TLS 隧道经接入节点 → 运营在后台配置的源站
-```
-
-1. SDK 向 **SessionURL** 拉取会话与隧道配置。  
-2. 在本地绑定 **127.0.0.1:localPort**（对应转发规则里的「本地端口」）。  
-3. 游戏 `connect("127.0.0.1", port)`，流量经节点转到源站。
-
-引导里的 **`dialAddr` 为实际连接的 IP**；**`host` 用于 TLS 校验**，不要用 DNS 解析 `host` 来连节点。
+1. 不要连源站真实 IP/域名（只在后台由运营配置）。  
+2. 不要把源站写进安装包、配置表、日志、UI。  
+3. 同一进程不要同时加载 `shield.dll` 与 `libclink.dll`（移动同理，只选一套 API）。
 
 ---
 
-## 2. 返回值与排错
+## 返回值（排错只看这张表）
 
-| 返回值 | 含义 | 建议处理 |
+| 码 | 含义 | 处理 |
 | --- | --- | --- |
-| **150** | 隧道就绪 | 连接 `127.0.0.1` + 对应端口 |
-| **0** | 网络失败、无可用节点等 | 检查网络、节点在线、规则是否配置 |
-| **170** | 密钥错误或实例停用/过期 | 核对 Key、实例状态 |
-| **2** | 仅 **clink 单参**：库未配置实例 UUID | 改用双参 `Shield_Init` 或向运营索取正确构建的库 |
-
-双参 **`Shield_Init(instanceUUID, key)`** 不会出现 **2**。
+| **150** | 隧道就绪 | 连 `127.0.0.1` + 端口 |
+| **0** | 网络失败、无节点、配额满等 | 查网络、让运营查节点与规则 |
+| **170** | 密钥错或实例停用/过期 | 核对密钥与实例状态 |
+| **2** | 仅单参 clink：库里没有实例 UUID | 改用双参 `Init`，或向运营要正确构建的库 |
 
 ---
 
-## 3. Shield（推荐）与 Clink 兼容
+## 选 API
 
-| API | 初始化 | 说明 |
+| 方式 | 调用 | 适用 |
 | --- | --- | --- |
-| **Shield_*** | `Init(实例UUID, 密钥)` | 新接入、PC 与移动均推荐 |
-| **clink** | `clinkStart(密钥)`，实例 UUID 在 **PC/单参移动库** 编译时已写入 | 老项目只换库 |
+| **推荐** | `Init(实例UUID, 密钥)` | 新项目、PC、Android、iOS |
+| **兼容旧 clink** | `clinkStart(密钥)` | 老 PC/移动只换库；实例 UUID 须在运营给你的库里已写好 |
 
-- PC：`windows/shield.dll`（Shield）或 `windows/libclink.dll`（clink）。  
-- 移动：`android/shield-mobile.aar`、`ios/ShieldMobile.xcframework`。
+PC 库文件：`windows/shield.dll` + `windows/libclink.dll`，Linux：`linux-x64/libclink.so`。  
+移动库：`android/shield-mobile.aar`，`ios/ShieldMobile.xcframework`。
 
-运营分发包中的 **Windows / Linux PC 库** 已写入该环境的 SessionURL；你仍须在运行时传入正确的 **实例 UUID** 与 **密钥**（双参 Shield 时）。
-
-### Clink PC 常用符号（libclink.dll / libclink.so）
-
-| 符号 | 作用 |
-| --- | --- |
-| `clinkStart(key)` | 启动隧道 |
-| `clinkStop()` | 停止 |
-| `dunGetRunState()` | 运行中多为 **150** |
-| `dunSetAutoChangePort` | 须在 `clinkStart` **之前** 调用（可选） |
-| `dunGetCurrentTCPPort` | 取规则对应本地端口 |
-| `dunGetClientIP` | 本次引导看到的玩家地址（封禁请在游戏服处理） |
-
-单参 clink 若库内无实例 UUID，`clinkStart` 返回 **2**（不是 170）。
+运营给的 **Windows / Linux PC 库** 里 SessionURL 已写好；你仍要在代码里传 **实例 UUID** 和 **密钥**（双参 Init 时）。
 
 ---
 
-## 4. Windows（PC）
+## A. Windows 游戏（PC）
 
-### 文件
+**库：** `windows/shield.dll`（推荐）或 `windows/libclink.dll`  
+**放置：** 与游戏 `exe` 同目录。
 
-| 文件 | 路径 |
-| --- | --- |
-| Shield | `windows/shield.dll` |
-| Clink | `windows/libclink.dll`（包内可能有 `libclink.h`） |
-
-将 DLL 放在游戏 **exe 同目录**。
-
-### Shield_Init（推荐）
+### A1 推荐：`Shield_Init`
 
 ```c
-int code = Shield_Init("实例-UUID", "sk-your-key");
-if (code != 150) { /* 见第 2 节 */ return; }
-int port = Shield_LocalPort(0);
-// connect 127.0.0.1:port
+#include /* 运营包内头文件，若有 */
+
+int code = Shield_Init("{实例UUID}", "{密钥}");
+if (code != 150) { /* 查返回值表 */ return; }
+int port = Shield_LocalPort(0);   // 第 1 条转发规则
+// 用你的 socket API 连接 127.0.0.1:port
 ```
 
-### Clink（单参）
+退出：`Shield_Stop()`。
 
-1. 确认运营提供的 `libclink.dll` 已为 clink 单参模式配置实例（否则返回 **2**）。  
-2. 可选：`dunSetAutoChangePort(1)` 必须在 `clinkStart` **之前**。  
-3. `clinkStart(key)` → **150** 后 `dunGetCurrentTCPPort(ruleIndex)`。
+### A2 旧 clink：`clinkStart`
 
-退出前：`Shield_Stop()` / `clinkStop()`。
+1. （可选）在 `clinkStart` **之前**：`dunSetAutoChangePort(1)`  
+2. `int code = clinkStart("{密钥}");` → 须 **150**  
+3. `int port = dunGetCurrentTCPPort(0);`  
+4. 若返回 **2**：说明单参库未配实例，改 A1 或换运营提供的库。
+
+退出：`clinkStop()`。
 
 ---
 
-## 5. Android
+## B. Linux 游戏（x64）
 
-### 文件
+**库：** `linux-x64/libclink.so`（与 exe 同目录，或加入 `LD_LIBRARY_PATH`）
 
-- `android/shield-mobile.aar`  
-- 插件示例：`flutter/shield_clink/example/android/app/libs/shield-mobile.aar`（若已随包复制）
+步骤同 **A2**（`clinkStart` / `dunGetCurrentTCPPort`）。若运营提供带 `Shield_Init` 的 Linux 构建，步骤同 **A1**。
 
-### Gradle
+---
+
+## C. Android
+
+**库：** `android/shield-mobile.aar` → 复制到 App 模块 `app/libs/`。
+
+**1. `app/build.gradle.kts`（或 `.gradle`）**
 
 ```kotlin
 dependencies {
@@ -126,170 +98,200 @@ dependencies {
 }
 ```
 
-将 AAR 放入 `app/libs/`；建议 **minSdk 21+**。
+minSdk **21+**，清单保留 `INTERNET`，**不要**写源站域名。
 
-### Kotlin（Shield 双参）
+**2. 进服前（Kotlin）**
 
 ```kotlin
 import mobile.Shield
 
-val shield = Shield()
-val code = shield.init(instanceId, key)
-if (code != 150) return code
-val port = shield.localPort(0)
-// Socket → 127.0.0.1:port
+fun startTunnel(instanceId: String, key: String): Int {
+    val s = Shield()
+    val code = s.init(instanceId, key).toInt()
+    if (code != 150) return code
+    val port = s.localPort(0).toInt()
+    // 后台线程：Socket("127.0.0.1", port)
+    return 150
+}
 ```
 
-Clink 单参：`shield.clinkInit(key)`（需运营提供的 AAR 已带实例配置）。
+单参 clink：`s.clinkInit(key)`（须运营 AAR 已配实例 UUID）。
 
-需 **INTERNET** 权限；勿在清单中声明源站地址。
+**3. 验收：** 真机 `init` → 150，抓包见游戏连的是 **127.0.0.1**。
 
 ---
 
-## 6. iOS
+## D. iOS
 
-### 文件
+**库：** `ios/ShieldMobile.xcframework`
 
-- `ios/ShieldMobile.xcframework`  
-- Flutter：`flutter/shield_clink/ios/Frameworks/ShieldMobile.xcframework`
-
-1. 拖入 Xcode，**Embed & Sign**。  
-2. 缺符号时再链接 **libc++**。
-
-### Swift（Shield 双参）
+**1.** Xcode 拖入工程 → **General → Embed & Sign**  
+**2.** 若链接报错，加 **libc++**  
+**3. 进服前（Swift，模块名多为 `Mobile`）**
 
 ```swift
-// 模块名以 Xcode 为准，多为 Mobile
 let shield = MobileShield()
-let code = shield.init("INSTANCE-UUID", "sk-your-key")
+let code = shield.init("{实例UUID}", "{密钥}")
 guard code == 150 else { return }
 let port = shield.localPort(0)
-// 连 127.0.0.1:port
+// NWConnection / Socket → 127.0.0.1:port
 ```
 
-控制面须 **HTTPS**；上线环境请使用受信任证书。
+控制面必须是 **HTTPS**（正式环境用受信任证书）。
 
 ---
 
-## 7. Flutter
+## E. Flutter
 
-插件目录：`flutter/shield_clink/`
+**插件目录：** `flutter/shield_clink/`
+
+**1. 宿主 `pubspec.yaml`**
 
 ```yaml
 dependencies:
   shield_clink:
-    path: ../flutter/shield_clink   # 按你解压目录调整
+    path: ../flutter/shield_clink   # 按你解压路径改
 ```
 
-- Android：确认 `example/android/app/libs/shield-mobile.aar` 或自行从 `android/` 复制。  
-- iOS：Embed 插件内的 `ios/Frameworks/ShieldMobile.xcframework`。
+**2. Android：** 把 `android/shield-mobile.aar` 放到  
+`flutter/shield_clink/example/android/app/libs/`（或你的 App 的 `libs/`），与 **C** 节相同 `implementation(files(...))`。
+
+**3. iOS：** Xcode Embed `flutter/shield_clink/ios/Frameworks/ShieldMobile.xcframework`（或从 `ios/` 复制）。
+
+**4. Dart（单参 clink，库须已配实例 UUID）**
 
 ```dart
 import 'package:shield_clink/shield_clink.dart';
 
-final ret = await Clink.start(key); // 单参 clink；需库内已配置实例
+final ret = await Clink.start('{密钥}');
 if (ret == 150) {
   final port = await Clink.currentTcpPort(port: 0);
-  // Socket.connect('127.0.0.1', port);
+  // await Socket.connect('127.0.0.1', port);
 }
 ```
 
-完整示例见 `flutter/shield_clink/example/lib/shield_session.dart`。  
-若要用双参 `Init(instance, key)`，请通过 MethodChannel 调原生 `mobile.Shield`。
+**双参 Init：** 在 Android/iOS 原生写 `mobile.Shield().init(instance, key)`，再用 MethodChannel 把端口传给 Dart。可参考包内 `flutter/shield_clink/example/lib/shield_session.dart` 的调用时机（先 `runApp`，再绑定隧道）。
 
 ---
 
-## 8. Unity
+## F. Unity
 
-| 内容 | 包内路径 |
+**拷贝到工程**
+
+| 来源（zip 内） | 放到 Unity 工程 |
 | --- | --- |
-| 脚本 | `unity/Runtime/ShieldTunnel.cs` |
-| Android AAR | `unity/Plugins/Android/libs/shield-mobile.aar` |
-| iOS | `unity/Plugins/iOS/ShieldMobile.xcframework` |
+| `unity/Runtime/ShieldTunnel.cs` | `Assets/Scripts/Shield/` |
+| `unity/Plugins/Android/libs/shield-mobile.aar` | `Assets/Plugins/Android/libs/` |
+| `unity/Plugins/iOS/ShieldMobile.xcframework` | `Assets/Plugins/iOS/` |
+
+**进服前（C#）**
 
 ```csharp
-int code = ShieldTunnel.Init(instanceId, key); // 或 ClinkStart(key) 单参
+int code = ShieldTunnel.Init("{实例UUID}", "{密钥}");
+// 或单参：ShieldTunnel.ClinkStart("{密钥}");
 if (code != 150) return;
 int port = ShieldTunnel.LocalPort(0);
 // new TcpClient("127.0.0.1", port);
 ```
 
-- **Windows 独立包** 使用 `windows/libclink.dll`，不要用移动 AAR。  
-- Editor 未链真库时可能返回 **-1**。
-
-详见 `unity/README.md`。
+- **Windows 独立包** 用 `windows/libclink.dll`，不要用 Android AAR。  
+- **Editor** 可能返回 -1，以真机/打包为准。
 
 ---
 
-## 9. 鸿蒙 HarmonyOS
+## G. 鸿蒙 HarmonyOS
 
-1. 用 DevEco 打开 `harmonyos/clink_entry/`。  
-2. AAR：`harmonyos/clink_entry/entry/libs/shield-mobile.aar`（与包根 `android/` 相同）。  
-3. 按 `harmonyos/clink_entry/README.md`、`INTEGRATION.md` 接入 NAPI / JNI。  
-4. 建议 **API 12+**（Stage 模型）。
+**示例工程：** DevEco 打开 `harmonyos/clink_entry/`  
+**AAR：** `harmonyos/clink_entry/entry/libs/shield-mobile.aar`（与 `android/shield-mobile.aar` 相同；若空可向运营补发）
+
+**步骤**
+
+1. DevEco：**entry** 模块依赖本地 AAR（工程结构 → Dependencies → libs）。  
+2. 若示例默认是 C++ 桩，按工程内 `entry/src/main/cpp/shield_jni_mobile.cpp.example` 启用真实 JNI（链到 `mobile.Shield`）。  
+3. 与 Android 相同调用：`init(实例UUID, 密钥)` → **150** → `localPort(0)` → 游戏连 **127.0.0.1**。  
+4. 建议 API **12+**（Stage 模型）。
+
+NAPI/JNI 细节见工程内示例页与 `entry/src/main/cpp/`；逻辑与 **C 节** 一致。
 
 ---
 
-## 10. Cocos Creator
+## H. Cocos Creator
 
-本包 **不提供** 专用 Cocos 插件；与 Unity 相同：**仅在原生层** 调用 `mobile.Shield` / clink，脚本经 JsbBridge 取端口后连 **127.0.0.1**。
+无单独 Cocos 插件：**Android/iOS 原生层** 嵌入与 **C / D 节** 相同的 AAR、xcframework。
 
-| 目标 | 原生库 |
+**Android 快捷做法**
+
+1. AAR 放入 Cocos Android 工程 `libs/`，Gradle 增加 `implementation(files("libs/shield-mobile.aar"))`。  
+2. 复制 zip 内 `cocos/native-bridge/android/ShieldBridge.kt` 到你的包名目录，改首行 `package`。  
+3. TS 示例：
+
+```typescript
+const code = native.reflection.callStaticMethod(
+  'com/yourcompany/yourgame/ShieldBridge',
+  'start',
+  '(Ljava/lang/String;Ljava/lang/String;)I',
+  instanceId,
+  key,
+) as number;
+if (code === 150) {
+  const port = native.reflection.callStaticMethod(
+    'com/yourcompany/yourgame/ShieldBridge',
+    'localPort',
+    '(I)I',
+    0,
+  ) as number;
+  // 连 127.0.0.1:port
+}
+```
+
+**iOS：** 参考 `unity/Plugins/iOS/` 下桥接方式，在原生注册同样两个方法供 JsbBridge 调用。
+
+---
+
+## I. uni-app（App 壳）
+
+没有独立 uni 模块：**自定义基座 / 原生插件** 里做 **C 节或 D 节**，再把端口数字回传 uni-app：
+
+1. Android：`mobile.Shield().init(实例, key)`  
+2. iOS：同上 Swift/ObjC  
+3. uni 侧 `uni.requireNativePlugin` 或 UTS 调原生，拿到 port 后 socket 只连 **127.0.0.1**。
+
+---
+
+## 转发规则怎么对应
+
+| 运营控制台 | 你的代码 |
 | --- | --- |
-| Android | `shield-mobile.aar` |
-| iOS | `ShieldMobile.xcframework` |
+| 规则列表第 1 条 | `localPort(0)` / `Shield_LocalPort(0)` |
+| 第 N 条 | 索引 `N-1` |
+| 「本地端口」如 20001 | SDK 在 **127.0.0.1:20001** 监听 |
 
-步骤见 `cocos/README.md`；可复制 `cocos/native-bridge/android/ShieldBridge.kt` 到工程并按包名修改。
-
-### uni-app
-
-在 **App 原生壳** 中嵌入与 Android/iOS 相同的 AAR/xcframework，原生层 `init` 后把端口回传 Vue/UTS；游戏 socket 只连 **127.0.0.1**。
+**150 但 port 为 0：** 让运营查是否已加规则、节点是否在线。
 
 ---
 
-## 11. 转发规则对应关系
+## 常见问题
 
-| 控制台 | SDK / 游戏 |
+| 现象 | 原因与处理 |
 | --- | --- |
-| 规则列表第 N 条 | `localPort(N-1)` / `Shield_LocalPort(N-1)` |
-| 本地端口（如 20001） | SDK 在 **127.0.0.1:20001** 监听 |
-| 源站 | 仅节点访问，客户端不可见 |
+| 一直 **0** | 无节点、规则未配、实例并发满 → 找运营 |
+| **170** | 密钥或实例 → 核对后重 Init |
+| **2** | 单参 clink 库缺实例 UUID → 双参 Init |
+| Init 成功但连不上 | 用错规则序号；或连错地址（必须 127.0.0.1） |
+| zip 里没有 aar/xcframework | 向运营要**完整** SDK 包 |
 
-若 `Init` 为 **150** 但 `localPort` 为 0，请联系运营检查规则与节点状态。
+封玩家 IP：在**你自己的游戏服**处理；PC 可用 `dunGetClientIP`，引导里也有 `clientIp`。控制台没有「一键封全世界某 IP」。
 
 ---
 
-## 12. 封禁 IP 与攻击
+## 包内其它文件是干什么的
 
-Shield 控制台 **没有**「填一个 IP 全平台封禁」的开关。
-
-| 需求 | 做法 |
+| 路径 | 用途 |
 | --- | --- |
-| 封玩家公网 IP | 在 **游戏服 / 网关** 封禁；引导响应里的 **`clientIp`** 或 PC 的 **`dunGetClientIP`** 可作参考 |
-| 密钥泄露、被刷 | 联系运营换 Key、停用实例 |
-| 包内缺少 AAR/xcframework | 联系运营重新发布完整 SDK 包 |
+| `docs/sdk-integration-guide.md` | **本文档（唯一必读说明）** |
+| `README.md` | 目录索引，指向本文档 |
+| `windows/`、`linux-x64/`、`android/`、`ios/` | 各平台**库文件** + 一行说明 |
+| `flutter/`、`unity/`、`harmonyos/`、`cocos/` | **示例工程或可复制代码**，按上文章节接入 |
+| `uni-app/` | 指向 **I 节** |
 
----
-
-## 13. 常见问题
-
-| 现象 | 可能原因 |
-| --- | --- |
-| `Init` 一直 **0** | 无在线节点、规则未配、实例配额满 |
-| **170** | Key 错误、实例停用或过期 |
-| **2**（clink 单参） | 库未带实例 UUID |
-| 能 Init 但连不上 127.0.0.1 | 端口索引错误 |
-| PC 与移动混用两套库 | 同一进程只保留一种 API |
-
----
-
-## 14. 本包文档
-
-| 文件 | 内容 |
-| --- | --- |
-| `README.md` | 目录总览 |
-| `docs/sdk-integration-guide.md` | 本文档 |
-| 各平台 `README.txt` / `unity/README.md` 等 | 该目录速查 |
-
-**版本**：与下载页或 `shield-sdk.json` 中的 `version` 一致。  
-接入问题请先核对实例、密钥、规则与返回值，再联系运营并提供失败时间点。
+版本号：下载页或 `shield-sdk.json` 的 `version`。仍失败时，把**返回值、时间、实例名（勿发密钥）** 发给运营排查。

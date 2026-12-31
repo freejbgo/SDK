@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Ensure every platform directory in the SDK zip has customer README(s) and cocos samples.
+# Ensure every platform directory in the SDK zip has a one-line README.txt → integration guide.
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,19 +14,50 @@ cp "$root/sdk-release/README.md" "$target/README.md"
 
 for sub in linux-x64 windows android ios uni-app; do
   mkdir -p "$target/$sub"
-  for f in README.md README.txt; do
-    if [ -f "$root/sdk-release/$sub/$f" ]; then
-      cp "$root/sdk-release/$sub/$f" "$target/$sub/$f"
-    fi
-  done
+  if [ -f "$root/sdk-release/$sub/README.txt" ]; then
+    cp "$root/sdk-release/$sub/README.txt" "$target/$sub/README.txt"
+  fi
+  rm -f "$target/$sub/README.md"
 done
 
 mkdir -p "$target/cocos"
 cp -a "$root/sdk-release/cocos/." "$target/cocos/"
+rm -f "$target/cocos/README.md"
 
 mkdir -p "$target/uni-app"
-if [ -f "$root/sdk-release/uni-app/README.txt" ]; then
+[ -f "$root/sdk-release/uni-app/README.txt" ] && \
   cp "$root/sdk-release/uni-app/README.txt" "$target/uni-app/README.txt"
+
+for sub in flutter unity harmonyos; do
+  if [ -f "$root/sdk-release/$sub/README.txt" ]; then
+    mkdir -p "$target/$sub"
+    cp "$root/sdk-release/$sub/README.txt" "$target/$sub/README.txt"
+  fi
+  rm -f "$target/$sub/README.md"
+done
+
+if [ -d "$target/harmonyos/clink_entry" ]; then
+  [ -f "$root/sdk-release/harmonyos/clink_entry/README.txt" ] && \
+    cp "$root/sdk-release/harmonyos/clink_entry/README.txt" "$target/harmonyos/clink_entry/README.txt"
+  rm -f "$target/harmonyos/clink_entry/README.md" "$target/harmonyos/clink_entry/INTEGRATION.md"
 fi
 
-echo "overlay-sdk-customer-platform-docs: platform READMEs under $target"
+if [ -d "$target/harmonyos/napi" ]; then
+  [ -f "$root/sdk-release/harmonyos/napi/README.txt" ] && \
+    cp "$root/sdk-release/harmonyos/napi/README.txt" "$target/harmonyos/napi/README.txt"
+  rm -f "$target/harmonyos/napi/README.md"
+fi
+
+if [ -d "$target/flutter/shield_clink" ]; then
+  [ -f "$root/sdk-release/flutter/shield_clink/README.txt" ] && \
+    cp "$root/sdk-release/flutter/shield_clink/README.txt" "$target/flutter/shield_clink/README.txt"
+  rm -f "$target/flutter/shield_clink/README.md"
+fi
+if [ -d "$target/flutter/shield_clink/example" ]; then
+  [ -f "$root/sdk-release/flutter/shield_clink/example/README.txt" ] && \
+    cp "$root/sdk-release/flutter/shield_clink/example/README.txt" \
+    "$target/flutter/shield_clink/example/README.txt"
+  rm -f "$target/flutter/shield_clink/example/README.md"
+fi
+
+echo "overlay-sdk-customer-platform-docs: platform README.txt under $target"

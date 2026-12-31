@@ -21,7 +21,6 @@ for path in \
   windows/README.txt \
   android/README.txt \
   ios/README.txt \
-  cocos/README.md \
   cocos/README.txt \
   cocos/native-bridge/android/ShieldBridge.kt \
   uni-app/README.txt \
@@ -32,7 +31,7 @@ for path in \
   windows/libclink.dll \
   flutter/shield_clink/pubspec.yaml \
   unity/Runtime/ShieldTunnel.cs \
-  harmonyos/clink_entry/README.md
+  harmonyos/clink_entry/README.txt
 do
   if ! printf '%s\n' "$list" | grep -qF "$path"; then
     echo "verify-sdk-zip-contents: missing $path" >&2

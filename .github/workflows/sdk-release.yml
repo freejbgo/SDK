@@ -116,8 +116,12 @@ jobs:
           mkdir -p staging/ios staging/docs
           cp -a ios-in/ShieldMobile.xcframework staging/ios/
           cp docs/sdk-integration-guide.md staging/docs/
-          chmod +x scripts/pack-sdk.sh scripts/stage-sdk-engine-bindings.sh scripts/write-shield-sdk-json.sh
+          rm -f staging/docs/platform-integration.md \
+            staging/docs/mobile-unity-uniapp.md staging/docs/sdk-core-v2-clink.md
+          chmod +x scripts/pack-sdk.sh scripts/stage-sdk-engine-bindings.sh \
+            scripts/overlay-sdk-customer-platform-docs.sh scripts/write-shield-sdk-json.sh
           ./scripts/stage-sdk-engine-bindings.sh staging wire
+          ./scripts/overlay-sdk-customer-platform-docs.sh staging
 
       - name: pack-sdk.zip + metadata
         run: |
