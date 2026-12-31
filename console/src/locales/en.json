@@ -100,7 +100,8 @@
     }
   },
   "common": {
-    "unknownRoute": "Page not found"
+    "unknownRoute": "Page not found",
+    "copyFailed": "Copy failed — select the text above and copy manually"
   },
   "nav": {
     "logout": "Sign out",

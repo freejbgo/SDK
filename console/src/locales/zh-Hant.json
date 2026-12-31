@@ -100,7 +100,8 @@
     }
   },
   "common": {
-    "unknownRoute": "頁面不存在"
+    "unknownRoute": "頁面不存在",
+    "copyFailed": "複製失敗，請手動選取上方內容複製"
   },
   "nav": {
     "logout": "登出",

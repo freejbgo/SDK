@@ -63,12 +63,13 @@
         <pre class="pem">{{ installCommand }}</pre>
         <button type="button" @click="copyInstall">{{ t('nodes.copyInstall') }}</button>
         <p v-if="copied" class="hint">{{ t('nodes.copied') }}</p>
+        <p v-if="copyFailed" class="error">{{ t('common.copyFailed') }}</p>
       </div>
       </section>
       <p v-if="listLoadError" class="error">{{ listLoadError }}</p>
       <p v-if="actionApiError" class="error">{{ actionApiError }}</p>
       <div v-if="nodes.length" class="table-wrap">
-      <table class="list">
+      <table class="list nodes-table">
         <thead>
           <tr>
             <th>{{ t('nodes.name') }}</th>
@@ -88,45 +89,47 @@
         </thead>
         <tbody>
           <tr v-for="node in nodes" :key="node.id">
-            <td>{{ node.name }}</td>
-            <td>{{ node.host }}</td>
-            <td>{{ node.region }}</td>
-            <td>{{ node.isp || '—' }}</td>
-            <td>{{ node.nodeGroupName }}</td>
-            <td>{{ formatAddressList(node.dialAddrs) }}</td>
-            <td>{{ formatAddressList(node.egressIps) }}</td>
-            <td>{{ formatAddressList(node.dialAddrs6) }}</td>
-            <td>{{ formatAddressList(node.egressIps6) }}</td>
-            <td>{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
-            <td>{{ node.gostOk ? t('nodes.gostOkYes') : t('nodes.gostOkNo') }}</td>
-            <td>{{ node.lastHeartbeatAt ?? '' }}</td>
-            <td class="actions">
-              <button
-                v-if="!node.trusted"
-                type="button"
-                :disabled="!node.spkiSha256 || busyId === node.id"
-                @click="onTrust(node.id)"
-              >
-                {{ t('nodes.trust') }}
-              </button>
-              <button
-                v-else
-                type="button"
-                :disabled="busyId === node.id"
-                @click="onUntrust(node.id)"
-              >
-                {{ t('nodes.untrust') }}
-              </button>
-              <button type="button" :disabled="busyId === node.id" @click="openEdit(node)">
-                {{ t('nodes.edit') }}
-              </button>
-              <button type="button" :disabled="busyId === node.id" @click="onDelete(node)">
-                {{ t('nodes.delete') }}
-              </button>
-              <p v-if="!node.spkiSha256 && !node.lastHeartbeatAt" class="hint">
+            <td class="cell-name">{{ node.name }}</td>
+            <td class="cell-host" :title="node.host">{{ node.host }}</td>
+            <td class="cell-compact">{{ node.region }}</td>
+            <td class="cell-compact">{{ node.isp || '—' }}</td>
+            <td class="cell-compact">{{ node.nodeGroupName }}</td>
+            <td class="cell-addr">{{ formatAddressList(node.dialAddrs) }}</td>
+            <td class="cell-addr">{{ formatAddressList(node.egressIps) }}</td>
+            <td class="cell-addr">{{ formatAddressList(node.dialAddrs6) }}</td>
+            <td class="cell-addr">{{ formatAddressList(node.egressIps6) }}</td>
+            <td class="cell-flag">{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
+            <td class="cell-flag">{{ node.gostOk ? t('nodes.gostOkYes') : t('nodes.gostOkNo') }}</td>
+            <td class="cell-compact">{{ node.lastHeartbeatAt ?? '' }}</td>
+            <td class="cell-actions">
+              <div class="node-actions__row">
+                <button
+                  v-if="!node.trusted"
+                  type="button"
+                  :disabled="!node.spkiSha256 || busyId === node.id"
+                  @click="onTrust(node.id)"
+                >
+                  {{ t('nodes.trust') }}
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  :disabled="busyId === node.id"
+                  @click="onUntrust(node.id)"
+                >
+                  {{ t('nodes.untrust') }}
+                </button>
+                <button type="button" :disabled="busyId === node.id" @click="openEdit(node)">
+                  {{ t('nodes.edit') }}
+                </button>
+                <button type="button" :disabled="busyId === node.id" @click="onDelete(node)">
+                  {{ t('nodes.delete') }}
+                </button>
+              </div>
+              <p v-if="!node.spkiSha256 && !node.lastHeartbeatAt" class="hint node-actions__hint">
                 {{ t('nodes.trustWaitHeartbeat') }}
               </p>
-              <p v-else-if="!node.spkiSha256" class="hint">{{ t('nodes.trustWaitSpki') }}</p>
+              <p v-else-if="!node.spkiSha256" class="hint node-actions__hint">{{ t('nodes.trustWaitSpki') }}</p>
             </td>
           </tr>
         </tbody>
@@ -215,6 +218,7 @@ import {
   type OperatorNodeBodyErrorKey,
 } from '../operatorNodeBody'
 import { nodeGroupSelectValue } from '../publicNodeGroup'
+import { copyToClipboard } from '../utils/copyToClipboard'
 import { formatAddressList } from '../utils/formatAddressList'
 
 const { t } = useI18n()
@@ -224,6 +228,7 @@ const title = ref('')
 const creating = ref(false)
 const installCommand = ref('')
 const copied = ref(false)
+const copyFailed = ref(false)
 const nodes = ref<OperatorNode[]>([])
 const busyId = ref('')
 const editingNode = ref<OperatorNode | null>(null)
@@ -380,6 +385,7 @@ async function onCreate() {
   createApiError.value = ''
   installCommand.value = ''
   copied.value = false
+  copyFailed.value = false
   try {
     const out = await createOperatorNode(body)
     installCommand.value = buildNodeInstallCommand(
@@ -403,8 +409,14 @@ async function copyInstall() {
   if (!installCommand.value) {
     return
   }
-  await navigator.clipboard.writeText(installCommand.value)
-  copied.value = true
+  copyFailed.value = false
+  copied.value = false
+  const ok = await copyToClipboard(installCommand.value)
+  if (ok) {
+    copied.value = true
+  } else {
+    copyFailed.value = true
+  }
 }
 
 async function onTrust(nodeID: string) {

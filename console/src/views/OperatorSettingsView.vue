@@ -171,6 +171,7 @@
         <button v-if="installEnvSnippet" type="button" @click="copyInstallEnv">
           {{ cdnCopied ? t('settings.cdnCopied') : t('settings.cdnCopyEnv') }}
         </button>
+        <p v-if="copyEnvFailed" class="error">{{ t('common.copyFailed') }}</p>
         </section>
         <p v-if="saveError" class="error">{{ saveError }}</p>
         <p v-if="saveOk" class="hint">{{ t('settings.saveOk') }}</p>
@@ -197,6 +198,7 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import { copyToClipboard } from '../utils/copyToClipboard'
 import { applyFaviconHref } from '../utils/favicon'
 import { sessionUrlFromConsolePublicUrl } from '../sdkSessionUrl'
 
@@ -214,6 +216,7 @@ const logoError = ref(false)
 const faviconError = ref(false)
 const faviconOk = ref(false)
 const cdnCopied = ref(false)
+const copyEnvFailed = ref(false)
 const sdkRepacking = ref(false)
 const sdkRepackError = ref('')
 const sdkRepackOk = ref('')
@@ -297,7 +300,13 @@ async function copyInstallEnv() {
   if (!installEnvSnippet.value) {
     return
   }
-  await navigator.clipboard.writeText(installEnvSnippet.value)
+  copyEnvFailed.value = false
+  cdnCopied.value = false
+  const ok = await copyToClipboard(installEnvSnippet.value)
+  if (!ok) {
+    copyEnvFailed.value = true
+    return
+  }
   cdnCopied.value = true
   window.setTimeout(() => {
     cdnCopied.value = false

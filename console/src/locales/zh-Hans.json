@@ -100,7 +100,8 @@
     }
   },
   "common": {
-    "unknownRoute": "页面不存在"
+    "unknownRoute": "页面不存在",
+    "copyFailed": "复制失败，请手动选中上方内容复制"
   },
   "nav": {
     "logout": "退出",
