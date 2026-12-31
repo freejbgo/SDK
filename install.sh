@@ -737,7 +737,10 @@ install_control_boot_unit() {
   unit_out=/etc/systemd/system/shield-control.service
   sed "s|__SHIELD_ROOT__|${root}|g" "$unit_in" >"$unit_out"
   systemctl daemon-reload || true
-  systemctl enable shield-control.service >/dev/null 2>&1 || true
+  if ! systemctl enable shield-control.service >/dev/null 2>&1; then
+    echo "警告: 未能 enable shield-control.service。重启后若 /v1 502，请执行 $root/scripts/compose-reload-proxy-control.sh" >&2
+    return 0
+  fi
   echo "==> 已设置开机启动 shield-control.service（Docker 起来后按序拉起 proxy+control）"
 }
 

@@ -105,7 +105,7 @@ sudo ./scripts/reset-operator-password.sh '你的新密码8到72位'
 改 nginx、只重启了 proxy、或**主控服务器重启后**若 `/v1/auth/login` 或 `/v1/branding` 报 **502**，先恢复 API（`control` 与 `proxy` 共用网络栈；勿 `restart proxy` 或 parallel `restart proxy control`）：
 
 ```sh
-./scripts/compose-reload-proxy-control.sh
+sudo /opt/shield/scripts/compose-reload-proxy-control.sh
 curl -sS http://127.0.0.1/healthz
 ```
 

@@ -7,7 +7,7 @@
 | 目的 | 正确做法 | 错误做法 |
 | --- | --- | --- |
 | **首次装主控** | `curl … install.sh && ./install.sh` | 手工只 `docker compose up` 而没生成 `.env`/证书/SDK |
-| **主控/节点服务器重启后后台 502** | 节点靠 `shield-node-agent` 开机自启。主控须 Docker 开机自启，且 control 要重新挂到 proxy 网络栈。先执行 `sudo /opt/shield/scripts/compose-reload-proxy-control.sh`；升级后会安装 `shield-control.service` 在开机时自动做这件事。 | 只重启机器、指望 `restart: unless-stopped` 自己恢复 `/v1`（control 与 proxy 共用网络栈，容易留下 nginx 活着、8080 没人听）。 |
+| **主控/节点服务器重启后后台 502** | 节点靠 `shield-node-agent` 开机自启。主控须 Docker 开机自启，且 control 要重新挂到 proxy 网络栈。先执行 `sudo /opt/shield/scripts/compose-reload-proxy-control.sh`；升级后会安装 `shield-control.service`，在主机或 Docker 再次启动时自动做这件事。 | 只重启机器、指望 `restart: unless-stopped` 自己恢复 `/v1`（control 与 proxy 共用网络栈，容易留下 nginx 活着、8080 没人听）。 |
 | **已装主控，吃新代码** | 任意目录：`curl …/upgrade-control-source.sh` → `sudo ./upgrade-control-source.sh`（成功时 **nginx reload**；失败时用 `compose-reload-proxy-control.sh`） | 先 `cd /opt/shield` 再执行（多余）；或 `restart proxy control`（会拆 **network_mode: service:proxy**） |
 | **只重建控制台** | 源码已新：`SHIELD_REBUILD_CONSOLE=1 ./install.sh` | 以为重跑 `curl install.sh` 会更新 GitHub 上的 main |
 | **换节点/重装节点** | 主控新建节点 → 复制**新**整行 `node.sh` 到节点机 root 执行 | 删主控记录后仍用旧安装命令（旧 secret 已作废） |
@@ -52,7 +52,7 @@
 | --- | --- |
 | nginx 日志 `directory index of .../console/ is forbidden` | `deploy/nginx.conf` 的 `location /` 须有 **`index index.html;`**（main 已含）；改完后 **`scripts/compose-reload-proxy-control.sh`**（勿 `restart proxy` 或 parallel `restart proxy control`）。 |
 | 只执行了 `restart proxy` 后 **`/v1/*` 502** | `control` 与 `proxy` **共用网络命名空间**；执行 **`/opt/shield/scripts/compose-reload-proxy-control.sh`**。 |
-| 主控服务器重启后登录页能开，但 **`GET /v1/branding` 502** | Docker 会拉起容器，但 **不会**按 compose `depends_on` 保证 control 挂到新的 proxy 网络栈。立刻执行 **`compose-reload-proxy-control.sh`**。装过新版 `install.sh` 后，`shield-control.service` 会在开机时自动重挂。节点机：`systemctl is-enabled shield-node-agent` 应为 enabled。 |
+| 主控服务器重启后登录页能开，但 **`GET /v1/branding` 502** | Docker 会拉起容器，但 **不会**按 compose `depends_on` 保证 control 挂到新的 proxy 网络栈。立刻执行 **`compose-reload-proxy-control.sh`**。装过新版 `install.sh` 后，`shield-control.service` 会在主机或 Docker 再次启动时自动重挂。节点机：`systemctl is-enabled shield-node-agent` 应为 enabled。 |
 | `restart proxy control` 报 **cannot join network of a non running container** | 并行 restart 时 proxy 先停；用 **`compose-reload-proxy-control.sh`**（stop control → restart proxy → force-recreate control）。 |
 | 升级末尾 **「控制面未在预期时间内就绪」**，proxy 日志 `connect() failed (111) … 127.0.0.1:8080` | `install.sh` 会 **`force-recreate control`**；失败时升级脚本会跑 **`compose-reload-proxy-control.sh`**。 |
 | 恢复 SQL 后运营密码不对 | 库内哈希与 `.env` 不一致；用 **`scripts/reset-operator-password.sh`**（登录名常见 `admin`，见 [operator-guide.md](operator-guide.md#运营密码从备份恢复库后登不上)）。 |

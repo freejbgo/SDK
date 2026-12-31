@@ -17,6 +17,18 @@ if [[ ! -x "$ROOT/scripts/compose-reload-proxy-control.sh" ]]; then
   exit 1
 fi
 
+healthz_ok() {
+  local body crt
+  crt="$ROOT/deploy/certs/proxy.crt"
+  if body="$(curl -fsS --max-time 5 http://127.0.0.1/healthz 2>/dev/null)" && [[ "$body" == "ok" ]]; then
+    return 0
+  fi
+  if [[ -f "$crt" ]] && body="$(curl -fsS --cacert "$crt" --max-time 5 https://127.0.0.1/healthz 2>/dev/null)" && [[ "$body" == "ok" ]]; then
+    return 0
+  fi
+  return 1
+}
+
 attempt=0
 while [[ "$attempt" -lt 60 ]]; do
   attempt=$((attempt + 1))
@@ -38,9 +50,9 @@ echo "==> 按序挂上 control（共用 proxy 网络栈）"
 "$ROOT/scripts/compose-reload-proxy-control.sh" "$ROOT"
 
 attempt=0
-while [[ "$attempt" -lt 60 ]]; do
+while [[ "$attempt" -lt 90 ]]; do
   attempt=$((attempt + 1))
-  if body="$(curl -fsS --max-time 5 http://127.0.0.1/healthz 2>/dev/null)" && [[ "$body" == "ok" ]]; then
+  if healthz_ok; then
     echo "boot-control-stack: ok"
     exit 0
   fi

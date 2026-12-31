@@ -3,12 +3,13 @@ Description=Shield control plane
 Requires=docker.service
 After=docker.service network-online.target
 Wants=network-online.target
+PartOf=docker.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=__SHIELD_ROOT__/scripts/boot-control-stack.sh __SHIELD_ROOT__
-TimeoutStartSec=180
+ExecStart=/bin/bash "__SHIELD_ROOT__/scripts/boot-control-stack.sh" "__SHIELD_ROOT__"
+TimeoutStartSec=300
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target docker.service
