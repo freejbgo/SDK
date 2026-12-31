@@ -77,7 +77,7 @@ SQL=/root/shield-backup-时间戳/shield-pre-upgrade.sql
 cd /opt/shield
 docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres psql -U shield -d postgres -v ON_ERROR_STOP=1 -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'shield' AND pid <> pg_backend_pid();" -c "DROP DATABASE shield;" -c "CREATE DATABASE shield OWNER shield;"
 docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres psql -U shield -d shield -v ON_ERROR_STOP=1 < "$SQL"
-docker compose -f deploy/compose.yaml --env-file deploy/.env restart control
+docker compose -f deploy/compose.yaml --env-file deploy/.env restart proxy control
 ```
 
 首次挂上命名卷时日志可能出现 `Volume … Created`，Postgres 会是**新空库**；此时应依赖升级前备份按上法整库恢复。若备份也没有，只能从旧匿名卷迁数据（需运维自行 `docker volume` 排查），或控制台里重建客户/实例/节点。

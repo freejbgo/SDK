@@ -163,8 +163,8 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
   fi
   (cd "$ROOT" && ./install.sh)
   if command -v docker >/dev/null 2>&1 && docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" ps --status running proxy -q 2>/dev/null | grep -q .; then
-    echo "==> 重载 proxy（使 deploy/nginx.conf 等挂载生效）"
-    docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" restart proxy
+    echo "==> 重载 proxy + control（共用网络栈；仅 restart proxy 会导致 /v1 502）"
+    docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" restart proxy control
   fi
   if [[ -x "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" && -s "${backup}/shield-pre-upgrade.sql" ]]; then
     "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" "$ROOT" "${backup}/shield-pre-upgrade.sql" \
