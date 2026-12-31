@@ -53,6 +53,7 @@
 | 升级末尾 **「控制面未在预期时间内就绪」**，proxy 日志 `connect() failed (111) … 127.0.0.1:8080` | `install.sh` 会 **`force-recreate control`**；失败时升级脚本会跑 **`compose-reload-proxy-control.sh`**。 |
 | 恢复 SQL 后运营密码不对 | 库内哈希与 `.env` 不一致；用 **`scripts/reset-operator-password.sh`**（登录名常见 `admin`，见 [operator-guide.md](operator-guide.md#运营密码从备份恢复库后登不上)）。 |
 | `curl /v1/branding` 为 200 但 `/` 为 403 | 同上，是静态页配置问题，不是数据库或 control。 |
+| 浏览器 **`/` 403**、`/favicon.ico` **500** | 403：确认 `deploy/nginx.conf` 含 `index index.html` 且 **`compose-reload-proxy-control.sh`**；确认宿主机有 `console/dist/index.html`。500：库中无 `system_settings` 行 → 新版 control 启动会补插；或 `curl /v1/branding` 应 200 而非 500。 |
 
 ## 相关脚本
 
