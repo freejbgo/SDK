@@ -536,6 +536,48 @@ func TestPutOperatorSettingsRejectsMissingField(t *testing.T) {
 	}
 }
 
+func TestPutOperatorSettingsAcceptsConsolePublicURLWithoutScheme(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	resp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("UTC", map[string]interface{}{
+		"consolePublicUrl": "panel.example.com",
+	}))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT console_public_url FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("console_public_url: %v", err)
+	}
+	if stored != "https://panel.example.com" {
+		t.Fatalf("console_public_url: %q", stored)
+	}
+}
+
+func TestPutOperatorSettingsAcceptsAlertWebhookURLWithoutScheme(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	resp := putOperatorSettings(t, srvURL, token, operatorSettingsBody("UTC", map[string]interface{}{
+		"alertWebhookUrl": "hooks.example.com/alerts",
+	}))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var stored string
+	if err := pool.QueryRow(ctx, "SELECT alert_webhook_url FROM system_settings WHERE id = 1").Scan(&stored); err != nil {
+		t.Fatalf("alert_webhook_url: %v", err)
+	}
+	if stored != "https://hooks.example.com/alerts" {
+		t.Fatalf("alert_webhook_url: %q", stored)
+	}
+}
+
 func TestPutOperatorSettingsAcceptsBackupTimeWithSeconds(t *testing.T) {
 	pool, srvURL, token := setupOperatorHTTPServer(t)
 	ctx := context.Background()

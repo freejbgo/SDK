@@ -1,4 +1,5 @@
 import { readToken } from '../auth/session'
+import { normalizeOptionalHttpUrl } from '../sdkSessionUrl'
 
 const apiFetchTimeoutMs = 120_000
 
@@ -1555,9 +1556,9 @@ export function operatorSettingsUpdatePayload(body: OperatorSettings): Omit<Oper
     operatorConsoleTitle: rest.operatorConsoleTitle.trim(),
     footer: rest.footer.trim(),
     timezone: rest.timezone.trim(),
-    alertWebhookUrl: rest.alertWebhookUrl.trim(),
+    alertWebhookUrl: normalizeOptionalHttpUrl(rest.alertWebhookUrl),
     smtpFrom: rest.smtpFrom.trim(),
-    consolePublicUrl: rest.consolePublicUrl.trim(),
+    consolePublicUrl: normalizeOptionalHttpUrl(rest.consolePublicUrl),
     operatorNotifyEmail: rest.operatorNotifyEmail.trim(),
     backupDirectory: rest.backupDirectory.trim(),
     backupTimeLocal,

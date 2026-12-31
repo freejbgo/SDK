@@ -146,6 +146,8 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 		if !ok {
 			return
 		}
+		req.AlertWebhookURL = normalizeOptionalHTTPURL(req.AlertWebhookURL)
+		req.ConsolePublicURL = normalizeOptionalHTTPURL(req.ConsolePublicURL)
 		req.BackupTimeLocal = normalizeBackupTimeLocal(req.BackupTimeLocal)
 		if !validateOperatorSettings(req) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
