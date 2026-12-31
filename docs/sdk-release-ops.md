@@ -1,6 +1,6 @@
 # SDK 发版与主控安装（绿场 checklist）
 
-新发系统**只有一种交付形态**：控制台下载的 `shield-sdk.zip` 必须是 **CI 合并的全平台包**（含 Android AAR + iOS xcframework）。控制面镜像**不内置** SDK；`deploy/sdk/` 由 `install.sh` 在装主控时写入。
+新发系统**只有一种交付形态**：控制台下载的 `shield-sdk.zip` 必须是 **CI 合并的全平台包**（含 Android AAR + iOS xcframework）。控制面镜像**不内置** SDK；`deploy/sdk/` 由 `install.sh` 或升级脚本写入。运维命令陷阱见 [install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)。
 
 ## 1. CI 产出全平台包
 

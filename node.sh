@@ -37,6 +37,9 @@ CentOS 7.9 上，节点配置不对或主控拒绝时服务会停住，不会反
 所以节点另外把它放在 /etc/shield/control.crt，启动时用 SSL_CERT_FILE 校验主控。
 连不上主控时会写明原因：没有解析到 IPv4、连接被拒绝、超时、证书不受信任，或 /healthz 正文不是 ok。
 主控只监听 IPv4。主机名上的 IPv6 地址不会用来连接。
+
+同一台机器可重复执行（覆盖 /etc/shield 配置并重启服务）；须使用主控当前节点页的命令（新 node-id/secret）。
+主控删除节点不会卸载本机程序。陷阱速查见仓库 docs/install-upgrade-pitfalls.md。
 EOF
 }
 

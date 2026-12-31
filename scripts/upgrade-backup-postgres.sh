@@ -24,7 +24,12 @@ fi
 mkdir -p "$(dirname "$OUT")"
 if docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" \
   exec -T postgres pg_dump -U shield -d shield --no-owner --no-acl >"$OUT"; then
-  echo "==> PostgreSQL 已备份: $OUT"
+  if [[ ! -s "$OUT" ]]; then
+    echo "警告: PostgreSQL 备份文件为空（继续升级可能有丢数据风险）。" >&2
+    rm -f "$OUT"
+  else
+    echo "==> PostgreSQL 已备份: $OUT ($(wc -c <"$OUT") bytes)"
+  fi
 else
   echo "警告: PostgreSQL 备份失败（继续升级可能有丢数据风险）。" >&2
   rm -f "$OUT"

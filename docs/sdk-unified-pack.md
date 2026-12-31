@@ -53,7 +53,7 @@ flowchart TB
 
 1. **`sdk-release` 工作流**：并行构建四端 → `pack-sdk.sh` → artifact / `v*` Release。  
 2. **control 镜像**：仅含 `control`；SDK 由装主控时写入 `deploy/sdk/`。  
-3. **`install.sh`**：拉全量 zip → 校验 → 默认重链 PC 库。详见 [sdk-release-ops.md](sdk-release-ops.md)。
+3. **`install.sh`** / **升级脚本**：拉全量 zip → 校验 → 默认重链 PC 库。详见 [sdk-release-ops.md](sdk-release-ops.md)、[install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)。
 
 ## SessionURL / InstanceID
 

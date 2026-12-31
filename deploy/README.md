@@ -2,7 +2,9 @@
 
 Postgres、Redis、control、nginx。**不包含** node-agent（节点装在单独机器上，向本控面注册）。
 
-**完整流程**：[docs/operator-guide.md](../docs/operator-guide.md) · 状态：`../scripts/status.sh`
+**完整流程**：[docs/operator-guide.md](../docs/operator-guide.md) · **陷阱速查**：[docs/install-upgrade-pitfalls.md](../docs/install-upgrade-pitfalls.md) · 状态：`../scripts/status.sh`
+
+**已装主控升级源码**（不要只重跑 `install.sh`）：`curl -fsSL https://github.com/freejbgo/SDK/raw/main/scripts/upgrade-control-source.sh -o upgrade-control-source.sh && chmod +x upgrade-control-source.sh && sudo ./upgrade-control-source.sh`
 
 ## 启动
 
@@ -28,6 +30,7 @@ docker compose --env-file .env up --build -d
 
 ## 约定
 
+- Postgres / Redis 数据在 compose **命名卷** `shield-pg-data`、`shield-redis-data`（`docker compose down` 不加 `-v` 时保留；**`-v` 会删卷**）。
 - 映射宿主 **80**（HTTP，CDN 回源）与 **443**（HTTPS + 试用证书）。服务 `restart: unless-stopped`，宿主机重启后会拉起。
 - `test.sh` 校验 nginx 配置与镜像版本（无 `:latest`）。
 - 证书由 `gencerts.sh` 生成，勿手工改 `deploy/certs/` 后长期混用旧 CA。

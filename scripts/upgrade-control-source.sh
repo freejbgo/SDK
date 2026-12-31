@@ -91,6 +91,8 @@ echo "==> 已备份 deploy/.env 与 deploy/certs 到 ${backup}"
 
 if [[ -x "$ROOT/scripts/upgrade-backup-postgres.sh" ]]; then
   "$ROOT/scripts/upgrade-backup-postgres.sh" "$ROOT" "${backup}/shield-pre-upgrade.sql"
+elif [[ -f "$ROOT/deploy/compose.yaml" ]]; then
+  echo "警告: 未找到 upgrade-backup-postgres.sh，本次无法自动备份数据库（请先 upgrade 一次以更新 scripts/）。" >&2
 fi
 
 # 旧版 compose 未给 Postgres 挂卷时，整栈 down 会删掉容器内数据库。升级只覆盖文件并由 install.sh up --build。

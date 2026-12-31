@@ -4,7 +4,7 @@
 
 | 来源 | 说明 |
 | --- | --- |
-| 默认 | `install.sh` 从 GitHub **Release** 下载到本目录 |
+| 默认 | `install.sh` / `upgrade-control-source.sh` 在元数据为 `main`/`dev` 等占位或 SHA 不匹配时，**自动**从 GitHub **Release** 拉取到本目录 |
 | 内网 | `SHIELD_SDK_PREFETCH_URL` 指向同结构 zip |
 | 离线 | 手工拷贝全量 zip 后 `SHIELD_SDK_SKIP_FETCH=1` 重跑 `install.sh` |
 
