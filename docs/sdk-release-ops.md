@@ -11,7 +11,7 @@
 | 产物 | Actions → **SDK unified pack** → `shield-sdk-unified` |
 | Release | 打 `v*` 标签（如 `v1.0.0`）触发上传 `shield-sdk.zip` + `shield-sdk.json`（`version` 字段 = 标签名） |
 
-Actions 可暂时关闭以便开发；**上线前打开**并打 `v*`。包内须有 `docs/sdk-integration-guide.md`、移动库、各引擎目录。
+Actions 可暂时关闭以便开发；**上线前打开**并打 `v*`。包内须有 **`docs/sdk-integration-guide.md`（唯一长文档，给客户对接用）**、各平台简短 `README.txt` / 引擎 README、移动库与各引擎目录；**不**再打包仓库内的 `platform-integration.md`、施工/P 表等研发文档。
 
 ```bash
 git tag -a v1.0.0 -m "Shield unified SDK 1.0"
@@ -60,6 +60,6 @@ sudo SHIELD_CONSOLE_PUBLIC_URL=https://111.aaa.com \
 
 1. 控制台 **下载 SDK** → 体积 **数十 MB**。  
 2. `./scripts/verify-sdk-zip-contents.sh deploy/sdk/shield-sdk.zip`  
-3. 客户读包内 `docs/sdk-integration-guide.md`。
+3. 客户**仅**按包内 `docs/sdk-integration-guide.md` 对接；各目录 `README.txt` 只做索引。
 
 相关：[sdk-unified-pack.md](sdk-unified-pack.md) · [development-report.md](development-report.md)

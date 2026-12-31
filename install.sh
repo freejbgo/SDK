@@ -892,7 +892,9 @@ repack_sdk_pc_libs() {
       -e "SHIELD_SDK_SKIP_MOBILE=1" \
       "$go_image" sh -ce '
         apk add --no-cache zip unzip build-base mingw-w64-gcc
-        chmod +x scripts/pack-sdk.sh scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh scripts/write-shield-sdk-json.sh
+        chmod +x scripts/pack-sdk.sh scripts/build-sdk-release-binaries.sh scripts/stage-sdk-engine-bindings.sh \
+          scripts/overlay-sdk-customer-platform-docs.sh scripts/sanitize-sdk-staging-customer.sh \
+          scripts/write-shield-sdk-json.sh
         export GOTOOLCHAIN=go1.26.12 CGO_ENABLED=1
         (cd sdk-core && go mod download)
         ./scripts/pack-sdk.sh

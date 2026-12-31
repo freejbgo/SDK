@@ -1,2 +1,2 @@
-Android：在 sdk-core 目录运行 bind_android.sh（gomobile）生成 shield-mobile.aar，放入本目录。
-API 21+。见仓库 demo/android/README.md。
+shield-mobile.aar（本目录）→ 复制到 App 的 app/libs/ 并在 Gradle 引用。
+完整对接步骤见 docs/sdk-integration-guide.md →「C. Android」。

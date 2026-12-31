@@ -1,2 +1,2 @@
-Flutter 插件与示例：打包后见 flutter/shield_clink/（含 example）。
-Android AAR、iOS xcframework 已同步到插件/示例与包根 android/、ios/ 目录。
+flutter/shield_clink/ 为插件与示例工程。
+完整对接步骤见 docs/sdk-integration-guide.md →「E. Flutter」。

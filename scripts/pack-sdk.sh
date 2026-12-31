@@ -26,11 +26,13 @@ if [ -n "${SHIELD_SDK_MERGE_ZIP:-}" ] && [ -f "${SHIELD_SDK_MERGE_ZIP}" ]; then
 else
   cp -r "$root/sdk-release/." "$staging/"
 fi
+# Customer zip: one integration guide only (no repo / CI / internal matrices).
+rm -f \
+  "$staging/docs/platform-integration.md" \
+  "$staging/docs/mobile-unity-uniapp.md" \
+  "$staging/docs/sdk-core-v2-clink.md"
 mkdir -p "$staging/docs"
 cp "$root/docs/sdk-integration-guide.md" "$staging/docs/sdk-integration-guide.md"
-cp "$root/docs/platform-integration.md" "$staging/docs/platform-integration.md"
-cp "$root/docs/mobile-unity-uniapp.md" "$staging/docs/mobile-unity-uniapp.md"
-cp "$root/docs/sdk-core-v2-clink.md" "$staging/docs/sdk-core-v2-clink.md"
 if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
   "$root/scripts/stage-sdk-engine-bindings.sh" "$staging"
 fi
@@ -59,6 +61,10 @@ fi
 
 if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
   "$root/scripts/stage-sdk-engine-bindings.sh" "$staging" wire
+fi
+
+if [ -x "$root/scripts/overlay-sdk-customer-platform-docs.sh" ]; then
+  "$root/scripts/overlay-sdk-customer-platform-docs.sh" "$staging"
 fi
 
 zip_path="$outdir/shield-sdk.zip"

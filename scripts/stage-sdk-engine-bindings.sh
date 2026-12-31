@@ -43,23 +43,28 @@ if [ "$mode" = "wire" ]; then
   exit 0
 fi
 
-mkdir -p "$dest/docs" "$dest/flutter" "$dest/unity" "$dest/harmonyos" "$dest/cocos"
+mkdir -p "$dest/docs" "$dest/flutter" "$dest/unity" "$dest/harmonyos" "$dest/cocos" "$dest/uni-app"
 
+rm -rf "$dest/flutter/shield_clink"
 cp -a "$root/demo/flutter/shield_clink" "$dest/flutter/shield_clink"
+
 mkdir -p "$dest/unity/Runtime" "$dest/unity/Plugins/iOS" "$dest/unity/Plugins/Android"
-cp "$root/demo/unity/README.md" "$dest/unity/README.md"
 cp -a "$root/demo/unity/Runtime/." "$dest/unity/Runtime/"
 cp -a "$root/demo/unity/Plugins/iOS/." "$dest/unity/Plugins/iOS/"
 if [ -d "$root/demo/unity/Plugins/Android" ]; then
   cp -a "$root/demo/unity/Plugins/Android/." "$dest/unity/Plugins/Android/" 2>/dev/null || true
 fi
+rm -f "$dest/unity/README.md"
 
-cp "$root/demo/harmonyos/README.md" "$dest/harmonyos/README.md"
+cp -a "$root/sdk-release/cocos/." "$dest/cocos/"
+rm -f "$dest/cocos/README.md"
+
+rm -rf "$dest/harmonyos/clink_entry" "$dest/harmonyos/napi"
 cp -a "$root/demo/harmonyos/clink_entry" "$dest/harmonyos/clink_entry"
 cp -a "$root/demo/harmonyos/napi" "$dest/harmonyos/napi"
-
-cp "$root/demo/cocos/README.md" "$dest/cocos/README.md"
-cp "$root/docs/mobile-unity-uniapp.md" "$dest/docs/mobile-unity-uniapp.md"
+rm -f "$dest/harmonyos/clink_entry/README.md" "$dest/harmonyos/clink_entry/INTEGRATION.md"
+rm -f "$dest/harmonyos/napi/README.md"
+rm -f "$dest/flutter/shield_clink/README.md" "$dest/flutter/shield_clink/example/README.md"
 
 wire_mobile_into_engines
 echo "stage-sdk-engine-bindings: staged flutter/unity/harmonyos/cocos under $dest"

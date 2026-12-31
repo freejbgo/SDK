@@ -35,7 +35,7 @@ struct Index {
             hilog.info(DOMAIN, 'ShieldClink', 'clinkInit 150 port=%{public}d', this.localPort);
           } else {
             this.localPort = 0;
-            this.status = `code ${code} (see platform-integration.md)`;
+            this.status = `code ${code} (see docs/sdk-integration-guide.md)`;
             hilog.warn(DOMAIN, 'ShieldClink', 'clinkInit %{public}d', code);
           }
         })

@@ -458,13 +458,10 @@ shield-sdk.zip
 ├── harmonyos/
 │   ├── clink_entry/  # DevEco 工程
 │   └── napi/         # NAPI 示例
-├── cocos/
-│   └── README.md
+├── cocos/            # README.txt + native-bridge/ 示例
+├── uni-app/          # README.txt
 └── docs/
-    ├── sdk-integration-guide.md   # 客户首选逐步说明
-    ├── platform-integration.md
-    ├── mobile-unity-uniapp.md
-    └── sdk-core-v2-clink.md
+    └── sdk-integration-guide.md   # 客户唯一长文档；各目录 README.txt 指向章节 A–I
 ```
 
 控制台元数据：`deploy/sdk/shield-sdk.json`（version、sha256、sizeBytes）；UI 展示 SessionURL 与平台列表（含 cocos/uni-app）。
