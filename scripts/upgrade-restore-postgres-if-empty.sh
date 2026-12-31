@@ -12,26 +12,56 @@ if [[ ! -f "$ROOT/deploy/.env" || ! -f "$ROOT/deploy/compose.yaml" ]]; then
   exit 0
 fi
 
-if ! docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" ps --status running postgres -q 2>/dev/null | grep -q .; then
+compose=(docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env")
+
+if ! "${compose[@]}" ps --status running postgres -q 2>/dev/null | grep -q .; then
   exit 0
 fi
 
-instances="$(docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" \
-  exec -T postgres psql -U shield -d shield -tAc "SELECT COUNT(*) FROM instances" 2>/dev/null | tr -d '[:space:]' || echo "")"
-customers="$(docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" \
-  exec -T postgres psql -U shield -d shield -tAc "SELECT COUNT(*) FROM customers" 2>/dev/null | tr -d '[:space:]' || echo "")"
+psql_shield() {
+  "${compose[@]}" exec -T postgres psql -U shield -d shield -tAc "$1" 2>/dev/null | tr -d '[:space:]' || true
+}
+
+instances="$(psql_shield "SELECT COUNT(*) FROM instances")"
+nodes="$(psql_shield "SELECT COUNT(*) FROM access_nodes")"
+customer_users="$(psql_shield "SELECT COUNT(*) FROM users WHERE role='customer'")"
 
 if [[ -n "$instances" && "$instances" != "0" ]]; then
   exit 0
 fi
-if [[ -n "$customers" && "$customers" != "0" ]]; then
+if [[ -n "$nodes" && "$nodes" != "0" ]]; then
+  exit 0
+fi
+if [[ -n "$customer_users" && "$customer_users" != "0" ]]; then
   exit 0
 fi
 
-echo "==> 检测到库内无客户/实例，正在从升级前备份恢复…"
-if docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" \
-  exec -T postgres psql -U shield -d shield <"$SQL"; then
-  echo "==> 已从备份恢复数据库"
+echo "==> 检测到库内无客户/实例/节点，正在从升级前备份恢复（将 DROP 并重建 shield 库）…"
+
+if ! "${compose[@]}" exec -T postgres psql -U shield -d postgres -v ON_ERROR_STOP=1 <<'EOSQL'
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'shield' AND pid <> pg_backend_pid();
+DROP DATABASE IF EXISTS shield;
+CREATE DATABASE shield OWNER shield;
+EOSQL
+then
+  echo "警告: 无法重建 shield 数据库，请手工恢复 ${SQL}。" >&2
+  exit 1
+fi
+
+restore_out="$(mktemp)"
+trap 'rm -f "$restore_out"' EXIT
+
+if "${compose[@]}" exec -T postgres psql -U shield -d shield -v ON_ERROR_STOP=1 <"$SQL" >"$restore_out" 2>&1; then
+  instances_after="$(psql_shield "SELECT COUNT(*) FROM instances")"
+  nodes_after="$(psql_shield "SELECT COUNT(*) FROM access_nodes")"
+  if [[ "$instances_after" == "0" && "$nodes_after" == "0" ]]; then
+    echo "警告: 恢复执行完毕但实例与节点仍为 0，备份可能为空或损坏；见 ${SQL} 与 ${restore_out}" >&2
+    exit 1
+  fi
+  echo "==> 已从备份恢复数据库（instances=${instances_after:-?}, nodes=${nodes_after:-?}）"
+  "${compose[@]}" restart control 2>/dev/null || true
 else
-  echo "警告: 自动恢复失败，请用 ${SQL} 手动恢复。" >&2
+  echo "警告: 自动恢复失败（psql ON_ERROR_STOP）；请手工 DROP DATABASE 后导入 ${SQL}。" >&2
+  tail -n 30 "$restore_out" >&2 || true
+  exit 1
 fi

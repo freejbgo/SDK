@@ -16,7 +16,7 @@
 
 | 场景 | 风险 |
 | --- | --- |
-| **`upgrade-control-source.sh`（当前版）** | 先拉 tar 再 **pg_dump**（磁盘上还没有备份脚本时用包内新版）；不整栈 `down`；备份到 `/root/shield-backup-*/shield-pre-upgrade.sql`；空库时尝试自动恢复。`compose.yaml` 中 Postgres/Redis 使用 **命名卷** `shield-pg-data` / `shield-redis-data`。 |
+| **`upgrade-control-source.sh`（当前版）** | 先拉 tar 再 **pg_dump**；不整栈 `down`；备份到 `/root/shield-backup-*/shield-pre-upgrade.sql`。若实例/节点/客户用户均为 0，会 **DROP DATABASE** 后整库导入备份（不能向已有 migrate 的库直灌 dump）。**首次**出现 `Volume shield-pg-data Created` 表示新卷空库，需靠备份恢复或迁旧卷。 |
 | **旧版升级脚本 + 旧 compose（无 Postgres 卷）** | `docker compose down` 会删掉容器内数据库 → 后台变「空」。若有该次备份 SQL，可手工 `psql` 导入恢复。 |
 | **`docker compose down -v`** | 删除命名卷 → **数据库与 Redis 持久数据全没**。仅用于「整站清空重装」。 |
 | **只执行 `install.sh`（不先 upgrade 覆盖源码）** | **不删库**，但也不会更新 `control`/`console` 源码，你以为升了其实没有。 |
