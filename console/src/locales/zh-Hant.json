@@ -456,7 +456,7 @@
     "sdkRepack": "一鍵重打包 SDK（覆蓋 shield-sdk.zip）",
     "sdkRepacking": "正在重打包…",
     "sdkRepackFailed": "重打包失敗（請先儲存控制台公網 URL；control 容器需能存取 Docker，且存在可寫的 SDK 包）",
-    "installEnvSnippetHint": "以下為 SSH 手動重打包備用指令，一般只需用上方「一鍵重打包」即可。",
+    "installEnvSnippetHint": "SSH 手動重打包（與一鍵重打包同一腳本，約 5～20 分鐘；進行中可用 docker ps 看 golang 容器）。平時用上方「一鍵重打包」即可。",
     "cdnCopyEnv": "複製環境變數",
     "cdnCopied": "已複製",
     "backupHeading": "資料庫備份",

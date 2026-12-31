@@ -296,9 +296,11 @@ const installEnvSnippet = computed(() => {
     }
     const normalized = parsed.protocol === 'https:' ? parsed.origin : `https://${parsed.host}`
     return [
+      'cd /opt/shield',
+      '# If deploy/.env SHIELD_INSTALL_ROOT is not /opt/shield, cd there instead.',
       `export SHIELD_CONSOLE_PUBLIC_URL=${normalized}`,
-      '# First install or SSH repack:',
-      `sudo SHIELD_CONSOLE_PUBLIC_URL=${normalized} /opt/shield/scripts/repack-sdk-pc-sessionurl.sh`,
+      'sudo -E bash ./scripts/repack-sdk-pc-sessionurl.sh',
+      '# Usually 5–20 minutes; while running: docker ps (golang:*-alpine)',
     ].join('\n')
   } catch {
     return ''
