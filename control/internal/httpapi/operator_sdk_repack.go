@@ -91,6 +91,8 @@ func handlePostOperatorSDKRepack(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 		}
 		apiHost, _ := sessionurl.APIHostFromConsolePublicURL(consoleURL)
 
+		extendControlWriteDeadline(w, 30*time.Minute)
+
 		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Minute)
 		defer cancel()
 		if err := runSDKPCRepack(ctx, sessionURL); err != nil {
