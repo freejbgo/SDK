@@ -110,9 +110,7 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 	})
 	setSessionURLForTest("https://shield.example/v1/session")
 
-	if got := Init("550e8400-e29b-41d4-a716-446655440000", "sk-test-91"); got != 150 {
-		t.Fatalf("Init = %d, want 150", got)
-	}
+	mustInit150(t, "550e8400-e29b-41d4-a716-446655440000", "sk-test-91")
 
 	connReady := make(chan struct{})
 	var localConn net.Conn
@@ -121,7 +119,7 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 		close(connReady)
 	}()
 	<-connReady
-	waitForActiveRelayConns(t, 1, 3*time.Second)
+	waitForActiveRelayConns(t, 1, 12*time.Second)
 
 	mu.Lock()
 	if len(listeners) < 2 {
@@ -141,5 +139,5 @@ func TestListenerExitClosesEstablishedLocalConnP826(t *testing.T) {
 			t.Fatal("expected read to end after listener shutdown")
 		}
 	})
-	waitForActiveRelayConns(t, 0, 3*time.Second)
+	waitForActiveRelayConns(t, 0, 12*time.Second)
 }

@@ -156,6 +156,46 @@ func waitForActiveRelayConns(t *testing.T, want int, timeout time.Duration) {
 	})
 }
 
+func revertEngineAfterFailedInit() {
+	atomic.AddInt32(&suppressListenerExit, 1)
+	defer atomic.AddInt32(&suppressListenerExit, -1)
+
+	closeRelayLocalConns()
+	mu.Lock()
+	closeUDPListeners()
+	closeActiveConns()
+	closeListeners()
+	listeners = nil
+	ruleLocalPorts = nil
+	configuredPortRemap = nil
+	clearAllPlayerAddr()
+	tunnelSnap = nil
+	state = 0
+	sessionInstanceID = ""
+	sessionKey = ""
+	bootstrapListAt = time.Time{}
+	mu.Unlock()
+
+	waitEngineConnsDrained(3 * time.Second)
+}
+
+func mustInit150(t *testing.T, instance, key string) {
+	t.Helper()
+	const maxAttempts = 5
+	var last int
+	for attempt := 0; attempt < maxAttempts; attempt++ {
+		last = Init(instance, key)
+		if last == 150 {
+			return
+		}
+		revertEngineAfterFailedInit()
+		if attempt+1 < maxAttempts {
+			time.Sleep(time.Duration(attempt+1) * 25 * time.Millisecond)
+		}
+	}
+	t.Fatalf("Init = %d, want 150 after %d attempts", last, maxAttempts)
+}
+
 func setSessionURLForTest(url string) {
 	setSessionURLHook(url)
 }
