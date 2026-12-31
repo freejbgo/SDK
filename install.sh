@@ -943,6 +943,13 @@ pack_sdk() {
     return 0
   }
 
+  if [[ "${SHIELD_SDK_SKIP_FETCH:-}" = "1" ]] \
+    && [[ -x "$root/scripts/shield-sdk-metadata-stale.sh" ]] \
+    && "$root/scripts/shield-sdk-metadata-stale.sh" "$root"; then
+    echo "==> 已有 SDK zip 但元数据是占位或未匹配，自动从 GitHub Release 拉取全量包…"
+    SHIELD_SDK_SKIP_FETCH=0
+  fi
+
   if [[ "${SHIELD_SDK_SKIP_FETCH:-}" = "1" ]]; then
     if use_existing_sdk_zip; then
       return 0
@@ -953,21 +960,8 @@ pack_sdk() {
 
   if [[ "${SHIELD_SDK_SKIP_FETCH:-}" != "1" && -x "$root/scripts/fetch-sdk-release-zip.sh" ]]; then
     if "$root/scripts/fetch-sdk-release-zip.sh" "$zip_path"; then
-      meta_tmp="$root/deploy/sdk/shield-sdk.json"
-      if [[ -n "${SHIELD_SDK_METADATA_URL:-}" ]] && curl -fsSL "${SHIELD_SDK_METADATA_URL}" -o "$meta_tmp" 2>/dev/null; then
-        echo "    已下载 shield-sdk.json 元数据"
-      elif [[ -n "${SHIELD_SDK_RELEASE_TAG:-}" ]] \
-        && curl -fsSL "https://github.com/freejbgo/SDK/releases/download/${SHIELD_SDK_RELEASE_TAG}/shield-sdk.json" \
-          -o "$meta_tmp" 2>/dev/null; then
-        echo "    已下载 Release 元数据 shield-sdk.json"
-      elif [[ -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
-        sdk_ver="${SHIELD_SDK_RELEASE_TAG:-}"
-        if [[ -z "$sdk_ver" && -x "$root/scripts/shield-sdk-meta-version.sh" && -s "$meta_tmp" ]]; then
-          sdk_ver="$("$root/scripts/shield-sdk-meta-version.sh" "$meta_tmp")"
-        fi
-        sdk_ver="${sdk_ver:-${SHIELD_REF:-dev}}"
-        SHIELD_SDK_VERSION="$sdk_ver" \
-          "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$meta_tmp"
+      if [[ -x "$root/scripts/fetch-sdk-release-metadata.sh" ]]; then
+        "$root/scripts/fetch-sdk-release-metadata.sh" "$root" "$zip_path" || exit 1
       fi
       repack_sdk_pc_libs "$root" "$zip_path" || exit 1
       verify_sdk_zip_or_exit "$root" "$zip_path"
@@ -1474,8 +1468,8 @@ main() {
   fresh="$FRESH_ENV"
 
   ensure_certs "$root"
-  build_console "$root"
   pack_sdk "$root"
+  build_console "$root"
 
   if host_port_taken_by_others "$root" 80; then
     echo "宿主机 80 已被其他程序占用。控制面需要 80 供 CDN 回源，请先停掉占用进程。" >&2

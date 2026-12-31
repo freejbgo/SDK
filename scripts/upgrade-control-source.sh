@@ -138,17 +138,22 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
   echo "==> SHIELD_REBUILD_CONSOLE=1 ./install.sh"
   export SHIELD_REBUILD_CONSOLE=1
   export SHIELD_REF="$REF"
-  if [[ -z "${SHIELD_CONSOLE_RELEASE:-}" && -f "$ROOT/deploy/sdk/shield-sdk.json" ]]; then
+  # install.sh 会在元数据为 main/dev 等占位时自动拉 GitHub Release 全量 zip + shield-sdk.json
+  if [[ -f "$ROOT/deploy/sdk/shield-sdk.zip" && "${SHIELD_SDK_SKIP_FETCH:-}" != "1" ]]; then
+    export SHIELD_SDK_SKIP_FETCH=1
+    if [[ -x "$ROOT/scripts/shield-sdk-metadata-stale.sh" ]] && "$ROOT/scripts/shield-sdk-metadata-stale.sh" "$ROOT"; then
+      unset SHIELD_SDK_SKIP_FETCH
+      echo "==> SDK 将自动从 GitHub Release 更新（无需手动配置标签）"
+    fi
+  fi
+  (cd "$ROOT" && ./install.sh)
+  if [[ -f "$ROOT/deploy/sdk/shield-sdk.json" ]]; then
     sdk_ver="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/deploy/sdk/shield-sdk.json" | head -n 1)"
     case "${sdk_ver,,}" in
       '' | main | master | dev | head) ;;
-      *) export SHIELD_CONSOLE_RELEASE="$sdk_ver" ;;
+      *) echo "==> 客户下载 SDK 版本（shield-sdk.json）: ${sdk_ver}" ;;
     esac
   fi
-  if [[ -f "$ROOT/deploy/sdk/shield-sdk.zip" ]]; then
-    export SHIELD_SDK_SKIP_FETCH=1
-  fi
-  (cd "$ROOT" && ./install.sh)
   js="$(grep -Eo 'index-[^"]+\.js' "$ROOT/console/dist/index.html" 2>/dev/null | head -n 1 || true)"
   echo "==> 本机 dist 入口: ${js:-（未找到）}"
   echo "    自检: curl -sk https://127.0.0.1/ | grep -o 'index-[^\"]*\\.js'"
