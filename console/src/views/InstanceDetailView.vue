@@ -153,7 +153,7 @@ import {
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import { formatInstant } from '../utils/formatTime'
-import { coerceRulePort, parseOriginHostInput } from '../utils/ruleForm'
+import { coerceRulePort, parseOriginHostInput, validateRulePorts } from '../utils/ruleForm'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -319,7 +319,6 @@ async function onCreateRule() {
   if (creatingRule.value || !instance.value) {
     return
   }
-  creatingRule.value = true
   createRuleError.value = false
   createRuleErrorCode.value = ''
   ruleSaveNotice.value = ''
@@ -328,6 +327,13 @@ async function onCreateRule() {
   if (parsed.port !== undefined) {
     originPort = parsed.port
   }
+  const portErr = validateRulePorts(newRule.value.localPort, originPort)
+  if (portErr || !newRule.value.name.trim() || !parsed.host.trim()) {
+    createRuleError.value = true
+    createRuleErrorCode.value = portErr ?? 'invalid_body'
+    return
+  }
+  creatingRule.value = true
   try {
     await createInstanceRule(instance.value.id, {
       name: newRule.value.name.trim(),

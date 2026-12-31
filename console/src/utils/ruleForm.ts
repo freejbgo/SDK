@@ -27,3 +27,13 @@ export function coerceRulePort(n: number): number {
   }
   return Math.trunc(n)
 }
+
+/** API error code for rule create/update validation, or null if OK. */
+export function validateRulePorts(localPort: number, originPort: number): 'invalid_body' | null {
+  const lp = coerceRulePort(localPort)
+  const op = coerceRulePort(originPort)
+  if (lp < 1024 || lp > 65535 || op < 1 || op > 65535) {
+    return 'invalid_body'
+  }
+  return null
+}

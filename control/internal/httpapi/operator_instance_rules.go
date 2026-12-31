@@ -115,7 +115,7 @@ func handlePostOperatorInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http
 		}
 		originHost, err := originhost.Normalize(r.Context(), pool, body.OriginHost)
 		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			writeOriginHostNormalizeError(w, err)
 			return
 		}
 		rule, err := insertForwardRule(r.Context(), pool, instanceID, name, body.LocalPort, originHost, body.OriginPort)
@@ -204,7 +204,7 @@ func handlePutOperatorInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.H
 		}
 		originHost, err := originhost.Normalize(r.Context(), pool, body.OriginHost)
 		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			writeOriginHostNormalizeError(w, err)
 			return
 		}
 		ctx := r.Context()

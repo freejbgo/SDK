@@ -14,6 +14,9 @@ import (
 // ErrInvalid means the origin host failed validation.
 var ErrInvalid = errors.New("invalid origin host")
 
+// ErrNodeAddress means the origin equals a platform node dial or egress address.
+var ErrNodeAddress = errors.New("origin matches node address")
+
 // Normalize validates and canonicalizes an origin host for storage.
 func Normalize(ctx context.Context, pool *pgxpool.Pool, raw string) (string, error) {
 	s := strings.TrimSpace(raw)
@@ -59,8 +62,12 @@ func normalizeIP(ctx context.Context, pool *pgxpool.Pool, addr netip.Addr) (stri
 		return "", ErrInvalid
 	}
 	canonical := addr.String()
-	if forbiddenNodeAddr(ctx, pool, addr) {
+	forbidden, err := isForbiddenNodeAddr(ctx, pool, addr)
+	if err != nil {
 		return "", ErrInvalid
+	}
+	if forbidden {
+		return "", ErrNodeAddress
 	}
 	return canonical, nil
 }
@@ -104,28 +111,28 @@ func normalizeHostname(ctx context.Context, pool *pgxpool.Pool, s string) (strin
 	return s, nil
 }
 
-func forbiddenNodeAddr(ctx context.Context, pool *pgxpool.Pool, addr netip.Addr) bool {
+func isForbiddenNodeAddr(ctx context.Context, pool *pgxpool.Pool, addr netip.Addr) (bool, error) {
 	target := addr.Unmap()
 	rows, err := pool.Query(ctx, `SELECT host FROM access_nodes`)
 	if err != nil {
-		return true
+		return false, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var host string
 		if err := rows.Scan(&host); err != nil {
-			return true
+			return false, err
 		}
 		parsed, err := netip.ParseAddr(host)
 		if err != nil {
 			continue
 		}
 		if parsed.Unmap() == target {
-			return true
+			return true, nil
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return true
+		return false, err
 	}
 	rows, err = pool.Query(ctx, `
 		SELECT host(addr) FROM node_dial_addresses
@@ -133,21 +140,24 @@ func forbiddenNodeAddr(ctx context.Context, pool *pgxpool.Pool, addr netip.Addr)
 		SELECT host(addr) FROM node_egress_addresses
 	`)
 	if err != nil {
-		return true
+		return false, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var lit string
 		if err := rows.Scan(&lit); err != nil {
-			return true
+			return false, err
 		}
 		parsed, err := netip.ParseAddr(lit)
 		if err != nil {
 			continue
 		}
 		if parsed.Unmap() == target {
-			return true
+			return true, nil
 		}
 	}
-	return rows.Err() != nil
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+	return false, nil
 }

@@ -186,7 +186,7 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 
 		originHost, err := originhost.Normalize(r.Context(), pool, body.OriginHost)
 		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			writeOriginHostNormalizeError(w, err)
 			return
 		}
 
@@ -304,7 +304,7 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 
 		originHost, err := originhost.Normalize(r.Context(), pool, body.OriginHost)
 		if err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			writeOriginHostNormalizeError(w, err)
 			return
 		}
 
@@ -424,6 +424,14 @@ func handleDeleteInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+func writeOriginHostNormalizeError(w http.ResponseWriter, err error) {
+	if errors.Is(err, originhost.ErrNodeAddress) {
+		writeJSONError(w, http.StatusBadRequest, "origin_is_node", "origin is node address")
+		return
+	}
+	writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 }
 
 func validLocalRulePort(p int) bool {
