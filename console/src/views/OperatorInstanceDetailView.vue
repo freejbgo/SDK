@@ -12,6 +12,7 @@
           ({{ instance.customerEmail }})
         </span>
       </p>
+      <InstanceUuidPanel v-if="instance" :instance-id="instance.id" />
       <section class="keys">
         <h2>{{ t('instances.keysHeading') }}</h2>
         <button type="button" :disabled="creatingKey || instance?.status !== 'active'" @click="onCreateKey">
@@ -165,6 +166,7 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import InstanceUuidPanel from '../components/InstanceUuidPanel.vue'
 import { customerLoginLabel } from '../utils/customerDisplay'
 import { formatInstant } from '../utils/formatTime'
 import { coerceRulePort, parseOriginHostInput, validateRulePorts } from '../utils/ruleForm'
