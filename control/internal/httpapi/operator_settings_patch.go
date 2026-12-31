@@ -46,7 +46,18 @@ func handlePatchOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			return
 		}
 
-		if err := saveOperatorSettingsRequest(r.Context(), pool, merged); err != nil {
+		var smtpPW *string
+		if raw, ok := patchRaw["smtpPassword"]; ok {
+			var s string
+			if err := json.Unmarshal(raw, &s); err != nil {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			if strings.TrimSpace(s) != "" {
+				smtpPW = &s
+			}
+		}
+		if err := saveOperatorSettingsRequest(r.Context(), pool, merged, smtpPW); err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
@@ -80,6 +91,10 @@ func decodeOperatorSettingsPatch(w http.ResponseWriter, r *http.Request) (map[st
 		if k == "backupLastSuccessAt" {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return nil, nil, false
+		}
+		if k == "smtpPassword" {
+			patchKeys[k] = struct{}{}
+			continue
 		}
 		if _, ok := allowed[k]; !ok {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
@@ -176,6 +191,15 @@ func validateOperatorSettingsPatch(merged operatorSettingsRequest, patchKeys map
 	if _, ok := patchKeys["smtpFrom"]; ok && !optionalEmailOK(merged.SMTPFrom) {
 		return false
 	}
+	if _, ok := patchKeys["smtpPort"]; ok && !smtpPortOK(merged.SMTPPort) {
+		return false
+	}
+	if _, ok := patchKeys["smtpHost"]; ok && !smtpHostOK(merged.SMTPHost) {
+		return false
+	}
+	if _, ok := patchKeys["smtpUser"]; ok && !smtpUserOK(merged.SMTPUser) {
+		return false
+	}
 	if _, ok := patchKeys["consolePublicUrl"]; ok && !consolePublicURLOK(merged.ConsolePublicURL) {
 		return false
 	}
@@ -192,7 +216,7 @@ func loadOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool) (opera
 			footer, show_version, timezone, page_size, registration_enabled,
 			email_verification_required, trial_days, trial_device_limit,
 			trial_concurrency, trial_bandwidth_mbps, alert_webhook_url,
-			mail_enabled, smtp_from, console_public_url, operator_notify_email,
+			mail_enabled, smtp_host, smtp_port, smtp_user, smtp_from, console_public_url, operator_notify_email,
 			backup_enabled, backup_directory, backup_time_local, backup_retention_days
 		FROM system_settings WHERE id = 1
 	`).Scan(
@@ -212,6 +236,9 @@ func loadOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool) (opera
 		&req.TrialBandwidthMbps,
 		&req.AlertWebhookURL,
 		&req.MailEnabled,
+		&req.SMTPHost,
+		&req.SMTPPort,
+		&req.SMTPUser,
 		&req.SMTPFrom,
 		&req.ConsolePublicURL,
 		&req.OperatorNotifyEmail,
@@ -226,8 +253,36 @@ func loadOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool) (opera
 	return req, true
 }
 
-func saveOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool, req operatorSettingsRequest) error {
-	_, err := pool.Exec(ctx, `
+func saveOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool, req operatorSettingsRequest, smtpPassword *string) error {
+	args := []any{
+		req.ProductName,
+		req.BrowserTitle,
+		req.CustomerConsoleTitle,
+		req.OperatorConsoleTitle,
+		req.Footer,
+		req.ShowVersion,
+		req.Timezone,
+		req.PageSize,
+		req.RegistrationEnabled,
+		req.EmailVerificationRequired,
+		req.TrialDays,
+		req.TrialDeviceLimit,
+		req.TrialConcurrency,
+		req.TrialBandwidthMbps,
+		req.AlertWebhookURL,
+		req.MailEnabled,
+		strings.TrimSpace(req.SMTPHost),
+		req.SMTPPort,
+		strings.TrimSpace(req.SMTPUser),
+		req.SMTPFrom,
+		req.ConsolePublicURL,
+		req.OperatorNotifyEmail,
+		req.BackupEnabled,
+		req.BackupDirectory,
+		req.BackupTimeLocal,
+		req.BackupRetentionDays,
+	}
+	sql := `
 		UPDATE system_settings SET
 			product_name = $1,
 			browser_title = $2,
@@ -245,37 +300,22 @@ func saveOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool, req op
 			trial_bandwidth_mbps = $14,
 			alert_webhook_url = $15,
 			mail_enabled = $16,
-			smtp_from = $17,
-			console_public_url = $18,
-			operator_notify_email = $19,
-			backup_enabled = $20,
-			backup_directory = $21,
-			backup_time_local = $22,
-			backup_retention_days = $23
-		WHERE id = 1`,
-		req.ProductName,
-		req.BrowserTitle,
-		req.CustomerConsoleTitle,
-		req.OperatorConsoleTitle,
-		req.Footer,
-		req.ShowVersion,
-		req.Timezone,
-		req.PageSize,
-		req.RegistrationEnabled,
-		req.EmailVerificationRequired,
-		req.TrialDays,
-		req.TrialDeviceLimit,
-		req.TrialConcurrency,
-		req.TrialBandwidthMbps,
-		req.AlertWebhookURL,
-		req.MailEnabled,
-		req.SMTPFrom,
-		req.ConsolePublicURL,
-		req.OperatorNotifyEmail,
-		req.BackupEnabled,
-		req.BackupDirectory,
-		req.BackupTimeLocal,
-		req.BackupRetentionDays,
-	)
+			smtp_host = $17,
+			smtp_port = $18,
+			smtp_user = $19,
+			smtp_from = $20,
+			console_public_url = $21,
+			operator_notify_email = $22,
+			backup_enabled = $23,
+			backup_directory = $24,
+			backup_time_local = $25,
+			backup_retention_days = $26`
+	if smtpPassword != nil {
+		sql += `, smtp_password = $27 WHERE id = 1`
+		args = append(args, *smtpPassword)
+	} else {
+		sql += ` WHERE id = 1`
+	}
+	_, err := pool.Exec(ctx, sql, args...)
 	return err
 }

@@ -71,6 +71,15 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !optionalEmailOK(req.SMTPFrom) {
 		return false
 	}
+	if !smtpPortOK(req.SMTPPort) {
+		return false
+	}
+	if !smtpHostOK(req.SMTPHost) {
+		return false
+	}
+	if !smtpUserOK(req.SMTPUser) {
+		return false
+	}
 	if !consolePublicURLOK(req.ConsolePublicURL) {
 		return false
 	}
@@ -130,6 +139,18 @@ func normalizeBackupTimeLocal(raw string) string {
 		return s[:5]
 	}
 	return s
+}
+
+func smtpPortOK(n int) bool {
+	return n >= 1 && n <= 65535
+}
+
+func smtpHostOK(raw string) bool {
+	return runeLen(strings.TrimSpace(raw)) <= 253
+}
+
+func smtpUserOK(raw string) bool {
+	return runeLen(raw) <= 254
 }
 
 func alertWebhookURLOK(raw string) bool {

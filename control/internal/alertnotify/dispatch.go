@@ -61,8 +61,10 @@ func DispatchOnce(ctx context.Context, pool *pgxpool.Pool, rdb *redis.Client) er
 		_ = postWebhook(ctx, strings.TrimSpace(url), payload)
 	}
 	mailCfg, err := NotifyMail(ctx, pool)
-	if err == nil && mailCfg.Enabled && mail.Configured() && strings.TrimSpace(mailCfg.To) != "" {
-		_ = mail.Send(ctx, mailCfg.From, strings.TrimSpace(mailCfg.To), "Shield alerts", formatAlertsText(pending))
+	if err == nil && mailCfg.Enabled && strings.TrimSpace(mailCfg.To) != "" {
+		if tr, ok := mail.LoadTransport(ctx, pool); ok {
+			_ = mail.SendWithTransport(tr, mailCfg.From, strings.TrimSpace(mailCfg.To), "Shield alerts", formatAlertsText(pending))
+		}
 	}
 	return nil
 }

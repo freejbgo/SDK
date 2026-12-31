@@ -80,6 +80,28 @@
           <input v-model="settings.mailEnabled" type="checkbox" />
           <span>{{ t('settings.mailEnabled') }}</span>
         </label>
+        <label>
+          <span>{{ t('settings.smtpHost') }}</span>
+          <input v-model="settings.smtpHost" type="text" :placeholder="t('settings.smtpHost')" />
+        </label>
+        <label>
+          <span>{{ t('settings.smtpPort') }}</span>
+          <input v-model.number="settings.smtpPort" type="number" min="1" max="65535" required />
+        </label>
+        <label>
+          <span>{{ t('settings.smtpUser') }}</span>
+          <input v-model="settings.smtpUser" type="text" autocomplete="off" />
+        </label>
+        <label>
+          <span>{{ t('settings.smtpPassword') }}</span>
+          <input
+            v-model="settingsSmtpPassword"
+            type="password"
+            autocomplete="new-password"
+            :placeholder="t('settings.smtpPasswordPlaceholder')"
+          />
+        </label>
+        <p v-if="settings.smtpPasswordConfigured" class="hint">{{ t('settings.smtpPasswordConfigured') }}</p>
         <p class="hint">{{ t('settings.mailEnvHint') }}</p>
         <label>
           <span>{{ t('settings.smtpFrom') }}</span>
@@ -165,6 +187,7 @@
         </button>
         <p v-if="sdkRepackError" class="error">{{ sdkRepackError }}</p>
         <p v-if="sdkRepackOk" class="hint">{{ sdkRepackOk }}</p>
+        <p v-if="installEnvSnippet" class="hint">{{ t('settings.installEnvSnippetHint') }}</p>
         <pre v-if="installEnvSnippet" class="env-snippet">{{ installEnvSnippet }}</pre>
         <button v-if="installEnvSnippet" type="button" @click="copyInstallEnv">
           {{ cdnCopied ? t('settings.cdnCopied') : t('settings.cdnCopyEnv') }}
@@ -214,6 +237,7 @@ const logoError = ref(false)
 const faviconError = ref(false)
 const cdnCopied = ref(false)
 const copyEnvFailed = ref(false)
+const settingsSmtpPassword = ref('')
 const sdkRepacking = ref(false)
 const sdkRepackError = ref('')
 const sdkRepackOk = ref('')
@@ -286,8 +310,10 @@ async function onSdkRepack() {
   try {
     const out = await postOperatorSdkRepack()
     sdkRepackOk.value = `${out.sessionUrl} — ${out.message}`
-  } catch {
-    sdkRepackError.value = t('settings.sdkRepackFailed')
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : ''
+    sdkRepackError.value =
+      msg && msg !== 'sdk_repack_failed' && msg !== 'sdk_repack_bad_request' ? msg : t('settings.sdkRepackFailed')
   } finally {
     sdkRepacking.value = false
   }
@@ -371,7 +397,10 @@ async function onSave() {
   settings.value = payload
   saving.value = true
   try {
-    await saveOperatorSettings(payload, settingsBaseline.value)
+    await saveOperatorSettings(payload, settingsBaseline.value, {
+      smtpPassword: settingsSmtpPassword.value,
+    })
+    settingsSmtpPassword.value = ''
     await loadSettings()
     await reloadBrandingPreviews()
     saveOk.value = true

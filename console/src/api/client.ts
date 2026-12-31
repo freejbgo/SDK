@@ -1472,6 +1472,10 @@ export type OperatorSettings = {
   trialBandwidthMbps: number
   alertWebhookUrl: string
   mailEnabled: boolean
+  smtpHost: string
+  smtpPort: number
+  smtpUser: string
+  smtpPasswordConfigured?: boolean
   smtpFrom: string
   consolePublicUrl: string
   operatorNotifyEmail: string
@@ -1506,6 +1510,10 @@ function normalizeOperatorSettings(raw: OperatorSettings): OperatorSettings {
     footer: asString(raw.footer),
     timezone: asString(raw.timezone),
     alertWebhookUrl: asString(raw.alertWebhookUrl),
+    smtpHost: asString(raw.smtpHost),
+    smtpPort: typeof raw.smtpPort === 'number' ? raw.smtpPort : 587,
+    smtpUser: asString(raw.smtpUser),
+    smtpPasswordConfigured: raw.smtpPasswordConfigured === true,
     smtpFrom: asString(raw.smtpFrom),
     consolePublicUrl: asString(raw.consolePublicUrl),
     operatorNotifyEmail: asString(raw.operatorNotifyEmail),
@@ -1576,6 +1584,9 @@ export const operatorSettingsWritableKeys: (keyof OperatorSettingsWritable)[] = 
   'trialBandwidthMbps',
   'alertWebhookUrl',
   'mailEnabled',
+  'smtpHost',
+  'smtpPort',
+  'smtpUser',
   'smtpFrom',
   'consolePublicUrl',
   'operatorNotifyEmail',
@@ -1603,6 +1614,9 @@ export function operatorSettingsUpdatePayload(body: OperatorSettings): OperatorS
     footer: rest.footer.trim(),
     timezone: rest.timezone.trim(),
     alertWebhookUrl: normalizeOptionalHttpUrl(rest.alertWebhookUrl),
+    smtpHost: rest.smtpHost.trim(),
+    smtpPort: Math.round(rest.smtpPort),
+    smtpUser: rest.smtpUser.trim(),
     smtpFrom: rest.smtpFrom.trim(),
     consolePublicUrl: normalizeOptionalHttpUrl(rest.consolePublicUrl),
     operatorNotifyEmail: rest.operatorNotifyEmail.trim(),
@@ -1633,7 +1647,9 @@ export function operatorSettingsPatchPayload(
   return patch as Partial<OperatorSettingsWritable>
 }
 
-export async function patchOperatorSettings(patch: Partial<OperatorSettingsWritable>): Promise<void> {
+export type OperatorSettingsPatch = Partial<OperatorSettingsWritable> & { smtpPassword?: string }
+
+export async function patchOperatorSettings(patch: OperatorSettingsPatch): Promise<void> {
   if (Object.keys(patch).length === 0) {
     return
   }
@@ -1660,8 +1676,14 @@ export async function patchOperatorSettings(patch: Partial<OperatorSettingsWrita
 export async function saveOperatorSettings(
   current: OperatorSettings,
   baseline: OperatorSettings,
+  options?: { smtpPassword?: string },
 ): Promise<void> {
-  await patchOperatorSettings(operatorSettingsPatchPayload(current, baseline))
+  const patch: OperatorSettingsPatch = operatorSettingsPatchPayload(current, baseline)
+  const pw = options?.smtpPassword?.trim() ?? ''
+  if (pw) {
+    patch.smtpPassword = pw
+  }
+  await patchOperatorSettings(patch)
 }
 
 /** @deprecated Prefer saveOperatorSettings with baseline for partial PATCH. */
@@ -1736,7 +1758,14 @@ export async function postOperatorSdkRepack(): Promise<SdkRepackResult> {
     throw new Error('sdk_repack_bad_request')
   }
   if (!resp.ok) {
-    throw new Error('sdk_repack_failed')
+    let detail = ''
+    try {
+      const body = (await resp.json()) as { error?: { message?: string } }
+      detail = body.error?.message?.trim() ?? ''
+    } catch {
+      detail = ''
+    }
+    throw new Error(detail || 'sdk_repack_failed')
   }
   return (await resp.json()) as SdkRepackResult
 }

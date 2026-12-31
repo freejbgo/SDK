@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -28,6 +29,11 @@ type operatorSettingsRequest struct {
 	TrialBandwidthMbps        int    `json:"trialBandwidthMbps"`
 	AlertWebhookURL           string `json:"alertWebhookUrl"`
 	MailEnabled               bool   `json:"mailEnabled"`
+	SMTPHost                  string `json:"smtpHost"`
+	SMTPPort                  int    `json:"smtpPort"`
+	SMTPUser                  string `json:"smtpUser"`
+	SMTPPassword              string `json:"smtpPassword,omitempty"`
+	SMTPPasswordConfigured    bool   `json:"smtpPasswordConfigured"`
 	SMTPFrom                  string `json:"smtpFrom"`
 	ConsolePublicURL          string `json:"consolePublicUrl"`
 	OperatorNotifyEmail       string `json:"operatorNotifyEmail"`
@@ -55,6 +61,9 @@ var operatorSettingsRequiredKeys = []string{
 	"trialBandwidthMbps",
 	"alertWebhookUrl",
 	"mailEnabled",
+	"smtpHost",
+	"smtpPort",
+	"smtpUser",
 	"smtpFrom",
 	"consolePublicUrl",
 	"operatorNotifyEmail",
@@ -75,13 +84,14 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 		}
 
 		var req operatorSettingsRequest
+		var smtpPasswordStored string
 		var backupLast *time.Time
 		err := pool.QueryRow(r.Context(), `
 			SELECT product_name, browser_title, customer_console_title, operator_console_title,
 				footer, show_version, timezone, page_size, registration_enabled,
 				email_verification_required, trial_days, trial_device_limit,
 				trial_concurrency, trial_bandwidth_mbps, alert_webhook_url,
-				mail_enabled, smtp_from, console_public_url, operator_notify_email,
+				mail_enabled, smtp_host, smtp_port, smtp_user, smtp_password, smtp_from, console_public_url, operator_notify_email,
 				backup_enabled, backup_directory, backup_time_local, backup_retention_days, backup_last_success_at
 			FROM system_settings WHERE id = 1
 		`).Scan(
@@ -101,6 +111,10 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			&req.TrialBandwidthMbps,
 			&req.AlertWebhookURL,
 			&req.MailEnabled,
+			&req.SMTPHost,
+			&req.SMTPPort,
+			&req.SMTPUser,
+			&smtpPasswordStored,
 			&req.SMTPFrom,
 			&req.ConsolePublicURL,
 			&req.OperatorNotifyEmail,
@@ -121,6 +135,8 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 		if backupLast != nil {
 			req.BackupLastSuccessAt = backupLast.UTC().Format(time.RFC3339)
 		}
+		req.SMTPPasswordConfigured = strings.TrimSpace(smtpPasswordStored) != ""
+		req.SMTPPassword = ""
 
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -154,7 +170,11 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			return
 		}
 
-		err := saveOperatorSettingsRequest(r.Context(), pool, req)
+		var pw *string
+		if req.SMTPPassword != "" {
+			pw = &req.SMTPPassword
+		}
+		err := saveOperatorSettingsRequest(r.Context(), pool, req, pw)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
@@ -179,6 +199,22 @@ func decodeOperatorSettingsRequest(w http.ResponseWriter, r *http.Request) (oper
 	}
 	for _, key := range operatorSettingsRequiredKeys {
 		if _, ok := raw[key]; !ok {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return operatorSettingsRequest{}, false
+		}
+	}
+	for k := range raw {
+		if k == "smtpPassword" {
+			continue
+		}
+		found := false
+		for _, key := range operatorSettingsRequiredKeys {
+			if k == key {
+				found = true
+				break
+			}
+		}
+		if !found {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return operatorSettingsRequest{}, false
 		}
