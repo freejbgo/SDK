@@ -166,9 +166,14 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
   if command -v docker >/dev/null 2>&1 && docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" ps --status running proxy -q 2>/dev/null | grep -q .; then
     if [[ "$install_rc" -eq 0 ]]; then
       echo "==> 重载 nginx（新 conf/dist；勿 parallel restart proxy+control）"
-      if ! docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" exec -T proxy nginx -s reload 2>/dev/null; then
+      if ! docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" exec -T proxy nginx -s reload; then
         echo "==> nginx reload 失败，改按序重建 proxy+control"
         "$ROOT/scripts/compose-reload-proxy-control.sh" "$ROOT"
+      fi
+      if [[ -x "$ROOT/scripts/verify-console-root-http.sh" ]] && ! "$ROOT/scripts/verify-console-root-http.sh" "$ROOT"; then
+        echo "==> 控制台 / 未返回 200，按序重建 proxy+control"
+        "$ROOT/scripts/compose-reload-proxy-control.sh" "$ROOT"
+        "$ROOT/scripts/verify-console-root-http.sh" "$ROOT" || echo "警告: GET / 仍非 200，见 docs/install-upgrade-pitfalls.md（403 / 静态页）。" >&2
       fi
     else
       echo "==> install 未成功，按序重建 proxy+control"
