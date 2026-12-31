@@ -607,6 +607,9 @@ install_base_packages() {
 
 start_docker_daemon() {
   if docker info >/dev/null 2>&1; then
+    if [[ "$(id -u)" -eq 0 ]] && command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
+      systemctl enable docker >/dev/null 2>&1 || true
+    fi
     return
   fi
   if [[ "$(id -u)" -ne 0 ]]; then
@@ -716,6 +719,29 @@ install_docker_forward_hook() {
 ExecStartPost=/usr/local/sbin/shield-repair-docker-forward
 EOF
   systemctl daemon-reload || true
+}
+
+install_control_boot_unit() {
+  local root="$1" unit_in unit_out
+  if [[ "$(id -u)" -ne 0 ]]; then
+    return 0
+  fi
+  if ! command -v systemctl >/dev/null 2>&1 || [[ ! -d /run/systemd/system ]]; then
+    return 0
+  fi
+  unit_in="$root/deploy/shield-control.service.in"
+  if [[ ! -f "$unit_in" || ! -f "$root/scripts/boot-control-stack.sh" ]]; then
+    return 0
+  fi
+  chmod +x "$root/scripts/boot-control-stack.sh" "$root/scripts/compose-reload-proxy-control.sh" || true
+  unit_out=/etc/systemd/system/shield-control.service
+  sed "s|__SHIELD_ROOT__|${root}|g" "$unit_in" >"$unit_out"
+  systemctl daemon-reload || true
+  if ! systemctl enable shield-control.service >/dev/null 2>&1; then
+    echo "警告: 未能 enable shield-control.service。重启后若 /v1 502，请执行 $root/scripts/compose-reload-proxy-control.sh" >&2
+    return 0
+  fi
+  echo "==> 已设置开机启动 shield-control.service（Docker 起来后按序拉起 proxy+control）"
 }
 
 open_panel_firewall() {
@@ -1523,6 +1549,7 @@ main() {
   fi
 
   wait_health "$root"
+  install_control_boot_unit "$root"
   print_banner "$root" "$email" "$fresh"
 }
 

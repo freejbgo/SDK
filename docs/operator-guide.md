@@ -18,7 +18,7 @@
 ./scripts/status.sh
 ```
 
-**安装、升级、删库、节点重装** 易踩坑说明（命令对照表）：[install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)。
+**安装、升级、删库、节点重装、重启后 502** 易踩坑说明（命令对照表）：[install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)。
 
 ## 部署步骤
 
@@ -102,10 +102,10 @@ sudo ./scripts/reset-operator-password.sh '你的新密码8到72位'
 # 或指定登录名: sudo OPERATOR_LOGIN_NAME=admin ./scripts/reset-operator-password.sh
 ```
 
-改 nginx 后若 `/v1/auth/login` 报 **502**，先恢复 API（`control` 与 `proxy` 共用网络栈；勿 `restart proxy` 或 parallel `restart proxy control`）：
+改 nginx、只重启了 proxy、或**主控服务器重启后**若 `/v1/auth/login` 或 `/v1/branding` 报 **502**，先恢复 API（`control` 与 `proxy` 共用网络栈；勿 `restart proxy` 或 parallel `restart proxy control`）：
 
 ```sh
-./scripts/compose-reload-proxy-control.sh
+sudo /opt/shield/scripts/compose-reload-proxy-control.sh
 curl -sS http://127.0.0.1/healthz
 ```
 
