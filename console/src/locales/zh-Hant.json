@@ -16,6 +16,7 @@
     "sentHint": "若該帳號存在，我們已寄出郵件（請檢查垃圾信件）。",
     "failed": "無法寄送重設郵件。",
     "mailUnavailable": "伺服器未設定郵件，暫無法自助重設密碼。",
+    "mailSendFailed": "郵件發送失敗，請檢查 SMTP 設定或稍後重試。",
     "backLogin": "返回登入"
   },
   "resetPassword": {
@@ -34,6 +35,7 @@
     "submit": "註冊",
     "pendingVerification": "請查收郵件並點擊驗證連結，然後登入。",
     "mailUnavailable": "已要求信箱驗證，但主控未設定 SMTP，無法註冊。",
+    "mailSendFailed": "驗證郵件發送失敗，請檢查 SMTP 設定或稍後重試。",
     "registerFailed": "註冊失敗。",
     "hasAccount": "已有帳號？",
     "signIn": "去登入"

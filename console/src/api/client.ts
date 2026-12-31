@@ -15,6 +15,18 @@ export type ApiErrorBody = {
   error?: { code?: string }
 }
 
+async function mailRelated503Error(resp: Response): Promise<Error> {
+  try {
+    const body = (await resp.json()) as ApiErrorBody
+    if (body.error?.code === 'mail_send_failed') {
+      return new Error('mail_send_failed')
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return new Error('mail_unavailable')
+}
+
 export type Branding = {
   productName: string
   browserTitle: string
@@ -192,7 +204,7 @@ export async function register(
     body: JSON.stringify({ loginName, email, password }),
   })
   if (resp.status === 503) {
-    throw new Error('mail_unavailable')
+    throw await mailRelated503Error(resp)
   }
   if (resp.status === 204) {
     return { pendingVerification: true }
@@ -1533,7 +1545,7 @@ export async function postForgotPassword(email: string): Promise<void> {
     body: JSON.stringify({ email }),
   })
   if (resp.status === 503) {
-    throw new Error('mail_unavailable')
+    throw await mailRelated503Error(resp)
   }
   if (resp.status !== 204) {
     throw new Error('forgot_password_failed')

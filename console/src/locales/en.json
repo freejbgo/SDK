@@ -16,6 +16,7 @@
     "sentHint": "If that account exists, we sent a link (check spam).",
     "failed": "Could not send reset email.",
     "mailUnavailable": "Password reset email is not configured on this server.",
+    "mailSendFailed": "Could not send the email. Check SMTP settings or try again later.",
     "backLogin": "Back to sign in"
   },
   "resetPassword": {
@@ -34,6 +35,7 @@
     "submit": "Create account",
     "pendingVerification": "Check your email for a verification link, then sign in.",
     "mailUnavailable": "Registration requires mail but SMTP is not configured on the control host.",
+    "mailSendFailed": "Could not send the verification email. Check SMTP settings or try again later.",
     "registerFailed": "Registration failed.",
     "hasAccount": "Already have an account?",
     "signIn": "Sign in"
