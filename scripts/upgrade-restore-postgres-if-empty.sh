@@ -25,6 +25,7 @@ psql_shield() {
 instances="$(psql_shield "SELECT COUNT(*) FROM instances")"
 nodes="$(psql_shield "SELECT COUNT(*) FROM access_nodes")"
 customer_users="$(psql_shield "SELECT COUNT(*) FROM users WHERE role='customer'")"
+operator_users="$(psql_shield "SELECT COUNT(*) FROM users WHERE role='operator'")"
 
 if [[ -n "$instances" && "$instances" != "0" ]]; then
   exit 0
@@ -33,6 +34,10 @@ if [[ -n "$nodes" && "$nodes" != "0" ]]; then
   exit 0
 fi
 if [[ -n "$customer_users" && "$customer_users" != "0" ]]; then
+  exit 0
+fi
+# 新装主控仅有运营账号、尚无客户/实例/节点时，不要 DROP 库（否则每次升级都会误恢复）。
+if [[ -n "$operator_users" && "$operator_users" != "0" ]]; then
   exit 0
 fi
 
