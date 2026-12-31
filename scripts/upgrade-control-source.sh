@@ -17,6 +17,8 @@ usage() {
   chmod +x upgrade-control-source.sh
   sudo ./upgrade-control-source.sh
 
+  可在任意目录执行；默认 SHIELD_INSTALL_ROOT=/opt/shield（不必 cd 到该目录）。
+
 说明:
   - 下载 GitHub main（或 SHIELD_REF）源码包，覆盖 INSTALL_DIR 下的 console、control、scripts、install.sh 等。
   - 不覆盖 deploy/.env、deploy/certs；默认不覆盖 deploy/sdk（本脚本从不删 sdk）。

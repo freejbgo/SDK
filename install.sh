@@ -1188,7 +1188,7 @@ fetch_or_reuse() {
   fi
   if [[ -f "$dest/deploy/compose.yaml" && -f "$dest/install.sh" ]]; then
     echo "==> 使用已有目录 ${dest}（不会从 GitHub 拉新源码）" >&2
-    echo "    要升级控制台/API：curl …/scripts/upgrade-control-source.sh 后 sudo 执行；见 docs/install-upgrade-pitfalls.md" >&2
+    echo "    要升级控制台/API：任意目录 curl …/scripts/upgrade-control-source.sh 后 sudo ./upgrade-control-source.sh（不必 cd ${dest}）；见 docs/install-upgrade-pitfalls.md" >&2
     reexec "$dest/install.sh" bash
   fi
   if [[ -e "$dest" ]]; then
