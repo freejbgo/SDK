@@ -16,6 +16,9 @@ func TestWebhookURLOK(t *testing.T) {
 	bad := []string{
 		"ftp://example.com/hook",
 		"https://127.0.0.1/hook",
+		"http://127.1/hook",
+		"http://127.0.1/hook",
+		"http://2130706433/hook",
 		"https://localhost/hook",
 		"http://169.254.169.254/latest/meta-data/",
 		"http://10.0.0.1/internal",
