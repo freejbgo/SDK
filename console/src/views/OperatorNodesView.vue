@@ -108,7 +108,13 @@
             </td>
             <td class="cell-flag">{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
             <td class="cell-flag">{{ node.gostOk ? t('nodes.gostOkYes') : t('nodes.gostOkNo') }}</td>
-            <td class="cell-compact">{{ node.lastHeartbeatAt ?? '' }}</td>
+            <td class="cell-compact" :title="node.lastHeartbeatAt ?? ''">
+              {{
+                node.lastHeartbeatAt
+                  ? formatInstant(node.lastHeartbeatAt, timezone, locale)
+                  : ''
+              }}
+            </td>
             <td class="cell-actions">
               <div class="node-actions__row">
                 <button
@@ -227,11 +233,13 @@ import {
 import { nodeGroupSelectValue } from '../publicNodeGroup'
 import { copyToClipboard } from '../utils/copyToClipboard'
 import { formatAddressList } from '../utils/formatAddressList'
+import { formatInstant } from '../utils/formatTime'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 
 const title = ref('')
+const timezone = ref('UTC')
 const creating = ref(false)
 const installCommand = ref('')
 const copied = ref(false)
@@ -367,6 +375,7 @@ onMounted(async () => {
     const branding = await fetchBranding()
     title.value = branding.operatorConsoleTitle ?? branding.productName
     document.title = branding.operatorConsoleTitle ?? branding.productName
+    timezone.value = branding.timezone?.trim() || 'UTC'
   } catch {
     title.value = 'Nodes'
   }
