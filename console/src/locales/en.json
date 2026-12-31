@@ -456,7 +456,7 @@
     "sdkRepack": "Repack SDK on this server (overwrite shield-sdk.zip)",
     "sdkRepacking": "Repacking…",
     "sdkRepackFailed": "Repack failed (save console public URL; control needs Docker and a writable SDK zip)",
-    "installEnvSnippetHint": "Optional SSH fallback — use one-click repack above in normal operation.",
+    "installEnvSnippetHint": "SSH manual repack (same script as one-click; usually 5–20 min — check docker ps for golang:*-alpine). Prefer one-click above.",
     "cdnCopyEnv": "Copy env lines",
     "cdnCopied": "Copied",
     "backupHeading": "Database backup",
