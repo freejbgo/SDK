@@ -16,7 +16,7 @@
 
 ## 有 Docker 时追加
 
-`deploy/sdk/shield-sdk.zip` 须为 **CI 全量包**（`install.sh` 或 `SHIELD_SDK_SKIP_FETCH=1`），否则 control 容器启动会失败。
+`deploy/sdk/shield-sdk.zip` 须为 **CI 全量包**（`install.sh` 或 `SHIELD_SDK_SKIP_FETCH=1`），否则 control 容器启动会失败。主控日常升级用 `upgrade-control-source.sh`，勿与 `compose down -v` 混用，见 [install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)。
 
 ```sh
 docker compose -f deploy/compose.yaml --env-file deploy/.env up --build -d
