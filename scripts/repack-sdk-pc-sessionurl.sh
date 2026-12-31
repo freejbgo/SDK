@@ -1,32 +1,35 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Re-link Win/Linux libs in deploy/sdk/shield-sdk.zip with a new SessionURL (on the main-control host).
-set -euo pipefail
+# Invoked as `sh` from the control container (Alpine).
+set -eu
+if (set -o pipefail) 2>/dev/null; then
+  set -o pipefail
+fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 zip_path="${SHIELD_SDK_PACKAGE_PATH:-$root/deploy/sdk/shield-sdk.zip}"
 json_path="${SHIELD_SDK_JSON_PATH:-$(dirname "$zip_path")/shield-sdk.json}"
 session_url="${1:-${SHIELD_SDK_SESSION_URL:-}}"
 
-# shellcheck disable=SC1091
-source "$root/scripts/sdk-session-url.sh"
-
-if [[ -z "$session_url" && -n "${SHIELD_CONSOLE_PUBLIC_URL:-}" ]]; then
-  session_url="$(sdk_session_url_from_console_public_url "$SHIELD_CONSOLE_PUBLIC_URL")" || true
+if [ -z "$session_url" ] && [ -n "${SHIELD_CONSOLE_PUBLIC_URL:-}" ]; then
+  # shellcheck disable=SC1091
+  . "$root/scripts/sdk-session-url.sh"
+  session_url=$(sdk_session_url_from_console_public_url "$SHIELD_CONSOLE_PUBLIC_URL") || true
 fi
 
-if [[ -z "$session_url" ]]; then
+if [ -z "$session_url" ]; then
   echo "repack-sdk-pc-sessionurl: set SHIELD_SDK_SESSION_URL or SHIELD_CONSOLE_PUBLIC_URL or pass URL argument" >&2
   exit 1
 fi
 
-if [[ ! -s "$zip_path" ]]; then
+if [ ! -s "$zip_path" ]; then
   echo "repack-sdk-pc-sessionurl: missing $zip_path" >&2
   exit 1
 fi
 
-if [[ -f "$root/deploy/configure-docker-mirror.sh" ]]; then
+if [ -f "$root/deploy/configure-docker-mirror.sh" ]; then
   # shellcheck disable=SC1091
-  source "$root/deploy/configure-docker-mirror.sh"
+  . "$root/deploy/configure-docker-mirror.sh"
 fi
 
 export SHIELD_SDK_SESSION_URL="$session_url"
@@ -39,7 +42,7 @@ if command -v docker >/dev/null 2>&1; then
   zip_dir="$(cd "$(dirname "$zip_path")" && pwd)"
   zip_base="$(basename "$zip_path")"
   go_image=golang:1.26.12-alpine
-  if declare -F shield_docker_pull >/dev/null 2>&1; then
+  if type shield_docker_pull >/dev/null 2>&1; then
     shield_docker_pull "$go_image"
   else
     docker pull "$go_image"
@@ -60,19 +63,19 @@ if command -v docker >/dev/null 2>&1; then
       (cd sdk-core && go mod download)
       ./scripts/pack-sdk.sh
     '
-elif [[ -x "$root/scripts/pack-sdk.sh" ]] && command -v go >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1; then
+elif [ -x "$root/scripts/pack-sdk.sh" ] && command -v go >/dev/null 2>&1 && command -v gcc >/dev/null 2>&1; then
   (cd "$root" && ./scripts/pack-sdk.sh)
 else
   echo "repack-sdk-pc-sessionurl: need Docker or host Go+gcc" >&2
   exit 1
 fi
 
-if [[ -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
+if [ -x "$root/scripts/write-shield-sdk-json.sh" ]; then
   SHIELD_SDK_VERSION="${SHIELD_SDK_VERSION:-}" \
     "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$json_path"
 fi
 
-if [[ -x "$root/scripts/verify-sdk-zip-contents.sh" ]]; then
+if [ -x "$root/scripts/verify-sdk-zip-contents.sh" ]; then
   "$root/scripts/verify-sdk-zip-contents.sh" "$zip_path"
 fi
 
