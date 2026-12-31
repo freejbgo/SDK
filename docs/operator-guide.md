@@ -66,6 +66,8 @@ chmod +x upgrade-control-source.sh
 sudo ./upgrade-control-source.sh
 ```
 
+在 **任意目录**（例如 `/root`）下载并执行即可；脚本默认操作 **`/opt/shield`**（`SHIELD_INSTALL_ROOT` 可改）。**不必** `cd /opt/shield`，也 **不必** 把升级脚本放进安装目录。
+
 脚本会：备份 `deploy/.env`、`deploy/certs` 到 **`/root/shield-backup-时间戳/`**，Postgres 还在跑时同目录写入 **`shield-pre-upgrade.sql`** → **不**执行整栈 `docker compose down`（旧版未给 Postgres 挂数据卷时，`down` 会删掉容器内库）→ 下载 `main` 源码包 → 覆盖 `console`、`control`、`scripts`、`install.sh` 等（**不**覆盖 `.env`、`certs`、`deploy/sdk`）→ 删除旧 `console/dist` → `SHIELD_REBUILD_CONSOLE=1 ./install.sh`。若 `shield-sdk.json` 仍是 `main` 等占位，会**自动**从 GitHub Release 拉全量 zip（主控需能访问 github.com）。升级后若**客户与实例均为 0**且备份存在，会**自动尝试恢复**该 SQL。`compose.yaml` 为 Postgres/Redis 使用命名卷 `shield-pg-data` / `shield-redis-data`；日常升级不要用 `compose down -v`（见 [install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)）。
 
 若你**已经**因旧脚本升级导致后台变空：到 `/root/shield-backup-时间戳/` 找 `shield-pre-upgrade.sql`（若有），在主控执行  

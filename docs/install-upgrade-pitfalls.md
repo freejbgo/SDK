@@ -7,7 +7,7 @@
 | 目的 | 正确做法 | 错误做法 |
 | --- | --- | --- |
 | **首次装主控** | `curl … install.sh && ./install.sh` | 手工只 `docker compose up` 而没生成 `.env`/证书/SDK |
-| **已装主控，吃新代码** | **每次** `curl …/upgrade-control-source.sh` 再 `sudo ./upgrade-control-source.sh` | 再跑一遍首次 `install.sh`（不会下载新 tar，只复用磁盘旧源码） |
+| **已装主控，吃新代码** | 任意目录：`curl …/upgrade-control-source.sh` → `sudo ./upgrade-control-source.sh`（默认改 `/opt/shield`） | 先 `cd /opt/shield` 再执行（多余）；或再跑首次 `install.sh`（不会拉新 tar） |
 | **只重建控制台** | 源码已新：`SHIELD_REBUILD_CONSOLE=1 ./install.sh` | 以为重跑 `curl install.sh` 会更新 GitHub 上的 main |
 | **换节点/重装节点** | 主控新建节点 → 复制**新**整行 `node.sh` 到节点机 root 执行 | 删主控记录后仍用旧安装命令（旧 secret 已作废） |
 | **整站废弃重来** | 备份 `.env` → `compose down -v` → 删 `/opt/shield` → 首次 install | 日常升级时执行 `down -v`（**会删 Postgres/Redis 命名卷**） |

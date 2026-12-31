@@ -4,7 +4,7 @@ Postgres、Redis、control、nginx。**不包含** node-agent（节点装在单�
 
 **完整流程**：[docs/operator-guide.md](../docs/operator-guide.md) · **陷阱速查**：[docs/install-upgrade-pitfalls.md](../docs/install-upgrade-pitfalls.md) · 状态：`../scripts/status.sh`
 
-**已装主控升级源码**（不要只重跑 `install.sh`）：`curl -fsSL https://github.com/freejbgo/SDK/raw/main/scripts/upgrade-control-source.sh -o upgrade-control-source.sh && chmod +x upgrade-control-source.sh && sudo ./upgrade-control-source.sh`
+**已装主控升级源码**（不要只重跑 `install.sh`；**任意目录**执行，默认 `/opt/shield`，不必 `cd` 安装目录）：`curl -fsSL https://github.com/freejbgo/SDK/raw/main/scripts/upgrade-control-source.sh -o upgrade-control-source.sh && chmod +x upgrade-control-source.sh && sudo ./upgrade-control-source.sh`
 
 ## 启动
 
