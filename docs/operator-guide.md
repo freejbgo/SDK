@@ -162,7 +162,17 @@ sudo SHIELD_REBUILD_CONSOLE=1 ./install.sh
 5. 运营人员可用 **`http://源站IP`** 打开面板（80），也可用 **`https://域名`**（CDN）或 **`https://源站IP`**（443 试用证）。
 6. **创建节点**时，安装命令里的 **`--control-url` 始终是 `https://…`**（与当前浏览器里的主机名一致；从 HTTP 打开面板时也会写成 `https://主机`，默认 443），不会生成 `http://`。
 7. 节点经 CDN 连主控时，校验的是 **CDN 证书**；不经 CDN 时连 **443 试用证**，由 `node.sh` 建立信任。
-8. 在运营设置 **「CDN 与公网域名（安装）」** 填写 **控制台公网 URL**（浏览器登录用的 HTTPS 地址，如 `https://panel.example.com`）。PC SDK **SessionURL** 默认推导为 **`https://api.{主域}/v1/session`**（上例 `https://api.example.com/v1/session`）。域名就绪后在「CDN 与公网域名」点 **一键重打包**：仅在主控机 **覆盖** `deploy/sdk/shield-sdk.zip`（GitHub Release 不变）。也可用 `SHIELD_CONSOLE_PUBLIC_URL=… scripts/repack-sdk-pc-sessionurl.sh`。请为 `api.{主域}` 配置 DNS/CDN 与证书。
+8. 在运营设置 **「CDN 与公网域名（安装）」** 填写 **控制台公网 URL**（浏览器登录用的 HTTPS 地址，如 `https://panel.example.com`）。PC SDK **SessionURL** 默认推导为 **`https://api.{主域}/v1/session`**（上例 `https://api.example.com/v1/session`）。域名就绪后在「CDN 与公网域名」点 **一键重打包**（约 5～20 分钟）：仅在主控机 **覆盖** `deploy/sdk/shield-sdk.zip`（GitHub Release 不变）。请为 `api.{主域}` 配置 DNS/CDN 与证书。
+
+   **SSH 手动重打包**（与一键重打包相同脚本，适合超时或排错）：
+
+   ```bash
+   cd /opt/shield
+   export SHIELD_CONSOLE_PUBLIC_URL='https://panel.example.com'
+   sudo -E bash ./scripts/repack-sdk-pc-sessionurl.sh
+   ```
+
+   更完整的说明见 [sdk-release-ops.md](sdk-release-ops.md#3-域名就绪后只改-sessionurl不重新下-github)。
 
 源站 443 上的试用证书可以保留，仅给联调；节点与游戏客户端应对外只认 CDN 域名。
 

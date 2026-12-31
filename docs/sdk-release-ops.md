@@ -39,14 +39,28 @@ curl -fsSL .../install.sh | bash
 
 ## 3. 域名就绪后只改 SessionURL（不重新下 GitHub）
 
-控制台 **运营设置 → 一键重打包 SDK**，或在主控机：
+优先用控制台 **运营设置 → CDN 与公网域名 → 一键重打包 SDK**（主控 API 调用与下文相同的 `scripts/repack-sdk-pc-sessionurl.sh`）。Docker 重链 Win/Linux 库通常 **5～20 分钟**；控制台、control 与 nginx 对该接口的超时已放宽到 **30 分钟**（需主控升级到含该改动的版本，并执行 `scripts/upgrade-control-source.sh` 刷新控制台与 `nginx.conf`）。
+
+若控制台失败（例如过早报 `signal timed out`）、或希望不经过浏览器，在**主控机 SSH** 执行：
 
 ```bash
-sudo SHIELD_CONSOLE_PUBLIC_URL=https://111.aaa.com \
-  /opt/shield/scripts/repack-sdk-pc-sessionurl.sh
+cd /opt/shield   # 与 deploy/.env 中 SHIELD_INSTALL_ROOT 一致；非默认路径请改为实际安装根
+export SHIELD_CONSOLE_PUBLIC_URL='https://panel.example.com'   # 控制台公网 HTTPS，与运营设置一致
+sudo -E bash ./scripts/repack-sdk-pc-sessionurl.sh
 ```
 
-在**本机同名覆盖** `deploy/sdk/shield-sdk.zip` 与 `shield-sdk.json`（GitHub Release 不变）。需 `deploy/.env` 中 `SHIELD_INSTALL_ROOT=/opt/shield`，且 control 容器挂载 Docker 与安装目录（见 `deploy/compose.yaml`）。
+单行等价写法（域名换成你的）：
+
+```bash
+sudo SHIELD_CONSOLE_PUBLIC_URL=https://panel.example.com /opt/shield/scripts/repack-sdk-pc-sessionurl.sh
+```
+
+说明：
+
+- 未设 `SHIELD_CONSOLE_PUBLIC_URL` 时，可改设 `SHIELD_SDK_SESSION_URL`，或将完整 Session URL 作为脚本第一个参数。
+- 在**本机覆盖** `deploy/sdk/shield-sdk.zip` 与 `shield-sdk.json`（GitHub Release 不变）。
+- 编译进行中时 `docker ps` 应能看到 `golang:…-alpine` 容器；有则继续等待，勿重复开第二次重打包。
+- 需已存在全量 `deploy/sdk/shield-sdk.zip`，且 `deploy/.env` 中 `SHIELD_INSTALL_ROOT=/opt/shield`；control 容器须挂载 Docker 与安装目录（见 `deploy/compose.yaml`）。运营设置页「复制安装环境变量」生成的命令与上文等价。
 
 ## 4. 未开 Actions / 离线时
 
