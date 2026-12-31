@@ -162,6 +162,10 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
     fi
   fi
   (cd "$ROOT" && ./install.sh)
+  if command -v docker >/dev/null 2>&1 && docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" ps --status running proxy -q 2>/dev/null | grep -q .; then
+    echo "==> 重载 proxy（使 deploy/nginx.conf 等挂载生效）"
+    docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" restart proxy
+  fi
   if [[ -x "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" && -s "${backup}/shield-pre-upgrade.sql" ]]; then
     "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" "$ROOT" "${backup}/shield-pre-upgrade.sql" \
       || echo "警告: 自动恢复未成功，见 docs/operator-guide.md 手工 DROP DATABASE 后导入备份 SQL。" >&2
@@ -175,7 +179,8 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
   fi
   js="$(grep -Eo 'index-[^"]+\.js' "$ROOT/console/dist/index.html" 2>/dev/null | head -n 1 || true)"
   echo "==> 本机 dist 入口: ${js:-（未找到）}"
-  echo "    自检: curl -sk https://127.0.0.1/ | grep -o 'index-[^\"]*\\.js'"
+  echo "    自检: curl -sI http://127.0.0.1/ | head -1  （期望 HTTP/1.1 200）"
+  echo "         curl -sk https://127.0.0.1/ | grep -o 'index-[^\"]*\\.js'"
 else
   echo "==> 已跳过 install.sh（可用 SHIELD_REBUILD_CONSOLE=1 ${ROOT}/install.sh 完成构建与启动）"
 fi
