@@ -230,7 +230,7 @@ func TestGetOperatorNodesIPv6EgressIPText(t *testing.T) {
 	t.Fatalf("egressIps not found in %s", raw)
 }
 
-func TestGetOperatorNodesIncludesEmptySecondPairArraysP437(t *testing.T) {
+func TestGetOperatorNodesEmptyDialAddrs6ListsP437(t *testing.T) {
 	_, srvURL, token := setupOperatorHTTPServerWithCA(t)
 
 	body := []byte(`{
@@ -263,7 +263,7 @@ func TestGetOperatorNodesIncludesEmptySecondPairArraysP437(t *testing.T) {
 			continue
 		}
 		if string(d6) != "[]" || string(item["egressIps6"]) != "[]" {
-			t.Fatalf("second pair fields: dialAddrs6=%s egressIps6=%s", d6, item["egressIps6"])
+			t.Fatalf("dialAddrs6/egressIps6: dialAddrs6=%s egressIps6=%s", d6, item["egressIps6"])
 		}
 		return
 	}

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func rejectOperatorNodeIPv6OnlyWithoutSecondPair(t *testing.T, body []byte) {
+func rejectOperatorNodeIPv6OnlyWithoutOppositeLists(t *testing.T, body []byte) {
 	pool, srvURL, token := setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()
 
@@ -51,7 +51,7 @@ func rejectOperatorNodeIPv6OnlyWithoutSecondPair(t *testing.T, body []byte) {
 	}
 }
 
-func TestPostOperatorNodeRejectsIPv6OnlyOmittingSecondPair(t *testing.T) {
+func TestPostOperatorNodeRejectsIPv6OnlyOmittingDialAddrs6P334a(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p334-a",
 		"host":"node-p334-a.example",
@@ -60,10 +60,10 @@ func TestPostOperatorNodeRejectsIPv6OnlyOmittingSecondPair(t *testing.T) {
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeIPv6OnlyWithoutSecondPair(t, body)
+	rejectOperatorNodeIPv6OnlyWithoutOppositeLists(t, body)
 }
 
-func TestPostOperatorNodeRejectsIPv6OnlyEmptySecondPair(t *testing.T) {
+func TestPostOperatorNodeRejectsIPv6OnlyEmptyDialAddrs6P334b(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p334-b",
 		"host":"node-p334-b.example",
@@ -74,10 +74,10 @@ func TestPostOperatorNodeRejectsIPv6OnlyEmptySecondPair(t *testing.T) {
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeIPv6OnlyWithoutSecondPair(t, body)
+	rejectOperatorNodeIPv6OnlyWithoutOppositeLists(t, body)
 }
 
-func TestPostOperatorNodeRejectsIPv6OnlyWithIPv4EgressOmittingSecondPair(t *testing.T) {
+func TestPostOperatorNodeRejectsIPv6OnlyIPv4EgressOmittingDialAddrs6P334c(t *testing.T) {
 	body := []byte(`{
 		"name":"node-p334-c",
 		"host":"node-p334-c.example",
@@ -86,5 +86,5 @@ func TestPostOperatorNodeRejectsIPv6OnlyWithIPv4EgressOmittingSecondPair(t *test
 		"region":"cn",
 		"isp":""
 	}`)
-	rejectOperatorNodeIPv6OnlyWithoutSecondPair(t, body)
+	rejectOperatorNodeIPv6OnlyWithoutOppositeLists(t, body)
 }
