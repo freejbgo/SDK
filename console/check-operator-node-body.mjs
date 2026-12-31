@@ -1,5 +1,7 @@
 /** Keep in sync with src/operatorNodeBody.ts (P847 patch body). */
 
+const NODE_DIAL_LIMITS = { maxV4: 256, maxV6: 256, maxTotal: 512 }
+
 function parseIpList(raw) {
   return raw
     .split(/[\n,]+/)
@@ -16,8 +18,17 @@ function buildOperatorNodeAddressBody(src) {
   if (dialAddrs.length !== egressIps.length) {
     return { ok: false, errorKey: 'ipListMismatch' }
   }
+  if (dialAddrs.length > NODE_DIAL_LIMITS.maxV4) {
+    return { ok: false, errorKey: 'addressLimitV4' }
+  }
   const dialAddrs6 = parseIpList(src.dialAddrs6Text)
   const egressIps6 = parseIpList(src.egressIps6Text)
+  if (dialAddrs6.length > NODE_DIAL_LIMITS.maxV6) {
+    return { ok: false, errorKey: 'addressLimitV6' }
+  }
+  if (dialAddrs.length + dialAddrs6.length > NODE_DIAL_LIMITS.maxTotal) {
+    return { ok: false, errorKey: 'addressLimitTotal' }
+  }
   const hasV6 = dialAddrs6.length > 0 || egressIps6.length > 0
   if (hasV6 && (dialAddrs6.length === 0 || egressIps6.length === 0)) {
     return { ok: false, errorKey: 'ip6ListRequired' }
@@ -65,6 +76,20 @@ if (
   built.body.egressIps.length !== 2
 ) {
   throw new Error(`dial/egress lists: ${json}`)
+}
+
+const tooMany = Array.from({ length: NODE_DIAL_LIMITS.maxV4 + 1 }, (_, i) => `10.0.${Math.floor(i / 256)}.${i % 256}`)
+const over = buildOperatorNodeAddressBody({
+  name: 'x',
+  region: 'cn',
+  isp: '',
+  dialAddrsText: tooMany.join('\n'),
+  egressIpsText: tooMany.join('\n'),
+  dialAddrs6Text: '',
+  egressIps6Text: '',
+})
+if (over.ok || over.errorKey !== 'addressLimitV4') {
+  throw new Error(`expected addressLimitV4: ${JSON.stringify(over)}`)
 }
 
 console.log('operatorNodeBody patch checks ok')

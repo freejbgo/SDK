@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/netip"
 	"time"
@@ -31,19 +32,24 @@ type operatorNodeJSON struct {
 	NodeGroupID     string   `json:"nodeGroupId"`
 }
 
-func splitNodeAddressJSON(dialRows, egressRows []string) (dialV4, dialV6, egressV4, egressV6 []string) {
+func splitNodeAddressJSON(dialRows, egressRows []string) (dialV4, dialV6, egressV4, egressV6 []string, err error) {
 	dialV4 = []string{}
 	dialV6 = []string{}
 	egressV4 = []string{}
 	egressV6 = []string{}
+	if len(egressRows) != len(dialRows) {
+		return nil, nil, nil, nil, fmt.Errorf("node address row mismatch")
+	}
 	for i, d := range dialRows {
 		parsed, err := netip.ParseAddr(d)
 		if err != nil {
-			continue
+			return nil, nil, nil, nil, fmt.Errorf("invalid stored dial address: %w", err)
 		}
-		var eg string
-		if i < len(egressRows) {
-			eg = egressRows[i]
+		eg := egressRows[i]
+		if eg != "" {
+			if _, err := netip.ParseAddr(eg); err != nil {
+				return nil, nil, nil, nil, fmt.Errorf("invalid stored egress address: %w", err)
+			}
 		}
 		if parsed.Is4() {
 			dialV4 = append(dialV4, d)
@@ -51,9 +57,11 @@ func splitNodeAddressJSON(dialRows, egressRows []string) (dialV4, dialV6, egress
 		} else if parsed.Is6() {
 			dialV6 = append(dialV6, d)
 			egressV6 = append(egressV6, eg)
+		} else {
+			return nil, nil, nil, nil, fmt.Errorf("unsupported address family")
 		}
 	}
-	return dialV4, dialV6, egressV4, egressV6
+	return dialV4, dialV6, egressV4, egressV6, nil
 }
 
 func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
@@ -119,7 +127,11 @@ func handleGetOperatorNodes(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 
 		items := make([]operatorNodeJSON, 0, len(nodeRows))
 		for _, nr := range nodeRows {
-			d4, d6, e4, e6 := splitNodeAddressJSON(dials[nr.id], egress[nr.id])
+			d4, d6, e4, e6, splitErr := splitNodeAddressJSON(dials[nr.id], egress[nr.id])
+			if splitErr != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
 			ports := make([]int, 0, len(nr.listenPorts))
 			for _, p := range nr.listenPorts {
 				ports = append(ports, int(p))

@@ -17,7 +17,8 @@ func handleDeleteOperatorNode(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 			http.NotFound(w, r)
 			return
 		}
-		if _, ok := requireOperator(w, r, rdb); !ok {
+		sess, ok := requireOperator(w, r, rdb)
+		if !ok {
 			return
 		}
 
@@ -28,8 +29,16 @@ func handleDeleteOperatorNode(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 			return
 		}
 
+		ctx := r.Context()
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+
 		var deleted uuid.UUID
-		err = pool.QueryRow(r.Context(), `
+		err = tx.QueryRow(ctx, `
 			DELETE FROM access_nodes WHERE id = $1 RETURNING id
 		`, nodeID).Scan(&deleted)
 		if err != nil {
@@ -40,6 +49,17 @@ func handleDeleteOperatorNode(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+
+		if _, err := tx.Exec(ctx, `UPDATE system_settings SET config_epoch = config_epoch + 1 WHERE id = 1`); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if err := tx.Commit(ctx); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+
+		writeOperatorAudit(ctx, pool, sess.UserID, "node.delete", "node", nodeID.String(), nil)
 
 		w.WriteHeader(http.StatusNoContent)
 	}

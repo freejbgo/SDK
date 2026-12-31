@@ -7,11 +7,6 @@ import (
 	"shield/control/internal/nodeaddr"
 )
 
-const (
-	maxDialV4 = 16
-	maxDialV6 = 16
-	maxTotal  = 32
-)
 
 // ParsedAddressLists holds normalized dial and egress lists for node create.
 type ParsedAddressLists struct {
@@ -27,14 +22,14 @@ func ParseCreate(dialAddrs, dialAddrs6, egressIps, egressIps6 []string) (ParsedA
 	if len(dialAddrs) == 0 {
 		return out, fmt.Errorf("dialAddrs required")
 	}
-	if len(dialAddrs) > maxDialV4 {
-		return out, fmt.Errorf("too many dialAddrs")
+	if len(dialAddrs) > MaxDialV4 {
+		return out, fmt.Errorf("%w: dialAddrs", ErrAddressLimit)
 	}
-	if len(dialAddrs6) > maxDialV6 {
-		return out, fmt.Errorf("too many dialAddrs6")
+	if len(dialAddrs6) > MaxDialV6 {
+		return out, fmt.Errorf("%w: dialAddrs6", ErrAddressLimit)
 	}
-	if len(dialAddrs)+len(dialAddrs6) > maxTotal {
-		return out, fmt.Errorf("too many dial addresses")
+	if len(dialAddrs)+len(dialAddrs6) > MaxDialTotal {
+		return out, fmt.Errorf("%w: total dial addresses", ErrAddressLimit)
 	}
 	if len(egressIps) != len(dialAddrs) {
 		return out, fmt.Errorf("egressIps length must match dialAddrs")

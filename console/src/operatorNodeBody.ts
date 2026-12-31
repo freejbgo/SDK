@@ -19,11 +19,20 @@ export type OperatorNodeAddressBody = {
   nodeGroupId?: string
 }
 
+export const NODE_DIAL_LIMITS = {
+  maxV4: 256,
+  maxV6: 256,
+  maxTotal: 512,
+} as const
+
 export type OperatorNodeBodyErrorKey =
   | 'ipListRequired'
   | 'ipListMismatch'
   | 'ip6ListRequired'
   | 'ip6ListMismatch'
+  | 'addressLimitV4'
+  | 'addressLimitV6'
+  | 'addressLimitTotal'
 
 export function parseIpList(raw: string): string[] {
   return raw
@@ -45,8 +54,17 @@ export function buildOperatorNodeAddressBody(
   if (dialAddrs.length !== egressIps.length) {
     return { ok: false, errorKey: 'ipListMismatch' }
   }
+  if (dialAddrs.length > NODE_DIAL_LIMITS.maxV4) {
+    return { ok: false, errorKey: 'addressLimitV4' }
+  }
   const dialAddrs6 = parseIpList(src.dialAddrs6Text)
   const egressIps6 = parseIpList(src.egressIps6Text)
+  if (dialAddrs6.length > NODE_DIAL_LIMITS.maxV6) {
+    return { ok: false, errorKey: 'addressLimitV6' }
+  }
+  if (dialAddrs.length + dialAddrs6.length > NODE_DIAL_LIMITS.maxTotal) {
+    return { ok: false, errorKey: 'addressLimitTotal' }
+  }
   const hasV6 = dialAddrs6.length > 0 || egressIps6.length > 0
   if (hasV6 && (dialAddrs6.length === 0 || egressIps6.length === 0)) {
     return { ok: false, errorKey: 'ip6ListRequired' }
