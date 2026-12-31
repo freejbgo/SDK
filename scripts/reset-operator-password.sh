@@ -118,5 +118,5 @@ fi
 echo "==> 已重置运营密码: login_name=${LOGIN}"
 echo "    请用控制台「登录名」+ 新密码登录（不是邮箱）。"
 if "${compose[@]}" ps --status running control -q 2>/dev/null | grep -q .; then
-  echo "    若 /v1 曾 502，请执行: docker compose … restart proxy control"
+  echo "    若 /v1 曾 502，请执行: ${ROOT}/scripts/compose-reload-proxy-control.sh"
 fi

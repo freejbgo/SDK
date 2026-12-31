@@ -1117,7 +1117,7 @@ wait_health() {
   done
   echo "控制面未在预期时间内就绪。最近日志：" >&2
   docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" logs --tail 80 >&2 || true
-  echo "可尝试: docker compose -f $root/deploy/compose.yaml --env-file $root/deploy/.env restart proxy control" >&2
+  echo "可尝试: $root/scripts/compose-reload-proxy-control.sh $root" >&2
   exit 1
 }
 
