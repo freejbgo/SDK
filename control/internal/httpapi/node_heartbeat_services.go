@@ -10,6 +10,9 @@ import (
 	"shield/control/internal/ca"
 )
 
+// loadHeartbeatServices returns forward rules this node should align in gost — same
+// instance↔node eligibility as session bootstrap (shared pool vs dedicated groups).
+
 type heartbeatServiceJSON struct {
 	Name         string `json:"name"`
 	ListenPort   int    `json:"listenPort"`
@@ -19,7 +22,7 @@ type heartbeatServiceJSON struct {
 	ClientCaPem  string `json:"clientCaPem"`
 }
 
-func loadHeartbeatServices(ctx context.Context, pool *pgxpool.Pool) ([]heartbeatServiceJSON, error) {
+func loadHeartbeatServices(ctx context.Context, pool *pgxpool.Pool, nodeID uuid.UUID) ([]heartbeatServiceJSON, error) {
 	caBase, err := ca.Dir()
 	if err != nil {
 		return nil, err
@@ -29,8 +32,17 @@ func loadHeartbeatServices(ctx context.Context, pool *pgxpool.Pool) ([]heartbeat
 		SELECT fr.id, fr.node_port, fr.origin_host, fr.origin_port, fr.instance_id
 		FROM forward_rules fr
 		INNER JOIN instances i ON i.id = fr.instance_id
+		INNER JOIN access_nodes n ON n.id = $1
+		INNER JOIN node_groups ng ON ng.id = n.node_group_id
 		WHERE i.status = 'active' AND i.expire_at > now()
-		ORDER BY fr.created_at ASC, fr.id ASC`)
+		  AND (
+		    (i.node_group_id IS NULL AND ng.shared = true)
+		    OR (
+		      i.node_group_id IS NOT NULL
+		      AND (ng.shared = true OR i.node_group_id = n.node_group_id)
+		    )
+		  )
+		ORDER BY fr.created_at ASC, fr.id ASC`, nodeID)
 	if err != nil {
 		return nil, err
 	}

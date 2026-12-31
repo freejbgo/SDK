@@ -1,8 +1,10 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
@@ -23,8 +25,11 @@ func handlePostOperatorBackupRun(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-		if err := databackup.RunNow(r.Context(), pool, url); err != nil {
-			writeJSONError(w, http.StatusBadRequest, "backup_failed", err.Error())
+		extendControlWriteDeadline(w, 15*time.Minute)
+		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Minute)
+		defer cancel()
+		if err := databackup.RunNow(ctx, pool, url); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "backup_failed", "backup failed")
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

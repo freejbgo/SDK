@@ -144,7 +144,7 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 			return
 		}
 
-		services, err := loadHeartbeatServices(ctx, pool)
+		services, err := loadHeartbeatServices(ctx, pool, nodeID)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
