@@ -5,7 +5,9 @@
     "submit": "登入",
     "errorInvalid": "登入名稱或密碼錯誤",
     "errorEmailNotVerified": "請先在註冊郵件中點擊驗證連結，再登入。",
-    "forgotPassword": "忘記密碼？"
+    "forgotPassword": "忘記密碼？",
+    "noAccount": "還沒有帳號？",
+    "createAccount": "註冊"
   },
   "forgotPassword": {
     "title": "重設密碼",
@@ -32,7 +34,9 @@
     "submit": "註冊",
     "pendingVerification": "請查收郵件並點擊驗證連結，然後登入。",
     "mailUnavailable": "已要求信箱驗證，但主控未設定 SMTP，無法註冊。",
-    "registerFailed": "註冊失敗。"
+    "registerFailed": "註冊失敗。",
+    "hasAccount": "已有帳號？",
+    "signIn": "去登入"
   },
   "verifyEmail": {
     "title": "信箱驗證",
@@ -96,7 +100,8 @@
     }
   },
   "common": {
-    "unknownRoute": "頁面不存在"
+    "unknownRoute": "頁面不存在",
+    "copyFailed": "複製失敗，請手動選取上方內容複製"
   },
   "nav": {
     "logout": "登出",
@@ -410,6 +415,8 @@
     "logoUploadFailed": "Logo 上傳失敗",
     "faviconUpload": "Favicon（PNG 或 ICO）",
     "faviconUploadFailed": "Favicon 上傳失敗",
+    "faviconUploadHint": "上傳成功後在下方顯示預覽（與 Logo 相同）；瀏覽器分頁圖示也會更新。",
+    "faviconUploadOk": "Favicon 已更新",
     "mailHeading": "郵件（SMTP）",
     "mailEnabled": "啟用寄信",
     "mailEnvHint": "在 control 主機設定環境變數 SHIELD_SMTP_HOST、SHIELD_SMTP_PORT、SHIELD_SMTP_USER、SHIELD_SMTP_PASSWORD（可選 SHIELD_SMTP_FROM）。",

@@ -5,7 +5,9 @@
     "submit": "Sign in",
     "errorInvalid": "Invalid login name or password",
     "errorEmailNotVerified": "Verify your email from the message we sent, then sign in.",
-    "forgotPassword": "Forgot password?"
+    "forgotPassword": "Forgot password?",
+    "noAccount": "No account yet?",
+    "createAccount": "Register"
   },
   "forgotPassword": {
     "title": "Reset password",
@@ -32,7 +34,9 @@
     "submit": "Create account",
     "pendingVerification": "Check your email for a verification link, then sign in.",
     "mailUnavailable": "Registration requires mail but SMTP is not configured on the control host.",
-    "registerFailed": "Registration failed."
+    "registerFailed": "Registration failed.",
+    "hasAccount": "Already have an account?",
+    "signIn": "Sign in"
   },
   "verifyEmail": {
     "title": "Verify email",
@@ -96,7 +100,8 @@
     }
   },
   "common": {
-    "unknownRoute": "Page not found"
+    "unknownRoute": "Page not found",
+    "copyFailed": "Copy failed — select the text above and copy manually"
   },
   "nav": {
     "logout": "Sign out",
@@ -410,6 +415,8 @@
     "logoUploadFailed": "Logo upload failed",
     "faviconUpload": "Favicon (PNG or ICO)",
     "faviconUploadFailed": "Favicon upload failed",
+    "faviconUploadHint": "After a successful upload, a preview appears below (like Logo); the browser tab icon updates too.",
+    "faviconUploadOk": "Favicon updated",
     "mailHeading": "Mail (SMTP)",
     "mailEnabled": "Enable outbound mail",
     "mailEnvHint": "Set SHIELD_SMTP_HOST, SHIELD_SMTP_PORT, SHIELD_SMTP_USER, SHIELD_SMTP_PASSWORD on the control host (optional SHIELD_SMTP_FROM).",

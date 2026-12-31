@@ -101,6 +101,10 @@ async function onSubmit() {
         <p class="forgot">
           <RouterLink to="/forgot-password">{{ t('login.forgotPassword') }}</RouterLink>
         </p>
+        <p v-if="branding?.registrationEnabled" class="auth-alt">
+          {{ t('login.noAccount') }}
+          <RouterLink to="/register">{{ t('login.createAccount') }}</RouterLink>
+        </p>
       </form>
     </div>
     <SiteFooter />
