@@ -56,6 +56,11 @@ for url in $urls; do
       if unzip -l "$tmp" 2>/dev/null | grep -q 'ios/ShieldMobile.xcframework'; then
         mv "$tmp" "$dest"
         echo "fetch-sdk-release-zip: saved $dest from $url"
+        script_dir="$(cd "$(dirname "$0")" && pwd)"
+        sdk_root="$(cd "$(dirname "$dest")/.." && pwd)"
+        if [ -x "$script_dir/fetch-sdk-release-metadata.sh" ]; then
+          "$script_dir/fetch-sdk-release-metadata.sh" "$sdk_root" "$dest" || true
+        fi
         trap - EXIT HUP INT TERM
         exit 0
       fi
@@ -63,6 +68,11 @@ for url in $urls; do
     else
       mv "$tmp" "$dest"
       echo "fetch-sdk-release-zip: saved $dest from $url (unzip not available to verify)"
+      script_dir="$(cd "$(dirname "$0")" && pwd)"
+      sdk_root="$(cd "$(dirname "$dest")/.." && pwd)"
+      if [ -x "$script_dir/fetch-sdk-release-metadata.sh" ]; then
+        "$script_dir/fetch-sdk-release-metadata.sh" "$sdk_root" "$dest" || true
+      fi
       trap - EXIT HUP INT TERM
       exit 0
     fi
