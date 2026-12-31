@@ -116,7 +116,12 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			link := emailverify.VerifyLink(consoleURL, token)
 			subject := "Verify your email"
 			bodyText := "Use this link within 24 hours to verify your email and sign in:\n\n" + link + "\n"
-			_ = mail.SendWithTransport(smtpTr, smtpFrom, email, subject, bodyText)
+			if err := mail.SendWithTransport(smtpTr, smtpFrom, email, subject, bodyText); err != nil {
+				rollbackRegisterUser(r.Context(), pool, userID)
+				_ = emailverify.Revoke(r.Context(), rdb, token)
+				writeJSONError(w, http.StatusServiceUnavailable, "mail_send_failed", "mail send failed")
+				return
+			}
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

@@ -29,6 +29,14 @@ func Create(ctx context.Context, rdb *redis.Client, userID string) (string, erro
 	return token, nil
 }
 
+func Revoke(ctx context.Context, rdb *redis.Client, token string) error {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return nil
+	}
+	return rdb.Del(ctx, "emailverify:"+token).Err()
+}
+
 func Consume(ctx context.Context, rdb *redis.Client, token string) (string, error) {
 	token = strings.TrimSpace(token)
 	if token == "" {
