@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -26,7 +27,7 @@ func assertRejectOriginWithExistingNode(t *testing.T, pool *pgxpool.Pool, srvURL
 		t.Fatalf("marshal: %v", err)
 	}
 	resp := postInstanceRule(t, srvURL, token, instanceID, body)
-	assertInvalidBody(t, resp)
+	assertOriginIsNode(t, resp)
 
 	var ruleCount int
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
@@ -42,5 +43,24 @@ func assertRejectOriginWithExistingNode(t *testing.T, pool *pgxpool.Pool, srvURL
 	}
 	if epochAfter != epochBefore {
 		t.Fatalf("config_epoch changed: %d -> %d", epochBefore, epochAfter)
+	}
+}
+
+func assertOriginIsNode(t *testing.T, resp *http.Response) {
+	t.Helper()
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+	var errBody struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&errBody); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if errBody.Error.Code != "origin_is_node" {
+		t.Fatalf("code: %q", errBody.Error.Code)
 	}
 }
