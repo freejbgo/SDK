@@ -45,7 +45,7 @@ def transform_line(s: str) -> str:
     s = shield_session_dial(s)
     s = s.replace("dialAddr6", "dialAddrs6")
     s = s.replace("egressIp6", "egressIps6")
-    s = s.replace("egressIp", "egressIps")
+    s = re.sub(r"egressIp(?!s)", "egressIps", s)
     s = re.sub(r"dialAddr(?!s)", "dialAddrs", s)
     s = s.replace("§SESSION_DIAL§", "`dialAddr`")
 
