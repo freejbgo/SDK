@@ -25,7 +25,7 @@ const (
 	testWellKnownHTTPPort = 80
 
 	testForwardNodePortMin       = 20000
-	testForwardNodePortMax       = 20999
+	testForwardNodePortMax       = 71199
 	testGlobalLimitLocalPortBase = 14000
 	testGlobalLimitNodePortBase  = 20000
 	testListOriginSeedLocalPort  = 15010

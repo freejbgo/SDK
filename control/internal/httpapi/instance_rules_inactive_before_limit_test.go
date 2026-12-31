@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/google/uuid"
 	"shield/control/internal/forwardrules"
 )
 
@@ -22,22 +23,11 @@ func TestInactiveBeforeRuleLimitOnDisabledInstance(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	for i := 0; i < forwardrules.MaxGlobalRules; i++ {
-		body, err := json.Marshal(map[string]interface{}{
-			"name":       "r",
-			"localPort":  testLocalRulePort0 + i,
-			"originHost": "203.0.113.10",
-			"originPort": 7000,
-		})
-		if err != nil {
-			t.Fatalf("marshal: %v", err)
-		}
-		resp := postInstanceRule(t, srvURL, token, created.ID, body)
-		resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			t.Fatalf("create %d: status %d", i+1, resp.StatusCode)
-		}
+	instanceID, err := uuid.Parse(created.ID)
+	if err != nil {
+		t.Fatalf("parse instance id: %v", err)
 	}
+	insertMaxGlobalForwardRules(t, pool, ctx, instanceID)
 
 	future := "2099-01-01T00:00:00Z"
 	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'disabled', expire_at = $2::timestamptz WHERE id = $1", created.ID, future); err != nil {
@@ -81,22 +71,11 @@ func TestInactiveBeforeRuleLimitOnExpiredInstance(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	for i := 0; i < forwardrules.MaxGlobalRules; i++ {
-		body, err := json.Marshal(map[string]interface{}{
-			"name":       "r",
-			"localPort":  testLocalRulePort0 + i,
-			"originHost": "203.0.113.10",
-			"originPort": 7000,
-		})
-		if err != nil {
-			t.Fatalf("marshal: %v", err)
-		}
-		resp := postInstanceRule(t, srvURL, token, created.ID, body)
-		resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			t.Fatalf("create %d: status %d", i+1, resp.StatusCode)
-		}
+	instanceID, err := uuid.Parse(created.ID)
+	if err != nil {
+		t.Fatalf("parse instance id: %v", err)
 	}
+	insertMaxGlobalForwardRules(t, pool, ctx, instanceID)
 
 	future := "2099-01-01T00:00:00Z"
 	if _, err := pool.Exec(ctx, "UPDATE instances SET status = 'expired', expire_at = $2::timestamptz WHERE id = $1", created.ID, future); err != nil {

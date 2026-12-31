@@ -15,7 +15,7 @@ import (
 )
 
 // MaxGlobalRules is the platform-wide cap; keep in sync with control/internal/forwardrules.MaxGlobalRules.
-const MaxGlobalRules = 256
+const MaxGlobalRules = 51200
 
 // Apply reconciles gost services with desired rules from the heartbeat response (§10).
 func Apply(ctx context.Context, desired []heartbeat.DesiredService) error {

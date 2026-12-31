@@ -9,7 +9,7 @@ P908 描述可选的 **两跳回源**：玩家 → 接入盾机（公网 `nodePo
 | 角色 | 职责 | 登记位置 |
 | --- | --- | --- |
 | 控制面 | `deploy/compose.yaml`：Postgres、Redis、nginx 443、`control` | 本机 127.0.0.1:8080 |
-| 接入节点 | 对玩家暴露 `20000–20999`；心跳 `listen_ports`；执行第一条 `forward` 到规则 `originHost` | `access_nodes` + node-agent |
+| 接入节点 | 对玩家暴露 `20000–71199`；心跳 `listen_ports`；执行第一条 `forward` 到规则 `originHost` | `access_nodes` + node-agent |
 | 回源盾机 | **无**玩家规则端口；仅接受接入节点来源的 TLS/forward，再拨真实源站 | 可作为单独 `access_nodes` 行（`trusted`），或独立进程；规则 `originHost` 指向其内网地址 |
 | 客户源站 | 游戏服 / 业务 TCP | 规则最终目标（仅在回源盾机配置中出现，不出现在 SDK） |
 
@@ -26,7 +26,7 @@ node-agent **只**管理本机 `nodePort` 上的 `forward+tls`。回源盾机上
 - **gost 静态链**（与证明网相同大版本）：监听 `:7001`（示例），`forward` 到 `real-origin:7000`；接入节点规则 `originHost=回源盾机内网`，`originPort=7001`。
 - 或使用与 node-agent 无关的独立 gost/systemd，只要接入节点 `forward` 目标可达。
 
-不在回源盾机上暴露 20000–20999 给玩家；不把客户源站主机名写入 SDK 日志或引导响应（仍满足第 17 节）。
+不在回源盾机上暴露 20000–71199 给玩家；不把客户源站主机名写入 SDK 日志或引导响应（仍满足第 17 节）。
 
 ## 与单节点 v1 的关系
 

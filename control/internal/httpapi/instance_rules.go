@@ -498,11 +498,11 @@ func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.
 
 		var nodePort int
 		err = tx.QueryRow(ctx, `
-			SELECT p FROM generate_series(20000, 20999) AS p
+			SELECT p FROM generate_series($1, $2) AS p
 			WHERE NOT EXISTS (SELECT 1 FROM forward_rules WHERE node_port = p)
 			ORDER BY p
 			LIMIT 1
-		`).Scan(&nodePort)
+		`, forwardrules.NodePortMin, forwardrules.NodePortMax).Scan(&nodePort)
 		if err != nil {
 			_ = tx.Rollback(ctx)
 			if errors.Is(err, pgx.ErrNoRows) {
