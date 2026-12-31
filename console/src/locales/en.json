@@ -130,7 +130,7 @@
     "unavailable": "SDK not ready: publish a full CI release and run install.sh to populate deploy/sdk.",
     "sessionUrlHint": "PC SessionURL (in zip); game clients call",
     "sessionUrlFromSettings": "Derived from operator console public URL; matches zip after repack. Download stays on your current browser host.",
-    "sessionUrlIpHint": "Showing IP form: open the console via your domain, or save operator console public URL (https://panel.example.com) and repack SDK for https://api.example.com/v1/session.",
+    "sessionUrlOperatorIpHint": "Session URL is IP-based. In Operator settings, save console public URL, then repack SDK for https://api.example.com/v1/session.",
     "versionBranchHint": "This is a branch/ref label, not a release tag. Set SHIELD_SDK_RELEASE_TAG=v* at install time to match GitHub Release version.",
     "instanceHint": "Instance UUID (clink link-time InstanceID)",
     "platforms": "Platforms in the zip",

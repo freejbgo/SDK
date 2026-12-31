@@ -15,6 +15,7 @@
     "check-login-register-entry": "node check-login-register-entry.mjs",
     "check-copy-to-clipboard": "node check-copy-to-clipboard.mjs",
     "check-sdk-session-url": "node check-sdk-session-url.mjs",
+    "check-sdk-download-hints": "node check-sdk-download-hints.mjs",
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
