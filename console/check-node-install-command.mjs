@@ -4,25 +4,12 @@ function shellSingleQuote(value) {
   return `'${value.replace(/'/g, `'\\''`)}'`
 }
 
-function shellHeredoc(path, body, baseDelimiter) {
-  let delimiter = baseDelimiter
-  while (body.includes(delimiter)) {
-    delimiter = `${delimiter}_`
-  }
-  let normalized = body.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
-  if (!normalized.endsWith('\n')) {
-    normalized = `${normalized}\n`
-  }
-  return `cat > ${shellSingleQuote(path)} <<'${delimiter}'\n${normalized}${delimiter}`
+function pemToBase64(pem) {
+  const normalized = pem.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  return Buffer.from(normalized, 'utf8').toString('base64')
 }
 
 function buildNodeInstallCommand(out, controlUrl) {
-  const certPath = '/tmp/shield-node-server.crt'
-  const keyPath = '/tmp/shield-node-server.key'
-  const writeCerts = [
-    shellHeredoc(certPath, out.serverCertPem, 'SHIELD_NODE_SERVER_CERT'),
-    shellHeredoc(keyPath, out.serverKeyPem, 'SHIELD_NODE_SERVER_KEY'),
-  ].join(' && ')
   const run = [
     './node.sh',
     '--control-url',
@@ -31,12 +18,12 @@ function buildNodeInstallCommand(out, controlUrl) {
     shellSingleQuote(out.id),
     '--secret',
     shellSingleQuote(out.secret),
-    '--server-cert-file',
-    shellSingleQuote(certPath),
-    '--server-key-file',
-    shellSingleQuote(keyPath),
+    '--server-cert-b64',
+    shellSingleQuote(pemToBase64(out.serverCertPem)),
+    '--server-key-b64',
+    shellSingleQuote(pemToBase64(out.serverKeyPem)),
   ].join(' ')
-  return `curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ${writeCerts} && ${run}`
+  return `curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod +x node.sh && ${run}`
 }
 
 const markerLine =
@@ -56,11 +43,15 @@ const cmd = buildNodeInstallCommand(
   'https://154.81.15.20',
 )
 
-if (!cmd.includes('--server-cert-file') || cmd.includes('--server-cert-b64')) {
-  throw new Error('unexpected cert arguments in install command')
+if (!cmd.includes('--server-cert-b64') || cmd.includes('--server-cert-file')) {
+  throw new Error('install command must use --server-cert-b64, not cert files')
 }
-if (!cmd.includes(markerLine)) {
-  throw new Error('PEM body missing from heredoc install command')
+if (cmd.includes("<<'") || cmd.includes('\n-----BEGIN')) {
+  throw new Error('install command must be a single shell line (no heredoc)')
+}
+const certB64 = pemToBase64(sampleCert)
+if (!cmd.includes(`'${certB64}'`)) {
+  throw new Error('install command missing quoted cert b64')
 }
 
 console.log('buildNodeInstallCommand checks ok')
