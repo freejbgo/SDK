@@ -164,8 +164,16 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
   install_rc=0
   (cd "$ROOT" && ./install.sh) || install_rc=$?
   if command -v docker >/dev/null 2>&1 && docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" ps --status running proxy -q 2>/dev/null | grep -q .; then
-    echo "==> 重载 proxy + control（共用网络栈；仅 restart proxy 会导致 /v1 502）"
-    docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" restart proxy control
+    if [[ "$install_rc" -eq 0 ]]; then
+      echo "==> 重载 nginx（新 conf/dist；勿 parallel restart proxy+control）"
+      if ! docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" exec -T proxy nginx -s reload 2>/dev/null; then
+        echo "==> nginx reload 失败，改按序重建 proxy+control"
+        "$ROOT/scripts/compose-reload-proxy-control.sh" "$ROOT"
+      fi
+    else
+      echo "==> install 未成功，按序重建 proxy+control"
+      "$ROOT/scripts/compose-reload-proxy-control.sh" "$ROOT"
+    fi
   fi
   if [[ "$install_rc" -ne 0 ]]; then
     exit "$install_rc"

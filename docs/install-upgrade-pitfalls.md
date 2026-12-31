@@ -7,7 +7,7 @@
 | 目的 | 正确做法 | 错误做法 |
 | --- | --- | --- |
 | **首次装主控** | `curl … install.sh && ./install.sh` | 手工只 `docker compose up` 而没生成 `.env`/证书/SDK |
-| **已装主控，吃新代码** | 任意目录：`curl …/upgrade-control-source.sh` → `sudo ./upgrade-control-source.sh`（默认改 `/opt/shield`；脚本会 **restart proxy control**） | 先 `cd /opt/shield` 再执行（多余）；或再跑首次 `install.sh`（不会拉新 tar） |
+| **已装主控，吃新代码** | 任意目录：`curl …/upgrade-control-source.sh` → `sudo ./upgrade-control-source.sh`（成功时 **nginx reload**；失败时用 `compose-reload-proxy-control.sh`） | 先 `cd /opt/shield` 再执行（多余）；或 `restart proxy control`（会拆 **network_mode: service:proxy**） |
 | **只重建控制台** | 源码已新：`SHIELD_REBUILD_CONSOLE=1 ./install.sh` | 以为重跑 `curl install.sh` 会更新 GitHub 上的 main |
 | **换节点/重装节点** | 主控新建节点 → 复制**新**整行 `node.sh` 到节点机 root 执行 | 删主控记录后仍用旧安装命令（旧 secret 已作废） |
 | **整站废弃重来** | 备份 `.env` → `compose down -v` → 删 `/opt/shield` → 首次 install | 日常升级时执行 `down -v`（**会删 Postgres/Redis 命名卷**） |
@@ -47,9 +47,10 @@
 
 | 现象 | 处理 |
 | --- | --- |
-| nginx 日志 `directory index of .../console/ is forbidden` | `deploy/nginx.conf` 的 `location /` 须有 **`index index.html;`**（main 已含）；改完后 **`docker compose … restart proxy control`**（勿只 restart proxy）。 |
-| 只执行了 `restart proxy` 后 **`/v1/*` 502** | `control` 与 `proxy` **共用网络命名空间**；执行 **`docker compose … restart proxy control`** 或 **`up -d`**。 |
-| 升级末尾 **「控制面未在预期时间内就绪」**，proxy 日志 `connect() failed (111) … 127.0.0.1:8080` | `compose up --build` 后 **control 可能仍为 Running**（未挂当前 proxy 网络栈）。新版 `install.sh` 会 **`force-recreate control`**；升级脚本即使 `install.sh` 失败也会 **restart proxy control**。现场：`cd /opt/shield && docker compose -f deploy/compose.yaml --env-file deploy/.env restart proxy control` |
+| nginx 日志 `directory index of .../console/ is forbidden` | `deploy/nginx.conf` 的 `location /` 须有 **`index index.html;`**（main 已含）；改完后 **`scripts/compose-reload-proxy-control.sh`**（勿 `restart proxy` 或 parallel `restart proxy control`）。 |
+| 只执行了 `restart proxy` 后 **`/v1/*` 502** | `control` 与 `proxy` **共用网络命名空间**；执行 **`/opt/shield/scripts/compose-reload-proxy-control.sh`**。 |
+| `restart proxy control` 报 **cannot join network of a non running container** | 并行 restart 时 proxy 先停；用 **`compose-reload-proxy-control.sh`**（stop control → restart proxy → force-recreate control）。 |
+| 升级末尾 **「控制面未在预期时间内就绪」**，proxy 日志 `connect() failed (111) … 127.0.0.1:8080` | `install.sh` 会 **`force-recreate control`**；失败时升级脚本会跑 **`compose-reload-proxy-control.sh`**。 |
 | 恢复 SQL 后运营密码不对 | 库内哈希与 `.env` 不一致；用 **`scripts/reset-operator-password.sh`**（登录名常见 `admin`，见 [operator-guide.md](operator-guide.md#运营密码从备份恢复库后登不上)）。 |
 | `curl /v1/branding` 为 200 但 `/` 为 403 | 同上，是静态页配置问题，不是数据库或 control。 |
 
@@ -59,6 +60,7 @@
 | --- | --- |
 | `install.sh` | 首次安装；已有目录时 bootstrap 会 **转调** 安装目录内旧 `install.sh`（不拉新源码） |
 | `scripts/upgrade-control-source.sh` | 覆盖源码 + 备份 + `SHIELD_REBUILD_CONSOLE=1 install.sh` |
+| `scripts/compose-reload-proxy-control.sh` | 安全重载 proxy+control（**勿** parallel `restart proxy control`） |
 | `scripts/upgrade-backup-postgres.sh` | 仅 pg_dump（被 upgrade 调用） |
 | `scripts/upgrade-restore-postgres-if-empty.sh` | 客户/实例数为 0 时尝试恢复 |
 | `node.sh` | 节点一条命令安装/覆盖 |
