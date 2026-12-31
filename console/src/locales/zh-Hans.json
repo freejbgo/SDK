@@ -417,7 +417,7 @@
     "smtpFromPlaceholder": "noreply{'@'}yourgame.com",
     "consolePublicUrl": "控制台公网 URL",
     "consolePublicUrlPlaceholder": "https://panel.example.com",
-    "consolePublicUrlHint": "浏览器打开控制台的 HTTPS 地址（密码重置等同域）。PC SDK 将写入 https://api.{'{'}主域{'}'}/v1/session。",
+    "consolePublicUrlHint": "浏览器打开控制台的地址（可写 panel.example.com，保存时会自动补 https://）。PC SDK 将写入 https://api.{'{'}主域{'}'}/v1/session。",
     "operatorNotifyEmail": "运营告警邮箱",
     "operatorNotifyEmailPlaceholder": "ops{'@'}yourgame.com",
     "operatorNotifyEmailHint": "可选。与 Webhook 相同的新增节点离线/实例即将到期告警。",
@@ -446,6 +446,7 @@
     "backupRetentionDays": "保留天数",
     "backupLastSuccess": "上次成功备份",
     "backupRunNow": "立即备份",
-    "backupRunFailed": "备份失败，请检查目录权限与主控日志。"
+    "backupRunFailed": "备份失败，请检查目录权限与主控日志。",
+    "backupRunUnauthorized": "未登录或会话已过期，请重新登录后再试备份。"
   }
 }

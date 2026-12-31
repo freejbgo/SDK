@@ -417,7 +417,7 @@
     "smtpFromPlaceholder": "noreply{'@'}yourgame.com",
     "consolePublicUrl": "控制台公網 URL",
     "consolePublicUrlPlaceholder": "https://panel.example.com",
-    "consolePublicUrlHint": "瀏覽器打開控制台的 HTTPS 位址。PC SDK 將寫入 https://api.{'{'}主域{'}'}/v1/session。",
+    "consolePublicUrlHint": "瀏覽器打開控制台的位址（可寫 panel.example.com，儲存時會自動補 https://）。PC SDK 將寫入 https://api.{'{'}主域{'}'}/v1/session。",
     "operatorNotifyEmail": "營運告警信箱",
     "operatorNotifyEmailPlaceholder": "ops{'@'}yourgame.com",
     "operatorNotifyEmailHint": "可選。與 Webhook 相同的新增節點離線／實例即將到期告警。",
@@ -446,6 +446,7 @@
     "backupRetentionDays": "保留天數",
     "backupLastSuccess": "上次成功備份",
     "backupRunNow": "立即備份",
-    "backupRunFailed": "備份失敗，請檢查目錄權限與主控日誌。"
+    "backupRunFailed": "備份失敗，請檢查目錄權限與主控日誌。",
+    "backupRunUnauthorized": "未登入或工作階段已過期，請重新登入後再試備份。"
   }
 }

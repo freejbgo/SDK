@@ -1,5 +1,17 @@
 /** Keep in sync with control/internal/sessionurl/sessionurl.go */
 
+/** Non-empty values without a scheme get https:// so PUT /v1/operator/settings passes validation. */
+export function normalizeOptionalHttpUrl(raw: string): string {
+  const s = raw.trim()
+  if (!s) {
+    return ''
+  }
+  if (/^https?:\/\//i.test(s)) {
+    return s
+  }
+  return `https://${s}`
+}
+
 export function apiHostFromConsolePublicUrl(consoleRaw: string): string {
   const raw = consoleRaw.trim()
   if (!raw) {

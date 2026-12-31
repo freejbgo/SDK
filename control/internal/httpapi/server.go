@@ -78,6 +78,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("POST /v1/session", handlePostSession(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/settings", handleGetOperatorSettings(pool, rdb))
 	mux.HandleFunc("PUT /v1/operator/settings", handlePutOperatorSettings(pool, rdb))
+	mux.HandleFunc("PATCH /v1/operator/settings", handlePatchOperatorSettings(pool, rdb))
 	mux.HandleFunc("PUT /v1/operator/settings/logo", handlePutOperatorLogo(pool, rdb))
 	mux.HandleFunc("PUT /v1/operator/settings/favicon", handlePutOperatorFavicon(pool, rdb))
 	mux.HandleFunc("DELETE /v1/instances/{id}", handleDeleteInstance(pool, rdb))

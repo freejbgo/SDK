@@ -184,9 +184,10 @@ import { useRouter } from 'vue-router'
 import {
   fetchBranding,
   getOperatorSettings,
+  operatorSettingsUpdatePayload,
   postOperatorBackupRun,
   postOperatorSdkRepack,
-  updateOperatorSettings,
+  saveOperatorSettings,
   uploadOperatorLogo,
   uploadOperatorFavicon,
   type OperatorSettings,
@@ -201,6 +202,8 @@ const router = useRouter()
 
 const title = ref('')
 const settings = ref<OperatorSettings | null>(null)
+/** Snapshot after last load/save; PATCH sends only fields that differ. */
+const settingsBaseline = ref<OperatorSettings | null>(null)
 const saving = ref(false)
 const logoSrc = ref('')
 const logoError = ref(false)
@@ -223,8 +226,12 @@ async function onBackupNow() {
     if (settings.value) {
       settings.value = await getOperatorSettings()
     }
-  } catch {
-    backupError.value = t('settings.backupRunFailed')
+  } catch (err) {
+    if (err instanceof Error && err.message === 'unauthorized') {
+      backupError.value = t('settings.backupRunUnauthorized')
+    } else {
+      backupError.value = t('settings.backupRunFailed')
+    }
   } finally {
     backupRunning.value = false
   }
@@ -309,7 +316,9 @@ async function reloadLogo() {
 }
 
 async function loadSettings() {
-  settings.value = await getOperatorSettings()
+  const loaded = await getOperatorSettings()
+  settings.value = loaded
+  settingsBaseline.value = { ...loaded }
 }
 
 onMounted(async () => {
@@ -332,18 +341,20 @@ onMounted(async () => {
 })
 
 async function onSave() {
-  if (saving.value || !settings.value) {
+  if (saving.value || !settings.value || !settingsBaseline.value) {
     return
   }
   saveError.value = ''
   saveOk.value = false
-  const payload = { ...settings.value }
+  let payload = { ...settings.value }
   if (payload.backupEnabled && !payload.backupDirectory.trim()) {
     payload.backupDirectory = '/var/lib/shield/backups'
   }
+  payload = { ...payload, ...operatorSettingsUpdatePayload(payload) }
+  settings.value = payload
   saving.value = true
   try {
-    await updateOperatorSettings(payload)
+    await saveOperatorSettings(payload, settingsBaseline.value)
     await loadSettings()
     await reloadLogo()
     saveOk.value = true
