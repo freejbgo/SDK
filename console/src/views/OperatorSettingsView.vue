@@ -298,7 +298,7 @@ const installEnvSnippet = computed(() => {
     return [
       'cd /opt/shield',
       '# If deploy/.env SHIELD_INSTALL_ROOT is not /opt/shield, cd there instead.',
-      `export SHIELD_CONSOLE_PUBLIC_URL=${normalized}`,
+      `export SHIELD_CONSOLE_PUBLIC_URL='${normalized}'`,
       'sudo -E bash ./scripts/repack-sdk-pc-sessionurl.sh',
       '# Usually 5–20 minutes; while running: docker ps (golang:*-alpine)',
     ].join('\n')
