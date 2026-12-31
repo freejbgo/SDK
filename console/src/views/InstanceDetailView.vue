@@ -5,6 +5,7 @@
         <RouterLink to="/instances">{{ t('instances.backToList') }}</RouterLink>
       </p>
       <h1>{{ instance?.name ?? '…' }}</h1>
+      <InstanceUuidPanel v-if="instance" :instance-id="instance.id" />
       <p v-if="instance">
         <RouterLink :to="{ name: 'sdk-download', query: { instanceId: instance.id } }">
           {{ t('nav.sdkDownload') }}
@@ -164,6 +165,7 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import InstanceUuidPanel from '../components/InstanceUuidPanel.vue'
 import { formatInstant } from '../utils/formatTime'
 import { coerceRulePort, parseOriginHostInput, validateRulePorts } from '../utils/ruleForm'
 import { copyToClipboard } from '../utils/copyToClipboard'
