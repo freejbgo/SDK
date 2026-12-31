@@ -24,11 +24,6 @@ if [ ! -s "$zip_path" ]; then
   exit 1
 fi
 
-if [ -f "$root/deploy/configure-docker-mirror.sh" ]; then
-  # shellcheck disable=SC1091
-  . "$root/deploy/configure-docker-mirror.sh"
-fi
-
 export SHIELD_SDK_SESSION_URL="$session_url"
 export SHIELD_SDK_MERGE_ZIP="$zip_path"
 export SHIELD_SDK_SKIP_MOBILE=1
@@ -39,8 +34,10 @@ if command -v docker >/dev/null 2>&1; then
   zip_dir="$(cd "$(dirname "$zip_path")" && pwd)"
   zip_base="$(basename "$zip_path")"
   go_image=golang:1.26.12-alpine
-  if type shield_docker_pull >/dev/null 2>&1; then
-    shield_docker_pull "$go_image"
+  # configure-docker-mirror.sh is bash-only; control Alpine image has sh, not bash.
+  if command -v bash >/dev/null 2>&1 && [ -f "$root/deploy/configure-docker-mirror.sh" ]; then
+  # shellcheck disable=SC1091
+    bash -c '. "$1/deploy/configure-docker-mirror.sh" && shield_docker_pull "$2"' bash "$root" "$go_image"
   else
     docker pull "$go_image"
   fi
