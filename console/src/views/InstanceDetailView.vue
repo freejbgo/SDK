@@ -78,7 +78,7 @@
           </label>
           <label>
             <span>{{ t('instances.ruleOriginPort') }}</span>
-            <input v-model.number="newRule.originPort" type="number" min="1" max="65535" required />
+            <input v-model.number="newRule.originPort" type="number" min="1024" max="65535" required />
           </label>
           <button type="submit" :disabled="creatingRule">{{ t('instances.ruleCreate') }}</button>
         </form>
@@ -113,7 +113,7 @@
                 <input
                   v-model.number="edits[rule.id].originPort"
                   type="number"
-                  min="1"
+                  min="1024"
                   max="65535"
                   :disabled="instance?.status !== 'active'"
                 />

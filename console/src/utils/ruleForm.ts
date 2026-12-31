@@ -15,7 +15,7 @@ export function parseOriginHostInput(raw: string): { host: string; port?: number
     return { host: s }
   }
   const port = Number(portStr)
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  if (!Number.isInteger(port) || port < 1024 || port > 65535) {
     return { host: s }
   }
   return { host, port }
@@ -32,7 +32,7 @@ export function coerceRulePort(n: number): number {
 export function validateRulePorts(localPort: number, originPort: number): 'invalid_body' | null {
   const lp = coerceRulePort(localPort)
   const op = coerceRulePort(originPort)
-  if (lp < 1024 || lp > 65535 || op < 1 || op > 65535) {
+  if (lp < 1024 || lp > 65535 || op < 1024 || op > 65535) {
     return 'invalid_body'
   }
   return null
