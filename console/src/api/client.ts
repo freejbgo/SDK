@@ -212,7 +212,19 @@ export async function postVerifyEmail(token: string): Promise<void> {
 }
 
 export async function postOperatorBackupRun(): Promise<void> {
-  const resp = await apiFetch('/v1/operator/backup/run', { method: 'POST' })
+  const resp = await apiFetch('/v1/operator/backup/run', {
+    method: 'POST',
+    headers: authHeaders(),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 400) {
+    throw new Error('backup_failed')
+  }
   if (resp.status !== 204) {
     throw new Error('backup_failed')
   }

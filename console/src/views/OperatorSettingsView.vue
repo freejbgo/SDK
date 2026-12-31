@@ -224,8 +224,12 @@ async function onBackupNow() {
     if (settings.value) {
       settings.value = await getOperatorSettings()
     }
-  } catch {
-    backupError.value = t('settings.backupRunFailed')
+  } catch (err) {
+    if (err instanceof Error && err.message === 'unauthorized') {
+      backupError.value = t('settings.backupRunUnauthorized')
+    } else {
+      backupError.value = t('settings.backupRunFailed')
+    }
   } finally {
     backupRunning.value = false
   }
@@ -338,10 +342,12 @@ async function onSave() {
   }
   saveError.value = ''
   saveOk.value = false
-  const payload = { ...settings.value }
+  let payload = { ...settings.value }
   if (payload.backupEnabled && !payload.backupDirectory.trim()) {
     payload.backupDirectory = '/var/lib/shield/backups'
   }
+  payload = { ...payload, ...operatorSettingsUpdatePayload(payload) }
+  settings.value = payload
   saving.value = true
   try {
     await updateOperatorSettings(payload)

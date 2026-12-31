@@ -1,4 +1,14 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const clientTs = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'src/api/client.ts'), 'utf8')
+assert.match(
+  clientTs,
+  /postOperatorBackupRun[\s\S]*?authHeaders\(\)/,
+  'postOperatorBackupRun must send Authorization via authHeaders()',
+)
 
 /** Keep in sync with src/sdkSessionUrl.ts normalizeOptionalHttpUrl */
 function normalizeOptionalHttpUrl(raw) {

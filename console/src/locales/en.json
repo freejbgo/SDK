@@ -446,6 +446,7 @@
     "backupRetentionDays": "Keep backups (days)",
     "backupLastSuccess": "Last successful backup",
     "backupRunNow": "Backup now",
-    "backupRunFailed": "Backup failed. Check directory permissions and control logs."
+    "backupRunFailed": "Backup failed. Check directory permissions and control logs.",
+    "backupRunUnauthorized": "Not signed in or session expired. Sign in again, then retry backup."
   }
 }

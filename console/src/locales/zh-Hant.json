@@ -446,6 +446,7 @@
     "backupRetentionDays": "保留天數",
     "backupLastSuccess": "上次成功備份",
     "backupRunNow": "立即備份",
-    "backupRunFailed": "備份失敗，請檢查目錄權限與主控日誌。"
+    "backupRunFailed": "備份失敗，請檢查目錄權限與主控日誌。",
+    "backupRunUnauthorized": "未登入或工作階段已過期，請重新登入後再試備份。"
   }
 }
