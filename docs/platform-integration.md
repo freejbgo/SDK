@@ -56,6 +56,47 @@ Android：`LDFLAGS=... ./bind_android.sh`；iOS：同上 `./bind_ios.sh`。
 - **IPv4**：节点 PROXY **TCP4** → `dunGetClientIP`（PC）或将来移动原生扩展。
 - **IPv6**：PROXY **TCP6** → `dunGetClientIPv6`（16 字节，**P913**）。边缘须发对应 PROXY 行。
 
+## 运营节点四数组（速查）
+
+全栈/自运维团队在登记接入节点时使用；**游戏进程不读这些字段**，只连 `127.0.0.1` + 本地端口，线路由引导里的 `accessPoints[].dialAddr` 下发。细则见 [施工报告.md](施工报告.md) §9.9、[operator-guide.md](operator-guide.md) 节点表单。
+
+| JSON 字段 | 存储 | 含义 |
+| --- | --- | --- |
+| `dialAddrs` | `node_dial_addresses`（IPv4 行） | 玩家 SDK **拨号**用的公网 IP（再加规则里的 `nodePort`） |
+| `egressIps` | `node_egress_addresses`（IPv4 行） | 与每条 `dialAddrs` **一一对应**的出口 IP（源站日志对齐用） |
+| `dialAddrs6` | 同上（IPv6 行） | 可选；与 `dialAddrs` **地址族互补**的拨号列表 |
+| `egressIps6` | 同上（IPv6 行） | 与 `dialAddrs6` **等长、成对** |
+
+**约束（创建 `POST` / 修改 `PATCH /v1/operator/nodes/:id`）**
+
+| 规则 | 说明 |
+| --- | --- |
+| 长度成对 | `len(egressIps) == len(dialAddrs)`；若出现 `dialAddrs6` 则 `len(egressIps6) == len(dialAddrs6)` |
+| 至少一条 IPv4 拨号 | `dialAddrs` 非空且含 IPv4；**禁止**仅 IPv6 节点 |
+| 互补列表 | `dialAddrs6` 与 `egressIps6` 同时省略，或同时提供（控制台留空则不发送键） |
+| 拨号全局唯一 | 任意 `dialAddrs` / `dialAddrs6` 元素不可与别节点冲突（`dial_addr_taken`） |
+| 拒收旧字段 | 请求体含 `dialAddr`、`dialAddr6`、`egressIp`、`egressIp6` 等未知键 → **400** |
+| `host` | 创建时由主控生成（证书 SAN）；**PATCH 不可改** |
+
+**列表 `GET /v1/operator/nodes`**：未设置 `dialAddrs6` / `egressIps6` 时两字段均为空数组 `[]`（不是 `null`）。
+
+**示例**（单 IPv4 + 一条互补 IPv6）：
+
+```json
+{
+  "name": "edge-hk-1",
+  "host": "node-….shield.internal",
+  "dialAddrs": ["203.0.113.10"],
+  "egressIps": ["203.0.113.11"],
+  "dialAddrs6": ["2001:db8::1"],
+  "egressIps6": ["2001:db8::2"],
+  "region": "hk",
+  "isp": "example"
+}
+```
+
+引导侧：上表每一行拨号地址各对应引导响应里的一项 `accessPoints`（字段名仍是单值 **`dialAddr`**，不是数组）。
+
 ## 验收
 
 - 开发机：`go test ./sdk-core/mobile/...`、`./scripts/ci.sh`。

@@ -136,7 +136,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 ### 拨号地址、出口 IP 与多 IP
 
-创建节点时表单里填写 **`dialAddrs` / `egressIps`**（可多行；至少一条 IPv4 拨号），可选 **`dialAddrs6` / `egressIps6`**（与主列表地址族互补，须成对）。**主机名**由主控自动生成内部名（`*.shield.internal`，仅 TLS 证书用，**不需要**公网 DNS）。
+创建节点时表单里填写 **`dialAddrs` / `egressIps`**（可多行；至少一条 IPv4 拨号），可选 **`dialAddrs6` / `egressIps6`**（与主列表地址族互补，须成对）。字段约束速查见 [platform-integration.md § 运营节点四数组](platform-integration.md#运营节点四数组速查)。**主机名**由主控自动生成内部名（`*.shield.internal`，仅 TLS 证书用，**不需要**公网 DNS）。
 
 | 字段 | 谁用 | 含义 |
 | --- | --- | --- |

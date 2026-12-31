@@ -6,7 +6,7 @@
 | --- | --- |
 | **运维 / 集成** | [../README.md](../README.md) 安装部署 → [operator-guide.md](operator-guide.md) → [acceptance-field-runbook.md](acceptance-field-runbook.md) |
 | **研发 / PR** | [DEV-GATES.md](DEV-GATES.md) → [release-checklist.md](release-checklist.md) → [ci-and-race.md](ci-and-race.md) |
-| **游戏接入** | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) → [platform-integration.md](platform-integration.md) |
+| **游戏接入** | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) → [platform-integration.md](platform-integration.md)（含[运营节点四数组速查](platform-integration.md#运营节点四数组速查)） |
 | **§15 真网表** | [acceptance-index.md](acceptance-index.md) → [acceptance-A1-A8.md](acceptance-A1-A8.md) |
 
 | 目录 | 说明 |
@@ -20,6 +20,6 @@
 
 **规格全书**（含历史 P 行审计）：[施工报告.md](施工报告.md) — 运维通常只需上表链接。
 
-**文档维护**（研发）：节点四数组 API 措辞批量对齐可运行 `python3 scripts/sync-docs-node-addresses.py`（§14 P 行字段名）与 `python3 scripts/reword-docs-dual-stack-arrays.py`（「第一对/第二对」→ 四列表字段名）；[development-report.md](development-report.md)、[operator-guide.md](operator-guide.md) 等运维/研发文档须与施工报告 §9.9 一致。
+**文档维护**（研发）：节点四数组 API 措辞批量对齐可运行 `python3 scripts/sync-docs-node-addresses.py`（§14 P 行字段名）与 `python3 scripts/reword-docs-dual-stack-arrays.py`（「第一对/第二对」→ 四列表字段名）；[development-report.md](development-report.md)、[operator-guide.md](operator-guide.md)、[platform-integration.md](platform-integration.md) 等须与施工报告 §9.9 一致（四数组速查以 platform-integration 为准）。
 
 **不做**（须先增订施工报告）：内置 CDN、智能 DNS、对象存储。运营可在源站前自建 CDN 回源，见 [operator-guide.md](operator-guide.md)。
