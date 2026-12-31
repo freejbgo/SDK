@@ -55,6 +55,11 @@ func runSDKPCRepack(ctx context.Context, sessionURL string) error {
 	if !dockerSockAvailable() {
 		return errors.New("docker socket not available on control container (compose needs /var/run/docker.sock)")
 	}
+	hostRoot := strings.TrimSpace(os.Getenv("SHIELD_HOST_INSTALL_ROOT"))
+	hostSDKOut := strings.TrimSpace(os.Getenv("SHIELD_HOST_SDK_OUT_DIR"))
+	if hostRoot == "" || hostSDKOut == "" {
+		return errors.New("control missing SHIELD_HOST_INSTALL_ROOT or SHIELD_HOST_SDK_OUT_DIR — run scripts/upgrade-control-source.sh on the host and recreate control (compose up --build)")
+	}
 	cmd := exec.CommandContext(ctx, "sh", script, sessionURL)
 	cmd.Dir = root
 	cmdEnv := []string{
@@ -63,12 +68,10 @@ func runSDKPCRepack(ctx context.Context, sessionURL string) error {
 		"SHIELD_SDK_PACKAGE_PATH=" + zipPath,
 		"SHIELD_SDK_JSON_PATH=" + filepath.Join(filepath.Dir(zipPath), "shield-sdk.json"),
 	}
-	if hostRoot := strings.TrimSpace(os.Getenv("SHIELD_HOST_INSTALL_ROOT")); hostRoot != "" {
-		cmdEnv = append(cmdEnv, "SHIELD_HOST_INSTALL_ROOT="+hostRoot)
-	}
-	if hostSDKOut := strings.TrimSpace(os.Getenv("SHIELD_HOST_SDK_OUT_DIR")); hostSDKOut != "" {
-		cmdEnv = append(cmdEnv, "SHIELD_HOST_SDK_OUT_DIR="+hostSDKOut)
-	}
+	cmdEnv = append(cmdEnv,
+		"SHIELD_HOST_INSTALL_ROOT="+hostRoot,
+		"SHIELD_HOST_SDK_OUT_DIR="+hostSDKOut,
+	)
 	cmd.Env = append(os.Environ(), cmdEnv...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
