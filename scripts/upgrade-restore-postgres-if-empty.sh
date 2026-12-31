@@ -18,17 +18,17 @@ fi
 
 instances="$(docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" \
   exec -T postgres psql -U shield -d shield -tAc "SELECT COUNT(*) FROM instances" 2>/dev/null | tr -d '[:space:]' || echo "")"
-nodes="$(docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" \
-  exec -T postgres psql -U shield -d shield -tAc "SELECT COUNT(*) FROM access_nodes" 2>/dev/null | tr -d '[:space:]' || echo "")"
+customers="$(docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" \
+  exec -T postgres psql -U shield -d shield -tAc "SELECT COUNT(*) FROM customers" 2>/dev/null | tr -d '[:space:]' || echo "")"
 
 if [[ -n "$instances" && "$instances" != "0" ]]; then
   exit 0
 fi
-if [[ -n "$nodes" && "$nodes" != "0" ]]; then
+if [[ -n "$customers" && "$customers" != "0" ]]; then
   exit 0
 fi
 
-echo "==> 检测到库内无实例/节点，正在从升级前备份恢复…"
+echo "==> 检测到库内无客户/实例，正在从升级前备份恢复…"
 if docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" \
   exec -T postgres psql -U shield -d shield <"$SQL"; then
   echo "==> 已从备份恢复数据库"

@@ -21,19 +21,19 @@ usage() {
   - 下载 GitHub main（或 SHIELD_REF）源码包，覆盖 INSTALL_DIR 下的 console、control、scripts、install.sh 等。
   - 不覆盖 deploy/.env、deploy/certs；默认不覆盖 deploy/sdk（本脚本从不删 sdk）。
   - 升级前自动 pg_dump 备份到 /root/shield-backup-*/shield-pre-upgrade.sql；**不执行**整栈 docker compose down（避免旧版未挂卷的 Postgres 容器被删后数据丢失）。
-  - 删除 console/dist 与 node_modules，并以 SHIELD_REBUILD_CONSOLE=1 执行 install.sh；若升级后库内无实例/节点且备份存在，会自动尝试恢复。
+  - 删除 console/dist 与 node_modules，并以 SHIELD_REBUILD_CONSOLE=1 执行 install.sh；若升级后库内无客户/实例且备份存在，会自动尝试恢复。
 
 环境变量:
   SHIELD_INSTALL_ROOT   安装目录，默认 /opt/shield（与 deploy/.env 里 SHIELD_INSTALL_ROOT 一致即可）
   SHIELD_REF            分支名，默认 main
   SHIELD_ARCHIVE        覆盖 tar.gz 地址
-  SHIELD_UPGRADE_RUN_INSTALL=0  只覆盖源码，不执行 install.sh
+  SHIELD_UPGRADE_RUN_INSTALL=0  只覆盖源码，不执行 install.sh（不跑自动恢复；需自行 install 或手动导 SQL）
 
 选项:
   --root PATH           同 SHIELD_INSTALL_ROOT
   --ref NAME            同 SHIELD_REF
   --no-install          只覆盖源码，不跑 install.sh
-  --no-down             不执行 docker compose down（仅覆盖文件时可用）
+  --no-down             默认已不整栈 down；加此选项仅少打一行说明日志
   --help                本说明
 EOF
 }
