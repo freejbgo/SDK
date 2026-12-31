@@ -90,6 +90,9 @@ func runServe() error {
 		return err
 	}
 
+	if err := bootstrap.EnsureSystemSettings(context.Background(), pool); err != nil {
+		return err
+	}
 	if err := bootstrap.EnsureOperator(context.Background(), pool); err != nil {
 		return err
 	}
