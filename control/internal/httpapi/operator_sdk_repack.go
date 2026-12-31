@@ -57,12 +57,19 @@ func runSDKPCRepack(ctx context.Context, sessionURL string) error {
 	}
 	cmd := exec.CommandContext(ctx, "sh", script, sessionURL)
 	cmd.Dir = root
-	cmd.Env = append(os.Environ(),
-		"SHIELD_SDK_SESSION_URL="+sessionURL,
-		"SHIELD_INSTALL_ROOT="+root,
-		"SHIELD_SDK_PACKAGE_PATH="+zipPath,
-		"SHIELD_SDK_JSON_PATH="+filepath.Join(filepath.Dir(zipPath), "shield-sdk.json"),
-	)
+	cmdEnv := []string{
+		"SHIELD_SDK_SESSION_URL=" + sessionURL,
+		"SHIELD_INSTALL_ROOT=" + root,
+		"SHIELD_SDK_PACKAGE_PATH=" + zipPath,
+		"SHIELD_SDK_JSON_PATH=" + filepath.Join(filepath.Dir(zipPath), "shield-sdk.json"),
+	}
+	if hostRoot := strings.TrimSpace(os.Getenv("SHIELD_HOST_INSTALL_ROOT")); hostRoot != "" {
+		cmdEnv = append(cmdEnv, "SHIELD_HOST_INSTALL_ROOT="+hostRoot)
+	}
+	if hostSDKOut := strings.TrimSpace(os.Getenv("SHIELD_HOST_SDK_OUT_DIR")); hostSDKOut != "" {
+		cmdEnv = append(cmdEnv, "SHIELD_HOST_SDK_OUT_DIR="+hostSDKOut)
+	}
+	cmd.Env = append(os.Environ(), cmdEnv...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return errors.New(strings.TrimSpace(string(out)))
