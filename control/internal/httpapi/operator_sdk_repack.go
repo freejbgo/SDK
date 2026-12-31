@@ -55,7 +55,11 @@ func runSDKPCRepack(ctx context.Context, sessionURL string) error {
 	if !dockerSockAvailable() {
 		return errors.New("docker socket not available on control container (compose needs /var/run/docker.sock)")
 	}
-	cmd := exec.CommandContext(ctx, "sh", script, sessionURL)
+	shell := "sh"
+	if bash, err := exec.LookPath("bash"); err == nil {
+		shell = bash
+	}
+	cmd := exec.CommandContext(ctx, shell, script, sessionURL)
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(),
 		"SHIELD_SDK_SESSION_URL="+sessionURL,
