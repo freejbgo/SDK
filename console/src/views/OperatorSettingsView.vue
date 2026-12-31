@@ -132,6 +132,9 @@
           <input type="file" accept="image/png,image/x-icon,.ico" @change="onFaviconSelected" />
         </label>
         <p v-if="faviconError" class="error">{{ t('settings.faviconUploadFailed') }}</p>
+        <p class="hint">{{ t('settings.faviconUploadHint') }}</p>
+        <img v-if="faviconSrc" class="favicon-preview" :src="faviconSrc" alt="" width="48" height="48" />
+        <p v-if="faviconOk" class="hint">{{ t('settings.faviconUploadOk') }}</p>
         <section class="cdn-wizard">
           <h2 class="section">{{ t('settings.cdnWizardHeading') }}</h2>
           <p class="hint">{{ t('settings.cdnWizardIntro') }}</p>
@@ -206,8 +209,10 @@ const settings = ref<OperatorSettings | null>(null)
 const settingsBaseline = ref<OperatorSettings | null>(null)
 const saving = ref(false)
 const logoSrc = ref('')
+const faviconSrc = ref('')
 const logoError = ref(false)
 const faviconError = ref(false)
+const faviconOk = ref(false)
 const cdnCopied = ref(false)
 const sdkRepacking = ref(false)
 const sdkRepackError = ref('')
@@ -304,14 +309,20 @@ function applyBrandingTitles(branding: Awaited<ReturnType<typeof fetchBranding>>
   document.title = branding.operatorConsoleTitle ?? branding.productName
 }
 
-async function reloadLogo() {
+async function reloadBrandingPreviews() {
   try {
     const branding = await fetchBranding()
     applyBrandingTitles(branding)
     logoVersion += 1
     logoSrc.value = branding.logoUrl ? `${branding.logoUrl}?v=${logoVersion}` : ''
+    const faviconBump = Date.now()
+    faviconSrc.value = branding.faviconUrl ? `${branding.faviconUrl}?v=${faviconBump}` : ''
+    if (branding.faviconUrl) {
+      applyFaviconHref(`${branding.faviconUrl}?v=${faviconBump}`)
+    }
   } catch {
     logoSrc.value = ''
+    faviconSrc.value = ''
   }
 }
 
@@ -334,7 +345,7 @@ onMounted(async () => {
   }
   try {
     await loadSettings()
-    await reloadLogo()
+    await reloadBrandingPreviews()
   } catch {
     settings.value = null
   }
@@ -356,7 +367,7 @@ async function onSave() {
   try {
     await saveOperatorSettings(payload, settingsBaseline.value)
     await loadSettings()
-    await reloadLogo()
+    await reloadBrandingPreviews()
     saveOk.value = true
     window.setTimeout(() => {
       saveOk.value = false
@@ -377,7 +388,7 @@ async function onLogoSelected(ev: Event) {
   }
   try {
     await uploadOperatorLogo(file)
-    await reloadLogo()
+    await reloadBrandingPreviews()
   } catch {
     logoError.value = true
   } finally {
@@ -387,6 +398,7 @@ async function onLogoSelected(ev: Event) {
 
 async function onFaviconSelected(ev: Event) {
   faviconError.value = false
+  faviconOk.value = false
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) {
@@ -394,10 +406,11 @@ async function onFaviconSelected(ev: Event) {
   }
   try {
     await uploadOperatorFavicon(file)
-    const branding = await fetchBranding()
-    if (branding.faviconUrl) {
-      applyFaviconHref(`${branding.faviconUrl}?v=${Date.now()}`)
-    }
+    await reloadBrandingPreviews()
+    faviconOk.value = true
+    window.setTimeout(() => {
+      faviconOk.value = false
+    }, 3000)
   } catch {
     faviconError.value = true
   } finally {

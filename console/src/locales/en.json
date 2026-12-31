@@ -410,6 +410,8 @@
     "logoUploadFailed": "Logo upload failed",
     "faviconUpload": "Favicon (PNG or ICO)",
     "faviconUploadFailed": "Favicon upload failed",
+    "faviconUploadHint": "After a successful upload, a preview appears below (like Logo); the browser tab icon updates too.",
+    "faviconUploadOk": "Favicon updated",
     "mailHeading": "Mail (SMTP)",
     "mailEnabled": "Enable outbound mail",
     "mailEnvHint": "Set SHIELD_SMTP_HOST, SHIELD_SMTP_PORT, SHIELD_SMTP_USER, SHIELD_SMTP_PASSWORD on the control host (optional SHIELD_SMTP_FROM).",

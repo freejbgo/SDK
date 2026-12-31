@@ -410,6 +410,8 @@
     "logoUploadFailed": "Logo 上傳失敗",
     "faviconUpload": "Favicon（PNG 或 ICO）",
     "faviconUploadFailed": "Favicon 上傳失敗",
+    "faviconUploadHint": "上傳成功後在下方顯示預覽（與 Logo 相同）；瀏覽器分頁圖示也會更新。",
+    "faviconUploadOk": "Favicon 已更新",
     "mailHeading": "郵件（SMTP）",
     "mailEnabled": "啟用寄信",
     "mailEnvHint": "在 control 主機設定環境變數 SHIELD_SMTP_HOST、SHIELD_SMTP_PORT、SHIELD_SMTP_USER、SHIELD_SMTP_PASSWORD（可選 SHIELD_SMTP_FROM）。",
