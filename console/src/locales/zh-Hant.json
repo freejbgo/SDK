@@ -80,6 +80,7 @@
     "ruleName": "名稱",
     "ruleLocalPort": "本地端口",
     "ruleNodePort": "公網端口",
+    "rulesPortsHint": "本地端口與源站端口由您填寫（1024–65535，遊戲側與機房遊戲服）。公網端口由系統自動分配（14336–65535），玩家經接入節點連此端口，無需在表單中填寫。",
     "ruleOriginHost": "源站主機",
     "ruleOriginPort": "源站端口",
     "ruleSave": "儲存",
