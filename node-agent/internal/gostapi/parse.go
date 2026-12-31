@@ -13,19 +13,11 @@ type ServiceSummary struct {
 
 // ParseServiceList extracts service names from gost list JSON (§10).
 func ParseServiceList(raw []byte) ([]ServiceSummary, error) {
-	var top []json.RawMessage
-	if err := json.Unmarshal(raw, &top); err == nil {
-		return parseServiceItems(top)
+	items, err := serviceListItems(raw)
+	if err != nil {
+		return nil, err
 	}
-	var wrapped struct {
-		Data struct {
-			List []json.RawMessage `json:"list"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(raw, &wrapped); err == nil && wrapped.Data.List != nil {
-		return parseServiceItems(wrapped.Data.List)
-	}
-	return nil, fmt.Errorf("unrecognized services JSON shape")
+	return parseServiceItems(items)
 }
 
 func parseServiceItems(items []json.RawMessage) ([]ServiceSummary, error) {

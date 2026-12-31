@@ -42,11 +42,14 @@ func serviceListItems(raw []byte) ([]json.RawMessage, error) {
 		return top, nil
 	}
 	var wrapped struct {
-		Data struct {
+		Data *struct {
 			List []json.RawMessage `json:"list"`
 		} `json:"data"`
 	}
-	if err := json.Unmarshal(raw, &wrapped); err == nil && wrapped.Data.List != nil {
+	if err := json.Unmarshal(raw, &wrapped); err == nil && wrapped.Data != nil {
+		if wrapped.Data.List == nil {
+			return []json.RawMessage{}, nil
+		}
 		return wrapped.Data.List, nil
 	}
 	return nil, fmt.Errorf("unrecognized services JSON shape")

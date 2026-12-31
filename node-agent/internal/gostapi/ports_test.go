@@ -10,6 +10,17 @@ import (
 	"shield/node-agent/internal/gostapi"
 )
 
+func TestRuleListenPortsDataListNullP671(t *testing.T) {
+	raw := []byte(`{"data":{"count":0,"list":null}}`)
+	ports, err := gostapi.RuleListenPorts(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ports) != 0 {
+		t.Fatalf("ports: %v", ports)
+	}
+}
+
 func TestRuleListenPortsDataListP649(t *testing.T) {
 	p1 := mustEphemeralTCPPort(t)
 	p2 := mustEphemeralTCPPort(t)
