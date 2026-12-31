@@ -45,21 +45,42 @@ fi
 
 mkdir -p "$dest/docs" "$dest/flutter" "$dest/unity" "$dest/harmonyos" "$dest/cocos"
 
+rm -rf "$dest/flutter/shield_clink"
 cp -a "$root/demo/flutter/shield_clink" "$dest/flutter/shield_clink"
+mkdir -p "$dest/flutter/shield_clink/example"
+if [ -f "$root/sdk-release/flutter/shield_clink/README.md" ]; then
+  cp "$root/sdk-release/flutter/shield_clink/README.md" "$dest/flutter/shield_clink/README.md"
+fi
+if [ -f "$root/sdk-release/flutter/shield_clink/example/README.md" ]; then
+  cp "$root/sdk-release/flutter/shield_clink/example/README.md" \
+    "$dest/flutter/shield_clink/example/README.md"
+fi
+
 mkdir -p "$dest/unity/Runtime" "$dest/unity/Plugins/iOS" "$dest/unity/Plugins/Android"
-cp "$root/demo/unity/README.md" "$dest/unity/README.md"
+cp "$root/sdk-release/unity/README.md" "$dest/unity/README.md"
 cp -a "$root/demo/unity/Runtime/." "$dest/unity/Runtime/"
 cp -a "$root/demo/unity/Plugins/iOS/." "$dest/unity/Plugins/iOS/"
 if [ -d "$root/demo/unity/Plugins/Android" ]; then
   cp -a "$root/demo/unity/Plugins/Android/." "$dest/unity/Plugins/Android/" 2>/dev/null || true
 fi
 
-cp "$root/demo/harmonyos/README.md" "$dest/harmonyos/README.md"
+cp "$root/sdk-release/harmonyos/README.md" "$dest/harmonyos/README.md"
+rm -rf "$dest/harmonyos/clink_entry"
 cp -a "$root/demo/harmonyos/clink_entry" "$dest/harmonyos/clink_entry"
+rm -rf "$dest/harmonyos/napi"
 cp -a "$root/demo/harmonyos/napi" "$dest/harmonyos/napi"
+if [ -f "$root/sdk-release/harmonyos/napi/README.md" ]; then
+  cp "$root/sdk-release/harmonyos/napi/README.md" "$dest/harmonyos/napi/README.md"
+fi
+if [ -f "$root/sdk-release/harmonyos/clink_entry/README.md" ]; then
+  cp "$root/sdk-release/harmonyos/clink_entry/README.md" "$dest/harmonyos/clink_entry/README.md"
+fi
+if [ -f "$root/sdk-release/harmonyos/clink_entry/INTEGRATION.md" ]; then
+  cp "$root/sdk-release/harmonyos/clink_entry/INTEGRATION.md" \
+    "$dest/harmonyos/clink_entry/INTEGRATION.md"
+fi
 
-cp "$root/demo/cocos/README.md" "$dest/cocos/README.md"
-cp "$root/docs/mobile-unity-uniapp.md" "$dest/docs/mobile-unity-uniapp.md"
+cp "$root/sdk-release/cocos/README.md" "$dest/cocos/README.md"
 
 wire_mobile_into_engines
 echo "stage-sdk-engine-bindings: staged flutter/unity/harmonyos/cocos under $dest"

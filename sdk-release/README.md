@@ -1,31 +1,39 @@
-# Shield SDK 全平台接入包
+# Shield SDK 接入包
 
-本压缩包为**统一 SDK 分发包**：各平台子目录并列，游戏方按自身目标平台选用对应文件。
+面向**游戏客户端开发**：按目标平台选用对应目录下的库与示例，详细步骤见 **`docs/sdk-integration-guide.md`**。
 
-## 包内结构
+## 向运营方索取
 
-| 目录 | 说明 |
+| 项 | 说明 |
 | --- | --- |
-| `windows/` | PC：`shield.dll`（`Shield_*`）与 `libclink.dll`（clink）；CI 构建，`install.sh` 按主控写入 SessionURL |
-| `android/` | `shield-mobile.aar`（CI ubuntu job） |
-| `ios/` | `ShieldMobile.xcframework`（CI macOS job 合并进本 zip） |
-| `linux-x64/` | `libclink.so`（CI + install 重链 SessionURL） |
-| `flutter/` | `shield_clink` 插件 + 示例 App（AAR/xcframework 已嵌入对应路径） |
-| `unity/` | `ShieldTunnel.cs`、iOS 桥与 `Plugins/**`（含预置 AAR/xcframework） |
-| `harmonyos/` | DevEco `clink_entry` 工程与 NAPI 说明（含 `entry/libs/shield-mobile.aar`） |
-| `cocos/` | Cocos 接入说明（README） |
-| `docs/` | **`sdk-integration-guide.md`（请先读）**、platform-integration、mobile-unity-uniapp、sdk-core-v2-clink |
+| 控制面 HTTPS 地址 | 例如 `https://game-shield.example.com` |
+| 实例 UUID | 控制台「实例」 |
+| 实例密钥 | 控制台「密钥」，仅放在服务端或安全存储，勿写进公开 UI |
+| 转发规则 | 运营配置「本地端口」等；游戏只连 **127.0.0.1 + 本地端口** |
 
-控制台点下载应拿到**上述全部目录**；无需再去 GitHub 手编或单独索要移动库。
+PC 版库的会话地址（SessionURL）已由运营在主控侧写入；移动库在构建插件时由运营提供相同会话地址与（若用单参 clink）实例 UUID。
 
-## 对接文档（给游戏开发）
+## 目录说明
 
-**请从 [`docs/sdk-integration-guide.md`](docs/sdk-integration-guide.md) 开始**：含接入前清单、各平台逐步说明（Windows / Android / iOS / Flutter / Unity / 鸿蒙 / uni-app / Cocos）、返回值、转发规则对应关系与常见问题。
+| 目录 | 用途 |
+| --- | --- |
+| `windows/` | PC：`shield.dll`（推荐 `Shield_Init`）或 `libclink.dll`（兼容旧 clink） |
+| `linux-x64/` | Linux PC：`libclink.so` |
+| `android/` | `shield-mobile.aar` |
+| `ios/` | `ShieldMobile.xcframework` |
+| `flutter/shield_clink/` | Flutter 插件与示例 |
+| `unity/` | `ShieldTunnel.cs` 与 `Plugins/` |
+| `harmonyos/clink_entry/` | 鸿蒙 DevEco 示例工程 |
+| `cocos/` | Cocos 接入说明 |
+| `docs/` | **对接指南（必读）** |
 
-## 接入要点（摘要）
+## 返回值（摘要）
 
-1. 向运营索取：**SessionURL**、**实例 UUID**、**实例密钥**、转发规则说明。  
-2. 游戏只连 **`127.0.0.1` + SDK 本地端口**；源站不出现在客户端。  
-3. 返回值：**150** 成功、**0** 网络/隧道失败、**170** 密钥/实例无效。
+| 码 | 含义 |
+| --- | --- |
+| **150** | 成功，可连接 `127.0.0.1` + SDK 返回的本地端口 |
+| **0** | 网络/隧道失败、无可用节点等 |
+| **170** | 密钥错误或实例停用/过期 |
+| **2** | 仅单参 clink：库未配置实例 UUID |
 
-API 选型与 clink 兼容见对接指南第 3 节及 `docs/sdk-core-v2-clink.md`。
+版本号见包外或同目录 `shield-sdk.json` 的 `version` 字段（控制台下载页也会显示）。

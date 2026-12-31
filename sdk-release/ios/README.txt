@@ -1,2 +1,7 @@
-iOS：在 sdk-core 目录运行 bind_ios.sh 生成 ShieldMobile.xcframework，放入本目录。
-见仓库 demo/ios/README.md。
+iOS
+---
+ShieldMobile.xcframework — 拖入 Xcode，Embed & Sign
+
+Swift：Shield 双参 init → 150 后 localPort(0)，连接 127.0.0.1
+
+详见 docs/sdk-integration-guide.md 第 6 节。
