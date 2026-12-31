@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { fetchBranding, register, type Branding } from '../api/client'
 import { saveSession } from '../auth/session'
 import BrandMark from '../components/BrandMark.vue'
@@ -112,6 +112,10 @@ async function onSubmit() {
       <button type="submit" :disabled="submitting">{{ t('register.submit') }}</button>
       <p v-if="pendingVerification" class="hint">{{ t('register.pendingVerification') }}</p>
       <p v-if="registerError" class="error">{{ registerError }}</p>
+      <p class="auth-alt">
+        {{ t('register.hasAccount') }}
+        <RouterLink to="/login">{{ t('register.signIn') }}</RouterLink>
+      </p>
       </form>
     </div>
     <SiteFooter />

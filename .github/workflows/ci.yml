@@ -54,6 +54,7 @@ jobs:
           (cd console && npm run check-node-install-command)
           (cd console && npm run check-operator-node-body)
           (cd console && npm run check-operator-settings-payload)
+          (cd console && npm run check-login-register-entry)
           (cd console && npm run check-sdk-session-url)
 
       - name: Main gate (full step 6)

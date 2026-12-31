@@ -5,7 +5,9 @@
     "submit": "登录",
     "errorInvalid": "登录名或密码错误",
     "errorEmailNotVerified": "请先在注册邮件中点击验证链接，再登录。",
-    "forgotPassword": "忘记密码？"
+    "forgotPassword": "忘记密码？",
+    "noAccount": "还没有账号？",
+    "createAccount": "注册"
   },
   "forgotPassword": {
     "title": "重置密码",
@@ -32,7 +34,9 @@
     "submit": "注册",
     "pendingVerification": "请查收邮件并点击验证链接，然后登录。",
     "mailUnavailable": "已要求邮箱验证，但主控未配置 SMTP，无法注册。",
-    "registerFailed": "注册失败。"
+    "registerFailed": "注册失败。",
+    "hasAccount": "已有账号？",
+    "signIn": "去登录"
   },
   "verifyEmail": {
     "title": "邮箱验证",

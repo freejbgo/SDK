@@ -655,7 +655,8 @@ button[type='submit']:hover:not(:disabled),
   padding: 0.65rem;
 }
 
-.auth-form .forgot {
+.auth-form .forgot,
+.auth-form .auth-alt {
   margin-top: 1rem;
   text-align: center;
   font-size: 0.9rem;

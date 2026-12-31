@@ -5,7 +5,9 @@
     "submit": "登入",
     "errorInvalid": "登入名稱或密碼錯誤",
     "errorEmailNotVerified": "請先在註冊郵件中點擊驗證連結，再登入。",
-    "forgotPassword": "忘記密碼？"
+    "forgotPassword": "忘記密碼？",
+    "noAccount": "還沒有帳號？",
+    "createAccount": "註冊"
   },
   "forgotPassword": {
     "title": "重設密碼",
@@ -32,7 +34,9 @@
     "submit": "註冊",
     "pendingVerification": "請查收郵件並點擊驗證連結，然後登入。",
     "mailUnavailable": "已要求信箱驗證，但主控未設定 SMTP，無法註冊。",
-    "registerFailed": "註冊失敗。"
+    "registerFailed": "註冊失敗。",
+    "hasAccount": "已有帳號？",
+    "signIn": "去登入"
   },
   "verifyEmail": {
     "title": "信箱驗證",

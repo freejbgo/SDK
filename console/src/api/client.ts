@@ -53,6 +53,10 @@ export async function apiErrorCode(resp: Response): Promise<string> {
   }
 }
 
+function asBool(value: unknown): boolean {
+  return value === true
+}
+
 function normalizeBranding(raw: Branding): Branding {
   const productName = asString(raw.productName, 'Shield')
   const browserTitle = asString(raw.browserTitle, productName)
@@ -62,6 +66,8 @@ function normalizeBranding(raw: Branding): Branding {
     ...raw,
     productName,
     browserTitle,
+    registrationEnabled: asBool(raw.registrationEnabled),
+    emailVerificationRequired: asBool(raw.emailVerificationRequired),
     customerConsoleTitle: raw.customerConsoleTitle != null ? asString(raw.customerConsoleTitle) : undefined,
     operatorConsoleTitle: raw.operatorConsoleTitle != null ? asString(raw.operatorConsoleTitle) : undefined,
     footer: raw.footer != null ? asString(raw.footer) : undefined,

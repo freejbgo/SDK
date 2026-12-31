@@ -12,6 +12,7 @@
     "check-node-install-command": "node check-node-install-command.mjs",
     "check-operator-node-body": "node check-operator-node-body.mjs",
     "check-operator-settings-payload": "node check-operator-settings-payload.mjs",
+    "check-login-register-entry": "node check-login-register-entry.mjs",
     "check-sdk-session-url": "node check-sdk-session-url.mjs",
     "typecheck": "vue-tsc --noEmit"
   },
