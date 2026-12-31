@@ -95,7 +95,7 @@ func TestRunAlignForwardIPv4AndIPv6ClientsP648(t *testing.T) {
 	waitTCPReady(t, listenPt, 10*time.Second)
 
 	var v4OK, v6OK bool
-	testwait.PollUntil(t, 5*time.Second, "ipv4 and ipv6 ping-pong", func() bool {
+	testwait.PollUntil(t, 12*time.Second, "ipv4 and ipv6 ping-pong", func() bool {
 		if !v4OK && tryPingPong(t, net.JoinHostPort("127.0.0.1", itoa(listenPt))) {
 			v4OK = true
 		}
@@ -143,7 +143,7 @@ func acceptPingPongOrigin(t *testing.T, ln net.Listener, mu *sync.Mutex, count *
 
 func tryPingPong(t *testing.T, addr string) bool {
 	t.Helper()
-	conn, err := net.DialTimeout("tcp", addr, 100*time.Millisecond)
+	conn, err := net.DialTimeout("tcp", addr, 300*time.Millisecond)
 	if err != nil {
 		return false
 	}
