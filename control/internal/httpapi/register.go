@@ -87,7 +87,7 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 
 		emailVerified := true
 		if emailVerificationRequired {
-			smtpFrom, consoleURL, mailOK := mailOutboundReady(r.Context(), pool)
+			smtpFrom, consoleURL, smtpTr, mailOK := mailOutboundReady(r.Context(), pool)
 			if !mailOK {
 				writeJSONError(w, http.StatusServiceUnavailable, "mail_unavailable", "mail unavailable")
 				return
@@ -116,7 +116,7 @@ func handleRegister(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			link := emailverify.VerifyLink(consoleURL, token)
 			subject := "Verify your email"
 			bodyText := "Use this link within 24 hours to verify your email and sign in:\n\n" + link + "\n"
-			_ = mail.Send(r.Context(), smtpFrom, email, subject, bodyText)
+			_ = mail.SendWithTransport(smtpTr, smtpFrom, email, subject, bodyText)
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

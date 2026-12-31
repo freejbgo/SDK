@@ -7,18 +7,19 @@ import (
 	"shield/control/internal/mail"
 )
 
-func mailOutboundReady(ctx context.Context, pool *pgxpool.Pool) (smtpFrom, consoleURL string, ok bool) {
+func mailOutboundReady(ctx context.Context, pool *pgxpool.Pool) (smtpFrom, consoleURL string, transport mail.Transport, ok bool) {
 	var mailEnabled bool
 	err := pool.QueryRow(ctx, `
 		SELECT mail_enabled, smtp_from, console_public_url FROM system_settings WHERE id = 1
 	`).Scan(&mailEnabled, &smtpFrom, &consoleURL)
-	if err != nil || !mailEnabled || !mail.Configured() {
-		return "", "", false
+	if err != nil || !mailEnabled || stringsTrim(consoleURL) == "" {
+		return "", "", mail.Transport{}, false
 	}
-	if stringsTrim(consoleURL) == "" {
-		return "", "", false
+	tr, trOK := mail.LoadTransport(ctx, pool)
+	if !trOK {
+		return "", "", mail.Transport{}, false
 	}
-	return smtpFrom, consoleURL, true
+	return smtpFrom, consoleURL, tr, true
 }
 
 func stringsTrim(s string) string {

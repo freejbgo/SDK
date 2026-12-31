@@ -5,26 +5,28 @@ import (
 	"fmt"
 	"net/smtp"
 	"os"
-	"strconv"
 	"strings"
 )
 
-// Send delivers a plain-text message when SMTP is configured via environment.
-// SHIELD_SMTP_HOST (required to send), SHIELD_SMTP_PORT (default 587),
-// SHIELD_SMTP_USER, SHIELD_SMTP_PASSWORD (optional), SHIELD_SMTP_FROM (fallback From).
+// Send delivers plain text using SHIELD_SMTP_* environment variables only.
 func Send(ctx context.Context, from, to, subject, body string) error {
 	_ = ctx
-	host := strings.TrimSpace(os.Getenv("SHIELD_SMTP_HOST"))
+	t, ok := TransportFromEnv()
+	if !ok {
+		return fmt.Errorf("smtp not configured")
+	}
+	return SendWithTransport(t, from, to, subject, body)
+}
+
+// SendWithTransport delivers a plain-text message.
+func SendWithTransport(t Transport, from, to, subject, body string) error {
+	host := strings.TrimSpace(t.Host)
 	if host == "" {
 		return fmt.Errorf("smtp not configured")
 	}
-	port := 587
-	if p := strings.TrimSpace(os.Getenv("SHIELD_SMTP_PORT")); p != "" {
-		n, err := strconv.Atoi(p)
-		if err != nil || n < 1 || n > 65535 {
-			return fmt.Errorf("invalid smtp port")
-		}
-		port = n
+	port := t.Port
+	if port < 1 || port > 65535 {
+		port = 587
 	}
 	from = strings.TrimSpace(from)
 	if from == "" {
@@ -46,15 +48,10 @@ func Send(ctx context.Context, from, to, subject, body string) error {
 			"\r\n" +
 			body + "\r\n",
 	)
-	user := os.Getenv("SHIELD_SMTP_USER")
-	pass := os.Getenv("SHIELD_SMTP_PASSWORD")
+	user := strings.TrimSpace(t.User)
 	var auth smtp.Auth
 	if user != "" {
-		auth = smtp.PlainAuth("", user, pass, host)
+		auth = smtp.PlainAuth("", user, t.Password, host)
 	}
 	return smtp.SendMail(addr, auth, from, []string{to}, msg)
-}
-
-func Configured() bool {
-	return strings.TrimSpace(os.Getenv("SHIELD_SMTP_HOST")) != ""
 }

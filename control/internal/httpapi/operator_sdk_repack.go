@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"os/exec"
@@ -45,16 +46,22 @@ func runSDKPCRepack(ctx context.Context, sessionURL string) error {
 	root := installRootForRepack()
 	script := filepath.Join(root, "scripts/repack-sdk-pc-sessionurl.sh")
 	if _, err := os.Stat(script); err != nil {
-		return err
+		return fmt.Errorf("repack script missing under %s (set SHIELD_INSTALL_ROOT to install tree): %w", root, err)
+	}
+	zipPath := sdkPackagePath()
+	if st, err := os.Stat(zipPath); err != nil || st.Size() == 0 {
+		return fmt.Errorf("sdk zip missing or empty at %s", zipPath)
 	}
 	if !dockerSockAvailable() {
-		return errors.New("docker socket not available on control container (mount /var/run/docker.sock and SHIELD_INSTALL_ROOT)")
+		return errors.New("docker socket not available on control container (compose needs /var/run/docker.sock)")
 	}
 	cmd := exec.CommandContext(ctx, "sh", script, sessionURL)
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(),
 		"SHIELD_SDK_SESSION_URL="+sessionURL,
 		"SHIELD_INSTALL_ROOT="+root,
+		"SHIELD_SDK_PACKAGE_PATH="+zipPath,
+		"SHIELD_SDK_JSON_PATH="+filepath.Join(filepath.Dir(zipPath), "shield-sdk.json"),
 	)
 	out, err := cmd.CombinedOutput()
 	if err != nil {

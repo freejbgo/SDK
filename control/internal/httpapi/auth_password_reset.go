@@ -47,20 +47,8 @@ func handlePostForgotPassword(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 		}
 
 		ctx := r.Context()
-		var mailEnabled bool
-		var smtpFrom, consoleURL string
-		err := pool.QueryRow(ctx, `
-			SELECT mail_enabled, smtp_from, console_public_url FROM system_settings WHERE id = 1
-		`).Scan(&mailEnabled, &smtpFrom, &consoleURL)
-		if err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
-			return
-		}
-		if !mailEnabled || !mail.Configured() {
-			writeJSONError(w, http.StatusServiceUnavailable, "mail_unavailable", "mail unavailable")
-			return
-		}
-		if strings.TrimSpace(consoleURL) == "" {
+		smtpFrom, consoleURL, smtpTr, mailOK := mailOutboundReady(ctx, pool)
+		if !mailOK {
 			writeJSONError(w, http.StatusServiceUnavailable, "mail_unavailable", "mail unavailable")
 			return
 		}
@@ -95,7 +83,7 @@ func handlePostForgotPassword(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 		link := passwordreset.ResetLink(consoleURL, token)
 		subject := "Password reset"
 		bodyText := "Use this link within 1 hour to set a new password:\n\n" + link + "\n"
-		_ = mail.Send(ctx, smtpFrom, email, subject, bodyText)
+		_ = mail.SendWithTransport(smtpTr, smtpFrom, email, subject, bodyText)
 
 		w.WriteHeader(http.StatusNoContent)
 	}

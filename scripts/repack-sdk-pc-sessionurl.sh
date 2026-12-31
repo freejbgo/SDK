@@ -3,7 +3,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-zip_path="$root/deploy/sdk/shield-sdk.zip"
+zip_path="${SHIELD_SDK_PACKAGE_PATH:-$root/deploy/sdk/shield-sdk.zip}"
+json_path="${SHIELD_SDK_JSON_PATH:-$(dirname "$zip_path")/shield-sdk.json}"
 session_url="${1:-${SHIELD_SDK_SESSION_URL:-}}"
 
 # shellcheck disable=SC1091
@@ -35,15 +36,20 @@ export SHIELD_SDK_SKIP_MOBILE=1
 echo "==> 重链 PC SDK SessionURL（覆盖 $zip_path）: $session_url"
 
 if command -v docker >/dev/null 2>&1; then
+  zip_dir="$(cd "$(dirname "$zip_path")" && pwd)"
+  zip_base="$(basename "$zip_path")"
   go_image=golang:1.26.12-alpine
   if declare -F shield_docker_pull >/dev/null 2>&1; then
     shield_docker_pull "$go_image"
   else
     docker pull "$go_image"
   fi
-  docker run --rm -v "$root:/src" -w /src \
+  docker run --rm \
+    -v "$root:/src:ro" \
+    -v "$zip_dir:/sdk-out:rw" \
+    -w /src \
     -e "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL}" \
-    -e "SHIELD_SDK_MERGE_ZIP=/src/deploy/sdk/shield-sdk.zip" \
+    -e "SHIELD_SDK_MERGE_ZIP=/sdk-out/$zip_base" \
     -e "SHIELD_SDK_SKIP_MOBILE=1" \
     "$go_image" sh -ce '
       apk add --no-cache zip unzip build-base mingw-w64-gcc
@@ -61,7 +67,7 @@ fi
 
 if [[ -x "$root/scripts/write-shield-sdk-json.sh" ]]; then
   SHIELD_SDK_VERSION="${SHIELD_SDK_VERSION:-}" \
-    "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$root/deploy/sdk/shield-sdk.json"
+    "$root/scripts/write-shield-sdk-json.sh" "$zip_path" "$json_path"
 fi
 
 if [[ -x "$root/scripts/verify-sdk-zip-contents.sh" ]]; then
