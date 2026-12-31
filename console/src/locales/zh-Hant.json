@@ -185,6 +185,7 @@
     "trustWaitHeartbeat": "先等待心跳",
     "trustWaitSpki": "有心跳但尚未上報證書指紋，請檢查節點 /etc/shield/server.crt 與 node-agent 是否正常。",
     "nodeGroup": "節點組",
+    "loadFailed": "載入節點列表失敗，請重新整理或重新登入。",
     "apiErrors": {
       "name_taken": "節點名稱已被佔用。",
       "host_taken": "主機名已被其他節點使用。",
@@ -192,7 +193,9 @@
       "invalid_body": "參數無效，請檢查名稱、區域、位址格式與節點組。",
       "node_conflict": "與現有節點衝突，請改名或更換撥號位址。",
       "create_node_failed": "建立節點失敗，請稍後重試。",
-      "patch_node_failed": "儲存修改失敗，請稍後重試。"
+      "patch_node_failed": "儲存修改失敗，請稍後重試。",
+      "forbidden": "沒有權限執行此操作。",
+      "action_failed": "操作失敗，請稍後重試。"
     }
   },
   "nodeGroups": {

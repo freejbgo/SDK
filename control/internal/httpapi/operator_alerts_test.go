@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
 )
 
 func getOperatorAlerts(t *testing.T, srvURL, token string) ([]byte, int) {
@@ -32,17 +31,15 @@ func getOperatorAlerts(t *testing.T, srvURL, token string) ([]byte, int) {
 func TestOperatorAlertsStaleTrustedNode(t *testing.T) {
 	pool, srvURL, opToken := setupOperatorHTTPServer(t)
 	ctx := context.Background()
-	nodeID := uuid.New()
+	insertTestAccessNode(t, pool, ctx, "stale-node", "stale.example", "203.0.113.10", "203.0.113.10")
 	old := time.Now().UTC().Add(-2 * time.Hour)
 	_, err := pool.Exec(ctx, `
-		INSERT INTO access_nodes (
-			id, name, host, dial_addr, egress_ip, region, secret_hash, trusted, last_heartbeat_at
-		) VALUES (
-			$1, 'stale-node', 'stale.example', '203.0.113.10', '203.0.113.10', 'test', $2, true, $3
-		)
-	`, nodeID, "hash-"+nodeID.String(), old)
+		UPDATE access_nodes
+		SET trusted = true, last_heartbeat_at = $1, region = 'test'
+		WHERE name = 'stale-node'
+	`, old)
 	if err != nil {
-		t.Fatalf("insert node: %v", err)
+		t.Fatalf("update node: %v", err)
 	}
 
 	raw, status := getOperatorAlerts(t, srvURL, opToken)

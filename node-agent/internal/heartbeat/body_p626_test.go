@@ -21,6 +21,34 @@ import (
 	"shield/node-agent/internal/servercert"
 )
 
+func TestBuildInitialBodyRespectsShieldServerCertEnv(t *testing.T) {
+	dir := t.TempDir()
+	certPath := filepath.Join(dir, "server.crt")
+	writeServerCertP626(t, certPath)
+
+	want, err := servercert.SPKISha256FromFile(certPath)
+	if err != nil {
+		t.Fatalf("expected spki: %v", err)
+	}
+
+	t.Setenv("SHIELD_SERVER_CERT", certPath)
+	t.Cleanup(func() { t.Setenv("SHIELD_SERVER_CERT", "") })
+	heartbeat.SetServerCertPathForTest("")
+	t.Cleanup(func() { heartbeat.SetServerCertPathForTest("") })
+
+	raw, err := heartbeat.BuildInitialBody()
+	if err != nil {
+		t.Fatalf("BuildInitialBody: %v", err)
+	}
+	p, err := heartbeat.ParseInitialPayload(raw)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if p.SpkiSha256 != want {
+		t.Fatalf("spkiSha256: %q want %q", p.SpkiSha256, want)
+	}
+}
+
 func TestFirstHeartbeatIncludesSPKIWhenServerCertExistsP626(t *testing.T) {
 	dir := t.TempDir()
 	certPath := filepath.Join(dir, "server.crt")
