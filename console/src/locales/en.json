@@ -84,9 +84,8 @@
     "ruleDelete": "Delete",
     "ruleCreate": "Create rule",
     "ruleCreateFailed": "Could not create rule (check ports, name, or origin host).",
-    "ruleOriginHostHint": "Game server IP or hostname — not node or panel IP. Port can be separate or host:port (we split it).",
     "ruleError": {
-      "invalid_body": "Check name, ports, and origin: local port 1024–65535, origin port 1–65535; use the game server IP or hostname only (no spaces or non-ASCII). You may enter host:port in the host field and we split it.",
+      "invalid_body": "Check name, ports, and origin host: local port 1024–65535, origin port 1–65535; origin host is the game server IP or hostname (no spaces or non-ASCII).",
       "origin_is_node": "Origin cannot be the same IP as any node dial or egress address on this platform. Use your real game server address.",
       "local_port_taken": "That local port is already used on this instance.",
       "rule_limit": "Rule limit reached.",
@@ -132,7 +131,6 @@
     "sessionUrlHint": "PC SessionURL (in zip); game clients call",
     "sessionUrlFromSettings": "Derived from operator console public URL; matches zip after repack. Download stays on your current browser host.",
     "sessionUrlOperatorIpHint": "Session URL is IP-based. In Operator settings, save console public URL, then repack SDK for https://api.example.com/v1/session.",
-    "versionBranchHint": "Internal build label, not a published release version. Use a formal label (e.g. v1.0.0) when upgrading, or deploy a full release SDK package.",
     "instanceHint": "Instance UUID (clink link-time InstanceID)",
     "platforms": "Platforms in the zip",
     "platformList": "windows, android, ios, flutter, unity, harmonyos (see README inside)",

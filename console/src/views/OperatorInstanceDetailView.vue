@@ -66,7 +66,6 @@
             <span>{{ t('instances.ruleOriginHost') }}</span>
             <input v-model="newRule.originHost" type="text" required />
           </label>
-          <p class="hint">{{ t('instances.ruleOriginHostHint') }}</p>
           <label>
             <span>{{ t('instances.ruleOriginPort') }}</span>
             <input v-model.number="newRule.originPort" type="number" min="1" max="65535" required />

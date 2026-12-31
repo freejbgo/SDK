@@ -985,8 +985,24 @@ pack_sdk() {
   exit 1
 }
 
+shield_version_is_git_ref_label() {
+  case "${1,,}" in
+    '' | main | master | dev | head) return 0 ;;
+  esac
+  return 1
+}
+
+shield_sdk_json_version() {
+  local root="${1:-}" sdk_json
+  sdk_json="$root/deploy/sdk/shield-sdk.json"
+  if [[ ! -f "$sdk_json" ]]; then
+    return 1
+  fi
+  sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$sdk_json" | head -n 1
+}
+
 shield_console_vite_release() {
-  local root="${1:-}" sdk_json v
+  local root="${1:-}" v
   if [[ -n "${SHIELD_CONSOLE_RELEASE:-}" ]]; then
     printf '%s' "$SHIELD_CONSOLE_RELEASE"
     return
@@ -996,13 +1012,10 @@ shield_console_vite_release() {
     return
   fi
   if [[ -n "$root" ]]; then
-    sdk_json="$root/deploy/sdk/shield-sdk.json"
-    if [[ -f "$sdk_json" ]]; then
-      v="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$sdk_json" | head -n 1)"
-      if [[ -n "$v" && "$v" != dev ]]; then
-        printf '%s' "$v"
-        return
-      fi
+    v="$(shield_sdk_json_version "$root" || true)"
+    if [[ -n "$v" ]] && ! shield_version_is_git_ref_label "$v"; then
+      printf '%s' "$v"
+      return
     fi
   fi
   if [[ -n "${SHIELD_REF:-}" ]] && [[ "$SHIELD_REF" =~ ^v[0-9A-Za-z._-]+$ ]]; then

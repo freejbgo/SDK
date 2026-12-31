@@ -11,7 +11,6 @@
         <p>
           <strong>{{ t('sdkDownload.version') }}:</strong> {{ info.version }}
         </p>
-        <p v-if="isOperator && showVersionBranchHint" class="hint">{{ t('sdkDownload.versionBranchHint') }}</p>
         <p>
           <strong>{{ t('sdkDownload.size') }}:</strong> {{ formatSize(info.sizeBytes) }}
         </p>
@@ -78,11 +77,6 @@ const pcSessionUrl = computed(() => {
     const base = controlInstallUrl(window.location)
     return `${base}/v1/session`
   }
-})
-
-const showVersionBranchHint = computed(() => {
-  const v = info.value?.version?.trim().toLowerCase() ?? ''
-  return v === 'main' || v === 'dev' || v === 'master'
 })
 
 const sessionUrlLooksLikeIp = computed(() => {
