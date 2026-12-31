@@ -865,11 +865,23 @@ sdk_session_url_for_pack() {
   return 1
 }
 
+require_pack_sdk_source_trees() {
+  local root="$1"
+  if [[ -d "$root/sdk-release/linux-x64" && -f "$root/sdk-release/linux-x64/README.txt" \
+    && -d "$root/sdk-core" && -d "$root/demo" ]]; then
+    return 0
+  fi
+  echo "源码树不完整（缺 sdk-release / sdk-core / demo），无法做 PC 重链与 SDK 校验。" >&2
+  echo "  请运行 upgrade-control-source.sh 覆盖源码（不要只重跑 install.sh）；见 docs/install-upgrade-pitfalls.md" >&2
+  return 1
+}
+
 repack_sdk_pc_libs() {
   local root="$1" zip_path="$2" session_url
   if [[ "${SHIELD_SDK_SKIP_REPACK_PC:-}" = "1" ]]; then
     return 0
   fi
+  require_pack_sdk_source_trees "$root" || return 1
   session_url=""
   if ! session_url="$(sdk_session_url_for_pack)"; then
     echo "    未推断 SessionURL，跳过 PC 库重链（可设 SHIELD_SDK_SESSION_URL）" >&2
@@ -949,7 +961,7 @@ pack_sdk() {
   if [[ "${SHIELD_SDK_SKIP_FETCH:-}" = "1" ]] \
     && [[ -x "$root/scripts/shield-sdk-metadata-stale.sh" ]] \
     && "$root/scripts/shield-sdk-metadata-stale.sh" "$root"; then
-    echo "==> 已有 SDK zip 但元数据是占位或未匹配，自动从 GitHub Release 拉取全量包…"
+    echo "==> 已有 SDK zip 但元数据占位、版本过旧或布局不符，自动从 GitHub Release 拉取全量包…"
     SHIELD_SDK_SKIP_FETCH=0
   fi
 
