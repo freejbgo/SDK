@@ -62,7 +62,7 @@
             <td>{{ c.instanceCount }}</td>
             <td>{{ c.createdAt }}</td>
             <td>{{ defaultsLabel(c) }}</td>
-            <td>
+            <td class="actions">
               <button
                 v-if="c.status === 'active'"
                 type="button"
