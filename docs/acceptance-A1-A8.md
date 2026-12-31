@@ -93,7 +93,7 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 | 观察 | 原始输出 |
 | --- | --- |
 | 游戏只连 `127.0.0.1` 与 `Shield_LocalPort(0)` | |
-| 源站日志对端 = 当前节点 `egress_ip`（IPv4 族）或 `egress_ip6`（IPv6 族） | |
+| 源站日志对端 = 当前节点 `egressIps` / `egressIps6` 中与规则同族的一条 | |
 
 ### A3 — 无源站泄漏
 
@@ -143,7 +143,7 @@ curl -sS --cacert deploy/certs/proxy.crt -X POST "https://127.0.0.1/v1/session" 
 1. 用 SDK 或 `127.0.0.1` + `Shield_LocalPort(0)` 建立连接并完成一次 `ping`/`pong`，记录源站日志里的对端（当前节点出口）。
 2. **停掉该节点的 node-agent**（systemd/k8s/手工均可），并确保外层 **5 秒内不要拉起**。
 3. 关闭旧连接后，在 **5 秒内** 再发起新的 `ping`（新 TCP/TLS 连接）。
-4. 判定：新 `pong` 在 5s 内到达；源站新日志对端等于**另一台**节点在同族上的 `egress_ip`（IPv4 源站）或 `egress_ip6`（IPv6 源站）。
+4. 判定：新 `pong` 在 5s 内到达；源站新日志对端等于**另一台**节点在同族上的 `egressIps`（IPv4 源站）或 `egressIps6`（IPv6 源站）。
 
 ```sh
 # 本机探测示例（PORT 来自 Shield_LocalPort(0) 或界面显示）
