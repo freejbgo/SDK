@@ -137,6 +137,7 @@ fi
 if [[ "$RUN_INSTALL" -eq 1 ]]; then
   echo "==> SHIELD_REBUILD_CONSOLE=1 ./install.sh"
   export SHIELD_REBUILD_CONSOLE=1
+  export SHIELD_REF="$REF"
   if [[ -f "$ROOT/deploy/sdk/shield-sdk.zip" ]]; then
     export SHIELD_SDK_SKIP_FETCH=1
   fi

@@ -985,8 +985,24 @@ pack_sdk() {
   exit 1
 }
 
+shield_console_vite_release() {
+  if [[ -n "${SHIELD_CONSOLE_RELEASE:-}" ]]; then
+    printf '%s' "$SHIELD_CONSOLE_RELEASE"
+    return
+  fi
+  if [[ -n "${SHIELD_SDK_RELEASE_TAG:-}" ]]; then
+    printf '%s' "$SHIELD_SDK_RELEASE_TAG"
+    return
+  fi
+  if [[ -n "${SHIELD_REF:-}" ]]; then
+    printf '%s' "$SHIELD_REF"
+    return
+  fi
+  printf 'dev'
+}
+
 build_console() {
-  local root="$1" js
+  local root="$1" js vite_release
   if [[ -f "$root/console/dist/index.html" && "${SHIELD_REBUILD_CONSOLE:-}" != "1" ]]; then
     return
   fi
@@ -994,7 +1010,9 @@ build_console() {
     echo "==> SHIELD_REBUILD_CONSOLE=1：删除旧 console/dist"
     rm -rf "$root/console/dist"
   fi
-  echo "==> 构建控制台"
+  vite_release="$(shield_console_vite_release)"
+  export VITE_RELEASE="$vite_release"
+  echo "==> 构建控制台（页脚版本 VITE_RELEASE=${vite_release}）"
   if host_node_ok; then
     local npm_reg=""
     if declare -F shield_npm_registry_for_build >/dev/null 2>&1; then
@@ -1008,11 +1026,11 @@ build_console() {
       (cd "$root/console" \
         && npm_config_registry="$npm_reg" npm_config_fetch_timeout="$fetch_ms" \
         npm_config_fetch_retries="$retries" npm_config_maxsockets="$maxsock" npm ci \
-        && npm_config_registry="$npm_reg" npm run build)
+        && npm_config_registry="$npm_reg" VITE_RELEASE="$vite_release" npm run build)
     else
       (cd "$root/console" \
         && npm_config_fetch_timeout="$fetch_ms" npm_config_fetch_retries="$retries" \
-        npm_config_maxsockets="$maxsock" npm ci && npm run build)
+        npm_config_maxsockets="$maxsock" npm ci && VITE_RELEASE="$vite_release" npm run build)
     fi
   else
   local npm_env=() image=node:20-bookworm-slim line
@@ -1028,6 +1046,7 @@ build_console() {
   fi
     docker run --rm \
     -e npm_config_cache=/tmp/npm-cache \
+    -e "VITE_RELEASE=${vite_release}" \
     "${npm_env[@]}" \
     -v "$root/console:/src" \
     -w /src \

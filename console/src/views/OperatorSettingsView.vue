@@ -30,6 +30,13 @@
           <input v-model="settings.showVersion" type="checkbox" />
           <span>{{ t('settings.showVersion') }}</span>
         </label>
+        <p class="hint">{{ t('settings.showVersionHint') }}</p>
+        <p v-if="settings.showVersion && !builtReleaseLabel" class="error">
+          {{ t('settings.showVersionNoBuildLabel') }}
+        </p>
+        <p v-else-if="settings.showVersion && builtReleaseLabel" class="hint">
+          {{ t('settings.showVersionPreview', { release: builtReleaseLabel }) }}
+        </p>
         <label>
           <span>{{ t('settings.timezone') }}</span>
           <input v-model="settings.timezone" type="text" required />
@@ -204,6 +211,8 @@ import { sessionUrlFromConsolePublicUrl } from '../sdkSessionUrl'
 
 const { t } = useI18n()
 const router = useRouter()
+
+const builtReleaseLabel = computed(() => import.meta.env.VITE_RELEASE?.trim() ?? '')
 
 const title = ref('')
 const settings = ref<OperatorSettings | null>(null)
