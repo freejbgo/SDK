@@ -57,6 +57,8 @@ jobs:
           ./scripts/stage-sdk-engine-bindings.sh "$staging"
           ./scripts/build-sdk-release-binaries.sh "$staging"
           ./scripts/stage-sdk-engine-bindings.sh "$staging" wire
+          chmod +x scripts/overlay-sdk-customer-platform-docs.sh
+          ./scripts/overlay-sdk-customer-platform-docs.sh "$staging"
           mkdir -p deploy/sdk-staging
           cp -a "$staging/." deploy/sdk-staging/
 

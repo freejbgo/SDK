@@ -239,7 +239,7 @@ int port = ShieldTunnel.LocalPort(0);
 | Android | `shield-mobile.aar` |
 | iOS | `ShieldMobile.xcframework` |
 
-步骤与伪代码见 `cocos/README.md`。
+步骤见 `cocos/README.md`；可复制 `cocos/native-bridge/android/ShieldBridge.kt` 到工程并按包名修改。
 
 ### uni-app
 

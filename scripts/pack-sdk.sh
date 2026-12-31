@@ -63,6 +63,10 @@ if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
   "$root/scripts/stage-sdk-engine-bindings.sh" "$staging" wire
 fi
 
+if [ -x "$root/scripts/overlay-sdk-customer-platform-docs.sh" ]; then
+  "$root/scripts/overlay-sdk-customer-platform-docs.sh" "$staging"
+fi
+
 zip_path="$outdir/shield-sdk.zip"
 rm -f "$zip_path"
 (

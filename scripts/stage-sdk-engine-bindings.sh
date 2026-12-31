@@ -80,7 +80,11 @@ if [ -f "$root/sdk-release/harmonyos/clink_entry/INTEGRATION.md" ]; then
     "$dest/harmonyos/clink_entry/INTEGRATION.md"
 fi
 
-cp "$root/sdk-release/cocos/README.md" "$dest/cocos/README.md"
+mkdir -p "$dest/cocos" "$dest/uni-app"
+cp -a "$root/sdk-release/cocos/." "$dest/cocos/"
+if [ -f "$root/sdk-release/uni-app/README.txt" ]; then
+  cp "$root/sdk-release/uni-app/README.txt" "$dest/uni-app/README.txt"
+fi
 
 wire_mobile_into_engines
 echo "stage-sdk-engine-bindings: staged flutter/unity/harmonyos/cocos under $dest"

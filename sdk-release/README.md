@@ -24,7 +24,8 @@ PC 版库的会话地址（SessionURL）已由运营在主控侧写入；移动�
 | `flutter/shield_clink/` | Flutter 插件与示例 |
 | `unity/` | `ShieldTunnel.cs` 与 `Plugins/` |
 | `harmonyos/clink_entry/` | 鸿蒙 DevEco 示例工程 |
-| `cocos/` | Cocos 接入说明 |
+| `cocos/` | Cocos 说明 + `native-bridge/` 示例 |
+| `uni-app/` | uni-app App 端接入说明 |
 | `docs/` | **对接指南（必读）** |
 
 ## 返回值（摘要）

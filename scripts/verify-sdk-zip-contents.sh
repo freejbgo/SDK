@@ -17,6 +17,14 @@ missing=0
 for path in \
   README.md \
   docs/sdk-integration-guide.md \
+  linux-x64/README.txt \
+  windows/README.txt \
+  android/README.txt \
+  ios/README.txt \
+  cocos/README.md \
+  cocos/README.txt \
+  cocos/native-bridge/android/ShieldBridge.kt \
+  uni-app/README.txt \
   android/shield-mobile.aar \
   ios/ShieldMobile.xcframework \
   linux-x64/libclink.so \
