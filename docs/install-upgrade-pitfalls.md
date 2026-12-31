@@ -64,7 +64,7 @@
 | `scripts/upgrade-control-source.sh` | 覆盖源码 + 备份 + `SHIELD_REBUILD_CONSOLE=1 install.sh` |
 | `scripts/compose-reload-proxy-control.sh` | 安全重载 proxy+control（**勿** parallel `restart proxy control`） |
 | `scripts/upgrade-backup-postgres.sh` | 仅 pg_dump（被 upgrade 调用） |
-| `scripts/upgrade-restore-postgres-if-empty.sh` | 客户/实例数为 0 时尝试恢复 |
+| `scripts/upgrade-restore-postgres-if-empty.sh` | **无**运营/客户/实例/节点时从备份恢复；仅有 `admin` 等新装状态**不会**触发 |
 | `node.sh` | 节点一条命令安装/覆盖 |
 | `scripts/reset-operator-password.sh` | 恢复库后重置运营控制台密码 |
 | `scripts/status.sh` | 本机栈与目录粗检 |
