@@ -185,6 +185,7 @@
     "trustWaitHeartbeat": "Wait for a heartbeat first",
     "trustWaitSpki": "Heartbeat received but no certificate fingerprint yet—check /etc/shield/server.crt and node-agent on the node.",
     "nodeGroup": "Node group",
+    "loadFailed": "Could not load nodes. Refresh or sign in again.",
     "apiErrors": {
       "name_taken": "That node name is already in use.",
       "host_taken": "That host name is already assigned to another node.",
@@ -192,7 +193,9 @@
       "invalid_body": "Invalid input. Check name, region, addresses, and node group.",
       "node_conflict": "Conflicts with an existing node. Change the name or dial addresses.",
       "create_node_failed": "Could not create the node. Try again later.",
-      "patch_node_failed": "Could not save changes. Try again later."
+      "patch_node_failed": "Could not save changes. Try again later.",
+      "forbidden": "You do not have permission for this action.",
+      "action_failed": "That action failed. Try again later."
     }
   },
   "nodeGroups": {

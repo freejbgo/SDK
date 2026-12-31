@@ -65,6 +65,8 @@
         <p v-if="copied" class="hint">{{ t('nodes.copied') }}</p>
       </div>
       </section>
+      <p v-if="listLoadError" class="error">{{ listLoadError }}</p>
+      <p v-if="actionApiError" class="error">{{ actionApiError }}</p>
       <div v-if="nodes.length" class="table-wrap">
       <table class="list">
         <thead>
@@ -244,6 +246,8 @@ const ipListError = ref('')
 const createApiError = ref('')
 const editIpListError = ref('')
 const editApiError = ref('')
+const listLoadError = ref('')
+const actionApiError = ref('')
 
 const editForm = reactive({
   name: '',
@@ -271,6 +275,19 @@ function nodeApiErrorMessage(code: string, kind: 'create' | 'patch'): string {
     return t(`nodes.apiErrors.${code}`)
   }
   return t(`nodes.apiErrors.${kind === 'patch' ? 'patch_node_failed' : 'create_node_failed'}`)
+}
+
+function nodeActionErrorMessage(code: string): string {
+  if (code === 'spki_required') {
+    return t('nodes.trustWaitSpki')
+  }
+  if (code === 'forbidden') {
+    return t('nodes.apiErrors.forbidden')
+  }
+  if (NODE_API_ERROR_CODES.has(code)) {
+    return t(`nodes.apiErrors.${code}`)
+  }
+  return t('nodes.apiErrors.action_failed')
 }
 
 function nodeBodyErrorMessage(key: OperatorNodeBodyErrorKey): string {
@@ -337,8 +354,10 @@ onMounted(async () => {
   try {
     await reloadGroups()
     await reloadNodes()
+    listLoadError.value = ''
   } catch {
     nodes.value = []
+    listLoadError.value = t('nodes.loadFailed')
   }
 })
 
@@ -386,9 +405,13 @@ async function onTrust(nodeID: string) {
     return
   }
   busyId.value = nodeID
+  actionApiError.value = ''
   try {
     await trustOperatorNode(nodeID)
     await reloadNodes()
+  } catch (e) {
+    const code = e instanceof Error ? e.message : ''
+    actionApiError.value = nodeActionErrorMessage(code)
   } finally {
     busyId.value = ''
   }
@@ -399,9 +422,13 @@ async function onUntrust(nodeID: string) {
     return
   }
   busyId.value = nodeID
+  actionApiError.value = ''
   try {
     await untrustOperatorNode(nodeID)
     await reloadNodes()
+  } catch (e) {
+    const code = e instanceof Error ? e.message : ''
+    actionApiError.value = nodeActionErrorMessage(code)
   } finally {
     busyId.value = ''
   }
@@ -463,9 +490,13 @@ async function onDelete(node: OperatorNode) {
     return
   }
   busyId.value = node.id
+  actionApiError.value = ''
   try {
     await deleteOperatorNode(node.id)
     await reloadNodes()
+  } catch (e) {
+    const code = e instanceof Error ? e.message : ''
+    actionApiError.value = nodeActionErrorMessage(code)
   } finally {
     busyId.value = ''
   }

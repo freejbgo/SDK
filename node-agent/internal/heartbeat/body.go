@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"shield/node-agent/internal/servercert"
+	"shield/node-agent/internal/shieldpaths"
 )
 
 const defaultServerCertPath = "/etc/shield/server.crt"
@@ -19,9 +20,22 @@ func setServerCertPathForTest(path string) {
 	serverCertPath = path
 }
 
+func heartbeatServerCertPath() string {
+	if serverCertPath != defaultServerCertPath {
+		return serverCertPath
+	}
+	return shieldpaths.ServerCert()
+}
+
 func loadSPKIForHeartbeat() (string, error) {
-	if _, err := os.Stat(serverCertPath); err == nil {
-		return servercert.SPKISha256FromFile(serverCertPath)
+	path := heartbeatServerCertPath()
+	if _, err := os.Stat(path); err == nil {
+		spki, err := servercert.SPKISha256FromFile(path)
+		if err != nil {
+			// Placeholder or partial write before cert install: omit SPKI, same as missing file.
+			return "", nil
+		}
+		return spki, nil
 	} else if !os.IsNotExist(err) {
 		return "", err
 	}
