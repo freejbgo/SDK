@@ -89,17 +89,6 @@ cp -a "$ROOT/deploy/.env" "$backup/"
 cp -a "$ROOT/deploy/certs" "$backup/"
 echo "==> 已备份 deploy/.env 与 deploy/certs 到 ${backup}"
 
-if [[ -x "$ROOT/scripts/upgrade-backup-postgres.sh" ]]; then
-  "$ROOT/scripts/upgrade-backup-postgres.sh" "$ROOT" "${backup}/shield-pre-upgrade.sql"
-elif [[ -f "$ROOT/deploy/compose.yaml" ]]; then
-  echo "警告: 未找到 upgrade-backup-postgres.sh，本次无法自动备份数据库（请先 upgrade 一次以更新 scripts/）。" >&2
-fi
-
-# 旧版 compose 未给 Postgres 挂卷时，整栈 down 会删掉容器内数据库。升级只覆盖文件并由 install.sh up --build。
-if [[ "$NO_DOWN" -eq 0 ]]; then
-  echo "==> 不执行 docker compose down（保留正在运行的数据库容器）"
-fi
-
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
@@ -118,6 +107,23 @@ done
 if [[ -z "$src" ]]; then
   echo "源码包结构不对（缺少 install.sh）。" >&2
   exit 1
+fi
+
+pg_backup_script=""
+if [[ -x "$ROOT/scripts/upgrade-backup-postgres.sh" ]]; then
+  pg_backup_script="$ROOT/scripts/upgrade-backup-postgres.sh"
+elif [[ -x "$src/scripts/upgrade-backup-postgres.sh" ]]; then
+  pg_backup_script="$src/scripts/upgrade-backup-postgres.sh"
+fi
+if [[ -n "$pg_backup_script" ]]; then
+  "$pg_backup_script" "$ROOT" "${backup}/shield-pre-upgrade.sql"
+else
+  echo "警告: 未找到 upgrade-backup-postgres.sh，本次无法自动备份数据库。" >&2
+fi
+
+# 旧版 compose 未给 Postgres 挂卷时，整栈 down 会删掉容器内数据库。升级只覆盖文件并由 install.sh up --build。
+if [[ "$NO_DOWN" -eq 0 ]]; then
+  echo "==> 不执行 docker compose down（保留正在运行的数据库容器）"
 fi
 
 echo "==> 覆盖源码（保留 deploy/.env、deploy/certs、deploy/sdk）"
