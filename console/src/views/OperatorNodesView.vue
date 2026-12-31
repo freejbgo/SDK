@@ -94,10 +94,18 @@
             <td class="cell-compact">{{ node.region }}</td>
             <td class="cell-compact">{{ node.isp || '—' }}</td>
             <td class="cell-compact">{{ node.nodeGroupName }}</td>
-            <td class="cell-addr">{{ formatAddressList(node.dialAddrs) }}</td>
-            <td class="cell-addr">{{ formatAddressList(node.egressIps) }}</td>
-            <td class="cell-addr">{{ formatAddressList(node.dialAddrs6) }}</td>
-            <td class="cell-addr">{{ formatAddressList(node.egressIps6) }}</td>
+            <td class="cell-addr" :title="formatAddressList(node.dialAddrs)">
+              {{ formatAddressList(node.dialAddrs) }}
+            </td>
+            <td class="cell-addr" :title="formatAddressList(node.egressIps)">
+              {{ formatAddressList(node.egressIps) }}
+            </td>
+            <td class="cell-addr" :title="formatAddressList(node.dialAddrs6)">
+              {{ formatAddressList(node.dialAddrs6) }}
+            </td>
+            <td class="cell-addr" :title="formatAddressList(node.egressIps6)">
+              {{ formatAddressList(node.egressIps6) }}
+            </td>
             <td class="cell-flag">{{ node.trusted ? t('nodes.trustedYes') : t('nodes.trustedNo') }}</td>
             <td class="cell-flag">{{ node.gostOk ? t('nodes.gostOkYes') : t('nodes.gostOkNo') }}</td>
             <td class="cell-compact">{{ node.lastHeartbeatAt ?? '' }}</td>
@@ -134,6 +142,7 @@
           </tr>
         </tbody>
       </table>
+      <p v-if="nodes.length" class="hint">{{ t('nodes.tableScrollHint') }}</p>
       <p v-if="nodes.length" class="hint">{{ t('nodes.manageHint') }}</p>
       </div>
       <section v-if="editingNode" class="panel edit-panel">
