@@ -36,7 +36,8 @@ sdk_host_from_console_public_url() {
 
 sdk_api_host_from_console_url() {
   raw="$1"
-  host="" main=""
+  host=""
+  main=""
   host=$(sdk_host_from_console_public_url "$raw") || return 1
   main=$(sdk_main_domain_from_hostname "$host") || return 1
   printf 'api.%s' "$main"

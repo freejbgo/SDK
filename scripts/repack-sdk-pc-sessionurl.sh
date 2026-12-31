@@ -2,9 +2,6 @@
 # Re-link Win/Linux libs in deploy/sdk/shield-sdk.zip with a new SessionURL (on the main-control host).
 # Invoked as `sh` from the control container (Alpine).
 set -eu
-if (set -o pipefail) 2>/dev/null; then
-  set -o pipefail
-fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 zip_path="${SHIELD_SDK_PACKAGE_PATH:-$root/deploy/sdk/shield-sdk.zip}"
