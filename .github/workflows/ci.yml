@@ -48,7 +48,7 @@ jobs:
           go test ./control/... -count=1 -short
           go vet ./control/...
           staticcheck ./control/...
-          (cd control && govulncheck ./...)
+          (cd control && go run golang.org/x/vuln/cmd/govulncheck@latest ./...)
           (cd console && npm ci && node check-locales.mjs && npm run typecheck && npm run build)
           (cd console && npm run check-control-install-url)
           (cd console && npm run check-node-install-command)

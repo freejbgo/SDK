@@ -56,5 +56,5 @@ go vet ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/...
 staticcheck ./control/... ./node-agent/... ./proof/... ./sdk-core/... ./testwait/...
 
 for mod in control node-agent proof sdk-core testwait; do
-  (cd "$ROOT/$mod" && govulncheck ./...)
+  (cd "$ROOT/$mod" && go run golang.org/x/vuln/cmd/govulncheck@latest ./...)
 done
