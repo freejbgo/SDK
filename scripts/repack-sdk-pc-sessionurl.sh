@@ -33,6 +33,9 @@ echo "==> 重链 PC SDK SessionURL（覆盖 $zip_path）: $session_url"
 if command -v docker >/dev/null 2>&1; then
   zip_dir="$(cd "$(dirname "$zip_path")" && pwd)"
   zip_base="$(basename "$zip_path")"
+  # When this script runs inside the control container, docker -v sources are host paths.
+  docker_src_root="${SHIELD_HOST_INSTALL_ROOT:-$root}"
+  docker_zip_dir="${SHIELD_HOST_SDK_OUT_DIR:-$zip_dir}"
   go_image=golang:1.26.12-alpine
   # configure-docker-mirror.sh is bash-only; control Alpine image has sh, not bash.
   if command -v bash >/dev/null 2>&1 && [ -f "$root/deploy/configure-docker-mirror.sh" ]; then
@@ -42,8 +45,8 @@ if command -v docker >/dev/null 2>&1; then
     docker pull "$go_image"
   fi
   docker run --rm \
-    -v "$root:/src:ro" \
-    -v "$zip_dir:/sdk-out:rw" \
+    -v "$docker_src_root:/src:ro" \
+    -v "$docker_zip_dir:/sdk-out:rw" \
     -w /src \
     -e "SHIELD_SDK_SESSION_URL=${SHIELD_SDK_SESSION_URL}" \
     -e "SHIELD_SDK_MERGE_ZIP=/sdk-out/$zip_base" \

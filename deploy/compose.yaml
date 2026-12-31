@@ -75,6 +75,9 @@ services:
       CA_DIR: /var/lib/shield
       SDK_PACKAGE_PATH: /usr/share/shield/sdk/shield-sdk.zip
       SHIELD_INSTALL_ROOT: /shield-install
+      # Host paths for docker run -v when control invokes SDK repack via the socket.
+      SHIELD_HOST_INSTALL_ROOT: ${SHIELD_INSTALL_ROOT:-/opt/shield}
+      SHIELD_HOST_SDK_OUT_DIR: ${SHIELD_INSTALL_ROOT:-/opt/shield}/deploy/sdk
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
       OPERATOR_LOGIN_NAME: ${OPERATOR_LOGIN_NAME:-}
       OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
