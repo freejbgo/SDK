@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/forwardrules"
 )
 
 func insertTestInstanceWithStatus(t *testing.T, pool *pgxpool.Pool, ctx context.Context, customerID, instanceID uuid.UUID, name, status string) {
@@ -25,8 +26,8 @@ func insertTestInstanceWithStatus(t *testing.T, pool *pgxpool.Pool, ctx context.
 	}
 }
 
-func insert64ForwardRules(t *testing.T, pool *pgxpool.Pool, ctx context.Context, instanceID uuid.UUID) {
-	for i := 0; i < 64; i++ {
+func insertMaxGlobalForwardRules(t *testing.T, pool *pgxpool.Pool, ctx context.Context, instanceID uuid.UUID) {
+	for i := 0; i < forwardrules.MaxGlobalRules; i++ {
 		name := fmt.Sprintf("r%d", i)
 		_, err := pool.Exec(ctx, `
 			INSERT INTO forward_rules (instance_id, name, local_port, node_port, origin_host, origin_port)

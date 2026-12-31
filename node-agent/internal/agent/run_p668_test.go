@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"shield/node-agent/internal/agent"
+	"shield/node-agent/internal/align"
 	"shield/node-agent/internal/apipassword"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/nodesecret"
@@ -59,7 +60,7 @@ func TestRunAlignSkipsGostMutationsWhenDesiredExceeds64P668(t *testing.T) {
 	originPort := freePort(t)
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
-		"services":    desiredServiceEntries(t, 65, originPort),
+		"services":    desiredServiceEntries(t, align.MaxGlobalRules+1, originPort),
 	})
 	var heartbeats atomic.Uint32
 	stub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

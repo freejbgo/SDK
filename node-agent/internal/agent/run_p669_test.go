@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"shield/node-agent/internal/agent"
+	"shield/node-agent/internal/align"
 	"shield/node-agent/internal/apipassword"
 	"shield/node-agent/internal/heartbeat"
 	"shield/node-agent/internal/nodeconfig"
@@ -52,7 +53,7 @@ func TestRunReportsGostNotOkWhenDesiredExceeds64P669(t *testing.T) {
 	originPort := freePort(t)
 	respBody, _ := json.Marshal(map[string]any{
 		"configEpoch": 1,
-		"services":    desiredServiceEntries(t, 65, originPort),
+		"services":    desiredServiceEntries(t, align.MaxGlobalRules+1, originPort),
 	})
 
 	var mu sync.Mutex

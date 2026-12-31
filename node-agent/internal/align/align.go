@@ -14,12 +14,13 @@ import (
 	"shield/node-agent/internal/shieldpaths"
 )
 
-const maxRules = 64
+// MaxGlobalRules is the platform-wide cap; keep in sync with control/internal/forwardrules.MaxGlobalRules.
+const MaxGlobalRules = 256
 
 // Apply reconciles gost services with desired rules from the heartbeat response (§10).
 func Apply(ctx context.Context, desired []heartbeat.DesiredService) error {
-	if len(desired) > maxRules {
-		return fmt.Errorf("desired rules exceed %d", maxRules)
+	if len(desired) > MaxGlobalRules {
+		return fmt.Errorf("desired rules exceed %d", MaxGlobalRules)
 	}
 	raw, err := gostapi.GetServices(ctx)
 	if err != nil {

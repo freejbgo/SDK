@@ -142,8 +142,6 @@
           </tr>
         </tbody>
       </table>
-      <p v-if="nodes.length" class="hint">{{ t('nodes.tableScrollHint') }}</p>
-      <p v-if="nodes.length" class="hint">{{ t('nodes.manageHint') }}</p>
       </div>
       <section v-if="editingNode" class="panel edit-panel">
         <h2 class="panel-title">{{ t('nodes.editTitle', { name: editingNode.name }) }}</h2>
