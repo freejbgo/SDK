@@ -48,6 +48,10 @@ if ! grep -q '/usr/share/shield/console' nginx.conf; then
   echo "nginx.conf: expected console static root mount path"
   exit 1
 fi
+if ! grep -q 'index index.html;' nginx.conf; then
+  echo "nginx.conf: expected index index.html for console / (avoid 403 directory index)"
+  exit 1
+fi
 if ! grep -q 'client_max_body_size 1m;' nginx.conf; then
   echo "nginx.conf: expected client_max_body_size 1m"
   exit 1
