@@ -56,7 +56,11 @@ if [ -d "$root/demo/unity/Plugins/Android" ]; then
 fi
 rm -f "$dest/unity/README.md"
 
-cp -a "$root/sdk-release/cocos/." "$dest/cocos/"
+if [ -d "$root/sdk-release/cocos" ]; then
+  cp -a "$root/sdk-release/cocos/." "$dest/cocos/"
+else
+  echo "stage-sdk-engine-bindings: warn: missing sdk-release/cocos" >&2
+fi
 rm -f "$dest/cocos/README.md"
 
 rm -rf "$dest/harmonyos/clink_entry" "$dest/harmonyos/napi"

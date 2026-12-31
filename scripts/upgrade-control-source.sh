@@ -20,7 +20,7 @@ usage() {
   可在任意目录执行；默认 SHIELD_INSTALL_ROOT=/opt/shield（不必 cd 到该目录）。
 
 说明:
-  - 下载 GitHub main（或 SHIELD_REF）源码包，覆盖 INSTALL_DIR 下的 console、control、scripts、install.sh 等。
+  - 下载 GitHub main（或 SHIELD_REF）源码包，覆盖 INSTALL_DIR 下的 console、control、scripts、sdk-release、sdk-core、demo、install.sh 等。
   - 不覆盖 deploy/.env、deploy/certs；默认不覆盖 deploy/sdk（本脚本从不删 sdk）。
   - 升级前自动 pg_dump 备份到 /root/shield-backup-*/shield-pre-upgrade.sql；**不执行**整栈 docker compose down（避免旧版未挂卷的 Postgres 容器被删后数据丢失）。
   - 删除 console/dist 与 node_modules，并以 SHIELD_REBUILD_CONSOLE=1 执行 install.sh；若升级后库内无客户/实例且备份存在，会自动尝试恢复。
@@ -131,6 +131,13 @@ fi
 echo "==> 覆盖源码（保留 deploy/.env、deploy/certs、deploy/sdk）"
 cp -a "$src/install.sh" "$ROOT/"
 cp -a "$src/console" "$src/control" "$src/scripts" "$src/docs" "$ROOT/"
+# pack-sdk / PC 重链依赖 demo 引擎目录与 sdk-release 客户文档模板（升级须同步，不能只更新 scripts）
+for extra in sdk-release sdk-core demo; do
+  if [[ -d "$src/$extra" ]]; then
+    rm -rf "${ROOT:?}/$extra"
+    cp -a "$src/$extra" "$ROOT/"
+  fi
+done
 if [[ -d "$src/proof" ]]; then
   cp -a "$src/proof" "$ROOT/"
 fi
@@ -142,7 +149,7 @@ for item in "$src/deploy"/*; do
   cp -a "$item" "$ROOT/deploy/"
 done
 
-rm -rf "$ROOT/console/dist" "$ROOT/console/node_modules"
+rm -rf "${ROOT:?}/console/dist" "${ROOT:?}/console/node_modules"
 echo "==> 已删除旧 console/dist"
 
 if ! grep -q "noreply{'@'}" "$ROOT/console/src/locales/zh-Hans.json" 2>/dev/null; then

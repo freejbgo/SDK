@@ -19,13 +19,14 @@
 | **`upgrade-control-source.sh`（当前版）** | 先拉 tar 再 **pg_dump**；不整栈 `down`；备份到 `/root/shield-backup-*/shield-pre-upgrade.sql`。若实例/节点/客户用户均为 0，会 **DROP DATABASE** 后整库导入备份（不能向已有 migrate 的库直灌 dump）。**首次**出现 `Volume shield-pg-data Created` 表示新卷空库，需靠备份恢复或迁旧卷。 |
 | **旧版升级脚本 + 旧 compose（无 Postgres 卷）** | `docker compose down` 会删掉容器内数据库 → 后台变「空」。若有该次备份 SQL，可手工 `psql` 导入恢复。 |
 | **`docker compose down -v`** | 删除命名卷 → **数据库与 Redis 持久数据全没**。仅用于「整站清空重装」。 |
-| **只执行 `install.sh`（不先 upgrade 覆盖源码）** | **不删库**，但也不会更新 `control`/`console` 源码，你以为升了其实没有。 |
+| **只执行 `install.sh`（不先 upgrade 覆盖源码）** | **不删库**，但也不会更新 `control`/`console`/`sdk-release` 等；PC 重链会报缺目录或 SDK 校验失败。 |
 
 ## SDK 包与版本号
 
 | 现象 | 原因 / 处理 |
 | --- | --- |
 | 下载页版本显示 `main` | `deploy/sdk/shield-sdk.json` 仍是占位；升级脚本在元数据过时时会 **自动拉 GitHub Release**（需主控能访问 `github.com`）。 |
+| 升级后报 SDK 完整性 / 缺 `linux-x64/README.txt` | 本地仍是 **v1** 全量 zip，而校验规则已是 **2.x 客户文档布局**。先 `unset SHIELD_SDK_SKIP_FETCH` 并设 `SHIELD_SDK_RELEASE_TAG=v2.0.0` 重跑 `install.sh`，或重新跑已包含 `sdk-release` 同步的 `upgrade-control-source.sh`。 |
 | 无 Release / 无外网 | 预置全量 `deploy/sdk/shield-sdk.zip` + 配套 json，或 `SHIELD_SDK_PREFETCH_URL`；见 [sdk-release-ops.md](sdk-release-ops.md)。 |
 | 客户下的 zip | 与 `deploy/sdk/` 挂载同一文件，**没有**「内测包 / 正式包」两套下载接口。 |
 

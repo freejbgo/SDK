@@ -27,7 +27,11 @@ for sub in linux-x64 windows android ios uni-app; do
 done
 
 mkdir -p "$target/cocos"
-cp -a "$root/sdk-release/cocos/." "$target/cocos/"
+if [ -d "$root/sdk-release/cocos" ]; then
+  cp -a "$root/sdk-release/cocos/." "$target/cocos/"
+else
+  echo "overlay-sdk-customer-platform-docs: warn: missing sdk-release/cocos (upgrade sdk-release?)" >&2
+fi
 rm -f "$target/cocos/README.md"
 
 mkdir -p "$target/uni-app"
