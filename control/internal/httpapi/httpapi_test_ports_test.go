@@ -1,5 +1,7 @@
 package httpapi_test
 
+import "shield/control/internal/forwardrules"
+
 // Named ports for HTTP API tests: JSON fields and DB seed values for customer localPort,
 // operator-assigned nodePort, and node heartbeat listeningPorts. They are not ephemeral
 // loopback binds in these tests; naming them avoids scattering magic numbers across files.
@@ -18,16 +20,16 @@ const (
 	testNodePortC = 20003
 	testNodePortD = 20004
 
-	testListenPortBelowForwardRange = 14335
-	testListenPortAboveForwardRange = 65536
+	testListenPortBelowForwardRange = forwardrules.NodePortMin - 1
+	testListenPortAboveForwardRange = forwardrules.NodePortMax + 1
 	testListenPortAltInForwardRange = 21000
 
 	testWellKnownHTTPPort = 80
 
-	testForwardNodePortMin       = 14336
-	testForwardNodePortMax       = 65535
+	testForwardNodePortMin       = forwardrules.NodePortMin
+	testForwardNodePortMax       = forwardrules.NodePortMax
 	testGlobalLimitLocalPortBase = 14000
-	testGlobalLimitNodePortBase  = 14336
+	testGlobalLimitNodePortBase  = forwardrules.NodePortMin
 	testListOriginSeedLocalPort  = 15010
 
 	testOriginTrimLocalPortA = 15020

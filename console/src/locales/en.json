@@ -80,6 +80,7 @@
     "ruleName": "Name",
     "ruleLocalPort": "Local port",
     "ruleNodePort": "Public port",
+    "rulesPortsHint": "Set local and origin ports yourself (1024–65535). Public (node) ports are assigned automatically (14336–65535) for players to reach access nodes—not entered on this form.",
     "ruleOriginHost": "Origin host",
     "ruleOriginPort": "Origin port",
     "ruleSave": "Save",

@@ -60,6 +60,7 @@
       </section>
       <section class="rules">
         <h2>{{ t('instances.rulesHeading') }}</h2>
+        <p class="hint">{{ t('instances.rulesPortsHint') }}</p>
         <p v-if="ruleSaveNotice" class="rule-notice">{{ ruleSaveNotice }}</p>
         <form
           v-if="instance?.status === 'active'"
