@@ -57,7 +57,8 @@ jobs:
           ./scripts/stage-sdk-engine-bindings.sh "$staging"
           ./scripts/build-sdk-release-binaries.sh "$staging"
           ./scripts/stage-sdk-engine-bindings.sh "$staging" wire
-          chmod +x scripts/overlay-sdk-customer-platform-docs.sh
+          chmod +x scripts/overlay-sdk-customer-platform-docs.sh scripts/sanitize-sdk-staging-customer.sh \
+            scripts/verify-sdk-zip-customer-leaks.sh
           ./scripts/overlay-sdk-customer-platform-docs.sh "$staging"
           mkdir -p deploy/sdk-staging
           cp -a "$staging/." deploy/sdk-staging/
@@ -119,7 +120,8 @@ jobs:
           rm -f staging/docs/platform-integration.md \
             staging/docs/mobile-unity-uniapp.md staging/docs/sdk-core-v2-clink.md
           chmod +x scripts/pack-sdk.sh scripts/stage-sdk-engine-bindings.sh \
-            scripts/overlay-sdk-customer-platform-docs.sh scripts/write-shield-sdk-json.sh
+            scripts/overlay-sdk-customer-platform-docs.sh scripts/sanitize-sdk-staging-customer.sh \
+            scripts/write-shield-sdk-json.sh scripts/verify-sdk-zip-customer-leaks.sh
           ./scripts/stage-sdk-engine-bindings.sh staging wire
           ./scripts/overlay-sdk-customer-platform-docs.sh staging
 

@@ -107,8 +107,8 @@ import mobile.Shield
 
 fun startTunnel(instanceId: String, key: String): Int {
     val s = Shield()
-    val code = s.init(instanceId, key).toInt()
-    if (code != 150) return code
+    val code = s.init(instanceId, key)
+    if (code != 150L) return code.toInt()
     val port = s.localPort(0).toInt()
     // 后台线程：Socket("127.0.0.1", port)
     return 150

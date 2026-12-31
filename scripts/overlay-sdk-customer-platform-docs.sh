@@ -11,6 +11,12 @@ if [ -z "$target" ]; then
 fi
 
 cp "$root/sdk-release/README.md" "$target/README.md"
+mkdir -p "$target/docs"
+cp "$root/docs/sdk-integration-guide.md" "$target/docs/sdk-integration-guide.md"
+rm -f \
+  "$target/docs/platform-integration.md" \
+  "$target/docs/mobile-unity-uniapp.md" \
+  "$target/docs/sdk-core-v2-clink.md"
 
 for sub in linux-x64 windows android ios uni-app; do
   mkdir -p "$target/$sub"
@@ -58,6 +64,10 @@ if [ -d "$target/flutter/shield_clink/example" ]; then
     cp "$root/sdk-release/flutter/shield_clink/example/README.txt" \
     "$target/flutter/shield_clink/example/README.txt"
   rm -f "$target/flutter/shield_clink/example/README.md"
+fi
+
+if [ -x "$root/scripts/sanitize-sdk-staging-customer.sh" ]; then
+  "$root/scripts/sanitize-sdk-staging-customer.sh" "$target"
 fi
 
 echo "overlay-sdk-customer-platform-docs: platform README.txt under $target"

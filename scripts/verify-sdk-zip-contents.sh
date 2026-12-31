@@ -24,6 +24,9 @@ for path in \
   cocos/README.txt \
   cocos/native-bridge/android/ShieldBridge.kt \
   uni-app/README.txt \
+  flutter/README.txt \
+  unity/README.txt \
+  harmonyos/README.txt \
   android/shield-mobile.aar \
   ios/ShieldMobile.xcframework \
   linux-x64/libclink.so \
@@ -47,6 +50,11 @@ size="$(wc -c <"$zip" | tr -d ' ')"
 if [ "$size" -lt 100000 ]; then
   echo "verify-sdk-zip-contents: zip only ${size} bytes; expected full CI build (>>100KiB)" >&2
   exit 1
+fi
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+if [ -x "$root/scripts/verify-sdk-zip-customer-leaks.sh" ]; then
+  "$root/scripts/verify-sdk-zip-customer-leaks.sh" "$zip"
 fi
 
 echo "verify-sdk-zip-contents: ok ($size bytes)"
