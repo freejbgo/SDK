@@ -20,4 +20,6 @@
 
 **规格全书**（含历史 P 行审计）：[施工报告.md](施工报告.md) — 运维通常只需上表链接。
 
+**文档维护**（研发）：节点四数组 API 措辞批量对齐可运行 `python3 scripts/sync-docs-node-addresses.py`（§14 P 行字段名）与 `python3 scripts/reword-docs-dual-stack-arrays.py`（「第一对/第二对」→ 四列表字段名）；[development-report.md](development-report.md)、[operator-guide.md](operator-guide.md) 等运维/研发文档须与施工报告 §9.9 一致。
+
 **不做**（须先增订施工报告）：内置 CDN、智能 DNS、对象存储。运营可在源站前自建 CDN 回源，见 [operator-guide.md](operator-guide.md)。
