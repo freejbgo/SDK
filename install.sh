@@ -986,6 +986,7 @@ pack_sdk() {
 }
 
 shield_console_vite_release() {
+  local root="${1:-}" sdk_json v
   if [[ -n "${SHIELD_CONSOLE_RELEASE:-}" ]]; then
     printf '%s' "$SHIELD_CONSOLE_RELEASE"
     return
@@ -994,11 +995,21 @@ shield_console_vite_release() {
     printf '%s' "$SHIELD_SDK_RELEASE_TAG"
     return
   fi
-  if [[ -n "${SHIELD_REF:-}" ]]; then
+  if [[ -n "$root" ]]; then
+    sdk_json="$root/deploy/sdk/shield-sdk.json"
+    if [[ -f "$sdk_json" ]]; then
+      v="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$sdk_json" | head -n 1)"
+      if [[ -n "$v" && "$v" != dev ]]; then
+        printf '%s' "$v"
+        return
+      fi
+    fi
+  fi
+  if [[ -n "${SHIELD_REF:-}" ]] && [[ "$SHIELD_REF" =~ ^v[0-9A-Za-z._-]+$ ]]; then
     printf '%s' "$SHIELD_REF"
     return
   fi
-  printf 'dev'
+  printf ''
 }
 
 build_console() {
@@ -1010,9 +1021,13 @@ build_console() {
     echo "==> SHIELD_REBUILD_CONSOLE=1：删除旧 console/dist"
     rm -rf "$root/console/dist"
   fi
-  vite_release="$(shield_console_vite_release)"
+  vite_release="$(shield_console_vite_release "$root")"
   export VITE_RELEASE="$vite_release"
-  echo "==> 构建控制台（页脚版本 VITE_RELEASE=${vite_release}）"
+  if [[ -n "$vite_release" ]]; then
+    echo "==> 构建控制台（页脚版本 VITE_RELEASE=${vite_release}）"
+  else
+    echo "==> 构建控制台（未设置页脚版本；勾选「页脚显示版本号」前请 export SHIELD_CONSOLE_RELEASE=v* 或配置 deploy/sdk）"
+  fi
   if host_node_ok; then
     local npm_reg=""
     if declare -F shield_npm_registry_for_build >/dev/null 2>&1; then

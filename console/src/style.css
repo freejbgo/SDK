@@ -528,6 +528,38 @@ button[type='submit']:hover:not(:disabled),
   word-break: break-all;
 }
 
+.table-wrap .list {
+  width: max-content;
+  min-width: 100%;
+  table-layout: auto;
+}
+
+.table-wrap .list th,
+.table-wrap .list td {
+  vertical-align: middle;
+}
+
+.table-wrap .list th {
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.8rem;
+}
+
+.table-wrap .list td.detail {
+  max-width: none;
+  word-break: normal;
+  white-space: nowrap;
+}
+
+.table-wrap .list td.actions {
+  white-space: nowrap;
+}
+
+.table-wrap .list td.actions button {
+  margin-right: 0.35rem;
+}
+
 .nodes-table {
   width: max-content;
   min-width: 100%;

@@ -18,7 +18,8 @@
           {{ t('instances.createKey') }}
         </button>
         <p v-if="revealedKey" class="revealed-key">{{ revealedKey }}</p>
-        <table v-if="keys.length" class="list">
+        <div v-if="keys.length" class="table-wrap">
+        <table class="list">
           <thead>
             <tr>
               <th>{{ t('instances.keyPrefix') }}</th>
@@ -43,6 +44,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </section>
       <section class="rules">
         <h2>{{ t('instances.rulesHeading') }}</h2>
@@ -72,7 +74,8 @@
           <button type="submit" :disabled="creatingRule">{{ t('instances.ruleCreate') }}</button>
         </form>
         <p v-if="createRuleError" class="error">{{ createRuleErrorMessage }}</p>
-        <table v-if="rules.length" class="list">
+        <div v-if="rules.length" class="table-wrap">
+        <table class="list">
           <thead>
             <tr>
               <th>{{ t('instances.ruleName') }}</th>
@@ -125,6 +128,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </section>
     </main>
   </AppShell>

@@ -30,13 +30,6 @@
           <input v-model="settings.showVersion" type="checkbox" />
           <span>{{ t('settings.showVersion') }}</span>
         </label>
-        <p class="hint">{{ t('settings.showVersionHint') }}</p>
-        <p v-if="settings.showVersion && !builtReleaseLabel" class="error">
-          {{ t('settings.showVersionNoBuildLabel') }}
-        </p>
-        <p v-else-if="settings.showVersion && builtReleaseLabel" class="hint">
-          {{ t('settings.showVersionPreview', { release: builtReleaseLabel }) }}
-        </p>
         <label>
           <span>{{ t('settings.timezone') }}</span>
           <input v-model="settings.timezone" type="text" required />
@@ -139,9 +132,7 @@
           <input type="file" accept="image/png,image/x-icon,.ico" @change="onFaviconSelected" />
         </label>
         <p v-if="faviconError" class="error">{{ t('settings.faviconUploadFailed') }}</p>
-        <p class="hint">{{ t('settings.faviconUploadHint') }}</p>
         <img v-if="faviconSrc" class="favicon-preview" :src="faviconSrc" alt="" width="48" height="48" />
-        <p v-if="faviconOk" class="hint">{{ t('settings.faviconUploadOk') }}</p>
         <section class="cdn-wizard">
           <h2 class="section">{{ t('settings.cdnWizardHeading') }}</h2>
           <p class="hint">{{ t('settings.cdnWizardIntro') }}</p>
@@ -212,8 +203,6 @@ import { sessionUrlFromConsolePublicUrl } from '../sdkSessionUrl'
 const { t } = useI18n()
 const router = useRouter()
 
-const builtReleaseLabel = computed(() => import.meta.env.VITE_RELEASE?.trim() ?? '')
-
 const title = ref('')
 const settings = ref<OperatorSettings | null>(null)
 /** Snapshot after last load/save; PATCH sends only fields that differ. */
@@ -223,7 +212,6 @@ const logoSrc = ref('')
 const faviconSrc = ref('')
 const logoError = ref(false)
 const faviconError = ref(false)
-const faviconOk = ref(false)
 const cdnCopied = ref(false)
 const copyEnvFailed = ref(false)
 const sdkRepacking = ref(false)
@@ -416,7 +404,6 @@ async function onLogoSelected(ev: Event) {
 
 async function onFaviconSelected(ev: Event) {
   faviconError.value = false
-  faviconOk.value = false
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) {
@@ -425,10 +412,6 @@ async function onFaviconSelected(ev: Event) {
   try {
     await uploadOperatorFavicon(file)
     await reloadBrandingPreviews()
-    faviconOk.value = true
-    window.setTimeout(() => {
-      faviconOk.value = false
-    }, 3000)
   } catch {
     faviconError.value = true
   } finally {
