@@ -64,14 +64,18 @@ chmod +x upgrade-control-source.sh
 sudo ./upgrade-control-source.sh
 ```
 
-脚本会：备份 `deploy/.env` 与 `deploy/certs` → `docker compose down`（**不加** `-v`，数据卷保留）→ 下载 `main` 源码包 → 覆盖 `console`、`control`、`scripts`、`install.sh` 等（**不**覆盖 `.env`、`certs`、`deploy/sdk`）→ 删除旧 `console/dist` → `SHIELD_REBUILD_CONSOLE=1 ./install.sh`。本地已有 `deploy/sdk/shield-sdk.zip` 时会设 `SHIELD_SDK_SKIP_FETCH=1`，避免重复拉 Release。
+脚本会：备份 `deploy/.env`、`deploy/certs`，并在 Postgres 还在跑时 **pg_dump** 到同目录 `shield-pre-upgrade.sql` → **不**执行整栈 `docker compose down`（旧版未给 Postgres 挂数据卷时，`down` 会删掉容器内库）→ 下载 `main` 源码包 → 覆盖 `console`、`control`、`scripts`、`install.sh` 等（**不**覆盖 `.env`、`certs`、`deploy/sdk`）→ 删除旧 `console/dist` → `SHIELD_REBUILD_CONSOLE=1 ./install.sh`。升级后若发现实例/节点数为 0 且备份存在，会**自动尝试恢复**该 SQL。新版 `compose.yaml` 为 Postgres/Redis 使用命名数据卷，此后重启不再丢库。
+
+若你**已经**因旧脚本升级导致后台变空：到 `/root/shield-backup-时间戳/` 找 `shield-pre-upgrade.sql`（若有），在主控执行  
+`docker compose -f /opt/shield/deploy/compose.yaml --env-file /opt/shield/deploy/.env exec -T postgres psql -U shield -d shield < /root/shield-backup-…/shield-pre-upgrade.sql`  
+恢复（先停写、确认备份文件大小非 0）。
 
 | 变量 / 选项 | 含义 |
 | --- | --- |
 | `SHIELD_INSTALL_ROOT` | 安装目录，默认 `/opt/shield` |
 | `SHIELD_REF` | 分支，默认 `main` |
 | `--no-install` | 只覆盖源码，不执行 `install.sh` |
-| `--no-down` | 不停止 compose（仅换文件时用） |
+| `--no-down` | 保留选项；当前默认已不整栈 down |
 
 **自检控制台是否已换新前端包**（`console/dist` 不在 Git 里，必须在主控上构建）：
 
@@ -155,6 +159,12 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 | **运营** | 节点（区域、运营商、拨号/出口、节点组）、安装 `node.sh`、心跳、**信任**；把实例绑到独享节点组（可选）。 |
 
 全平台共用 **一个** SessionURL（如 `https://api.主域/v1/session`）；实例用 **UUID + 密钥** 区分，主控只下发该实例的规则与合格节点列表。
+
+### 节点重装（主控删掉节点后，机器上程序还在）
+
+主控「删除节点」只删**平台记录**与证书关系，**不会** SSH 到机器卸载 `node-agent`。要在同一台机器上**换一个新节点**（新 ID / 新密钥）或**覆盖重装**，在节点上 **root** 执行主控「创建节点」页复制的**整条** `node.sh …` 即可；脚本会重写 `/etc/shield/node.secret`、`server.crt` 等并 `systemctl restart shield-node-agent`。一般**不需要**先手动删目录。
+
+若要彻底清空再装（可选）：`systemctl stop shield-node-agent` 后删除 `/etc/shield/node.secret`、`/etc/shield/node.json`、`/etc/shield/server.crt`、`/etc/shield/server.key`，再执行新安装命令。`node.sh` **不会**自动升级二进制；要换新版本节点程序，重新跑一遍安装命令会重新编译并覆盖 `/usr/local/bin/node-agent`。
 
 ### 节点增删与改 IP
 
