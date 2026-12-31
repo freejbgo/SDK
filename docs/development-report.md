@@ -107,7 +107,7 @@ CREATE TABLE node_egress_addresses (
 
 ### 3.3 API 变更
 
-**创建节点** `POST /v1/operator/nodes`（**仅**接受多地址字段；**拒绝**已删除的单字段 `dialAddr` / `dialAddr6` / `egressIp` 请求体）：
+**创建节点** `POST /v1/operator/nodes`（**仅**接受 `dialAddrs` / `egressIps` / `dialAddrs6` / `egressIps6` 数组；**拒绝**已删除的单字段 `dialAddr` / `dialAddr6` / `egressIp` / `egressIp6` 及未知 JSON 键）：
 
 ```json
 {
