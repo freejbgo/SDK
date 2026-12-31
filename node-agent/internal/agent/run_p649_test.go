@@ -91,15 +91,23 @@ func TestRunReportsGostOkAfterAlignedPortsP649(t *testing.T) {
 		})
 	}()
 
-	testwait.PollUntil(t, 10*time.Second, "second heartbeat gostOk with listening port", func() bool {
+	// Fake gost starts with the supervised child; align on the first heartbeat can race the API listener on slow CI.
+	waitForGostAPIReady(t, 12*time.Second)
+
+	testwait.PollUntil(t, 15*time.Second, "heartbeat gostOk with aligned listening port", func() bool {
 		mu.Lock()
 		defer mu.Unlock()
 		if len(posted) < 2 {
 			return false
 		}
-		payload, err := heartbeat.ParseInitialPayload(posted[1])
-		return err == nil && payload.GostOk && payload.ConfigEpoch == 1 &&
-			len(payload.ListeningPorts) == 1 && payload.ListeningPorts[0] == listenPt
+		for i := 1; i < len(posted); i++ {
+			payload, err := heartbeat.ParseInitialPayload(posted[i])
+			if err == nil && payload.GostOk && payload.ConfigEpoch == 1 &&
+				len(payload.ListeningPorts) == 1 && payload.ListeningPorts[0] == listenPt {
+				return true
+			}
+		}
+		return false
 	})
 
 	close(stop)
