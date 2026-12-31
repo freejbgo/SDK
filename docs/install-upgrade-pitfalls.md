@@ -49,6 +49,7 @@
 | --- | --- |
 | nginx 日志 `directory index of .../console/ is forbidden` | `deploy/nginx.conf` 的 `location /` 须有 **`index index.html;`**（main 已含）；改完后 **`docker compose … restart proxy control`**（勿只 restart proxy）。 |
 | 只执行了 `restart proxy` 后 **`/v1/*` 502** | `control` 与 `proxy` **共用网络命名空间**；执行 **`docker compose … restart proxy control`** 或 **`up -d`**。 |
+| 升级末尾 **「控制面未在预期时间内就绪」**，proxy 日志 `connect() failed (111) … 127.0.0.1:8080` | `compose up --build` 后 **control 可能仍为 Running**（未挂当前 proxy 网络栈）。新版 `install.sh` 会 **`force-recreate control`**；升级脚本即使 `install.sh` 失败也会 **restart proxy control**。现场：`cd /opt/shield && docker compose -f deploy/compose.yaml --env-file deploy/.env restart proxy control` |
 | 恢复 SQL 后运营密码不对 | 库内哈希与 `.env` 不一致；用 **`scripts/reset-operator-password.sh`**（登录名常见 `admin`，见 [operator-guide.md](operator-guide.md#运营密码从备份恢复库后登不上)）。 |
 | `curl /v1/branding` 为 200 但 `/` 为 403 | 同上，是静态页配置问题，不是数据库或 control。 |
 

@@ -1117,6 +1117,7 @@ wait_health() {
   done
   echo "控制面未在预期时间内就绪。最近日志：" >&2
   docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" logs --tail 80 >&2 || true
+  echo "可尝试: docker compose -f $root/deploy/compose.yaml --env-file $root/deploy/.env restart proxy control" >&2
   exit 1
 }
 
@@ -1489,6 +1490,9 @@ main() {
 
   echo "==> 启动控制面"
   docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" up --build -d
+  # control 使用 network_mode: service:proxy；仅 up 时 proxy 可能已重建而 control 仍为 Running，8080 会拒绝连接。
+  echo "==> 重建 control 容器（挂载 proxy 网络栈）"
+  docker compose -f "$root/deploy/compose.yaml" --env-file "$root/deploy/.env" up -d --no-deps --force-recreate control
 
   if [[ "$WITH_PROOF" -eq 1 ]]; then
     if [[ ! -s "$root/proof/certs/ca.crt" ]]; then

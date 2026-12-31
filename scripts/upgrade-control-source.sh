@@ -161,10 +161,14 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
       echo "==> SDK 将自动从 GitHub Release 更新（无需手动配置标签）"
     fi
   fi
-  (cd "$ROOT" && ./install.sh)
+  install_rc=0
+  (cd "$ROOT" && ./install.sh) || install_rc=$?
   if command -v docker >/dev/null 2>&1 && docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" ps --status running proxy -q 2>/dev/null | grep -q .; then
     echo "==> 重载 proxy + control（共用网络栈；仅 restart proxy 会导致 /v1 502）"
     docker compose -f "$ROOT/deploy/compose.yaml" --env-file "$ROOT/deploy/.env" restart proxy control
+  fi
+  if [[ "$install_rc" -ne 0 ]]; then
+    exit "$install_rc"
   fi
   if [[ -x "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" && -s "${backup}/shield-pre-upgrade.sql" ]]; then
     "$ROOT/scripts/upgrade-restore-postgres-if-empty.sh" "$ROOT" "${backup}/shield-pre-upgrade.sql" \
