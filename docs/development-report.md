@@ -356,7 +356,7 @@ install.sh 或本地
 1. **节点共享**：所有已信任节点参与 **全部** 客户实例调度，除非做 O-4 节点组。  
 2. **`node_port` 20000–20999 全平台唯一**：多客户规则占同一端口池，运营需关注耗尽。  
 3. **注册关闭** 不影响已有客户；**无**按客户停用。  
-4. **重启**：`network_mode: service:proxy` 时须 `restart proxy control` 一起。  
+4. **重启**：`network_mode: service:proxy` 时用 **`scripts/compose-reload-proxy-control.sh`**（勿 parallel `restart proxy control`）。  
 5. **邮件验证** 开关可保存，注册接口仍为 **501**（无发信器）。  
 6. **clink `libclink.dll`**：除 SessionURL 外，常需按实例 `-ldflags InstanceID=`；`shield.dll` 可运行时传 instance+key。  
 7. **`main` 分支 CI**：`proof/tcpaccept` staticcheck 与 race 超时已在 #631 修复；发版前建议本地跑 `scripts/no-docker-gate.sh`。
