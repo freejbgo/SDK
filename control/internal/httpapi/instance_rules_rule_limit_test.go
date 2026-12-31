@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+
+	"shield/control/internal/forwardrules"
 )
 
 func TestRuleLimit(t *testing.T) {
@@ -20,7 +22,8 @@ func TestRuleLimit(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	for i := 0; i < 64; i++ {
+	limit := forwardrules.MaxGlobalRules
+	for i := 0; i < limit; i++ {
 		body, err := json.Marshal(map[string]interface{}{
 			"name":       "r",
 			"localPort":  testLocalRulePort0 + i,
@@ -41,7 +44,7 @@ func TestRuleLimit(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if ruleCount != 64 {
+	if ruleCount != limit {
 		t.Fatalf("forward_rules rows: %d", ruleCount)
 	}
 
@@ -57,7 +60,7 @@ func TestRuleLimit(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
 		t.Fatalf("count after: %v", err)
 	}
-	if ruleCount != 64 {
+	if ruleCount != limit {
 		t.Fatalf("forward_rules rows after reject: %d", ruleCount)
 	}
 	var maxNodePortAfter int

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"shield/control/internal/forwardrules"
 )
 
 func TestGlobalRuleLimitWhenOtherInstanceDisabled(t *testing.T) {
@@ -17,7 +18,7 @@ func TestGlobalRuleLimitWhenOtherInstanceDisabled(t *testing.T) {
 
 	otherID := uuid.New()
 	insertTestInstanceWithStatus(t, pool, ctx, customerID, otherID, "full-disabled", "disabled")
-	insert64ForwardRules(t, pool, ctx, otherID)
+	insertMaxGlobalForwardRules(t, pool, ctx, otherID)
 
 	create := postInstance(t, srvURL, token, []byte(`{"name":"active-empty"}`))
 	defer create.Body.Close()
@@ -41,7 +42,7 @@ func TestGlobalRuleLimitWhenOtherInstanceDisabled(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if ruleCount != 64 {
+	if ruleCount != forwardrules.MaxGlobalRules {
 		t.Fatalf("forward_rules rows: %d", ruleCount)
 	}
 	var maxNodePortAfter int
@@ -60,7 +61,7 @@ func TestGlobalRuleLimitWhenOtherInstanceExpired(t *testing.T) {
 
 	otherID := uuid.New()
 	insertTestInstanceWithStatus(t, pool, ctx, customerID, otherID, "full-expired", "expired")
-	insert64ForwardRules(t, pool, ctx, otherID)
+	insertMaxGlobalForwardRules(t, pool, ctx, otherID)
 
 	create := postInstance(t, srvURL, token, []byte(`{"name":"active-empty"}`))
 	defer create.Body.Close()
@@ -84,7 +85,7 @@ func TestGlobalRuleLimitWhenOtherInstanceExpired(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if ruleCount != 64 {
+	if ruleCount != forwardrules.MaxGlobalRules {
 		t.Fatalf("forward_rules rows: %d", ruleCount)
 	}
 	var maxNodePortAfter int

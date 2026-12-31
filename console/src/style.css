@@ -588,6 +588,8 @@ button[type='submit']:hover:not(:disabled),
   font-family: var(--font-mono);
   font-size: 0.75rem;
   white-space: nowrap;
+  width: max-content;
+  max-width: none;
 }
 
 .nodes-table .cell-compact,

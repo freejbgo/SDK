@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+
+	"shield/control/internal/forwardrules"
 )
 
 func TestInactiveBeforeRuleLimitOnDisabledInstance(t *testing.T) {
@@ -20,7 +22,7 @@ func TestInactiveBeforeRuleLimitOnDisabledInstance(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	for i := 0; i < 64; i++ {
+	for i := 0; i < forwardrules.MaxGlobalRules; i++ {
 		body, err := json.Marshal(map[string]interface{}{
 			"name":       "r",
 			"localPort":  testLocalRulePort0 + i,
@@ -54,7 +56,7 @@ func TestInactiveBeforeRuleLimitOnDisabledInstance(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if ruleCount != 64 {
+	if ruleCount != forwardrules.MaxGlobalRules {
 		t.Fatalf("forward_rules rows: %d", ruleCount)
 	}
 	var maxNodePortAfter int
@@ -79,7 +81,7 @@ func TestInactiveBeforeRuleLimitOnExpiredInstance(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	for i := 0; i < 64; i++ {
+	for i := 0; i < forwardrules.MaxGlobalRules; i++ {
 		body, err := json.Marshal(map[string]interface{}{
 			"name":       "r",
 			"localPort":  testLocalRulePort0 + i,
@@ -113,7 +115,7 @@ func TestInactiveBeforeRuleLimitOnExpiredInstance(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
 		t.Fatalf("count: %v", err)
 	}
-	if ruleCount != 64 {
+	if ruleCount != forwardrules.MaxGlobalRules {
 		t.Fatalf("forward_rules rows: %d", ruleCount)
 	}
 	var maxNodePortAfter int

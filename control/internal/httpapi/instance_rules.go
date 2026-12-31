@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	"shield/control/internal/forwardrules"
 	"shield/control/internal/originhost"
 )
 
@@ -490,7 +491,7 @@ func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.
 			_ = tx.Rollback(ctx)
 			return instanceRuleJSON{}, err
 		}
-		if ruleCount >= 64 {
+		if ruleCount >= forwardrules.MaxGlobalRules {
 			_ = tx.Rollback(ctx)
 			return instanceRuleJSON{}, errRuleLimit
 		}
