@@ -1551,8 +1551,36 @@ export async function getOperatorSettings(): Promise<OperatorSettings> {
   return normalizeOperatorSettings((await resp.json()) as OperatorSettings)
 }
 
+export type OperatorSettingsWritable = Omit<OperatorSettings, 'backupLastSuccessAt'>
+
+export const operatorSettingsWritableKeys: (keyof OperatorSettingsWritable)[] = [
+  'productName',
+  'browserTitle',
+  'customerConsoleTitle',
+  'operatorConsoleTitle',
+  'footer',
+  'showVersion',
+  'timezone',
+  'pageSize',
+  'registrationEnabled',
+  'emailVerificationRequired',
+  'trialDays',
+  'trialDeviceLimit',
+  'trialConcurrency',
+  'trialBandwidthMbps',
+  'alertWebhookUrl',
+  'mailEnabled',
+  'smtpFrom',
+  'consolePublicUrl',
+  'operatorNotifyEmail',
+  'backupEnabled',
+  'backupDirectory',
+  'backupTimeLocal',
+  'backupRetentionDays',
+]
+
 /** Payload for PUT /v1/operator/settings (read-only fields stripped, values normalized). */
-export function operatorSettingsUpdatePayload(body: OperatorSettings): Omit<OperatorSettings, 'backupLastSuccessAt'> {
+export function operatorSettingsUpdatePayload(body: OperatorSettings): OperatorSettingsWritable {
   const { backupLastSuccessAt: _readOnly, ...rest } = body
   void _readOnly
   let backupTimeLocal = rest.backupTimeLocal.trim()
@@ -1583,6 +1611,54 @@ export function operatorSettingsUpdatePayload(body: OperatorSettings): Omit<Oper
   }
 }
 
+/** Fields that differ from baseline after normalization (for PATCH /v1/operator/settings). */
+export function operatorSettingsPatchPayload(
+  current: OperatorSettings,
+  baseline: OperatorSettings,
+): Partial<OperatorSettingsWritable> {
+  const cur = operatorSettingsUpdatePayload(current)
+  const base = operatorSettingsUpdatePayload(baseline)
+  const patch: Record<string, OperatorSettingsWritable[keyof OperatorSettingsWritable]> = {}
+  for (const key of operatorSettingsWritableKeys) {
+    if (cur[key] !== base[key]) {
+      patch[key] = cur[key]
+    }
+  }
+  return patch as Partial<OperatorSettingsWritable>
+}
+
+export async function patchOperatorSettings(patch: Partial<OperatorSettingsWritable>): Promise<void> {
+  if (Object.keys(patch).length === 0) {
+    return
+  }
+  const resp = await apiFetch('/v1/operator/settings', {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(patch),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    throw new Error('update_settings_failed')
+  }
+}
+
+/** Save only settings the user changed since the last load (independent fields). */
+export async function saveOperatorSettings(
+  current: OperatorSettings,
+  baseline: OperatorSettings,
+): Promise<void> {
+  await patchOperatorSettings(operatorSettingsPatchPayload(current, baseline))
+}
+
+/** @deprecated Prefer saveOperatorSettings with baseline for partial PATCH. */
 export async function updateOperatorSettings(body: OperatorSettings): Promise<void> {
   const resp = await apiFetch('/v1/operator/settings', {
     method: 'PUT',

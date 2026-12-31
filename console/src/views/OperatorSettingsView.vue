@@ -187,7 +187,7 @@ import {
   operatorSettingsUpdatePayload,
   postOperatorBackupRun,
   postOperatorSdkRepack,
-  updateOperatorSettings,
+  saveOperatorSettings,
   uploadOperatorLogo,
   uploadOperatorFavicon,
   type OperatorSettings,
@@ -202,6 +202,8 @@ const router = useRouter()
 
 const title = ref('')
 const settings = ref<OperatorSettings | null>(null)
+/** Snapshot after last load/save; PATCH sends only fields that differ. */
+const settingsBaseline = ref<OperatorSettings | null>(null)
 const saving = ref(false)
 const logoSrc = ref('')
 const logoError = ref(false)
@@ -314,7 +316,9 @@ async function reloadLogo() {
 }
 
 async function loadSettings() {
-  settings.value = await getOperatorSettings()
+  const loaded = await getOperatorSettings()
+  settings.value = loaded
+  settingsBaseline.value = { ...loaded }
 }
 
 onMounted(async () => {
@@ -337,7 +341,7 @@ onMounted(async () => {
 })
 
 async function onSave() {
-  if (saving.value || !settings.value) {
+  if (saving.value || !settings.value || !settingsBaseline.value) {
     return
   }
   saveError.value = ''
@@ -350,7 +354,7 @@ async function onSave() {
   settings.value = payload
   saving.value = true
   try {
-    await updateOperatorSettings(payload)
+    await saveOperatorSettings(payload, settingsBaseline.value)
     await loadSettings()
     await reloadLogo()
     saveOk.value = true

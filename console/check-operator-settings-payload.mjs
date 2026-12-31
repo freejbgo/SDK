@@ -9,6 +9,8 @@ assert.match(
   /postOperatorBackupRun[\s\S]*?authHeaders\(\)/,
   'postOperatorBackupRun must send Authorization via authHeaders()',
 )
+assert.match(clientTs, /patchOperatorSettings[\s\S]*?method: 'PATCH'/, 'settings save must use PATCH')
+assert.match(clientTs, /operatorSettingsPatchPayload/, 'settings save must diff against baseline')
 
 /** Keep in sync with src/sdkSessionUrl.ts normalizeOptionalHttpUrl */
 function normalizeOptionalHttpUrl(raw) {

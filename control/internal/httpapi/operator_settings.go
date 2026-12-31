@@ -154,56 +154,7 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			return
 		}
 
-		_, err := pool.Exec(r.Context(), `
-			UPDATE system_settings SET
-				product_name = $1,
-				browser_title = $2,
-				customer_console_title = $3,
-				operator_console_title = $4,
-				footer = $5,
-				show_version = $6,
-				timezone = $7,
-				page_size = $8,
-				registration_enabled = $9,
-				email_verification_required = $10,
-				trial_days = $11,
-				trial_device_limit = $12,
-				trial_concurrency = $13,
-				trial_bandwidth_mbps = $14,
-				alert_webhook_url = $15,
-				mail_enabled = $16,
-				smtp_from = $17,
-				console_public_url = $18,
-				operator_notify_email = $19,
-				backup_enabled = $20,
-				backup_directory = $21,
-				backup_time_local = $22,
-				backup_retention_days = $23
-			WHERE id = 1`,
-			req.ProductName,
-			req.BrowserTitle,
-			req.CustomerConsoleTitle,
-			req.OperatorConsoleTitle,
-			req.Footer,
-			req.ShowVersion,
-			req.Timezone,
-			req.PageSize,
-			req.RegistrationEnabled,
-			req.EmailVerificationRequired,
-			req.TrialDays,
-			req.TrialDeviceLimit,
-			req.TrialConcurrency,
-			req.TrialBandwidthMbps,
-			req.AlertWebhookURL,
-			req.MailEnabled,
-			req.SMTPFrom,
-			req.ConsolePublicURL,
-			req.OperatorNotifyEmail,
-			req.BackupEnabled,
-			req.BackupDirectory,
-			req.BackupTimeLocal,
-			req.BackupRetentionDays,
-		)
+		err := saveOperatorSettingsRequest(r.Context(), pool, req)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return

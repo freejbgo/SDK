@@ -70,6 +70,20 @@ func getOperatorSettings(t *testing.T, srvURL, token string) *http.Response {
 	return resp
 }
 
+func patchOperatorSettings(t *testing.T, srvURL, token string, body []byte) *http.Response {
+	req, err := http.NewRequest(http.MethodPatch, srvURL+"/v1/operator/settings", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := controlTestHTTPClient.Do(req)
+	if err != nil {
+		t.Fatalf("patch settings: %v", err)
+	}
+	return resp
+}
+
 func putOperatorSettings(t *testing.T, srvURL, token string, body []byte) *http.Response {
 	req, err := http.NewRequest(http.MethodPut, srvURL+"/v1/operator/settings", bytes.NewReader(body))
 	if err != nil {
@@ -534,6 +548,42 @@ func TestPutOperatorSettingsRejectsMissingField(t *testing.T) {
 	if name != "KeepName" {
 		t.Fatalf("product_name changed: %q", name)
 	}
+}
+
+func TestPatchOperatorSettingsUpdatesSingleField(t *testing.T) {
+	pool, srvURL, token := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `
+		UPDATE system_settings SET
+			product_name = 'KeepBase',
+			console_public_url = 'not-a-valid-stored-url'
+		WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	resp := patchOperatorSettings(t, srvURL, token, []byte(`{"productName":"NewName"}`))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status: %d", resp.StatusCode)
+	}
+
+	var name, url string
+	if err := pool.QueryRow(ctx, "SELECT product_name, console_public_url FROM system_settings WHERE id = 1").Scan(&name, &url); err != nil {
+		t.Fatalf("row: %v", err)
+	}
+	if name != "NewName" {
+		t.Fatalf("product_name: %q", name)
+	}
+	if url != "not-a-valid-stored-url" {
+		t.Fatalf("console_public_url changed: %q", url)
+	}
+}
+
+func TestPatchOperatorSettingsRejectsEmptyBody(t *testing.T) {
+	_, srvURL, token := setupOperatorHTTPServer(t)
+	resp := patchOperatorSettings(t, srvURL, token, []byte(`{}`))
+	assertInvalidBody(t, resp)
 }
 
 func TestPutOperatorSettingsAcceptsConsolePublicURLWithoutScheme(t *testing.T) {
