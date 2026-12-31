@@ -1,7 +1,6 @@
 package alertnotify
 
 import (
-	"net/netip"
 	"net/url"
 	"strings"
 )
@@ -23,16 +22,8 @@ func WebhookURLOK(raw string) bool {
 		return false
 	}
 	host := strings.TrimSpace(strings.ToLower(u.Hostname()))
-	if host == "" {
+	if host == "" || webhookHostBlocked(host) {
 		return false
-	}
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
-		return false
-	}
-	if ip, err := netip.ParseAddr(host); err == nil {
-		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
-			return false
-		}
 	}
 	return true
 }

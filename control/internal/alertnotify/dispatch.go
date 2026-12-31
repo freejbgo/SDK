@@ -99,7 +99,7 @@ func dedupeKey(a Alert) string {
 	}
 }
 
-var webhookHTTP = http.DefaultClient
+var webhookHTTP = webhookHTTPClient()
 
 func postWebhook(ctx context.Context, url string, payload any) error {
 	url = strings.TrimSpace(url)
