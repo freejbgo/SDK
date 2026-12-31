@@ -15,7 +15,13 @@
         <button type="button" :disabled="creatingKey || instance?.status !== 'active'" @click="onCreateKey">
           {{ t('instances.createKey') }}
         </button>
-        <p v-if="revealedKey" class="revealed-key">{{ revealedKey }}</p>
+        <div v-if="revealedKey" class="revealed-key">
+          <p class="revealed-key-hint">{{ t('instances.keyRevealWarning') }}</p>
+          <code class="revealed-key-value">{{ revealedKey }}</code>
+          <button type="button" class="revealed-key-copy" @click="onCopyRevealedKey">
+            {{ keyCopyLabel }}
+          </button>
+        </div>
         <div v-if="keys.length" class="table-wrap">
         <table class="list">
           <thead>
@@ -153,6 +159,7 @@ import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import { formatInstant } from '../utils/formatTime'
 import { coerceRulePort, parseOriginHostInput, validateRulePorts } from '../utils/ruleForm'
+import { copyToClipboard } from '../utils/copyToClipboard'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -163,6 +170,7 @@ const keys = ref<InstanceKey[]>([])
 const rules = ref<InstanceRule[]>([])
 const edits = reactive<Record<string, { name: string; originHost: string; originPort: number }>>({})
 const revealedKey = ref('')
+const keyCopyLabel = ref('')
 const creatingKey = ref(false)
 const revokingKeyId = ref('')
 const savingRuleId = ref('')
@@ -256,6 +264,7 @@ async function onCreateKey() {
   }
   creatingKey.value = true
   revealedKey.value = ''
+  keyCopyLabel.value = t('instances.keyCopy')
   try {
     const out = await createInstanceKey(instance.value.id)
     revealedKey.value = out.key
@@ -263,6 +272,14 @@ async function onCreateKey() {
   } finally {
     creatingKey.value = false
   }
+}
+
+async function onCopyRevealedKey() {
+  if (!revealedKey.value) {
+    return
+  }
+  const ok = await copyToClipboard(revealedKey.value)
+  keyCopyLabel.value = ok ? t('instances.keyCopied') : t('common.copyFailed')
 }
 
 async function onRevokeKey(keyID: string) {
@@ -392,7 +409,20 @@ async function onDeleteRule(ruleID: string) {
   margin-top: 1rem;
   padding: 0.75rem;
   background: #fff3cd;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.revealed-key-hint {
+  margin: 0;
+}
+.revealed-key-value {
   word-break: break-all;
+  font-size: 0.95rem;
+}
+.revealed-key-copy {
+  margin-top: 0.25rem;
 }
 .rule-notice {
   margin-top: 1rem;
