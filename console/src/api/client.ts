@@ -217,10 +217,13 @@ export async function postVerifyEmail(token: string): Promise<void> {
   }
 }
 
+const operatorBackupTimeoutMs = 900_000 // pg_dump via API can exceed default apiFetch (2m)
+
 export async function postOperatorBackupRun(): Promise<void> {
   const resp = await apiFetch('/v1/operator/backup/run', {
     method: 'POST',
     headers: authHeaders(),
+    signal: AbortSignal.timeout(operatorBackupTimeoutMs),
   })
   if (resp.status === 401) {
     throw new Error('unauthorized')

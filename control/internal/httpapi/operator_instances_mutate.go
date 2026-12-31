@@ -139,6 +139,10 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
+			if _, err := pool.Exec(ctx, `UPDATE system_settings SET config_epoch = config_epoch + 1 WHERE id = 1`); err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
 		}
 
 		if hasQuota {
