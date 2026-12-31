@@ -9,6 +9,8 @@ services:
       POSTGRES_USER: shield
       POSTGRES_DB: shield
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - shield-pg-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U shield -d shield"]
       interval: 5s
@@ -20,6 +22,8 @@ services:
   redis:
     image: redis:7
     restart: unless-stopped
+    volumes:
+      - shield-redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -94,3 +98,5 @@ networks:
 
 volumes:
   shield-ca:
+  shield-pg-data:
+  shield-redis-data:

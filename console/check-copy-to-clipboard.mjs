@@ -16,5 +16,6 @@ assert.match(settings, /copyToClipboard/, 'settings env copy must use copyToClip
 assert.doesNotMatch(settings, /navigator\.clipboard\.writeText/, 'settings view must not call clipboard API directly')
 assert.match(instanceDetail, /copyToClipboard/, 'instance key copy must use copyToClipboard')
 assert.doesNotMatch(instanceDetail, /navigator\.clipboard\.writeText/, 'instance detail must not call clipboard API directly')
+assert.match(instanceDetail, /revealedKeyInput/, 'instance key reveal must use selectable readonly input')
 
 console.log('copyToClipboard usage checks ok')

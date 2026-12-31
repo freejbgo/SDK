@@ -17,7 +17,13 @@
         </button>
         <div v-if="revealedKey" class="revealed-key">
           <p class="revealed-key-hint">{{ t('instances.keyRevealWarning') }}</p>
-          <code class="revealed-key-value">{{ revealedKey }}</code>
+          <input
+            ref="revealedKeyInput"
+            class="revealed-key-value"
+            :value="revealedKey"
+            readonly
+            @focus="selectRevealedKeyInput"
+          />
           <button type="button" class="revealed-key-copy" @click="onCopyRevealedKey">
             {{ keyCopyLabel }}
           </button>
@@ -170,6 +176,7 @@ const keys = ref<InstanceKey[]>([])
 const rules = ref<InstanceRule[]>([])
 const edits = reactive<Record<string, { name: string; originHost: string; originPort: number }>>({})
 const revealedKey = ref('')
+const revealedKeyInput = ref<HTMLInputElement | null>(null)
 const keyCopyLabel = ref('')
 const creatingKey = ref(false)
 const revokingKeyId = ref('')
@@ -274,10 +281,20 @@ async function onCreateKey() {
   }
 }
 
+function selectRevealedKeyInput() {
+  const el = revealedKeyInput.value
+  if (!el) {
+    return
+  }
+  el.focus()
+  el.select()
+}
+
 async function onCopyRevealedKey() {
   if (!revealedKey.value) {
     return
   }
+  selectRevealedKeyInput()
   const ok = await copyToClipboard(revealedKey.value)
   keyCopyLabel.value = ok ? t('instances.keyCopied') : t('common.copyFailed')
 }
@@ -418,8 +435,11 @@ async function onDeleteRule(ruleID: string) {
   margin: 0;
 }
 .revealed-key-value {
-  word-break: break-all;
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, monospace;
   font-size: 0.95rem;
+  word-break: break-all;
 }
 .revealed-key-copy {
   margin-top: 0.25rem;
