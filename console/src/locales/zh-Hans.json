@@ -84,9 +84,8 @@
     "ruleDelete": "删除",
     "ruleCreate": "新建规则",
     "ruleCreateFailed": "创建失败（请检查端口、名称或源站主机）。",
-    "ruleOriginHostHint": "填游戏服 IP 或域名，不要填节点/主控 IP；可只填主机，端口单独填，或写 host:端口。",
     "ruleError": {
-      "invalid_body": "请检查名称、端口与源站格式：本地端口 1024–65535，源站端口 1–65535；源站填游戏服 IP 或域名，不要带空格或中文；host:端口 可拆开填，也可写在主机框由系统自动拆分。",
+      "invalid_body": "请检查名称、端口与源站：本地端口 1024–65535，源站端口 1–65535；源站主机填游戏服 IP 或域名（不要空格或中文）。",
       "origin_is_node": "源站地址不能与平台上任一节点的拨号或出口 IP 相同。请填写真实游戏服地址（不要用节点公网 IP）。",
       "local_port_taken": "本地端口已被本实例另一条规则占用。",
       "rule_limit": "规则数量已达上限。",
@@ -132,7 +131,6 @@
     "sessionUrlHint": "PC 库 SessionURL（写入 zip）；游戏客户端连",
     "sessionUrlFromSettings": "由运营「控制台公网 URL」推导；重打包后 zip 内与此一致。下载仍在当前浏览器域名。",
     "sessionUrlOperatorIpHint": "当前为 IP 形式：请到「运营设置」填写并保存「控制台公网 URL」，再重打包 SDK，即可写入 https://api.主域/v1/session。",
-    "versionBranchHint": "当前为内部构建版本，不是对外发版号。升级主控时可指定正式版本（如 v1.0.0），或使用已发布的全量 SDK 包。",
     "instanceHint": "实例 UUID（clink 单参或链接期 InstanceID）",
     "platforms": "包内平台目录",
     "platformList": "windows、android、ios、flutter、unity、harmonyos、cocos/uni-app（见包内 README）",

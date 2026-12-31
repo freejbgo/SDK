@@ -138,7 +138,13 @@ if [[ "$RUN_INSTALL" -eq 1 ]]; then
   echo "==> SHIELD_REBUILD_CONSOLE=1 ./install.sh"
   export SHIELD_REBUILD_CONSOLE=1
   export SHIELD_REF="$REF"
-  # 页脚版本不要回退成 main；需要时请在升级前：export SHIELD_CONSOLE_RELEASE=v1.0.0
+  if [[ -z "${SHIELD_CONSOLE_RELEASE:-}" && -f "$ROOT/deploy/sdk/shield-sdk.json" ]]; then
+    sdk_ver="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/deploy/sdk/shield-sdk.json" | head -n 1)"
+    case "${sdk_ver,,}" in
+      '' | main | master | dev | head) ;;
+      *) export SHIELD_CONSOLE_RELEASE="$sdk_ver" ;;
+    esac
+  fi
   if [[ -f "$ROOT/deploy/sdk/shield-sdk.zip" ]]; then
     export SHIELD_SDK_SKIP_FETCH=1
   fi
