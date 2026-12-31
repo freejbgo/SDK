@@ -54,7 +54,7 @@ export STOPPED_NODE_HOST='node-a.example' # 可选：脚本在 index 里标注 h
 | 2 | **停**当前服务流量的那台 **node-agent**（5s 内勿拉起） | 记下 Asia/Shanghai 停进程时刻 |
 | 3 | 关掉旧 TCP/TLS 连接 | |
 | 4 | **5s 内**新建连接并 `ping` | 收到 `pong\n` 的时间戳 |
-| 5 | 查源站新日志 | 对端 = **另一台**节点同族 egress（IPv4 规则看 `egress_ip`，IPv6 看 `egress_ip6`） |
+| 5 | 查源站新日志 | 对端 = **另一台**节点同族出口（IPv4 规则对照 `egressIps`，IPv6 对照 `egressIps6`） |
 
 **本机探测示例**（`PORT` 来自 `Shield_LocalPort(0)` 或控制台）：
 

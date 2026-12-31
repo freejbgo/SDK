@@ -1,6 +1,6 @@
 # §15 A2 — 本机地址与源站对端（真网手册）
 
-A2 证明：**游戏或 demo 只连 `127.0.0.1` + 本地监听端口**；客户源站看到的 TCP 对端是 **当前接入节点** 的 `egress_ip`（IPv4）或 `egress_ip6`（IPv6），与控制台节点列表一致。记录表：[acceptance-A1-A8.md](acceptance-A1-A8.md#a2--本机地址与源站对端)。
+A2 证明：**游戏或 demo 只连 `127.0.0.1` + 本地监听端口**；客户源站看到的 TCP 对端是当前接入节点在 **`egressIps` / `egressIps6`** 中与本次连接同族的那条出口地址，与控制台节点列表一致。记录表：[acceptance-A1-A8.md](acceptance-A1-A8.md#a2--本机地址与源站对端)。
 
 与 A6 的关系：A6 要求三端各留一套 A2 证据；本文是 **逐步操作**，A6 是 **平台清单**。
 
@@ -10,9 +10,9 @@ A2 证明：**游戏或 demo 只连 `127.0.0.1` + 本地监听端口**；客户�
 | --- | --- |
 | 实例 | `status=active`、`expire_at` 在未来；至少一条**就绪**规则（节点已听 `nodePort`）。 |
 | 源站夹具 | 主机名 **`origin-9f3c.example`**（或你环境等价 IP）；能打印 `peer <对端IP> ping` / 回复 `pong\n`（与 proof origin 语义相同即可）。 |
-| 节点 | 运营确认被测连接的 `accessPoints[].host` 对应节点的 **`egress_ip`**（或 v6）；记下为 `EXPECTED_EGRESS`。 |
+| 节点 | 运营确认被测连接的 `accessPoints[].host` 对应节点在控制台列出的 **`egressIps` / `egressIps6`** 中与规则族别一致的一条；记下为 `EXPECTED_EGRESS`。 |
 | SDK | `SessionURL` 指向 HTTPS 控制面；Windows 建议先过 A1 再上 A2。 |
-| 可选拓扑 P908 | 若规则 `originHost` 指向**回源盾机**，源站 `peer` 可能是盾机地址而非接入节点 `egress_ip`；见 [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md)，并在留档中写明拓扑。 |
+| 可选拓扑 P908 | 若规则 `originHost` 指向**回源盾机**，源站 `peer` 可能是盾机地址而非接入节点出口 IP；见 [deploy-origin-shield-topology.md](deploy-origin-shield-topology.md)，并在留档中写明拓扑。 |
 
 ## Windows（推荐首测）
 

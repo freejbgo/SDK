@@ -1,6 +1,6 @@
 # 回源拆盾机拓扑（P908，可选）
 
-**默认拓扑**：**接入节点**上的 gost `forward+tls` 直接拨规则里的 `originHost` / `originPort`，源站看到的是节点 `egress_ip`。`deploy/compose.yaml` 只起**控制面**，**不**包含 node-agent；证明网默认栈见 `proof/compose.yaml`（node → origin 单跳）。
+**默认拓扑**：**接入节点**上的 gost `forward+tls` 直接拨规则里的 `originHost` / `originPort`，源站看到的是该节点在运营台登记的出口 IP（`egressIps` / `egressIps6` 中与规则同族的一条）。`deploy/compose.yaml` 只起**控制面**，**不**包含 node-agent；证明网默认栈见 `proof/compose.yaml`（node → origin 单跳）。
 
 P908 描述可选的 **两跳回源**：玩家 → 接入盾机（公网 `nodePort`）→ **回源盾机**（仅内网）→ 客户源站。SDK、引导 JSON、§15 A1–A8 **不变**；差异仅在运营如何把 `originHost` 填成回源盾机地址，以及在回源盾机上配置第二段转发。
 
@@ -17,7 +17,7 @@ P908 描述可选的 **两跳回源**：玩家 → 接入盾机（公网 `nodePo
 
 1. 创建实例、规则：`localPort` / `nodePort` 仍在接入节点监听。
 2. **`originHost` / `originPort`** 填 **回源盾机** 上用于接流的地址（接入节点能路由到的 IP 或内网 DNS），**不要**填客户源站公网 IP 若你希望源站只信任回源盾机网段。
-3. 接入节点 `dial_addr` / `egress_ip` 仍用于引导 `accessPoints`；回源盾机可不加入引导（无就绪规则端口交集时不会出现在 session 列表）。
+3. 接入节点拨号列表（`node_dial_addresses` → 引导里多个 `accessPoints[].dialAddr`）与出口列表（`node_egress_addresses` → 运营台 `egressIps` / `egressIps6`）分工不变；回源盾机可不加入引导（无就绪规则端口交集时不会出现在 session 列表）。
 
 ## 回源盾机侧
 
@@ -37,7 +37,7 @@ node-agent **只**管理本机 `nodePort` 上的 `forward+tls`。回源盾机上
 ## 验收建议（可选）
 
 1. 按 [`proof/compose-origin-shield.example.yaml`](../proof/compose-origin-shield.example.yaml) 起栈（或与生产等价的防火墙分区）。
-2. 确认 `origin` 日志里 `peer` 为 **回源盾机** 地址，而非接入节点 `egress_ip`（若你在源站只授权回源盾机网段）。
+2. 确认 `origin` 日志里 `peer` 为 **回源盾机** 地址，而非接入节点出口 IP（若你在源站只授权回源盾机网段）。
 3. 客户端仍只连 `127.0.0.1` + `Shield_LocalPort` / `dunGetCurrentTCPPort`，与 A2 一致。
 
 ## 常见误区
