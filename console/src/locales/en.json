@@ -91,7 +91,7 @@
       "invalid_body": "Check name, ports, and origin host: local and origin ports are 1024–65535; origin host is the game server IP or hostname (omit :port in the host field when origin port is set separately; no spaces or non-ASCII).",
       "origin_is_node": "Origin cannot be the same IP as any node dial or egress address on this platform. Use your real game server address.",
       "local_port_taken": "That local port is already used on this instance.",
-      "rule_limit": "Platform-wide rule limit reached (256 rows, including rules on inactive instances).",
+      "rule_limit": "Platform-wide rule limit reached (51200 rows, including rules on inactive instances).",
       "port_exhausted": "No public map ports left — contact your operator.",
       "instance_inactive": "Instance is disabled or expired; cannot add rules."
     },

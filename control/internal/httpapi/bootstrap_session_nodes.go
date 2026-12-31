@@ -8,12 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/forwardrules"
 	"shield/control/internal/nodedial"
-)
-
-const (
-	sessionNodePortMin = 20000
-	sessionNodePortMax = 20999
 )
 
 type sessionBootstrapNode struct {
@@ -34,7 +30,7 @@ type sessionBootstrapRule struct {
 }
 
 func validSessionListenPort(port int) bool {
-	return port >= sessionNodePortMin && port <= sessionNodePortMax
+	return forwardrules.NodePortOK(port)
 }
 
 func sessionPortListed(port int, ports []int) bool {

@@ -21,6 +21,9 @@ import (
 )
 
 func TestRunReportsGostNotOkWhenDesiredExceeds64P669(t *testing.T) {
+	if align.MaxGlobalRules > 500 {
+		t.Skip("exceed-limit covered by align.TestApplyRejectsWhenDesiredExceedsMaxGlobalRules")
+	}
 	dir := t.TempDir()
 	secretPath := filepath.Join(dir, "secret")
 	if err := nodesecret.WriteTestSecret(secretPath, nodesecret.ValidTestSecret()); err != nil {

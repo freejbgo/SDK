@@ -3,9 +3,11 @@ package httpapi_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 
+	"github.com/google/uuid"
 	"shield/control/internal/forwardrules"
 )
 
@@ -13,7 +15,7 @@ func TestRuleLimit(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
 
-	create := postInstance(t, srvURL, token, []byte(`{"name":"limit-64"}`))
+	create := postInstance(t, srvURL, token, []byte(`{"name":"limit-cap"}`))
 	defer create.Body.Close()
 	var created struct {
 		ID string `json:"id"`
@@ -23,22 +25,11 @@ func TestRuleLimit(t *testing.T) {
 	}
 
 	limit := forwardrules.MaxGlobalRules
-	for i := 0; i < limit; i++ {
-		body, err := json.Marshal(map[string]interface{}{
-			"name":       "r",
-			"localPort":  testLocalRulePort0 + i,
-			"originHost": "203.0.113.10",
-			"originPort": 7000,
-		})
-		if err != nil {
-			t.Fatalf("marshal: %v", err)
-		}
-		resp := postInstanceRule(t, srvURL, token, created.ID, body)
-		resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			t.Fatalf("create %d: status %d", i+1, resp.StatusCode)
-		}
+	instanceID, err := uuid.Parse(created.ID)
+	if err != nil {
+		t.Fatalf("parse instance id: %v", err)
 	}
+	insertMaxGlobalForwardRules(t, pool, ctx, instanceID)
 
 	var ruleCount int
 	if err := pool.QueryRow(ctx, "SELECT COUNT(*) FROM forward_rules").Scan(&ruleCount); err != nil {
@@ -53,7 +44,7 @@ func TestRuleLimit(t *testing.T) {
 		t.Fatalf("max node_port: %v", err)
 	}
 
-	body := []byte(`{"name":"one-too-many","localPort":16000,"originHost":"203.0.113.10","originPort":7000}`)
+	body := []byte(fmt.Sprintf(`{"name":"one-too-many","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`, testGlobalLimitLocalPortBase+limit))
 	resp := postInstanceRule(t, srvURL, token, created.ID, body)
 	assertAPIError(t, resp, http.StatusConflict, "rule_limit")
 

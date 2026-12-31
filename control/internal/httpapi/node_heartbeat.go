@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
+	"shield/control/internal/forwardrules"
 	"shield/control/internal/nodecredential"
 )
 
@@ -283,7 +284,7 @@ func parseHeartbeatPortsField(raw json.RawMessage) ([]int, error) {
 func normalizeListenPorts(ports []int) []int {
 	seen := make(map[int]struct{})
 	for _, p := range ports {
-		if p < 20000 || p > 20999 {
+		if !forwardrules.NodePortOK(p) {
 			continue
 		}
 		seen[p] = struct{}{}
