@@ -131,7 +131,7 @@
     "sessionUrlHint": "PC SessionURL (in zip); game clients call",
     "sessionUrlFromSettings": "Derived from operator console public URL; matches zip after repack. Download stays on your current browser host.",
     "sessionUrlOperatorIpHint": "Session URL is IP-based. In Operator settings, save console public URL, then repack SDK for https://api.example.com/v1/session.",
-    "versionBranchHint": "This is a branch/ref label, not a release tag. Set SHIELD_SDK_RELEASE_TAG=v* at install time to match GitHub Release version.",
+    "versionBranchHint": "Internal build label, not a published release version. Use a formal label (e.g. v1.0.0) when upgrading, or deploy a full release SDK package.",
     "instanceHint": "Instance UUID (clink link-time InstanceID)",
     "platforms": "Platforms in the zip",
     "platformList": "windows, android, ios, flutter, unity, harmonyos (see README inside)",
