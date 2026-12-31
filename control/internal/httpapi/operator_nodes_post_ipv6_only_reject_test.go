@@ -69,8 +69,8 @@ func TestPostOperatorNodeRejectsIPv6OnlyEmptySecondPair(t *testing.T) {
 		"host":"node-p334-b.example",
 		"dialAddrs":["2001:db8::1"],
 		"egressIps":["2001:db8::2"],
-		"dialAddr6":"",
-		"egressIp6":"",
+		"dialAddrs6":[],
+		"egressIps6":[],
 		"region":"cn",
 		"isp":""
 	}`)
