@@ -16,7 +16,7 @@
         </thead>
         <tbody>
           <tr v-for="ev in events" :key="ev.id">
-            <td>{{ formatTime(ev.createdAt) }}</td>
+            <td :title="ev.createdAt">{{ formatAt(ev.createdAt) }}</td>
             <td>{{ actionLabel(ev.action) }}</td>
             <td>{{ ev.targetType }} / {{ ev.targetId }}</td>
             <td class="detail">{{ detailText(ev.detail) }}</td>
@@ -36,22 +36,16 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { fetchBranding, fetchOperatorAudit, type OperatorAuditEvent } from '../api/client'
 import AppShell from '../components/AppShell.vue'
+import { useBrandingTimeFormat } from '../composables/useBrandingTimeFormat'
 
 const { t } = useI18n()
+const { formatAt, setTimezone } = useBrandingTimeFormat()
 const router = useRouter()
 
 const title = ref('')
 const events = ref<OperatorAuditEvent[]>([])
 const loading = ref(true)
 const error = ref('')
-
-function formatTime(iso: string) {
-  try {
-    return new Date(iso).toLocaleString()
-  } catch {
-    return iso
-  }
-}
 
 function actionLabel(action: string) {
   const key = `audit.actions.${action}`
@@ -81,6 +75,7 @@ onMounted(async () => {
     const branding = await fetchBranding()
     title.value = branding.operatorConsoleTitle ?? branding.productName
     document.title = `${t('audit.nav')} · ${title.value}`
+    setTimezone(branding.timezone)
   } catch {
     title.value = t('audit.nav')
   }

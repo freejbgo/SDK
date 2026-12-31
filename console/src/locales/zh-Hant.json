@@ -293,7 +293,7 @@
     "statusActive": "運行中",
     "statusDisabled": "已停用",
     "statusExpired": "已過期",
-    "expireAt": "到期時間（UTC）",
+    "expireAt": "到期時間",
     "deviceLimit": "設備上限",
     "concurrencyLimit": "並發上限",
     "bandwidthMbps": "頻寬（Mbps）",

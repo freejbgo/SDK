@@ -39,7 +39,7 @@
               </template>
               <template v-else>{{ detailLine(a) }}</template>
             </td>
-            <td>{{ formatTime(a.occurredAt) }}</td>
+            <td :title="a.occurredAt">{{ formatAt(a.occurredAt) }}</td>
           </tr>
         </tbody>
       </table>
@@ -62,8 +62,10 @@ import {
 } from '../api/client'
 import AppShell from '../components/AppShell.vue'
 import { customerLoginLabel } from '../utils/customerDisplay'
+import { useBrandingTimeFormat } from '../composables/useBrandingTimeFormat'
 
 const { t } = useI18n()
+const { formatAt, setTimezone } = useBrandingTimeFormat()
 const router = useRouter()
 
 const title = ref('')
@@ -87,17 +89,10 @@ function detailLine(a: OperatorAlert) {
   return a.summary
 }
 
-function formatTime(iso: string) {
-  try {
-    return new Date(iso).toLocaleString()
-  } catch {
-    return iso
-  }
-}
-
 onMounted(async () => {
   try {
     const branding = await fetchBranding()
+    setTimezone(branding.timezone)
     title.value = branding.operatorConsoleTitle ?? branding.productName
     document.title = `${t('alerts.nav')} · ${title.value}`
   } catch {

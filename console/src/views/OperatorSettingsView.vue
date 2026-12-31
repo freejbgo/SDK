@@ -137,7 +137,7 @@
           <input v-model.number="settings.backupRetentionDays" type="number" min="1" max="90" required />
         </label>
         <p v-if="settings.backupLastSuccessAt" class="hint">
-          {{ t('settings.backupLastSuccess') }}: {{ settings.backupLastSuccessAt }}
+          {{ t('settings.backupLastSuccess') }}: {{ formatAt(settings.backupLastSuccessAt) }}
         </p>
         <button type="button" :disabled="backupRunning" @click="onBackupNow">
           {{ t('settings.backupRunNow') }}
@@ -222,8 +222,10 @@ import AppShell from '../components/AppShell.vue'
 import { copyToClipboard } from '../utils/copyToClipboard'
 import { applyFaviconHref } from '../utils/favicon'
 import { sessionUrlFromConsolePublicUrl } from '../sdkSessionUrl'
+import { useBrandingTimeFormat } from '../composables/useBrandingTimeFormat'
 
 const { t } = useI18n()
+const { formatAt, setTimezone } = useBrandingTimeFormat()
 const router = useRouter()
 
 const title = ref('')
@@ -339,6 +341,7 @@ async function copyInstallEnv() {
 function applyBrandingTitles(branding: Awaited<ReturnType<typeof fetchBranding>>) {
   title.value = branding.operatorConsoleTitle ?? branding.productName
   document.title = branding.operatorConsoleTitle ?? branding.productName
+  setTimezone(branding.timezone)
 }
 
 async function reloadBrandingPreviews() {

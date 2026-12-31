@@ -33,7 +33,7 @@
               <RouterLink :to="`/instances/${row.id}`">{{ row.name }}</RouterLink>
             </td>
             <td>{{ statusLabel(row.status) }}</td>
-            <td>{{ row.expireAt }}</td>
+            <td :title="row.expireAt">{{ formatAt(row.expireAt) }}</td>
             <td>{{ row.deviceLimit }}</td>
             <td>{{ row.concurrencyLimit }}</td>
             <td>{{ row.bandwidthMbps }}</td>
@@ -88,8 +88,10 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import { useBrandingTimeFormat } from '../composables/useBrandingTimeFormat'
 
 const { t } = useI18n()
+const { formatAt, setTimezone } = useBrandingTimeFormat()
 const router = useRouter()
 
 const title = ref('')
@@ -125,6 +127,7 @@ onMounted(async () => {
     const branding = await fetchBranding()
     title.value = branding.customerConsoleTitle ?? branding.productName
     document.title = branding.customerConsoleTitle ?? branding.productName
+    setTimezone(branding.timezone)
   } catch {
     title.value = 'Instances'
   }
