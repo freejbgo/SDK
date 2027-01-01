@@ -10,8 +10,9 @@ import (
 )
 
 type ipAccessScopePayload struct {
-	Mode    string   `json:"mode"`
-	Entries []string `json:"entries"`
+	Mode       string   `json:"mode"`
+	Entries    []string `json:"entries"`
+	GeoRegions []string `json:"geoRegions"`
 }
 
 type ipAccessPutBody struct {
@@ -71,13 +72,15 @@ func handlePutOperatorIPAccess(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			scope string
 			mode  string
 			list  []string
+			geo   []string
 			col   string
 		}{
-			{ipaccess.ScopeControl, body.Control.Mode, body.Control.Entries, "ip_access_control_mode"},
-			{ipaccess.ScopeSession, body.Session.Mode, body.Session.Entries, "ip_access_session_mode"},
-			{ipaccess.ScopeNodeIngress, body.NodeIngress.Mode, body.NodeIngress.Entries, "ip_access_node_ingress_mode"},
+			{ipaccess.ScopeControl, body.Control.Mode, body.Control.Entries, body.Control.GeoRegions, "ip_access_control_mode"},
+			{ipaccess.ScopeSession, body.Session.Mode, body.Session.Entries, body.Session.GeoRegions, "ip_access_session_mode"},
+			{ipaccess.ScopeNodeIngress, body.NodeIngress.Mode, body.NodeIngress.Entries, body.NodeIngress.GeoRegions, "ip_access_node_ingress_mode"},
 		}
 		normalized := make(map[string][]string, 3)
+		normalizedGeo := make(map[string][]string, 3)
 		for _, u := range updates {
 			if !validIPAccessMode(u.mode) {
 				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
@@ -98,6 +101,21 @@ func handlePutOperatorIPAccess(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 				out = append(out, cidr)
 			}
 			normalized[u.scope] = out
+			seenGeo := map[string]struct{}{}
+			geoOut := make([]string, 0, len(u.geo))
+			for _, raw := range u.geo {
+				code, err := ipaccess.NormalizeGeoRegion(raw)
+				if err != nil {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				if _, dup := seenGeo[code]; dup {
+					continue
+				}
+				seenGeo[code] = struct{}{}
+				geoOut = append(geoOut, code)
+			}
+			normalizedGeo[u.scope] = geoOut
 		}
 		ctx := r.Context()
 		tx, err := pool.Begin(ctx)
@@ -116,11 +134,25 @@ func handlePutOperatorIPAccess(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM ip_access_geo_entries`); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
 		for scope, cidrs := range normalized {
 			for _, cidr := range cidrs {
 				if _, err := tx.Exec(ctx, `
 					INSERT INTO ip_access_entries (scope, cidr) VALUES ($1, $2)
 				`, scope, cidr); err != nil {
+					writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+					return
+				}
+			}
+		}
+		for scope, codes := range normalizedGeo {
+			for _, code := range codes {
+				if _, err := tx.Exec(ctx, `
+					INSERT INTO ip_access_geo_entries (scope, region_code) VALUES ($1, $2)
+				`, scope, code); err != nil {
 					writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 					return
 				}

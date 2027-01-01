@@ -1,8 +1,8 @@
 # 边缘访问控制（已明确不做 CAPTCHA）
 
-> **产品决定**：控制面 **不做人机验证**（Turnstile / hCaptcha / 图形验证码等），**现在不做，以后也不做**。访问控制以 **IP 黑白名单** 为主。
+> **产品决定**：控制面 **不做人机验证**（Turnstile / hCaptcha / 图形验证码等），**现在不做，以后也不做**。访问控制以 **IP 黑白名单** 与 **地区 Geo 名单** 为主（类 CDNfly：大洲或国家/地区；**CN / HK / MO / TW** 分列）。
 
-## 已实现（main，迁移 `016_ip_access.sql`）
+## 已实现（main，迁移 `016_ip_access.sql`，地区见 `017_ip_access_geo.sql`）
 
 三套 **独立** 策略，各自模式：`open`（默认全允许）、`blacklist`（表内拒绝）、`whitelist`（仅表内允许）。
 
@@ -14,9 +14,11 @@
 
 拒绝时主控返回 **403** `code=ip_not_allowed`。
 
-运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）。控制台：**运营 → IP 访问控制**。
+运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）；地区树 `GET .../geo-catalog`。控制台：**运营 → IP 访问控制**。
 
-**条目格式**（每行一条，无条数上限；单次 PUT 请求体上限 16 MiB）：
+**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控用环境变量 **`SHIELD_GEOIP_COUNTRY_DB`** 加载 MaxMind **GeoLite2-Country** `.mmdb` 解析客户端 IP；未配置时 **地区规则不生效**（IP 规则仍生效）。**主控 + 玩家引导** 在 control HTTP 执行 Geo；**节点入站** 地区配置会随 `ingressIpPolicy` 下发，当前 node-agent 仍只按 **IP** 落 ipset。
+
+**IP 条目格式**（每行一条，无条数上限；单次 PUT 请求体上限 16 MiB）：
 
 - IPv4 / IPv6 单址（保存为 `/32` 或 `/128`）
 - CIDR：`10.0.0.0/8`、`2001:db8::/32`

@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/geoip"
 	"shield/control/internal/ipaccess"
 )
 
@@ -38,6 +39,11 @@ func loadIPAccessSnapshot(ctx context.Context, pool *pgxpool.Pool) (ipAccessSnap
 		ipaccess.ScopeSession:     nil,
 		ipaccess.ScopeNodeIngress: nil,
 	}
+	scopeGeo := map[string][]string{
+		ipaccess.ScopeControl:     nil,
+		ipaccess.ScopeSession:     nil,
+		ipaccess.ScopeNodeIngress: nil,
+	}
 	rows, err := pool.Query(ctx, `SELECT scope, cidr FROM ip_access_entries ORDER BY scope, cidr`)
 	if err != nil {
 		return snap, err
@@ -53,8 +59,23 @@ func loadIPAccessSnapshot(ctx context.Context, pool *pgxpool.Pool) (ipAccessSnap
 	if err := rows.Err(); err != nil {
 		return snap, err
 	}
+	grows, err := pool.Query(ctx, `SELECT scope, region_code FROM ip_access_geo_entries ORDER BY scope, region_code`)
+	if err != nil {
+		return snap, err
+	}
+	defer grows.Close()
+	for grows.Next() {
+		var scope, code string
+		if err := grows.Scan(&scope, &code); err != nil {
+			return snap, err
+		}
+		scopeGeo[scope] = append(scopeGeo[scope], code)
+	}
+	if err := grows.Err(); err != nil {
+		return snap, err
+	}
 	for scope, list := range scopeEntries {
-		pol, err := ipaccess.BuildPolicy(snap.byScope[scope].Mode, list)
+		pol, err := ipaccess.BuildPolicy(snap.byScope[scope].Mode, list, scopeGeo[scope])
 		if err != nil {
 			return snap, err
 		}
@@ -85,7 +106,8 @@ func cachedIPPolicy(scope string) ipaccess.Policy {
 
 func ipAccessAllowed(scope, clientIP string) (bool, error) {
 	pol := cachedIPPolicy(scope)
-	return ipaccess.Allowed(pol, clientIP)
+	country, _ := geoip.CountryISO(clientIP)
+	return ipaccess.Allowed(pol, clientIP, country)
 }
 
 func ipAccessPolicyJSON(scope string) map[string]any {
@@ -94,8 +116,13 @@ func ipAccessPolicyJSON(scope string) map[string]any {
 	if entries == nil {
 		entries = []string{}
 	}
+	geo := pol.GeoRegions
+	if geo == nil {
+		geo = []string{}
+	}
 	return map[string]any{
-		"mode":    pol.Mode,
-		"entries": entries,
+		"mode":        pol.Mode,
+		"entries":     entries,
+		"geoRegions":  geo,
 	}
 }

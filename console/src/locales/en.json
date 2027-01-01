@@ -320,7 +320,9 @@
   "ipAccess": {
     "nav": "IP access",
     "title": "IP access control",
-    "intro": "Default: allow all. Blacklist denies listed IPs; whitelist allows only listed IPs. No CAPTCHA.",
+    "intro": "Default: allow all. Blacklist denies listed IPs or regions; whitelist allows only listed IPs or regions. No CAPTCHA.",
+    "geoHint": "Region rules need GeoIP database path SHIELD_GEOIP_COUNTRY_DB (MaxMind GeoLite2-Country .mmdb). Without it, region rules have no effect.",
+    "geoRegions": "Regions (continent or country; combinable with IP list)",
     "mode": "Mode",
     "modeOpen": "Open (default)",
     "modeBlacklist": "Blacklist",
@@ -330,14 +332,29 @@
     "controlTitle": "Control plane",
     "controlHint": "Console, login, operator APIs. Excludes node heartbeat and healthz.",
     "sessionTitle": "Player bootstrap",
-    "sessionHint": "POST /v1/session and release only, by player egress IP.",
+    "sessionHint": "POST /v1/session and release only, by player egress IP and GeoIP country.",
     "nodeTitle": "Node player ingress",
-    "nodeHint": "Players hitting node public TLS ports. Linux nodes apply blacklist via ipset; use firewall for whitelist.",
+    "nodeHint": "Players hitting node public TLS ports. Linux nodes apply IP blacklist via ipset; region selections are stored for ingress but enforced on IP only for now.",
     "save": "Save",
     "saved": "Saved.",
     "loadFailed": "Load failed.",
     "saveFailed": "Save failed.",
-    "invalid": "Check mode and IPv4/IPv6 host, CIDR, or start-end range."
+    "invalid": "Check mode, IP/CIDR/range, and region codes.",
+    "continents": {
+      "AF": "Africa",
+      "AN": "Antarctica",
+      "AS": "Asia",
+      "EU": "Europe",
+      "NA": "North America",
+      "OC": "Oceania",
+      "SA": "South America"
+    },
+    "countries": {
+      "CN": "China (mainland)",
+      "HK": "Hong Kong",
+      "MO": "Macau",
+      "TW": "Taiwan"
+    }
   },
   "alerts": {
     "nav": "Alerts",
