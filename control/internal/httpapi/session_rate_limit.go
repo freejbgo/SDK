@@ -7,9 +7,9 @@ import (
 )
 
 func sessionRateLimitKey(clientIP string) string {
-	return ipRateLimitKey("session", clientIP)
+	return redisRateLimitKey("session", clientIP)
 }
 
 func incrementSessionRateLimit(ctx context.Context, rdb *redis.Client, clientIP string) (int64, error) {
-	return incrementIPRateLimit(ctx, rdb, "session", clientIP)
+	return incrementRedisRateLimit(ctx, rdb, sessionRateLimitKey(clientIP), 60)
 }

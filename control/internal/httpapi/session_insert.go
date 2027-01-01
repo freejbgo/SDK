@@ -12,6 +12,7 @@ import (
 )
 
 // insertSessionRowWithQuota inserts a session row if quota allows (P907); serializes per instance.
+// Both device_limit and concurrency_limit apply to the same active session row count; effective cap is min of the two.
 // retrySerial means cert_serial collided; caller may re-issue cert. Quota full returns both false.
 func insertSessionRowWithQuota(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, serial string, expireAt time.Time) (inserted bool, retrySerial bool, err error) {
 	tx, err := pool.Begin(ctx)
@@ -36,7 +37,11 @@ func insertSessionRowWithQuota(ctx context.Context, pool *pgxpool.Pool, instance
 	`, instanceID).Scan(&active); err != nil {
 		return false, false, err
 	}
-	if active >= deviceLimit || active >= concurrencyLimit {
+	effectiveCap := deviceLimit
+	if concurrencyLimit < effectiveCap {
+		effectiveCap = concurrencyLimit
+	}
+	if active >= effectiveCap {
 		return false, false, nil
 	}
 

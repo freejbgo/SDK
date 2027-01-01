@@ -487,7 +487,9 @@ func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.
 		}
 
 		var ruleCount int
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM forward_rules`).Scan(&ruleCount); err != nil {
+		if err := tx.QueryRow(ctx, `
+			SELECT forward_rule_count FROM system_settings WHERE id = 1 FOR UPDATE
+		`).Scan(&ruleCount); err != nil {
 			_ = tx.Rollback(ctx)
 			return instanceRuleJSON{}, err
 		}

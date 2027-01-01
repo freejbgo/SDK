@@ -50,15 +50,18 @@ func handlePostForgotPassword(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 		}
 
 		ctx := r.Context()
-		smtpFrom, consoleURL, smtpTr, mailOK := mailOutboundReady(ctx, pool)
-		if !mailOK {
-			writeJSONError(w, http.StatusServiceUnavailable, "mail_unavailable", "mail unavailable")
-			return
-		}
-
 		email, err := auth.NormalizeEmail(body.Email)
 		if err != nil {
 			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if !enforceRedisRateLimit(ctx, w, rdb, forgotPasswordEmailRateKey(email), rateLimitMaxForgotPasswordPerEmail, forgotPasswordEmailWindowSec) {
+			return
+		}
+
+		smtpFrom, consoleURL, smtpTr, mailOK := mailOutboundReady(ctx, pool)
+		if !mailOK {
+			writeJSONError(w, http.StatusServiceUnavailable, "mail_unavailable", "mail unavailable")
 			return
 		}
 

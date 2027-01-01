@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -174,8 +175,8 @@ func TestLoginRateLimitedP618(t *testing.T) {
 	srv := httptest.NewServer(New(pool, rdb))
 	defer srv.Close()
 
-	body := []byte(`{"loginName":"admin","password":"wrong-pass-99"}`)
 	for i := 0; i < 30; i++ {
+		body := []byte(fmt.Sprintf(`{"loginName":"ip-limit-user-%d","password":"wrong-pass-99"}`, i))
 		resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
 		if err != nil {
 			t.Fatalf("post %d: %v", i+1, err)
@@ -187,7 +188,8 @@ func TestLoginRateLimitedP618(t *testing.T) {
 		assertLoginUnauthorized(t, resp)
 		resp.Body.Close()
 	}
-	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
+	body31 := []byte(`{"loginName":"ip-limit-user-31","password":"wrong-pass-99"}`)
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body31))
 	if err != nil {
 		t.Fatalf("post 31: %v", err)
 	}

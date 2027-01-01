@@ -234,9 +234,9 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 | 机制 | 作用 |
 | --- | --- |
 | **`POST /v1/session` 限流** | 同一客户端 IP：**60 秒内最多 30 次**引导；超出 **429**，不签发证书（主要挡刷 API / CDN 入口）。 |
-| **`POST /v1/auth/login` 限流** | 同一客户端 IP：**60 秒内最多 30 次**；超出 **429**（仍统一返回未授权语义之前先限流，减轻撞库）。 |
-| **`POST /v1/auth/forgot-password` 限流** | 同一客户端 IP：**60 秒内最多 10 次**；超出 **429**，减轻刷邮件与 Redis。 |
-| **实例 deviceLimit / concurrencyLimit** | 统计该实例 **`sessions` 表中未过期行数**（活跃引导会话）。达任一上限后，**新引导**返回 code **0**。不是按玩家公网 IP 计数，也不是「物理设备台数」——同一玩家多次 `Init` 会占多行，直到证书到期。 |
+| **`POST /v1/auth/login` 限流** | 同一客户端 IP **30 次 / 60s**；同一 **loginName** **15 次 / 60s**；超出 **429**（先于未授权响应，减轻撞库/NAT 下单账号刷接口）。 |
+| **`POST /v1/auth/forgot-password` 限流** | 同一 IP **10 次 / 60s**；同一归一化邮箱 **3 次 / 小时**；超出 **429**。 |
+| **实例 deviceLimit / concurrencyLimit** | 均按该实例 **未过期 `sessions` 行数**比较；**有效上限 = 两者较小值**。达限后新引导 **code 0**。行占用至会话证书到期（约 **1 小时**）；客户端 `Stop` **不会**提前释放名额。 |
 | **带宽 Mbps** | 仅展示，**不**在隧道上限速切断。 |
 | **运营止血** | **停用实例**、**吊销密钥**、**冻结客户**。 |
 
