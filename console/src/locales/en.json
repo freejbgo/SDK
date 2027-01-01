@@ -321,7 +321,7 @@
     "nav": "IP access",
     "title": "IP access control",
     "intro": "Default: allow all. Blacklist denies listed IPs or regions; whitelist allows only listed IPs or regions. No CAPTCHA.",
-    "geoHint": "Region rules need GeoIP database path SHIELD_GEOIP_COUNTRY_DB (MaxMind GeoLite2-Country .mmdb). Without it, region rules have no effect.",
+    "geoHint": "GeoIP data is refreshed automatically daily at 04:00; no manual download. Optional: SHIELD_GEOIP_COUNTRY_DB or SHIELD_GEOIP_LICENSE_KEY for your own MaxMind account.",
     "geoRegions": "Regions (continent or country; combinable with IP list)",
     "mode": "Mode",
     "modeOpen": "Open (default)",
