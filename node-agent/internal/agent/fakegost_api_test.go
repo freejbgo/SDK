@@ -34,6 +34,7 @@ func prepareFakeGostAPITestClient(t *testing.T) {
 // waitForGostAPIReady polls GET /config/services until the fake gost API accepts connections.
 func waitForGostAPIReady(t *testing.T, timeout time.Duration) {
 	t.Helper()
+	timeout = pollTimeout(timeout)
 	prepareFakeGostAPITestClient(t)
 	testwait.PollUntil(t, timeout, "fake gost API ready", func() bool {
 		_, err := gostapi.GetServices(context.Background())
@@ -44,6 +45,7 @@ func waitForGostAPIReady(t *testing.T, timeout time.Duration) {
 // waitForGostServices polls until pred reports true for the current service list (or timeout).
 func waitForGostServices(t *testing.T, timeout time.Duration, pred func(raw []byte, names []gostapi.ServiceSummary) bool) []byte {
 	t.Helper()
+	timeout = pollTimeout(timeout)
 	prepareFakeGostAPITestClient(t)
 	var lastRaw []byte
 	testwait.PollUntil(t, timeout, "gost service list condition", func() bool {
@@ -64,6 +66,7 @@ func waitForGostServices(t *testing.T, timeout time.Duration, pred func(raw []by
 // waitForAlignSettled waits until the fake gost API is up and the control stub received minHeartbeats.
 func waitForAlignSettled(t *testing.T, heartbeats *atomic.Uint32, minHeartbeats uint32, timeout time.Duration) {
 	t.Helper()
+	timeout = pollTimeout(timeout)
 	waitForGostAPIReady(t, timeout)
 	if heartbeats == nil {
 		return
