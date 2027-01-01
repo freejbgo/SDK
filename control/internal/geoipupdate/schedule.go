@@ -4,10 +4,12 @@ import (
 	"context"
 	"log"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
+	"shield/control/internal/geoblocks"
 	"shield/control/internal/geoip"
 )
 
@@ -19,6 +21,9 @@ func Start(ctx context.Context, rdb *redis.Client) {
 	}
 	if err := geoip.Open(s.DBPath); err != nil {
 		log.Printf("geoip: open %q: %v", s.DBPath, err)
+	}
+	if err := geoblocks.Reload(filepath.Dir(s.DBPath)); err != nil {
+		log.Printf("geoblocks: %v", err)
 	}
 	if _, err := os.Stat(s.DBPath); os.IsNotExist(err) {
 		go bootstrapDownload(ctx, s)
@@ -56,6 +61,9 @@ func Start(ctx context.Context, rdb *redis.Client) {
 					log.Printf("geoip reload: %v", err)
 					continue
 				}
+				if err := geoblocks.Reload(filepath.Dir(s.DBPath)); err != nil {
+					log.Printf("geoblocks reload: %v", err)
+				}
 				t := now.UTC()
 				mu.Lock()
 				lastSuccess = &t
@@ -77,6 +85,7 @@ func bootstrapDownload(ctx context.Context, s Settings) {
 		log.Printf("geoip bootstrap reload: %v", err)
 		return
 	}
+	_ = geoblocks.Reload(filepath.Dir(s.DBPath))
 	log.Printf("geoip bootstrap: ok %s", s.DBPath)
 }
 
@@ -89,5 +98,8 @@ func RunOnce(ctx context.Context) error {
 	if err := DownloadCountryMMDB(ctx, s.LicenseKey, s.DBPath); err != nil {
 		return err
 	}
-	return geoip.Open(s.DBPath)
+	if err := geoip.Open(s.DBPath); err != nil {
+		return err
+	}
+	return geoblocks.Reload(filepath.Dir(s.DBPath))
 }

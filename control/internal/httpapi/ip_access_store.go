@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/geoblocks"
 	"shield/control/internal/geoip"
 	"shield/control/internal/ipaccess"
 )
@@ -121,8 +122,26 @@ func ipAccessPolicyJSON(scope string) map[string]any {
 		geo = []string{}
 	}
 	return map[string]any{
-		"mode":        pol.Mode,
-		"entries":     entries,
-		"geoRegions":  geo,
+		"mode":       pol.Mode,
+		"entries":    entries,
+		"geoRegions": geo,
+	}
+}
+
+// ingressIPPolicyForNode merges geo regions into CIDR entries for node ipset (blacklist only).
+func ingressIPPolicyForNode() map[string]any {
+	pol := cachedIPPolicy(ipaccess.ScopeNodeIngress)
+	entries := append([]string(nil), pol.Entries...)
+	if pol.Mode == ipaccess.ModeBlacklist && len(pol.GeoRegions) > 0 {
+		if extra, err := geoblocks.PrefixesForRegions(pol.GeoRegions); err == nil && len(extra) > 0 {
+			entries = append(entries, extra...)
+		}
+	}
+	if entries == nil {
+		entries = []string{}
+	}
+	return map[string]any{
+		"mode":    pol.Mode,
+		"entries": entries,
 	}
 }
