@@ -325,8 +325,8 @@
     "modeOpen": "開放（預設）",
     "modeBlacklist": "黑名單",
     "modeWhitelist": "白名單",
-    "entries": "IP / CIDR（每行一條）",
-    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8",
+    "entries": "IP / 網段 / 範圍（每行一條，條數不限）",
+    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8\n203.0.113.50-203.0.113.99\n2001:db8::/32\n2001:db8::10-2001:db8::20",
     "controlTitle": "主控存取",
     "controlHint": "客戶/營運後台、登入註冊、營運 API。不含節點心跳與健康檢查。",
     "sessionTitle": "玩家引導",
@@ -337,7 +337,7 @@
     "saved": "已儲存。",
     "loadFailed": "載入失敗。",
     "saveFailed": "儲存失敗。",
-    "invalid": "請檢查模式與 IP/CIDR 格式。"
+    "invalid": "請檢查模式與 IP、CIDR 或 起-止 範圍格式（支援 IPv4 與 IPv6）。"
   },
   "alerts": {
     "nav": "告警",
