@@ -16,7 +16,7 @@
 
 运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）；地区树 `GET .../geo-catalog`。控制台：**运营 → IP 访问控制**。
 
-**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控用环境变量 **`SHIELD_GEOIP_COUNTRY_DB`** 加载 MaxMind **GeoLite2-Country** `.mmdb` 解析客户端 IP；未配置时 **地区规则不生效**（IP 规则仍生效）。**主控 + 玩家引导** 在 control HTTP 执行 Geo；**节点入站** 地区配置会随 `ingressIpPolicy` 下发，当前 node-agent 仍只按 **IP** 落 ipset。
+**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控用 **`SHIELD_GEOIP_COUNTRY_DB`** 加载 MaxMind **GeoLite2-Country** `.mmdb`；配置 **`SHIELD_GEOIP_LICENSE_KEY`** 后每日 **04:00**（`SHIELD_GEOIP_UPDATE_TZ`，默认上海时区）自动下载并 reload，或 `control geoip-update`。未配置 DB 路径时 **地区规则不生效**（IP 规则仍生效）。**主控 + 玩家引导** 在 control HTTP 执行 Geo；**节点入站** 地区配置会随 `ingressIpPolicy` 下发，当前 node-agent 仍只按 **IP** 落 ipset。
 
 **IP 条目格式**（每行一条，无条数上限；单次 PUT 请求体上限 16 MiB）：
 
