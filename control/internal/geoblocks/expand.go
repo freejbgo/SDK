@@ -14,10 +14,9 @@ import (
 )
 
 var (
-	mu      sync.RWMutex
-	dataDir string
-	byISO   map[string][]string
-	byCont  map[string][]string
+	mu     sync.RWMutex
+	byISO  map[string][]string
+	byCont map[string][]string
 )
 
 // Reload reads GeoLite2-Country-Blocks-* and Locations CSV under dir (from geoipupdate).
