@@ -31,7 +31,7 @@
 | **150** | 隧道就绪 | 连 `127.0.0.1` + 端口 |
 | **0** | 网络失败、无节点、配额满等 | 查网络、让运营查节点与规则 |
 
-**配额（code 0）**：`deviceLimit` 限制 **不同设备数**（默认同一 `platform` + 客户端 IP 算一台；同 NAT 多模拟器可在引导 JSON 加可选 `deviceId` 区分）。`concurrencyLimit` 限制 **未过期引导会话总数**（并发槽）。两项**分别**判断，任一已满即 `code` 0。同一设备再次 `Init` 会先替换该设备旧会话行。证书约 **1 小时**过期释放；**`Stop`/重 `Init`** 会 `POST /v1/session/release` 释放 `certSerial`（需新版 control + SDK）。
+**配额（code 0）**：`deviceLimit` 限制 **不同设备数**（默认同一 `platform` + 客户端 IP 算一台；同 NAT 多开请区分设备）。新版 SDK 会在引导 JSON 自动带 **`deviceId`**（本机配置文件持久化，路径为用户配置目录下的 `shield/device_id`；也可在 `Init` 前调用 **`SetDeviceID(id)`** 或环境变量 `SHIELD_DEVICE_ID`）。`concurrencyLimit` 限制 **未过期引导会话总数**（并发槽）。两项**分别**判断，任一已满即 `code` 0。同一设备再次 `Init` 会先替换该设备旧会话行。证书约 **1 小时**过期释放；**`Stop`/重 `Init`** 会 `POST /v1/session/release` 释放 `certSerial`（需新版 control + SDK）。
 | **170** | 密钥错或实例停用/过期 | 核对密钥与实例状态 |
 | **2** | 仅单参 clink：库里没有实例 UUID | 改用双参 `Init`，或向运营要正确构建的库 |
 

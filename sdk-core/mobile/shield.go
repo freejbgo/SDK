@@ -11,6 +11,11 @@ func (Shield) Init(instance, key string) int {
 	return sdkcore.Init(instance, key)
 }
 
+// SetDeviceID sets optional bootstrap deviceId before Init (persisted per device when unset).
+func (Shield) SetDeviceID(id string) bool {
+	return sdkcore.SetDeviceID(id) == nil
+}
+
 // Stop shuts down listeners and active connections.
 func (Shield) Stop() int {
 	return sdkcore.Stop()
