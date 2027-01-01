@@ -176,6 +176,18 @@ sudo SHIELD_REBUILD_CONSOLE=1 ./install.sh
 
 源站 443 上的试用证书可以保留，仅给联调；节点与游戏客户端应对外只认 CDN 域名。
 
+**替换源站 HTTPS**：把受信任的证书与私钥放到 `deploy/certs/proxy.crt`、`deploy/certs/proxy.key`（覆盖试用证），再执行 `sudo bash install.sh` 重建/重载反代；**不会**改写已有 `deploy/.env`。这只影响 **主控对外的 HTTPS（①）**，见下表。
+
+### 证书与连接（三块，别混）
+
+| # | 谁连谁 | 用的证 | 和 `proxy.crt` 关系 |
+| --- | --- | --- | --- |
+| ① | 浏览器 / 节点 → **主控**（面板、`/v1/*`、心跳） | 反代 `deploy/certs/proxy.crt`，或 CDN 上的证 | **就是这张**（不经 CDN 直连 443 时为试用自签） |
+| ② | 玩家 SDK → **主控引导** `POST /v1/session` | SessionURL 的 HTTPS（生产多为 `https://api.域名`，走 **CDN/公网 CA**） | **无关**；SDK 用系统根校验引导 |
+| ③ | 玩家 SDK → **节点** `拨号IP:nodePort` | 节点 `server.crt` + 引导里下发的**会话客户端证** | **无关**；隧道用主控签发的节点 CA / 实例 CA，不用 `proxy.crt` |
+
+换源站 `proxy.crt` 后，**节点连主控**若从试用改为正规证，建议再执行一次节点页 **`node.sh`**；玩家进隧道一般只要 SessionURL 与引导正常，**不用**在玩家设备上装 `proxy.crt`。
+
 ### 节点一条命令
 
 在主控页面创建节点。页面只显示一次安装命令，到**那台节点机器**上整行粘贴执行。命令形如：
@@ -185,6 +197,8 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 ```
 
 节点系统范围与主控相同，需要 systemd，架构是 x86_64 或 aarch64。装好后等心跳出现，再在主控点信任。真网 A4/A5 建议至少两台节点。
+
+启用 **节点入站 IP 黑/白名单** 时，节点机需要 **`ipset` 与 `iptables`/`ip6tables`**；`node.sh` 会在缺包时安装。老节点可再执行一次节点页安装命令补齐，见 [install-upgrade-pitfalls.md](install-upgrade-pitfalls.md)。
 
 经 CDN 且 `--control-url` 为 `https://域名` 时，节点校验 CDN 的公网证书，一般不必写 `/etc/shield/control.crt`。
 不经 CDN、直连源站 `https://IP` 时，试用证书是一张服务器证书，没有 CA 标记。CentOS、RHEL、Rocky、Alma 的系统信任包只收录 CA，这张证书进不去。节点安装时把它写到 `/etc/shield/control.crt`，服务用 `SSL_CERT_FILE` 校验主控。源站换成受信任证书后，再执行一次节点命令。连不上主控时，脚本会写明是没有解析到 IPv4、超时、连接被拒绝、证书不受信任，还是 `/healthz` 正文不是 ok。节点只通过 IPv4 连接主控。
