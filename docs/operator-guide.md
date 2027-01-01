@@ -236,11 +236,13 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 | **`POST /v1/session` 限流** | 同一客户端 IP：**60 秒内最多 30 次**引导；超出 **429**，不签发证书（主要挡刷 API / CDN 入口）。 |
 | **`POST /v1/auth/login` 限流** | 同一客户端 IP **30 次 / 60s**；同一 **loginName** **15 次 / 60s**；超出 **429**（先于未授权响应，减轻撞库/NAT 下单账号刷接口）。 |
 | **`POST /v1/auth/forgot-password` 限流** | 同一 IP **10 次 / 60s**；同一归一化邮箱 **3 次 / 小时**；超出 **429**。 |
-| **实例 deviceLimit / concurrencyLimit** | 均按该实例 **未过期 `sessions` 行数**比较；**有效上限 = 两者较小值**。达限后新引导 **code 0**。名额释放：证书到期（约 1h），或客户端 **`POST /v1/session/release`**（`instanceId`+`key`+`certSerial`，与引导同密钥）；新版 SDK 在 `Stop`/重 `Init` 时会自动调 release。 |
+| **实例 deviceLimit / concurrencyLimit** | **两指标独立**：`deviceLimit` = 未过期会话里 **不同设备**（`device_key`，默认由 `platform` + 引导可见客户端 IP 得出；请求体可选 `deviceId` 区分同 NAT 多开）的个数；`concurrencyLimit` = 未过期会话 **行数**（并发引导槽位）。任一达限则新引导 **code 0**。同一 `device_key` 再次引导会替换旧行，不占新设备名额。释放：证书到期（约 1h）、**`POST /v1/session/release`**，或 SDK **`Stop`/重 `Init`**。 |
 | **带宽 Mbps** | 仅展示，**不**在隧道上限速切断。 |
 | **运营止血** | **停用实例**、**吊销密钥**、**冻结客户**。 |
 
 流量打到 **节点公网端口** 的 CC / flood：需在 **CDN/WAF、机房高防、节点机防火墙（安全组 / iptables）** 上处理；客户若要在游戏内封某个玩家，应在 **源站** 按 SDK 提供的真实客户端 IP（引导体中的 `clientIp` / PC clink 的 `dunGetClientIP`）自行封禁，不由 Shield 后台代填。
+
+**告警 Webhook**（`alertWebhookUrl`）：保存与投递前做 SSRF 校验（拒绝 loopback、RFC1918、链路本地、元数据 IP；拒绝十进制 IP 字面量等绕过）。出站 POST **不跟随重定向**，**30s** 超时，拨号阶段解析 DNS 并逐项拒绝私网地址。
 
 ### 1. 控制面（手工，与上面等价）
 

@@ -112,7 +112,14 @@ func handlePostSession(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			return
 		}
 
-		quotaOK, err := sessionQuotaAllowsNew(ctx, pool, instanceID)
+		platform, deviceID, err := parseSessionDeviceFields(raw)
+		if err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+			return
+		}
+		deviceKey := sessionDeviceKey(platform, sessionClientIP(r), deviceID)
+
+		quotaOK, err := sessionQuotaAllowsNew(ctx, pool, instanceID, deviceKey)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
@@ -123,7 +130,7 @@ func handlePostSession(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 		}
 
 		// P561+ issues certificates with code 150 when nodes are ready; otherwise code 0.
-		success, err := trySessionBootstrap150(ctx, pool, r, instanceID)
+		success, err := trySessionBootstrap150(ctx, pool, r, instanceID, platform, deviceKey)
 		if err != nil {
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
@@ -149,6 +156,7 @@ func validateSessionKnownFields(raw map[string]json.RawMessage) error {
 		"key":        {},
 		"sdkVersion": {},
 		"platform":   {},
+		"deviceId":   {},
 	}
 	for k := range raw {
 		if _, ok := allowed[k]; !ok {
@@ -203,6 +211,38 @@ func validateSessionShapeBeforeKeyLookup(instanceRaw json.RawMessage, hasInstanc
 		return errors.New("bad sdkVersion")
 	}
 	return nil
+}
+
+func parseSessionDeviceFields(raw map[string]json.RawMessage) (platform, deviceID string, err error) {
+	platformRaw, hasPlatform := raw["platform"]
+	if !hasPlatform {
+		return "", "", errors.New("missing platform")
+	}
+	if err := json.Unmarshal(platformRaw, &platform); err != nil {
+		return "", "", err
+	}
+	if _, ok := allowedSessionPlatforms[platform]; !ok {
+		return "", "", errors.New("bad platform")
+	}
+	if devRaw, ok := raw["deviceId"]; ok {
+		if err := json.Unmarshal(devRaw, &deviceID); err != nil {
+			return "", "", err
+		}
+		deviceID = strings.TrimSpace(deviceID)
+		if deviceID == "" {
+			return "", "", nil
+		}
+		if utf8.RuneCountInString(deviceID) > 64 {
+			return "", "", errors.New("deviceId too long")
+		}
+		for _, r := range deviceID {
+			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
+				continue
+			}
+			return "", "", errors.New("deviceId charset")
+		}
+	}
+	return platform, deviceID, nil
 }
 
 func parseSessionInstanceID(instanceRaw json.RawMessage) (uuid.UUID, error) {

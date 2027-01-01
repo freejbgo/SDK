@@ -17,7 +17,7 @@ type sessionBootstrapSuccess struct {
 	Body     map[string]any
 }
 
-func trySessionBootstrap150(ctx context.Context, pool *pgxpool.Pool, r *http.Request, instanceID uuid.UUID) (*sessionBootstrapSuccess, error) {
+func trySessionBootstrap150(ctx context.Context, pool *pgxpool.Pool, r *http.Request, instanceID uuid.UUID, platform, deviceKey string) (*sessionBootstrapSuccess, error) {
 	rules, err := loadSessionBootstrapRules(ctx, pool, instanceID)
 	if err != nil {
 		return nil, err
@@ -71,7 +71,7 @@ func trySessionBootstrap150(ctx context.Context, pool *pgxpool.Pool, r *http.Req
 		if err != nil {
 			return nil, err
 		}
-		ok, retrySerial, err := insertSessionRowWithQuota(ctx, pool, instanceID, serial, notAfter)
+		ok, retrySerial, err := insertSessionRowWithQuota(ctx, pool, instanceID, serial, platform, deviceKey, notAfter)
 		if err != nil {
 			return nil, err
 		}
