@@ -13,6 +13,23 @@ import (
 	"shield/control/internal/ipaccess"
 )
 
+func putCustomerInstanceSessionIPAccess(t *testing.T, srvURL, custToken, instanceID string, body []byte) int {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPut, srvURL+"/v1/instances/"+instanceID+"/ip-access/session", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+custToken)
+	resp, err := controlTestHTTPClient.Do(req)
+	if err != nil {
+		t.Fatalf("put: %v", err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
 func putOperatorInstanceSessionIPAccess(t *testing.T, srvURL, opToken, instanceID string, body []byte) int {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodPut, srvURL+"/v1/operator/instances/"+instanceID+"/ip-access/session", bytes.NewReader(body))
