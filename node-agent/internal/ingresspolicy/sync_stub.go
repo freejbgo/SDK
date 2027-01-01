@@ -2,6 +2,6 @@
 
 package ingresspolicy
 
-func syncPlatform(string, []string) error {
+func syncPlatform(string, []string, []int) error {
 	return nil
 }

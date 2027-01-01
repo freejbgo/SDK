@@ -174,7 +174,7 @@ func Run(opts Options) int {
 				}
 				if parseErr == nil && parsed.IngressIPPolicy != nil {
 					pol := parsed.IngressIPPolicy
-					if err := ingresspolicy.Sync(pol.Mode, pol.Entries); err != nil {
+					if err := ingresspolicy.Sync(pol.Mode, pol.Entries, listeningPorts); err != nil {
 						fmt.Fprintf(os.Stderr, "ingress ip policy: %v\n", err)
 					}
 				}
