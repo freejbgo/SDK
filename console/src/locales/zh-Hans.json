@@ -338,7 +338,7 @@
     "sessionTitle": "玩家引导",
     "sessionHint": "仅 POST /v1/session 与 release，按玩家出口 IP 与国家/地区（GeoIP）。",
     "nodeTitle": "节点玩家入站",
-    "nodeHint": "玩家连接节点公网 TLS 端口。Linux 节点自动应用 IP 黑名单；地区规则在此仅保存，入站侧暂按 IP 执行，后续可扩展。",
+    "nodeHint": "玩家连接节点公网 TLS 端口。Linux 节点按黑/白名单落 ipset/iptables；白名单仅约束 GOST 监听 TCP 端口；地区网段由主控展开后经心跳下发。",
     "save": "保存",
     "saved": "已保存。",
     "loadFailed": "加载失败。",
