@@ -2,6 +2,7 @@ package geoipupdate
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -92,8 +93,8 @@ func bootstrapDownload(ctx context.Context, s Settings) {
 // RunOnce downloads and reloads; for `control geoip-update` or tests.
 func RunOnce(ctx context.Context) error {
 	s := LoadSettings()
-	if s.DBPath == "" || s.LicenseKey == "" {
-		return nil
+	if s.DBPath == "" {
+		return fmt.Errorf("geoip db path required")
 	}
 	if err := Update(ctx, s); err != nil {
 		return err

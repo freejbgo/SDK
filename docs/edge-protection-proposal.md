@@ -30,7 +30,7 @@
 
 运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）；地区树 `GET /v1/operator/security/ip-access/geo-catalog`。按实例：**玩家引导** `GET|PUT /v1/operator/instances/{id}/ip-access/session` 与客户同源 `GET|PUT /v1/instances/{id}/ip-access/session`（客户地区树 `GET /v1/ip-access/geo-catalog`）；**节点入站** `.../ip-access/node-ingress`（`inherit` = 沿用平台 `node_ingress`）。多实例共节点时主控按 **forward 监听端口** 下发 `ingressIpPolicy.portPolicies`。控制台：**运营/客户 → 实例详情**。
 
-**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控每日 **04:00** 自动更新 GeoIP（默认公共镜像，**无需 License Key**）；可选 **`SHIELD_GEOIP_LICENSE_KEY`** 走 MaxMind 官方。MMDB 用于主控/引导 HTTP 查国家；节点入站地区黑名单由网段表展开后经心跳下发。`control geoip-update` 可手动触发。**主控 + 玩家引导** 在 control HTTP 用 MMDB 执行 Geo。**节点入站**（黑/白名单）：主控将 `geoRegions` 展开为 **MaxMind Blocks CSV**（及无 Key 时的 sapics 国家网段）中的 CIDR，与手写 IP 一并写入心跳 `ingressIpPolicy.entries`；node-agent 按 `mode` 落 ipset（黑=DROP 集，白=ACCEPT 集 + 监听端口 DROP）（见 P964–P967）。
+**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。GeoIP 数据在 **`control serve` 进程内**按日刷新（默认 **04:00**，`SHIELD_GEOIP_UPDATE_TZ` 默认上海），**无需宿主机 crontab**；首次缺库会 bootstrap 下载。默认走公共镜像（**无需 License Key**），可选 **`SHIELD_GEOIP_LICENSE_KEY`** 走 MaxMind 官方；落盘目录 compose 卷 `shield-geoip`。MMDB 用于主控/引导 HTTP 查国家；节点入站地区网段由 CSV 展开后经心跳下发。需立刻更新时在 control 容器执行 **`control geoip-update`**（与自动任务相同源）。**主控 + 玩家引导** 在 control HTTP 用 MMDB 执行 Geo。**节点入站**（黑/白名单）：主控将 `geoRegions` 展开为 **MaxMind Blocks CSV**（及无 Key 时的 sapics 国家网段）中的 CIDR，与手写 IP 一并写入心跳 `ingressIpPolicy.entries`；node-agent 按 `mode` 落 ipset（黑=DROP 集，白=ACCEPT 集 + 监听端口 DROP）（见 P964–P967）。
 
 **IP 条目格式**（每行一条，无条数上限；单次 PUT 请求体上限 16 MiB）：
 
