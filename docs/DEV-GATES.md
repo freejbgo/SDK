@@ -26,7 +26,8 @@ GitHub **Phase C race**（约 7–10 分钟）：`pull_request` 仅在改动 `sd
 
 | 域 | 快速核对 |
 | --- | --- |
-| control/httpapi | `go test ./control/... -short`；P945：`go test ./control/internal/httpapi -run P945` |
+| control/httpapi | `go test ./control/... -short`；P945：`go test ./control/internal/httpapi -run P945`；边缘 IP：`go test ./control/internal/httpapi -run 'InstanceSessionIP|Ingress|CustomerInstance'` |
+| control/ipaccess + node ingress | `go test ./control/internal/ipaccess/...` · `go test ./node-agent/internal/ingresspolicy/...` |
 | proof | `go test -race ./proof/...` |
 | node-agent | `go test ./node-agent/...` |
 | sdk-core | `go test -run P947 ./sdk-core` |

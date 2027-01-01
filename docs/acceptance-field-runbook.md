@@ -14,7 +14,7 @@
 
 ## 0. 前提（真网前）
 
-1. 按 [operator-guide.md](operator-guide.md) 起 **deploy** + **proof** compose。 
+1. 按 [operator-guide.md](operator-guide.md) 起 **deploy** + **proof** compose（绿场会自动 `control migrate` 至当前 schema，含 IP 访问表）。 
 2. **两台节点** 已安装 node-agent、控面里 **已信任**。 
 3. 有 **活跃实例** 与 **实例密钥**（HTTP 留档用）。 
 4. 本机已装 Docker、能访问控面 **HTTPS（默认 443）**。

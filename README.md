@@ -25,6 +25,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/install.sh -o install.sh && 
 脚本会：安装 Docker（如需要）、生成 `deploy/.env`、签发试用证书、**下载 CI 全平台 SDK zip** 到 `deploy/sdk/`、构建控制台并 `docker compose up`。结束时打印面板地址与运营账号（须已有 GitHub Release 全量包，见 [docs/sdk-release-ops.md](docs/sdk-release-ops.md)）。
 
 - **状态检查**：`./scripts/status.sh`
+- **IP / 地区访问控制**（无 CAPTCHA）：[docs/edge-protection-proposal.md](docs/edge-protection-proposal.md)（绿场安装会自动 `control migrate`，无需单独升级步骤）
 - **实验室证明网**（可选）：`./install.sh --with-proof`
 - **公网 IP 写入试用证**：云机若只有内网地址，脚本会向多个来源查询出口 IPv4；也可用 `SHIELD_CERT_IPS=1.2.3.4` 指定后删掉 `deploy/certs/proxy.crt` 与 `proxy.key` 重装
 
