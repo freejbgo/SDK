@@ -81,8 +81,13 @@ services:
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
       OPERATOR_LOGIN_NAME: ${OPERATOR_LOGIN_NAME:-}
       OPERATOR_PASSWORD: ${OPERATOR_PASSWORD:-}
+      SHIELD_GEOIP_COUNTRY_DB: ${SHIELD_GEOIP_COUNTRY_DB:-/var/lib/shield/geoip/GeoLite2-Country.mmdb}
+      SHIELD_GEOIP_LICENSE_KEY: ${SHIELD_GEOIP_LICENSE_KEY:-}
+      SHIELD_GEOIP_UPDATE_TIME: ${SHIELD_GEOIP_UPDATE_TIME:-04:00}
+      SHIELD_GEOIP_UPDATE_TZ: ${SHIELD_GEOIP_UPDATE_TZ:-Asia/Shanghai}
     volumes:
       - shield-ca:/var/lib/shield
+      - shield-geoip:/var/lib/shield/geoip
       - ./backups:/var/lib/shield/backups
       - ./sdk:/usr/share/shield/sdk
       - ${SHIELD_INSTALL_ROOT:-/opt/shield}:/shield-install:ro
@@ -101,5 +106,6 @@ networks:
 
 volumes:
   shield-ca:
+  shield-geoip:
   shield-pg-data:
   shield-redis-data:

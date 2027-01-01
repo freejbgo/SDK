@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 	"os/signal"
 	"syscall"
 
@@ -12,6 +13,7 @@ import (
 	"shield/control/internal/alertnotify"
 	"shield/control/internal/bootstrap"
 	"shield/control/internal/databackup"
+	"shield/control/internal/geoipupdate"
 	"shield/control/internal/ca"
 	"shield/control/internal/config"
 	"shield/control/internal/httpapi"
@@ -36,6 +38,11 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
+	case "geoip-update":
+		if err := runGeoIPUpdate(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 	default:
 		usage()
 		os.Exit(2)
@@ -43,7 +50,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: control migrate | control serve")
+	fmt.Fprintln(os.Stderr, "usage: control migrate | control serve | control geoip-update")
 }
 
 func runMigrate() error {
@@ -114,5 +121,16 @@ func runServe() error {
 	instanceexpire.Start(ctx, pool)
 	alertnotify.Start(ctx, pool, rdb)
 	databackup.Start(ctx, pool, rdb, url)
+	geoipupdate.Start(ctx, rdb)
 	return httpapi.ListenAndServe(ctx, addr, pool, rdb)
+}
+
+func runGeoIPUpdate() error {
+	s := geoipupdate.LoadSettings()
+	if !s.AutoEnabled {
+		return fmt.Errorf("set SHIELD_GEOIP_COUNTRY_DB and SHIELD_GEOIP_LICENSE_KEY")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Minute)
+	defer cancel()
+	return geoipupdate.RunOnce(ctx)
 }
