@@ -1015,18 +1015,25 @@ func bindLocalPorts(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, 
 }
 
 func requestBootstrap(ctx context.Context, instance, key string) (code int, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, serverRoots *x509.CertPool, certSerial string) {
+	deviceID, err := bootstrapDeviceID()
+	if err != nil {
+		return 170, nil, nil, tls.Certificate{}, nil, ""
+	}
 	ver := sdkVersionSent()
-	body, err := json.Marshal(struct {
+	payload := struct {
 		InstanceID string `json:"instanceId"`
 		Key        string `json:"key"`
 		SDKVersion string `json:"sdkVersion"`
 		Platform   string `json:"platform"`
+		DeviceID   string `json:"deviceId,omitempty"`
 	}{
 		InstanceID: instance,
 		Key:        key,
 		SDKVersion: ver,
 		Platform:   bootstrapPlatform(),
-	})
+		DeviceID:   deviceID,
+	}
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}

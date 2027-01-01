@@ -264,6 +264,7 @@ func teardownEngineGlobals() {
 	bootstrapDialContext = nil
 	tunnelDialContext = nil
 	testHookMu.Unlock()
+	resetDeviceIDTestState()
 	clearDialAddrCooldowns()
 	engineLogWriter = os.Stderr
 	mu.Lock()
