@@ -128,11 +128,11 @@ func ipAccessPolicyJSON(scope string) map[string]any {
 	}
 }
 
-// ingressIPPolicyForNode merges geo regions into CIDR entries for node ipset (blacklist only).
+// ingressIPPolicyForNode merges geo regions into entries for node ipset (blacklist or whitelist).
 func ingressIPPolicyForNode() map[string]any {
 	pol := cachedIPPolicy(ipaccess.ScopeNodeIngress)
 	entries := append([]string(nil), pol.Entries...)
-	if pol.Mode == ipaccess.ModeBlacklist && len(pol.GeoRegions) > 0 {
+	if (pol.Mode == ipaccess.ModeBlacklist || pol.Mode == ipaccess.ModeWhitelist) && len(pol.GeoRegions) > 0 {
 		if extra, err := geoblocks.PrefixesForRegions(pol.GeoRegions); err == nil && len(extra) > 0 {
 			entries = append(entries, extra...)
 		}

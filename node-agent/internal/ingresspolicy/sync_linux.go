@@ -6,22 +6,102 @@ import (
 	"fmt"
 	"net/netip"
 	"os/exec"
+	"strconv"
 	"strings"
 )
 
+const shieldComment = "shield-ingress"
+
 const (
-	netSetV4    = "shield_ingress_deny_net4"
-	netSetV6    = "shield_ingress_deny_net6"
-	rangeSetV4  = "shield_ingress_deny_range4"
-	rangeSetV6  = "shield_ingress_deny_range6"
+	denyNetV4    = "shield_ingress_deny_net4"
+	denyNetV6    = "shield_ingress_deny_net6"
+	denyRangeV4  = "shield_ingress_deny_range4"
+	denyRangeV6  = "shield_ingress_deny_range6"
+	allowNetV4   = "shield_ingress_allow_net4"
+	allowNetV6   = "shield_ingress_allow_net6"
+	allowRangeV4 = "shield_ingress_allow_range4"
+	allowRangeV6 = "shield_ingress_allow_range6"
 )
 
-// syncPlatform maintains source IP deny sets for node_ingress blacklist mode.
-func syncPlatform(mode string, entries []string) error {
-	if mode != "blacklist" || len(entries) == 0 {
+// syncPlatform applies node_ingress policy on INPUT (GOST listener ports for whitelist).
+func syncPlatform(mode string, entries []string, ports []int) error {
+	mode = strings.TrimSpace(mode)
+	if mode == "" || mode == "open" {
+		clearIPTablesRules("iptables")
+		clearIPTablesRules("ip6tables")
+		flushSets(denyNetV4, denyNetV6, denyRangeV4, denyRangeV6, allowNetV4, allowNetV6, allowRangeV4, allowRangeV6)
+		return nil
+	}
+	nets4, nets6, ranges4, ranges6 := splitEntries(entries)
+	switch mode {
+	case "blacklist":
+		clearIPTablesRules("iptables")
+		clearIPTablesRules("ip6tables")
+		flushSets(allowNetV4, allowNetV6, allowRangeV4, allowRangeV6)
+		if len(entries) == 0 {
+			flushSets(denyNetV4, denyNetV6, denyRangeV4, denyRangeV6)
+			return nil
+		}
+		if err := syncNetSet(denyNetV4, "inet", nets4); err != nil {
+			return err
+		}
+		if err := syncNetSet(denyNetV6, "inet6", nets6); err != nil {
+			return err
+		}
+		if err := syncRangeSet(denyRangeV4, "inet", ranges4); err != nil {
+			return err
+		}
+		if err := syncRangeSet(denyRangeV6, "inet6", ranges6); err != nil {
+			return err
+		}
+		for _, spec := range []struct {
+			ipt, set string
+		}{
+			{"iptables", denyNetV4}, {"ip6tables", denyNetV6},
+			{"iptables", denyRangeV4}, {"ip6tables", denyRangeV6},
+		} {
+			if err := ensureGlobalDeny(spec.ipt, spec.set); err != nil {
+				return err
+			}
+		}
+		return nil
+	case "whitelist":
+		clearIPTablesRules("iptables")
+		clearIPTablesRules("ip6tables")
+		flushSets(denyNetV4, denyNetV6, denyRangeV4, denyRangeV6)
+		if err := syncNetSet(allowNetV4, "inet", nets4); err != nil {
+			return err
+		}
+		if err := syncNetSet(allowNetV6, "inet6", nets6); err != nil {
+			return err
+		}
+		if err := syncRangeSet(allowRangeV4, "inet", ranges4); err != nil {
+			return err
+		}
+		if err := syncRangeSet(allowRangeV6, "inet6", ranges6); err != nil {
+			return err
+		}
+		if len(ports) == 0 {
+			return nil
+		}
+		for _, p := range ports {
+			if p < 1 || p > 65535 {
+				continue
+			}
+			if err := ensureWhitelistPort("iptables", p, allowNetV4, allowRangeV4); err != nil {
+				return err
+			}
+			if err := ensureWhitelistPort("ip6tables", p, allowNetV6, allowRangeV6); err != nil {
+				return err
+			}
+		}
+		return nil
+	default:
 		return flushAll()
 	}
-	var nets4, nets6, ranges4, ranges6 []string
+}
+
+func splitEntries(entries []string) (nets4, nets6, ranges4, ranges6 []string) {
 	for _, raw := range entries {
 		n, r6, r4, err := classifyEntry(raw)
 		if err != nil {
@@ -43,28 +123,7 @@ func syncPlatform(mode string, entries []string) error {
 			ranges6 = append(ranges6, r6)
 		}
 	}
-	if err := syncNetSet(netSetV4, "inet", nets4); err != nil {
-		return err
-	}
-	if err := syncNetSet(netSetV6, "inet6", nets6); err != nil {
-		return err
-	}
-	if err := syncRangeSet(rangeSetV4, "inet", ranges4); err != nil {
-		return err
-	}
-	if err := syncRangeSet(rangeSetV6, "inet6", ranges6); err != nil {
-		return err
-	}
-	for _, rule := range []struct {
-		set string
-	}{
-		{netSetV4}, {netSetV6}, {rangeSetV4}, {rangeSetV6},
-	} {
-		if err := ensureDropRule(rule.set); err != nil {
-			return err
-		}
-	}
-	return nil
+	return
 }
 
 func classifyEntry(raw string) (prefix, rangeV4, rangeV6 string, err error) {
@@ -140,19 +199,72 @@ func syncRangeSet(name, family string, entries []string) error {
 	return nil
 }
 
-func ensureDropRule(setName string) error {
-	if err := run("iptables", "-C", "INPUT", "-m", "set", "--match-set", setName, "src", "-j", "DROP"); err != nil {
-		if err2 := run("iptables", "-I", "INPUT", "1", "-m", "set", "--match-set", setName, "src", "-j", "DROP"); err2 != nil {
-			return fmt.Errorf("iptables %s: %w", setName, err2)
+func ensureGlobalDeny(ipt, setName string) error {
+	args := []string{"-C", "INPUT", "-m", "set", "--match-set", setName, "src", "-m", "comment", "--comment", shieldComment, "-j", "DROP"}
+	if err := run(ipt, args...); err != nil {
+		insert := []string{"-I", "INPUT", "1", "-m", "set", "--match-set", setName, "src", "-m", "comment", "--comment", shieldComment, "-j", "DROP"}
+		if err2 := run(ipt, insert...); err2 != nil {
+			return fmt.Errorf("%s %s: %w", ipt, setName, err2)
 		}
 	}
 	return nil
 }
 
-func flushAll() error {
-	for _, name := range []string{netSetV4, netSetV6, rangeSetV4, rangeSetV6} {
+func ensureWhitelistPort(ipt string, port int, netSet, rangeSet string) error {
+	ps := strconv.Itoa(port)
+	acceptNet := []string{"-C", "INPUT", "-p", "tcp", "-m", "tcp", "--dport", ps, "-m", "set", "--match-set", netSet, "src", "-m", "comment", "--comment", shieldComment, "-j", "ACCEPT"}
+	if run(ipt, acceptNet...) != nil {
+		ins := []string{"-I", "INPUT", "1", "-p", "tcp", "-m", "tcp", "--dport", ps, "-m", "set", "--match-set", netSet, "src", "-m", "comment", "--comment", shieldComment, "-j", "ACCEPT"}
+		if err := run(ipt, ins...); err != nil {
+			return err
+		}
+	}
+	acceptRange := []string{"-C", "INPUT", "-p", "tcp", "-m", "tcp", "--dport", ps, "-m", "set", "--match-set", rangeSet, "src", "-m", "comment", "--comment", shieldComment, "-j", "ACCEPT"}
+	if run(ipt, acceptRange...) != nil {
+		ins := []string{"-I", "INPUT", "1", "-p", "tcp", "-m", "tcp", "--dport", ps, "-m", "set", "--match-set", rangeSet, "src", "-m", "comment", "--comment", shieldComment, "-j", "ACCEPT"}
+		if err := run(ipt, ins...); err != nil {
+			return err
+		}
+	}
+	drop := []string{"-C", "INPUT", "-p", "tcp", "-m", "tcp", "--dport", ps, "-m", "comment", "--comment", shieldComment, "-j", "DROP"}
+	if run(ipt, drop...) != nil {
+		ins := []string{"-I", "INPUT", "1", "-p", "tcp", "-m", "tcp", "--dport", ps, "-m", "comment", "--comment", shieldComment, "-j", "DROP"}
+		if err := run(ipt, ins...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func clearIPTablesRules(ipt string) {
+	out, err := exec.Command(ipt, "-S", "INPUT").CombinedOutput()
+	if err != nil {
+		return
+	}
+	for _, line := range strings.Split(string(out), "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "-A INPUT ") || !strings.Contains(line, shieldComment) {
+			continue
+		}
+		rule := strings.TrimSpace(strings.TrimPrefix(line, "-A INPUT "))
+		if rule == "" {
+			continue
+		}
+		args := append([]string{"-D", "INPUT"}, strings.Fields(rule)...)
+		_ = run(ipt, args...)
+	}
+}
+
+func flushSets(names ...string) {
+	for _, name := range names {
 		_ = run("ipset", "flush", name)
 	}
+}
+
+func flushAll() error {
+	clearIPTablesRules("iptables")
+	clearIPTablesRules("ip6tables")
+	flushSets(denyNetV4, denyNetV6, denyRangeV4, denyRangeV6, allowNetV4, allowNetV6, allowRangeV4, allowRangeV6)
 	return nil
 }
 

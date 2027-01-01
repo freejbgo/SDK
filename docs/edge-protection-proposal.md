@@ -14,9 +14,19 @@
 
 拒绝时主控返回 **403** `code=ip_not_allowed`。
 
+### 模式语义（每 scope 仅一种，不可混用）
+
+| 模式 | 含义 |
+| --- | --- |
+| `open` | 不限制 |
+| `blacklist` | **匹配则拒绝**：客户端 IP 命中任一 **IP/CIDR/范围** 条目，或 GeoIP 国家/地区命中任一 **`geoRegions`**（`cont:` / `ct:`，二者 **OR**） |
+| `whitelist` | **仅匹配则允许**：未命中任何 IP 条目且未命中任何地区 → **拒绝**（列表与地区都为空时等价于全拒） |
+
+主控与玩家引导在 HTTP 层用 MMDB 判国家；节点入站由主控把 **IP + 展开后的地区网段** 写入心跳 `ingressIpPolicy`。**黑名单**为全局 DROP；**白名单**仅在 **GOST `listeningPorts`** 的 TCP 端口上对非白名单源 DROP（与黑名单互斥，切换模式会清理对侧 iptables 规则）。
+
 运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）；地区树 `GET .../geo-catalog`。控制台：**运营 → IP 访问控制**。
 
-**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控每日 **04:00** 自动更新 GeoIP（默认公共镜像，**无需 License Key**）；可选 **`SHIELD_GEOIP_LICENSE_KEY`** 走 MaxMind 官方。MMDB 用于主控/引导 HTTP 查国家；节点入站地区黑名单由网段表展开后经心跳下发。`control geoip-update` 可手动触发。**主控 + 玩家引导** 在 control HTTP 用 MMDB 执行 Geo。**节点入站** 黑名单：主控将 `geoRegions` 展开为 **MaxMind Blocks CSV** 中的 CIDR，与手写 IP 一并写入心跳 `ingressIpPolicy.entries`，node-agent 照旧 ipset 拒绝（需与 MMDB 一同下载 CSV，见 P964/P965）。
+**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控每日 **04:00** 自动更新 GeoIP（默认公共镜像，**无需 License Key**）；可选 **`SHIELD_GEOIP_LICENSE_KEY`** 走 MaxMind 官方。MMDB 用于主控/引导 HTTP 查国家；节点入站地区黑名单由网段表展开后经心跳下发。`control geoip-update` 可手动触发。**主控 + 玩家引导** 在 control HTTP 用 MMDB 执行 Geo。**节点入站**（黑/白名单）：主控将 `geoRegions` 展开为 **MaxMind Blocks CSV**（及无 Key 时的 sapics 国家网段）中的 CIDR，与手写 IP 一并写入心跳 `ingressIpPolicy.entries`；node-agent 按 `mode` 落 ipset（黑=DROP 集，白=ACCEPT 集 + 监听端口 DROP）（见 P964–P967）。
 
 **IP 条目格式**（每行一条，无条数上限；单次 PUT 请求体上限 16 MiB）：
 
@@ -24,7 +34,7 @@
 - CIDR：`10.0.0.0/8`、`2001:db8::/32`
 - 闭区间范围（不规则网段）：`203.0.113.10-203.0.113.250`、`2001:db8::10-2001:db8::20`
 
-**节点白名单**：宿主机上 **黑名单** 用 `ipset`+`iptables` 自动下发（CIDR 与范围分 v4/v6 集合）；**白名单**请在机房安全组/防火墙配置，或后续 P 行增强。
+**节点**：Linux node-agent 对 **黑名单 / 白名单** 均用 `ipset` + `iptables`/`ip6tables`（见上表）；运营其他端口或 SSH 等不受 `node_ingress` 白名单 DROP 规则约束（仅 `--dport` 为监听端口）。
 
 ## 仍不做
 
