@@ -179,6 +179,32 @@ func TestInstanceSessionIPAccessReleaseRespectsWhitelist(t *testing.T) {
 	}
 }
 
+func TestInstanceSessionIPOpenModeDoesNotStoreEntries(t *testing.T) {
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "inst-ip-open@example.com")
+	instID, _ := createInstanceWithKey(t, srvURL, custToken)
+
+	putPlatformSessionIPAccess(t, srvURL, opToken, ipaccess.ModeOpen, nil)
+	payload, _ := json.Marshal(map[string]any{
+		"mode": ipaccess.ModeOpen, "entries": []string{"10.0.0.0/8"}, "geoRegions": []string{"ct:US"},
+	})
+	if st := putOperatorInstanceSessionIPAccess(t, srvURL, opToken, instID, payload); st != http.StatusNoContent {
+		t.Fatalf("put open: %d", st)
+	}
+	var entN, geoN int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM instance_ip_access_entries WHERE instance_id = $1`, instID).Scan(&entN); err != nil {
+		t.Fatalf("count entries: %v", err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM instance_ip_access_geo_entries WHERE instance_id = $1`, instID).Scan(&geoN); err != nil {
+		t.Fatalf("count geo: %v", err)
+	}
+	if entN != 0 || geoN != 0 {
+		t.Fatalf("open mode stored rows: entries=%d geo=%d", entN, geoN)
+	}
+}
+
 func TestInstanceSessionIPAccessOverrideWhitelist(t *testing.T) {
 	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()

@@ -138,7 +138,15 @@ func handlePutOperatorIPAccess(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
+		modeByScope := map[string]string{
+			ipaccess.ScopeControl:     body.Control.Mode,
+			ipaccess.ScopeSession:     body.Session.Mode,
+			ipaccess.ScopeNodeIngress: body.NodeIngress.Mode,
+		}
 		for scope, cidrs := range normalized {
+			if modeByScope[scope] == ipaccess.ModeOpen {
+				continue
+			}
 			for _, cidr := range cidrs {
 				if _, err := tx.Exec(ctx, `
 					INSERT INTO ip_access_entries (scope, cidr) VALUES ($1, $2)
@@ -149,6 +157,9 @@ func handlePutOperatorIPAccess(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			}
 		}
 		for scope, codes := range normalizedGeo {
+			if modeByScope[scope] == ipaccess.ModeOpen {
+				continue
+			}
 			for _, code := range codes {
 				if _, err := tx.Exec(ctx, `
 					INSERT INTO ip_access_geo_entries (scope, region_code) VALUES ($1, $2)

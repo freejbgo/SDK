@@ -31,7 +31,7 @@ func saveInstanceScopedIPAccess(
 	if _, err := tx.Exec(ctx, `DELETE FROM instance_ip_access_geo_entries WHERE instance_id = $1 AND scope = $2`, instanceID, scope); err != nil {
 		return err
 	}
-	if mode == ipaccess.ModeInherit {
+	if mode == ipaccess.ModeInherit || mode == ipaccess.ModeOpen {
 		return nil
 	}
 	for _, cidr := range cidrs {
