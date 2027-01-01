@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/netip"
 	"testing"
 
+	"shield/control/internal/geoip"
 	"shield/control/internal/ipaccess"
 )
 
@@ -49,6 +51,41 @@ func putPlatformSessionIPAccess(t *testing.T, srvURL, opToken string, mode strin
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("platform ip access: %d", resp.StatusCode)
+	}
+}
+
+func TestInstanceSessionIPAccessGeoRegionBlacklist(t *testing.T) {
+	defer geoip.SetLookupForTest(func(ip netip.Addr) (string, bool) {
+		if ip.String() == "203.0.113.8" {
+			return "JP", true
+		}
+		return "US", true
+	})()
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "inst-ip-geo@example.com")
+	instID, key := createInstanceWithKey(t, srvURL, custToken)
+
+	putPlatformSessionIPAccess(t, srvURL, opToken, ipaccess.ModeOpen, nil)
+	payload, _ := json.Marshal(map[string]any{
+		"mode": ipaccess.ModeBlacklist, "entries": []string{}, "geoRegions": []string{"ct:JP"},
+	})
+	if st := putOperatorInstanceSessionIPAccess(t, srvURL, opToken, instID, payload); st != http.StatusNoContent {
+		t.Fatalf("put geo blacklist: %d", st)
+	}
+	sessBody := sessionBody(instID, key, "windows", "0.1.0")
+	resp, _ := postSessionWithRequest(t, srvURL, sessBody, func(req *http.Request) {
+		req.Header.Set("X-Forwarded-For", "203.0.113.8")
+	})
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("JP geo block: %d", resp.StatusCode)
+	}
+	resp2, _ := postSessionWithRequest(t, srvURL, sessBody, func(req *http.Request) {
+		req.Header.Set("X-Forwarded-For", "203.0.113.9")
+	})
+	if resp2.StatusCode == http.StatusForbidden {
+		t.Fatal("non-JP should not match ct:JP")
 	}
 }
 

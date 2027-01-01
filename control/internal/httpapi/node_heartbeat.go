@@ -159,7 +159,7 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"configEpoch":     configEpoch,
 			"services":        services,
-			"ingressIpPolicy": ingressIPPolicyForNode(),
+			"ingressIpPolicy": ingressIPPolicyForNode(ctx, pool, services),
 		})
 	}
 }

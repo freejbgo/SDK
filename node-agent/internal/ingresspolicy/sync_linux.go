@@ -265,6 +265,104 @@ func flushAll() error {
 	clearIPTablesRules("iptables")
 	clearIPTablesRules("ip6tables")
 	flushSets(denyNetV4, denyNetV6, denyRangeV4, denyRangeV6, allowNetV4, allowNetV6, allowRangeV4, allowRangeV6)
+	for i := 0; i < 128; i++ {
+		sfx := groupSuffix(i)
+		flushSets(
+			denyNetV4+sfx, denyNetV6+sfx, denyRangeV4+sfx, denyRangeV6+sfx,
+			allowNetV4+sfx, allowNetV6+sfx, allowRangeV4+sfx, allowRangeV6+sfx,
+		)
+	}
+	return nil
+}
+
+func groupSuffix(i int) string {
+	return "_g" + strconv.Itoa(i)
+}
+
+func syncPortPolicies(groups []PortPolicy) error {
+	if err := flushAll(); err != nil {
+		return err
+	}
+	for gi, g := range groups {
+		if g.Mode == "" || g.Mode == "open" {
+			continue
+		}
+		sfx := groupSuffix(gi)
+		nets4, nets6, ranges4, ranges6 := splitEntries(g.Entries)
+		switch g.Mode {
+		case "blacklist":
+			if len(g.Entries) == 0 {
+				continue
+			}
+			d4, d6, dr4, dr6 := denyNetV4+sfx, denyNetV6+sfx, denyRangeV4+sfx, denyRangeV6+sfx
+			if err := syncNetSet(d4, "inet", nets4); err != nil {
+				return err
+			}
+			if err := syncNetSet(d6, "inet6", nets6); err != nil {
+				return err
+			}
+			if err := syncRangeSet(dr4, "inet", ranges4); err != nil {
+				return err
+			}
+			if err := syncRangeSet(dr6, "inet6", ranges6); err != nil {
+				return err
+			}
+			for _, p := range g.Ports {
+				if err := ensurePortDeny("iptables", p, d4, dr4); err != nil {
+					return err
+				}
+				if err := ensurePortDeny("ip6tables", p, d6, dr6); err != nil {
+					return err
+				}
+			}
+		case "whitelist":
+			a4, a6, ar4, ar6 := allowNetV4+sfx, allowNetV6+sfx, allowRangeV4+sfx, allowRangeV6+sfx
+			if err := syncNetSet(a4, "inet", nets4); err != nil {
+				return err
+			}
+			if err := syncNetSet(a6, "inet6", nets6); err != nil {
+				return err
+			}
+			if err := syncRangeSet(ar4, "inet", ranges4); err != nil {
+				return err
+			}
+			if err := syncRangeSet(ar6, "inet6", ranges6); err != nil {
+				return err
+			}
+			for _, p := range g.Ports {
+				if err := ensureWhitelistPort("iptables", p, a4, ar4); err != nil {
+					return err
+				}
+				if err := ensureWhitelistPort("ip6tables", p, a6, ar6); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func ensurePortDeny(ipt string, port int, netSet, rangeSet string) error {
+	if port < 1 || port > 65535 {
+		return nil
+	}
+	ps := strconv.Itoa(port)
+	for _, spec := range []struct {
+		set string
+	}{
+		{netSet}, {rangeSet},
+	} {
+		if spec.set == "" {
+			continue
+		}
+		chk := []string{"-C", "INPUT", "-p", "tcp", "-m", "tcp", "--dport", ps, "-m", "set", "--match-set", spec.set, "src", "-m", "comment", "--comment", shieldComment, "-j", "DROP"}
+		if run(ipt, chk...) != nil {
+			ins := []string{"-I", "INPUT", "1", "-p", "tcp", "-m", "tcp", "--dport", ps, "-m", "set", "--match-set", spec.set, "src", "-m", "comment", "--comment", shieldComment, "-j", "DROP"}
+			if err := run(ipt, ins...); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
