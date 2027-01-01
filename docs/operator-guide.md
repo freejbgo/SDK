@@ -231,7 +231,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 | 机制 | 作用 |
 | --- | --- |
-| **IP 黑白名单** | 运营 → **IP 访问控制**（或 `GET|PUT /v1/operator/security/ip-access`）。三块：**主控**（后台/登录/API）、**玩家引导**（`/v1/session`）、**节点入站**（玩家连节点端口，Linux 节点下发黑名单）。每行一条：**IPv4/IPv6 单址**、**CIDR 网段**、或 **起止范围**（`1.2.3.4-1.2.3.50`、`2001:db8::1-2001:db8::ff`，非对齐网段亦可）。**条数不设上限**（单次保存请求体上限 16 MiB）。默认 `open` 全允许；`blacklist` 拒绝表内；`whitelist` 仅允许表内。拒绝 **403** `ip_not_allowed`。**不做 CAPTCHA。** |
+| **IP / 地区访问** | 运营 → **IP 访问控制**（或 `GET|PUT /v1/operator/security/ip-access`）。三块：**主控**、**玩家引导**（`/v1/session`）、**节点入站**（Linux 节点仅下发 IP 黑名单）。IP：每行 **单址 / CIDR / 起止范围**（IPv4/IPv6），条数不限（PUT 体上限 16 MiB）。**地区**：按大洲（`cont:AS`）或国家/地区（`ct:HK`）勾选；**中国大陆 / 香港 / 澳门 / 台湾** 分列（与 CDNfly 同类用法）。与 IP 列表 **OR** 合并判断。地区需主控设置 **`SHIELD_GEOIP_COUNTRY_DB`** 指向 MaxMind **GeoLite2-Country** `.mmdb`，未配置时地区规则不生效。地区目录：`GET /v1/operator/security/ip-access/geo-catalog`。默认 `open`；`blacklist` 拒绝匹配项；`whitelist` 仅允许匹配项。403 `ip_not_allowed`。**不做 CAPTCHA。** |
 | **`POST /v1/session` 限流** | 同一客户端 IP：**60 秒内最多 30 次**引导；超出 **429**，不签发证书（主要挡刷 API / CDN 入口）。 |
 | **`POST /v1/auth/login` 限流** | 同一客户端 IP **30 次 / 60s**；同一 **loginName** **15 次 / 60s**；超出 **429**（先于未授权响应，减轻撞库/NAT 下单账号刷接口）。 |
 | **`POST /v1/auth/register` 限流** | 同一客户端 IP **30 次 / 60s**；超出 **429**（在注册开关检查之前计数，减轻批量开户）。 |

@@ -39,14 +39,15 @@ func (r AddrRange) Contains(addr netip.Addr) bool {
 
 // Policy is the effective policy for one scope.
 type Policy struct {
-	Mode     string
-	Entries  []string // canonical stored form (for API round-trip)
-	Prefixes []netip.Prefix
-	Ranges   []AddrRange
+	Mode        string
+	Entries     []string // canonical stored form (for API round-trip)
+	GeoRegions  []string // cont:AS or ct:HK
+	Prefixes    []netip.Prefix
+	Ranges      []AddrRange
 }
 
-// Allowed reports whether clientAddr may access under pol.
-func Allowed(pol Policy, clientAddr string) (bool, error) {
+// Allowed reports whether clientAddr may access under pol. countryISO is optional (GeoIP).
+func Allowed(pol Policy, clientAddr, countryISO string) (bool, error) {
 	mode := pol.Mode
 	if mode == "" || mode == ModeOpen {
 		return true, nil
@@ -56,7 +57,7 @@ func Allowed(pol Policy, clientAddr string) (bool, error) {
 		return false, fmt.Errorf("invalid client address")
 	}
 	addr = addr.Unmap()
-	match := addrMatchesPolicy(addr, pol)
+	match := addrMatchesPolicy(addr, pol) || MatchGeoRegion(pol.GeoRegions, countryISO)
 	switch mode {
 	case ModeBlacklist:
 		return !match, nil
@@ -167,8 +168,12 @@ func AppendEntry(pol *Policy, canonical string) error {
 }
 
 // BuildPolicy assembles a policy from mode and stored canonical entry strings.
-func BuildPolicy(mode string, entries []string) (Policy, error) {
-	pol := Policy{Mode: mode, Entries: append([]string(nil), entries...)}
+func BuildPolicy(mode string, entries, geoRegions []string) (Policy, error) {
+	pol := Policy{
+		Mode:       mode,
+		Entries:    append([]string(nil), entries...),
+		GeoRegions: append([]string(nil), geoRegions...),
+	}
 	for _, e := range entries {
 		if err := AppendEntry(&pol, e); err != nil {
 			return Policy{}, err

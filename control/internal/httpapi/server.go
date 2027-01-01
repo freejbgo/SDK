@@ -97,6 +97,7 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("DELETE /v1/instances/{id}/rules/{ruleId}", handleDeleteInstanceRule(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/security/ip-access", handleGetOperatorIPAccess(pool, rdb))
 	mux.HandleFunc("PUT /v1/operator/security/ip-access", handlePutOperatorIPAccess(pool, rdb))
+	mux.HandleFunc("GET /v1/operator/security/ip-access/geo-catalog", handleGetOperatorIPAccessGeoCatalog(pool, rdb))
 	return wrapIPAccessControl(pool, mux)
 }
 

@@ -320,7 +320,9 @@
   "ipAccess": {
     "nav": "IP 存取控制",
     "title": "IP 存取控制",
-    "intro": "預設全部允許。黑名單拒絕清單內 IP；白名單僅允許清單內 IP。不做驗證碼。",
+    "intro": "預設全部允許。黑名單拒絕清單內 IP/地區；白名單僅允許清單內 IP/地區。不做驗證碼。",
+    "geoHint": "地區規則需主控設定 GeoIP 庫路徑環境變數 SHIELD_GEOIP_COUNTRY_DB（MaxMind GeoLite2-Country mmdb）。未設定時地區規則不生效。",
+    "geoRegions": "地區（大洲或國家/地區，可與 IP 列表組合）",
     "mode": "模式",
     "modeOpen": "開放（預設）",
     "modeBlacklist": "黑名單",
@@ -330,14 +332,29 @@
     "controlTitle": "主控存取",
     "controlHint": "客戶/營運後台、登入註冊、營運 API。不含節點心跳與健康檢查。",
     "sessionTitle": "玩家引導",
-    "sessionHint": "僅 POST /v1/session 與 release，依玩家出口 IP。",
+    "sessionHint": "僅 POST /v1/session 與 release，依玩家出口 IP 與國家/地區（GeoIP）。",
     "nodeTitle": "節點玩家入站",
-    "nodeHint": "玩家連線節點公網 TLS 埠。Linux 節點自動套用黑名單；白名單建議用機房防火牆。",
+    "nodeHint": "玩家連線節點公網 TLS 埠。Linux 節點自動套用 IP 黑名單；地區規則在此僅保存，入站側暫按 IP 執行。",
     "save": "儲存",
     "saved": "已儲存。",
     "loadFailed": "載入失敗。",
     "saveFailed": "儲存失敗。",
-    "invalid": "請檢查模式與 IP、CIDR 或 起-止 範圍格式（支援 IPv4 與 IPv6）。"
+    "invalid": "請檢查模式、IP/CIDR/範圍及地區代碼格式。",
+    "continents": {
+      "AF": "非洲",
+      "AN": "南極洲",
+      "AS": "亞洲",
+      "EU": "歐洲",
+      "NA": "北美洲",
+      "OC": "大洋洲",
+      "SA": "南美洲"
+    },
+    "countries": {
+      "CN": "中國大陸",
+      "HK": "香港",
+      "MO": "澳門",
+      "TW": "台灣"
+    }
   },
   "alerts": {
     "nav": "告警",

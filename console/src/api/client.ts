@@ -1871,6 +1871,22 @@ export async function uploadOperatorFavicon(file: File): Promise<void> {
 export type IPAccessScope = {
   mode: 'open' | 'blacklist' | 'whitelist'
   entries: string[]
+  geoRegions?: string[]
+}
+
+export type GeoCountry = {
+  code: string
+  regionCode: string
+}
+
+export type GeoContinent = {
+  code: string
+  regionCode: string
+  countries: GeoCountry[]
+}
+
+export type OperatorIPAccessGeoCatalog = {
+  continents: GeoContinent[]
 }
 
 export type OperatorIPAccess = {
@@ -1895,7 +1911,17 @@ export async function getOperatorIPAccess(): Promise<OperatorIPAccess> {
 function normalizeIPScope(raw: IPAccessScope | undefined): IPAccessScope {
   const mode = raw?.mode === 'blacklist' || raw?.mode === 'whitelist' ? raw.mode : 'open'
   const entries = Array.isArray(raw?.entries) ? raw.entries.map(String) : []
-  return { mode, entries }
+  const geoRegions = Array.isArray(raw?.geoRegions) ? raw.geoRegions.map(String) : []
+  return { mode, entries, geoRegions }
+}
+
+export async function getOperatorIPAccessGeoCatalog(): Promise<OperatorIPAccessGeoCatalog> {
+  const resp = await apiFetch('/v1/operator/security/ip-access/geo-catalog', { headers: authHeaders() })
+  if (resp.status === 401) throw new Error('unauthorized')
+  if (resp.status === 403) throw new Error('forbidden')
+  if (!resp.ok) throw new Error('ip_access_geo_catalog_failed')
+  const body = (await resp.json()) as OperatorIPAccessGeoCatalog
+  return { continents: Array.isArray(body?.continents) ? body.continents : [] }
 }
 
 export async function saveOperatorIPAccess(body: OperatorIPAccess): Promise<void> {
