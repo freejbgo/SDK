@@ -32,6 +32,5 @@
 
 ## 可选后续（未排期）
 
-- `POST /v1/auth/register` IP 限流（与 login 对称）
 - 节点白名单在 iptables 上按 **仅 GOST 监听端口** 生效
 - 按实例维度的 IP 表（当前为全平台）
