@@ -317,6 +317,28 @@
     "selectCustomerPlaceholder": "請選擇…",
     "createFailed": "建立失敗（名稱可能已佔用）。"
   },
+  "ipAccess": {
+    "nav": "IP 存取控制",
+    "title": "IP 存取控制",
+    "intro": "預設全部允許。黑名單拒絕清單內 IP；白名單僅允許清單內 IP。不做驗證碼。",
+    "mode": "模式",
+    "modeOpen": "開放（預設）",
+    "modeBlacklist": "黑名單",
+    "modeWhitelist": "白名單",
+    "entries": "IP / CIDR（每行一條）",
+    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8",
+    "controlTitle": "主控存取",
+    "controlHint": "客戶/營運後台、登入註冊、營運 API。不含節點心跳與健康檢查。",
+    "sessionTitle": "玩家引導",
+    "sessionHint": "僅 POST /v1/session 與 release，依玩家出口 IP。",
+    "nodeTitle": "節點玩家入站",
+    "nodeHint": "玩家連線節點公網 TLS 埠。Linux 節點自動套用黑名單；白名單建議用機房防火牆。",
+    "save": "儲存",
+    "saved": "已儲存。",
+    "loadFailed": "載入失敗。",
+    "saveFailed": "儲存失敗。",
+    "invalid": "請檢查模式與 IP/CIDR 格式。"
+  },
   "alerts": {
     "nav": "告警",
     "backToNodes": "返回節點",

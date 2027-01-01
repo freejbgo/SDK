@@ -317,6 +317,28 @@
     "createFailed": "Create failed (name may already be taken).",
     "deleteConfirm": "Delete instance “{name}” and all its keys and rules?"
   },
+  "ipAccess": {
+    "nav": "IP access",
+    "title": "IP access control",
+    "intro": "Default: allow all. Blacklist denies listed IPs; whitelist allows only listed IPs. No CAPTCHA.",
+    "mode": "Mode",
+    "modeOpen": "Open (default)",
+    "modeBlacklist": "Blacklist",
+    "modeWhitelist": "Whitelist",
+    "entries": "IP / CIDR (one per line)",
+    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8",
+    "controlTitle": "Control plane",
+    "controlHint": "Console, login, operator APIs. Excludes node heartbeat and healthz.",
+    "sessionTitle": "Player bootstrap",
+    "sessionHint": "POST /v1/session and release only, by player egress IP.",
+    "nodeTitle": "Node player ingress",
+    "nodeHint": "Players hitting node public TLS ports. Linux nodes apply blacklist via ipset; use firewall for whitelist.",
+    "save": "Save",
+    "saved": "Saved.",
+    "loadFailed": "Load failed.",
+    "saveFailed": "Save failed.",
+    "invalid": "Check mode and IP/CIDR format."
+  },
   "alerts": {
     "nav": "Alerts",
     "backToNodes": "Back to nodes",

@@ -15,10 +15,17 @@ type DesiredService struct {
 	ClientCaPem  string `json:"clientCaPem"`
 }
 
+// IPPolicy is the node ingress IP list from control (optional).
+type IPPolicy struct {
+	Mode    string   `json:"mode"`
+	Entries []string `json:"entries"`
+}
+
 // ResponseBody is the control plane heartbeat response (§9.8).
 type ResponseBody struct {
-	ConfigEpoch int              `json:"configEpoch"`
-	Services    []DesiredService `json:"services"`
+	ConfigEpoch     int              `json:"configEpoch"`
+	Services        []DesiredService `json:"services"`
+	IngressIPPolicy *IPPolicy        `json:"ingressIpPolicy,omitempty"`
 }
 
 // ParseResponse decodes a heartbeat response body.

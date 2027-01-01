@@ -1,0 +1,101 @@
+package httpapi
+
+import (
+	"context"
+	"net/netip"
+	"sync"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/ipaccess"
+)
+
+const maxIPAccessEntriesPerScope = 512
+
+type ipAccessSnapshot struct {
+	controlMode     string
+	sessionMode     string
+	nodeIngressMode string
+	byScope         map[string]ipaccess.Policy
+}
+
+var (
+	ipAccessMu   sync.RWMutex
+	ipAccessSnap ipAccessSnapshot
+)
+
+func loadIPAccessSnapshot(ctx context.Context, pool *pgxpool.Pool) (ipAccessSnapshot, error) {
+	var snap ipAccessSnapshot
+	if err := pool.QueryRow(ctx, `
+		SELECT ip_access_control_mode, ip_access_session_mode, ip_access_node_ingress_mode
+		FROM system_settings WHERE id = 1
+	`).Scan(&snap.controlMode, &snap.sessionMode, &snap.nodeIngressMode); err != nil {
+		return snap, err
+	}
+	snap.byScope = map[string]ipaccess.Policy{
+		ipaccess.ScopeControl: {
+			Mode: snap.controlMode,
+		},
+		ipaccess.ScopeSession: {
+			Mode: snap.sessionMode,
+		},
+		ipaccess.ScopeNodeIngress: {
+			Mode: snap.nodeIngressMode,
+		},
+	}
+	rows, err := pool.Query(ctx, `SELECT scope, cidr FROM ip_access_entries ORDER BY scope, cidr`)
+	if err != nil {
+		return snap, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var scope, cidr string
+		if err := rows.Scan(&scope, &cidr); err != nil {
+			return snap, err
+		}
+		p, err := netip.ParsePrefix(cidr)
+		if err != nil {
+			continue
+		}
+		pol := snap.byScope[scope]
+		pol.Prefixes = append(pol.Prefixes, p)
+		snap.byScope[scope] = pol
+	}
+	return snap, rows.Err()
+}
+
+func refreshIPAccessCache(ctx context.Context, pool *pgxpool.Pool) error {
+	snap, err := loadIPAccessSnapshot(ctx, pool)
+	if err != nil {
+		return err
+	}
+	ipAccessMu.Lock()
+	ipAccessSnap = snap
+	ipAccessMu.Unlock()
+	return nil
+}
+
+func cachedIPPolicy(scope string) ipaccess.Policy {
+	ipAccessMu.RLock()
+	defer ipAccessMu.RUnlock()
+	if ipAccessSnap.byScope == nil {
+		return ipaccess.Policy{Mode: ipaccess.ModeOpen}
+	}
+	return ipAccessSnap.byScope[scope]
+}
+
+func ipAccessAllowed(scope, clientIP string) (bool, error) {
+	pol := cachedIPPolicy(scope)
+	return ipaccess.Allowed(pol.Mode, pol.Prefixes, clientIP)
+}
+
+func ipAccessPolicyJSON(scope string) map[string]any {
+	pol := cachedIPPolicy(scope)
+	cidrs := make([]string, 0, len(pol.Prefixes))
+	for _, p := range pol.Prefixes {
+		cidrs = append(cidrs, p.String())
+	}
+	return map[string]any{
+		"mode":    pol.Mode,
+		"entries": cidrs,
+	}
+}
