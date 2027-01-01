@@ -51,6 +51,10 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
+		if !enforceIPRateLimit(w, r, rdb, "login", rateLimitMaxLoginPOST) {
+			return
+		}
+
 		if !isJSONContentType(r.Header.Get("Content-Type")) {
 			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
 			return

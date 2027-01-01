@@ -166,7 +166,7 @@ func TestLoginWrongPasswordUnauthorized(t *testing.T) {
 	assertLoginUnauthorized(t, resp)
 }
 
-func TestLoginNotRateLimitedP618(t *testing.T) {
+func TestLoginRateLimitedP618(t *testing.T) {
 	pool, mr, rdb := setupOperator(t)
 	defer pool.Close()
 	defer rdb.Close()
@@ -175,17 +175,25 @@ func TestLoginNotRateLimitedP618(t *testing.T) {
 	defer srv.Close()
 
 	body := []byte(`{"loginName":"admin","password":"wrong-pass-99"}`)
-	for i := 0; i < 31; i++ {
+	for i := 0; i < 30; i++ {
 		resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
 		if err != nil {
 			t.Fatalf("post %d: %v", i+1, err)
 		}
 		if resp.StatusCode == http.StatusTooManyRequests {
 			resp.Body.Close()
-			t.Fatalf("request %d: rate limited", i+1)
+			t.Fatalf("request %d: rate limited early", i+1)
 		}
 		assertLoginUnauthorized(t, resp)
 		resp.Body.Close()
+	}
+	resp, err := controlTestHTTPClient.Post(srv.URL+"/v1/auth/login", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("post 31: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("request 31: status %d, want 429", resp.StatusCode)
 	}
 	for _, k := range mr.Keys() {
 		if strings.HasPrefix(k, "rl:session:") {
