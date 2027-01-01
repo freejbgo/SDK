@@ -82,6 +82,49 @@ func TestInstanceSessionIPAccessInheritPlatformBlacklist(t *testing.T) {
 	}
 }
 
+func postSessionReleaseWithIP(t *testing.T, srvURL, instanceID, key, serial, xff string) int {
+	t.Helper()
+	body, _ := json.Marshal(map[string]string{
+		"instanceId": instanceID,
+		"key":        key,
+		"certSerial": serial,
+	})
+	req, err := http.NewRequest(http.MethodPost, srvURL+"/v1/session/release", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if xff != "" {
+		req.Header.Set("X-Forwarded-For", xff)
+	}
+	resp, err := controlTestHTTPClient.Do(req)
+	if err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+func TestInstanceSessionIPAccessReleaseRespectsWhitelist(t *testing.T) {
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "inst-ip-rel@example.com")
+	instID, key := createInstanceWithKey(t, srvURL, custToken)
+
+	putPlatformSessionIPAccess(t, srvURL, opToken, ipaccess.ModeOpen, nil)
+	payload, _ := json.Marshal(map[string]any{
+		"mode": ipaccess.ModeWhitelist, "entries": []string{"203.0.113.9/32"}, "geoRegions": []string{},
+	})
+	if st := putOperatorInstanceSessionIPAccess(t, srvURL, opToken, instID, payload); st != http.StatusNoContent {
+		t.Fatalf("put whitelist: %d", st)
+	}
+	if st := postSessionReleaseWithIP(t, srvURL, instID, key, "abc123", "203.0.113.8"); st != http.StatusForbidden {
+		t.Fatalf("release from non-whitelist ip: %d", st)
+	}
+}
+
 func TestInstanceSessionIPAccessOverrideWhitelist(t *testing.T) {
 	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
 	ctx := context.Background()

@@ -22,7 +22,7 @@
 | `blacklist` | **匹配则拒绝**：客户端 IP 命中任一 **IP/CIDR/范围** 条目，或 GeoIP 国家/地区命中任一 **`geoRegions`**（`cont:` / `ct:`，二者 **OR**） |
 | `whitelist` | **仅匹配则允许**：未命中任何 IP 条目且未命中任何地区 → **拒绝**（列表与地区都为空时等价于全拒） |
 
-主控与玩家引导在 HTTP 层用 MMDB 判国家；节点入站由主控把 **IP + 展开后的地区网段** 写入心跳 `ingressIpPolicy`。**黑名单**为全局 DROP；**白名单**仅在 **GOST `listeningPorts`** 的 TCP 端口上对非白名单源 DROP（与黑名单互斥，切换模式会清理对侧 iptables 规则）。
+主控与玩家引导在 HTTP 层用 MMDB 判国家；`POST /v1/session` 与 **`/v1/session/release`** 均按**实例** session 策略（或 `inherit` 平台）校验出口 IP。节点入站由主控把 **IP + 展开后的地区网段** 写入心跳 `ingressIpPolicy`。**黑名单**为全局 DROP；**白名单**仅在 **GOST `listeningPorts`** 的 TCP 端口上对非白名单源 DROP（与黑名单互斥，切换模式会清理对侧 iptables 规则）。
 
 运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）；地区树 `GET .../geo-catalog`；按实例覆盖玩家引导：`GET|PUT /v1/operator/instances/{id}/ip-access/session`（`inherit` = 沿用平台 `session`）。控制台：**运营 → IP 访问控制**。
 

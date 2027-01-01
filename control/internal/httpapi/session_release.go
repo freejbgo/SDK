@@ -63,6 +63,14 @@ func handlePostSessionRelease(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 			return
 		}
 
+		if ok, err := sessionIPAccessAllowedForInstance(ctx, pool, instanceID, sessionClientIP(r)); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		} else if !ok {
+			writeJSONError(w, http.StatusForbidden, "ip_not_allowed", "ip not allowed")
+			return
+		}
+
 		tag, err := pool.Exec(ctx, `
 			DELETE FROM sessions
 			WHERE instance_id = $1 AND cert_serial = $2

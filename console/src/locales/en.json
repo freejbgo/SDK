@@ -338,7 +338,7 @@
     "sessionTitle": "Player bootstrap",
     "sessionHint": "POST /v1/session and release only, by player egress IP and GeoIP country.",
     "nodeTitle": "Node player ingress",
-    "nodeHint": "Players hitting node public TLS ports. Linux nodes apply IP blacklist via ipset; region selections are stored for ingress but enforced on IP only for now.",
+    "nodeHint": "Players hitting node public TLS ports. Linux nodes apply blacklist/whitelist ipset+iptables; whitelist DROP only on GOST listening TCP ports; regions expanded by control into heartbeat entries.",
     "save": "Save",
     "saved": "Saved.",
     "loadFailed": "Load failed.",
