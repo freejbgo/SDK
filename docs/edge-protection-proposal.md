@@ -24,7 +24,7 @@
 
 主控与玩家引导在 HTTP 层用 MMDB 判国家；`POST /v1/session` 与 **`/v1/session/release`** 均按**实例** session 策略（或 `inherit` 平台）校验出口 IP。节点入站由主控把 **IP + 展开后的地区网段** 写入心跳 `ingressIpPolicy`。**黑名单**为全局 DROP；**白名单**仅在 **GOST `listeningPorts`** 的 TCP 端口上对非白名单源 DROP（与黑名单互斥，切换模式会清理对侧 iptables 规则）。
 
-运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）；地区树 `GET .../geo-catalog`；按实例覆盖玩家引导：`GET|PUT /v1/operator/instances/{id}/ip-access/session`（`inherit` = 沿用平台 `session`）。控制台：**运营 → IP 访问控制**。
+运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）；地区树 `GET /v1/operator/security/ip-access/geo-catalog`。按实例：**玩家引导** `GET|PUT /v1/operator/instances/{id}/ip-access/session` 与客户同源 `GET|PUT /v1/instances/{id}/ip-access/session`（客户地区树 `GET /v1/ip-access/geo-catalog`）；**节点入站** `.../ip-access/node-ingress`（`inherit` = 沿用平台 `node_ingress`）。多实例共节点时主控按 **forward 监听端口** 下发 `ingressIpPolicy.portPolicies`。控制台：**运营/客户 → 实例详情**。
 
 **地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控每日 **04:00** 自动更新 GeoIP（默认公共镜像，**无需 License Key**）；可选 **`SHIELD_GEOIP_LICENSE_KEY`** 走 MaxMind 官方。MMDB 用于主控/引导 HTTP 查国家；节点入站地区黑名单由网段表展开后经心跳下发。`control geoip-update` 可手动触发。**主控 + 玩家引导** 在 control HTTP 用 MMDB 执行 Geo。**节点入站**（黑/白名单）：主控将 `geoRegions` 展开为 **MaxMind Blocks CSV**（及无 Key 时的 sapics 国家网段）中的 CIDR，与手写 IP 一并写入心跳 `ingressIpPolicy.entries`；node-agent 按 `mode` 落 ipset（黑=DROP 集，白=ACCEPT 集 + 监听端口 DROP）（见 P964–P967）。
 
