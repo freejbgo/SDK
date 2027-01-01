@@ -65,6 +65,8 @@ func New(pool *pgxpool.Pool, rdb *redis.Client) http.Handler {
 	mux.HandleFunc("POST /v1/operator/instances/{id}/rules", handlePostOperatorInstanceRules(pool, rdb))
 	mux.HandleFunc("PUT /v1/operator/instances/{id}/rules/{ruleId}", handlePutOperatorInstanceRule(pool, rdb))
 	mux.HandleFunc("DELETE /v1/operator/instances/{id}/rules/{ruleId}", handleDeleteOperatorInstanceRule(pool, rdb))
+	mux.HandleFunc("GET /v1/operator/instances/{id}/ip-access/session", handleGetOperatorInstanceSessionIPAccess(pool, rdb))
+	mux.HandleFunc("PUT /v1/operator/instances/{id}/ip-access/session", handlePutOperatorInstanceSessionIPAccess(pool, rdb))
 	mux.HandleFunc("POST /v1/operator/customers/{customerId}/instances", handlePostOperatorCustomerInstance(pool, rdb))
 	mux.HandleFunc("GET /v1/operator/node-groups", handleGetOperatorNodeGroups(pool, rdb))
 	mux.HandleFunc("POST /v1/operator/node-groups", handlePostOperatorNodeGroups(pool, rdb))

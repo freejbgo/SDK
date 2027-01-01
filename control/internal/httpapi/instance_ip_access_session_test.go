@@ -1,0 +1,115 @@
+package httpapi_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"testing"
+
+	"shield/control/internal/ipaccess"
+)
+
+func putOperatorInstanceSessionIPAccess(t *testing.T, srvURL, opToken, instanceID string, body []byte) int {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPut, srvURL+"/v1/operator/instances/"+instanceID+"/ip-access/session", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+opToken)
+	resp, err := controlTestHTTPClient.Do(req)
+	if err != nil {
+		t.Fatalf("put: %v", err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+func putPlatformSessionIPAccess(t *testing.T, srvURL, opToken string, mode string, entries []string) {
+	t.Helper()
+	payload, _ := json.Marshal(map[string]any{
+		"control":     map[string]any{"mode": ipaccess.ModeOpen, "entries": []string{}, "geoRegions": []string{}},
+		"session":     map[string]any{"mode": mode, "entries": entries, "geoRegions": []string{}},
+		"nodeIngress": map[string]any{"mode": ipaccess.ModeOpen, "entries": []string{}, "geoRegions": []string{}},
+	})
+	req, err := http.NewRequest(http.MethodPut, srvURL+"/v1/operator/security/ip-access", bytes.NewReader(payload))
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+opToken)
+	resp, err := controlTestHTTPClient.Do(req)
+	if err != nil {
+		t.Fatalf("put platform: %v", err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("platform ip access: %d", resp.StatusCode)
+	}
+}
+
+func TestInstanceSessionIPAccessInheritPlatformBlacklist(t *testing.T) {
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "inst-ip-inherit@example.com")
+	instID, key := createInstanceWithKey(t, srvURL, custToken)
+
+	putPlatformSessionIPAccess(t, srvURL, opToken, ipaccess.ModeBlacklist, []string{"203.0.113.8/32"})
+	body, _ := json.Marshal(map[string]any{
+		"mode": ipaccess.ModeInherit, "entries": []string{}, "geoRegions": []string{},
+	})
+	if st := putOperatorInstanceSessionIPAccess(t, srvURL, opToken, instID, body); st != http.StatusNoContent {
+		t.Fatalf("put instance inherit: %d", st)
+	}
+
+	sessBody := sessionBody(instID, key, "windows", "0.1.0")
+	resp, _ := postSessionWithRequest(t, srvURL, sessBody, func(req *http.Request) {
+		req.Header.Set("X-Forwarded-For", "203.0.113.8")
+	})
+	if resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("blacklisted ip: %d", resp.StatusCode)
+	}
+	resp2, _ := postSessionWithRequest(t, srvURL, sessBody, func(req *http.Request) {
+		req.Header.Set("X-Forwarded-For", "203.0.113.9")
+	})
+	if resp2.StatusCode == http.StatusForbidden {
+		t.Fatal("other ip should not hit platform blacklist")
+	}
+}
+
+func TestInstanceSessionIPAccessOverrideWhitelist(t *testing.T) {
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "inst-ip-wl@example.com")
+	instID, key := createInstanceWithKey(t, srvURL, custToken)
+
+	putPlatformSessionIPAccess(t, srvURL, opToken, ipaccess.ModeOpen, nil)
+	payload, _ := json.Marshal(map[string]any{
+		"mode":       ipaccess.ModeWhitelist,
+		"entries":    []string{"203.0.113.9/32"},
+		"geoRegions": []string{},
+	})
+	if st := putOperatorInstanceSessionIPAccess(t, srvURL, opToken, instID, payload); st != http.StatusNoContent {
+		t.Fatalf("put whitelist: %d", st)
+	}
+
+	sessBody := sessionBody(instID, key, "windows", "0.1.0")
+	bad, _ := postSessionWithRequest(t, srvURL, sessBody, func(req *http.Request) {
+		req.Header.Set("X-Forwarded-For", "203.0.113.8")
+	})
+	if bad.StatusCode != http.StatusForbidden {
+		t.Fatalf("not on whitelist: %d", bad.StatusCode)
+	}
+	good, raw := postSessionWithRequest(t, srvURL, sessBody, func(req *http.Request) {
+		req.Header.Set("X-Forwarded-For", "203.0.113.9")
+	})
+	if good.StatusCode == http.StatusForbidden {
+		t.Fatalf("whitelisted ip forbidden body=%s", raw)
+	}
+}
