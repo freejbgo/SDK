@@ -33,7 +33,10 @@ func ipAccessScopeForPath(path, method string) string {
 	if path == "/v1/node/heartbeat" && method == http.MethodPost {
 		return ""
 	}
-	if path == "/v1/session" || path == "/v1/session/release" {
+	if path == "/v1/session" && method == http.MethodPost {
+		return ""
+	}
+	if path == "/v1/session/release" {
 		return ipaccess.ScopeSession
 	}
 	return ipaccess.ScopeControl

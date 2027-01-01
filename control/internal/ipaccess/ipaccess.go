@@ -21,6 +21,8 @@ const (
 	ModeOpen      = "open"
 	ModeBlacklist = "blacklist"
 	ModeWhitelist = "whitelist"
+	// ModeInherit means use the platform session policy (instances only).
+	ModeInherit = "inherit"
 )
 
 // AddrRange is a closed interval [Start, End] (same IP family).

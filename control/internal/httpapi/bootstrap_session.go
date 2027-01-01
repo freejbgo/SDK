@@ -112,6 +112,14 @@ func handlePostSession(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			return
 		}
 
+		if ok, err := sessionIPAccessAllowedForInstance(ctx, pool, instanceID, sessionClientIP(r)); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		} else if !ok {
+			writeJSONError(w, http.StatusForbidden, "ip_not_allowed", "ip not allowed")
+			return
+		}
+
 		platform, deviceID, err := parseSessionDeviceFields(raw)
 		if err != nil {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
