@@ -21,10 +21,6 @@ func sessionIPAccessAllowedForInstance(ctx context.Context, pool *pgxpool.Pool, 
 	return ipaccess.Allowed(pol, clientIP, country)
 }
 
-func instanceSessionPolicy(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (ipaccess.Policy, error) {
-	return instanceEffectivePolicy(ctx, pool, instanceID, instanceIPScopeSession)
-}
-
 func instanceNodeIngressPolicy(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (ipaccess.Policy, error) {
 	return instanceEffectivePolicy(ctx, pool, instanceID, instanceIPScopeNodeIngress)
 }
@@ -150,14 +146,6 @@ func instanceScopedPolicyJSON(ctx context.Context, pool *pgxpool.Pool, instanceI
 	}, nil
 }
 
-func instanceSessionPolicyJSON(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (map[string]any, error) {
-	return instanceScopedPolicyJSON(ctx, pool, instanceID, instanceIPScopeSession)
-}
-
-func instanceNodeIngressPolicyJSON(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (map[string]any, error) {
-	return instanceScopedPolicyJSON(ctx, pool, instanceID, instanceIPScopeNodeIngress)
-}
-
 func validInstanceScopedIPMode(m string) bool {
 	switch m {
 	case ipaccess.ModeInherit, ipaccess.ModeOpen, ipaccess.ModeBlacklist, ipaccess.ModeWhitelist:
@@ -166,8 +154,6 @@ func validInstanceScopedIPMode(m string) bool {
 		return false
 	}
 }
-
-func validInstanceSessionIPMode(m string) bool { return validInstanceScopedIPMode(m) }
 
 func instanceExists(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (bool, error) {
 	var n int
