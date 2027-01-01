@@ -325,8 +325,8 @@
     "modeOpen": "开放（默认）",
     "modeBlacklist": "黑名单",
     "modeWhitelist": "白名单",
-    "entries": "IP / CIDR（每行一条）",
-    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8",
+    "entries": "IP / 网段 / 范围（每行一条，条数不限）",
+    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8\n203.0.113.50-203.0.113.99\n2001:db8::/32\n2001:db8::10-2001:db8::20",
     "controlTitle": "主控访问",
     "controlHint": "客户/运营后台、登录注册、运营 API。不含节点心跳与健康检查。",
     "sessionTitle": "玩家引导",
@@ -337,7 +337,7 @@
     "saved": "已保存。",
     "loadFailed": "加载失败。",
     "saveFailed": "保存失败。",
-    "invalid": "请检查模式与 IP/CIDR 格式。"
+    "invalid": "请检查模式与 IP、CIDR 或 起-止 范围格式（支持 IPv4 与 IPv6）。"
   },
   "alerts": {
     "nav": "告警",

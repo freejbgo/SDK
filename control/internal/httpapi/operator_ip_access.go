@@ -57,7 +57,7 @@ func handlePutOperatorIPAccess(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
 			return
 		}
-		dec := json.NewDecoder(limitRequestBody(w, r.Body))
+		dec := json.NewDecoder(limitIPAccessRequestBody(w, r.Body))
 		dec.DisallowUnknownFields()
 		var body ipAccessPutBody
 		if err := dec.Decode(&body); err != nil {
@@ -86,7 +86,7 @@ func handlePutOperatorIPAccess(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			seen := map[string]struct{}{}
 			out := make([]string, 0, len(u.list))
 			for _, raw := range u.list {
-				cidr, err := ipaccess.NormalizeCIDR(raw)
+				cidr, err := ipaccess.NormalizeEntry(raw)
 				if err != nil {
 					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 					return
@@ -96,10 +96,6 @@ func handlePutOperatorIPAccess(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 				}
 				seen[cidr] = struct{}{}
 				out = append(out, cidr)
-				if len(out) > maxIPAccessEntriesPerScope {
-					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
-					return
-				}
 			}
 			normalized[u.scope] = out
 		}

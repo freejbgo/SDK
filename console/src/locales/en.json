@@ -325,8 +325,8 @@
     "modeOpen": "Open (default)",
     "modeBlacklist": "Blacklist",
     "modeWhitelist": "Whitelist",
-    "entries": "IP / CIDR (one per line)",
-    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8",
+    "entries": "IP / CIDR / range (one per line, no entry cap)",
+    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8\n203.0.113.50-203.0.113.99\n2001:db8::/32\n2001:db8::10-2001:db8::20",
     "controlTitle": "Control plane",
     "controlHint": "Console, login, operator APIs. Excludes node heartbeat and healthz.",
     "sessionTitle": "Player bootstrap",
@@ -337,7 +337,7 @@
     "saved": "Saved.",
     "loadFailed": "Load failed.",
     "saveFailed": "Save failed.",
-    "invalid": "Check mode and IP/CIDR format."
+    "invalid": "Check mode and IPv4/IPv6 host, CIDR, or start-end range."
   },
   "alerts": {
     "nav": "Alerts",
