@@ -60,7 +60,7 @@
     "status": "状态",
     "expireAt": "到期",
     "deviceLimit": "活跃引导会话数（达限 code 0）",
-    "concurrencyLimit": "并发数（达限引导拒绝）",
+    "concurrencyLimit": "并发会话上限（与设备数取较小值）",
     "bandwidthMbps": "带宽 Mbps（只展示，不切断）",
     "create": "创建实例",
     "actions": "操作",

@@ -60,7 +60,7 @@
     "status": "Status",
     "expireAt": "Expires",
     "deviceLimit": "Active bootstrap sessions (code 0 at limit)",
-    "concurrencyLimit": "Concurrency (session rejected at limit)",
+    "concurrencyLimit": "Concurrency cap (min with device limit)",
     "bandwidthMbps": "Bandwidth Mbps (display only, not enforced)",
     "create": "Create instance",
     "actions": "Actions",

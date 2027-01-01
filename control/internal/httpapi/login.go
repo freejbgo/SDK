@@ -70,6 +70,9 @@ func handleLogin(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 			writeLoginUnauthorized(w)
 			return
 		}
+		if !enforceRedisRateLimit(r.Context(), w, rdb, loginNameRateKey(loginName), rateLimitMaxLoginNamePOST, 60) {
+			return
+		}
 		pwLen := len(req.Password)
 		if pwLen < 8 || pwLen > 72 {
 			writeLoginUnauthorized(w)
