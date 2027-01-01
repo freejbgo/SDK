@@ -317,6 +317,28 @@
     "selectCustomerPlaceholder": "请选择…",
     "createFailed": "创建失败（名称可能已占用）。"
   },
+  "ipAccess": {
+    "nav": "IP 访问控制",
+    "title": "IP 访问控制",
+    "intro": "默认全部允许。黑名单拒绝列表内 IP；白名单仅允许列表内 IP。不做验证码。",
+    "mode": "模式",
+    "modeOpen": "开放（默认）",
+    "modeBlacklist": "黑名单",
+    "modeWhitelist": "白名单",
+    "entries": "IP / CIDR（每行一条）",
+    "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8",
+    "controlTitle": "主控访问",
+    "controlHint": "客户/运营后台、登录注册、运营 API。不含节点心跳与健康检查。",
+    "sessionTitle": "玩家引导",
+    "sessionHint": "仅 POST /v1/session 与 release，按玩家出口 IP。",
+    "nodeTitle": "节点玩家入站",
+    "nodeHint": "玩家连接节点公网 TLS 端口。Linux 节点自动应用黑名单；白名单建议用机房防火墙。",
+    "save": "保存",
+    "saved": "已保存。",
+    "loadFailed": "加载失败。",
+    "saveFailed": "保存失败。",
+    "invalid": "请检查模式与 IP/CIDR 格式。"
+  },
   "alerts": {
     "nav": "告警",
     "backToNodes": "返回节点",

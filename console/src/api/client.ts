@@ -1867,3 +1867,45 @@ export async function uploadOperatorFavicon(file: File): Promise<void> {
     throw new Error('upload_favicon_failed')
   }
 }
+
+export type IPAccessScope = {
+  mode: 'open' | 'blacklist' | 'whitelist'
+  entries: string[]
+}
+
+export type OperatorIPAccess = {
+  control: IPAccessScope
+  session: IPAccessScope
+  nodeIngress: IPAccessScope
+}
+
+export async function getOperatorIPAccess(): Promise<OperatorIPAccess> {
+  const resp = await apiFetch('/v1/operator/security/ip-access', { headers: authHeaders() })
+  if (resp.status === 401) throw new Error('unauthorized')
+  if (resp.status === 403) throw new Error('forbidden')
+  if (!resp.ok) throw new Error('ip_access_get_failed')
+  const body = (await resp.json()) as OperatorIPAccess
+  return {
+    control: normalizeIPScope(body.control),
+    session: normalizeIPScope(body.session),
+    nodeIngress: normalizeIPScope(body.nodeIngress),
+  }
+}
+
+function normalizeIPScope(raw: IPAccessScope | undefined): IPAccessScope {
+  const mode = raw?.mode === 'blacklist' || raw?.mode === 'whitelist' ? raw.mode : 'open'
+  const entries = Array.isArray(raw?.entries) ? raw.entries.map(String) : []
+  return { mode, entries }
+}
+
+export async function saveOperatorIPAccess(body: OperatorIPAccess): Promise<void> {
+  const resp = await apiFetch('/v1/operator/security/ip-access', {
+    method: 'PUT',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (resp.status === 401) throw new Error('unauthorized')
+  if (resp.status === 403) throw new Error('forbidden')
+  if (resp.status === 400) throw new Error('invalid_body')
+  if (resp.status !== 204) throw new Error('ip_access_put_failed')
+}

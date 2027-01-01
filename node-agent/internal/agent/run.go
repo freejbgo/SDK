@@ -15,6 +15,7 @@ import (
 	"shield/node-agent/internal/alignfail"
 	"shield/node-agent/internal/gostapi"
 	"shield/node-agent/internal/heartbeat"
+	"shield/node-agent/internal/ingresspolicy"
 	"shield/node-agent/internal/nodeconfig"
 	"shield/node-agent/internal/nodesecret"
 	"shield/node-agent/internal/supervisor"
@@ -170,6 +171,12 @@ func Run(opts Options) int {
 				} else {
 					gostapi.AllowMutatingAPI()
 					failTracker.RecordSuccess()
+				}
+				if parseErr == nil && parsed.IngressIPPolicy != nil {
+					pol := parsed.IngressIPPolicy
+					if err := ingresspolicy.Sync(pol.Mode, pol.Entries); err != nil {
+						fmt.Fprintf(os.Stderr, "ingress ip policy: %v\n", err)
+					}
 				}
 				if parseErr == nil {
 					if nextBody, err := heartbeat.BuildReportBody(parsed.ConfigEpoch, gostOk, listeningPorts); err != nil {

@@ -89,6 +89,7 @@ onMounted(async () => {
           <RouterLink to="/operator/alerts">{{ t('alerts.nav') }}</RouterLink>
           <RouterLink to="/operator/audit">{{ t('audit.nav') }}</RouterLink>
           <RouterLink to="/operator/settings">{{ t('settings.nav') }}</RouterLink>
+          <RouterLink to="/operator/security/ip-access">{{ t('ipAccess.nav') }}</RouterLink>
           <RouterLink v-if="!impersonating" to="/account/password">{{ t('nav.changePassword') }}</RouterLink>
         </nav>
       </template>

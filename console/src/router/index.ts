@@ -8,6 +8,7 @@ import ForgotPasswordView from '../views/ForgotPasswordView.vue'
 import ResetPasswordView from '../views/ResetPasswordView.vue'
 import VerifyEmailView from '../views/VerifyEmailView.vue'
 import OperatorSettingsView from '../views/OperatorSettingsView.vue'
+import OperatorIPAccessView from '../views/OperatorIPAccessView.vue'
 import OperatorInstancesView from '../views/OperatorInstancesView.vue'
 import OperatorInstanceDetailView from '../views/OperatorInstanceDetailView.vue'
 import OperatorCustomersView from '../views/OperatorCustomersView.vue'
@@ -43,6 +44,7 @@ export const router = createRouter({
       component: OperatorInstanceDetailView,
     },
     { path: '/operator/settings', name: 'operator-settings', component: OperatorSettingsView },
+    { path: '/operator/security/ip-access', name: 'operator-ip-access', component: OperatorIPAccessView },
     { path: '/operator/usage', name: 'operator-usage', component: OperatorUsageView },
     { path: '/operator/audit', name: 'operator-audit', component: OperatorAuditView },
     { path: '/operator/alerts', name: 'operator-alerts', component: OperatorAlertsView },
