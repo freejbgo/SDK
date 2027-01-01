@@ -33,7 +33,6 @@ func Reload(dir string) error {
 		return err
 	}
 	mu.Lock()
-	dataDir = dir
 	byISO = iso
 	byCont = cont
 	mu.Unlock()
