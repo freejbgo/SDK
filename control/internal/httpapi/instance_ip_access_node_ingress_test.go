@@ -286,3 +286,129 @@ func TestNodeHeartbeatIngressPortPoliciesTwoInstances(t *testing.T) {
 		t.Fatalf("modes: %v", modes)
 	}
 }
+
+func putPlatformNodeIngress(t *testing.T, srvURL, opToken, mode string, entries []string) {
+	t.Helper()
+	putPlatformIPAccess(t, srvURL, opToken,
+		map[string]any{"mode": ipaccess.ModeOpen, "entries": []string{}, "geoRegions": []string{}},
+		map[string]any{"mode": ipaccess.ModeOpen, "entries": []string{}, "geoRegions": []string{}},
+		map[string]any{"mode": mode, "entries": entries, "geoRegions": []string{}},
+	)
+}
+
+// Table-style heartbeat JSON cases (legacy vs portPolicies).
+func TestNodeHeartbeatIngressPolicyJSONShapes(t *testing.T) {
+	t.Run("legacy_platform_blacklist_all_inherit", func(t *testing.T) {
+		pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+		ctx := context.Background()
+		enableRegistration(t, pool, ctx)
+		custToken := registerCustomer(t, srvURL, "ing-legacy@example.com")
+		_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-ing-leg", "node-ing-leg.example")
+		instanceID, _ := createInstanceWithKey(t, srvURL, custToken)
+
+		respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(
+			`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`,
+			testLocalRulePort0,
+		)))
+		defer respRule.Body.Close()
+		if respRule.StatusCode != http.StatusOK {
+			t.Fatalf("rule status: %d", respRule.StatusCode)
+		}
+		var ruleOut struct {
+			NodePort int `json:"nodePort"`
+		}
+		if err := json.NewDecoder(respRule.Body).Decode(&ruleOut); err != nil {
+			t.Fatalf("decode rule: %v", err)
+		}
+
+		putPlatformNodeIngress(t, srvURL, opToken, ipaccess.ModeBlacklist, []string{"198.51.100.0/24"})
+
+		var stored string
+		if err := pool.QueryRow(ctx, `SELECT ip_access_node_ingress_mode FROM instances WHERE id = $1`, instanceID).Scan(&stored); err != nil {
+			t.Fatalf("instance mode: %v", err)
+		}
+		if stored != ipaccess.ModeInherit {
+			t.Fatalf("default node ingress mode: %q", stored)
+		}
+
+		hbBody, _ := json.Marshal(map[string]any{
+			"configEpoch":    1,
+			"gostOk":         true,
+			"listeningPorts": []int{ruleOut.NodePort},
+		})
+		resp := postNodeHeartbeat(t, srvURL, secret, "application/json", hbBody, true)
+		raw, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("heartbeat: %d body=%s", resp.StatusCode, raw)
+		}
+
+		pol := decodeHeartbeatIngressPolicy(t, raw)
+		if pol["mode"] != ipaccess.ModeBlacklist {
+			t.Fatalf("mode: %v", pol["mode"])
+		}
+		if _, has := pol["portPolicies"]; has {
+			t.Fatalf("expected legacy shape without portPolicies, got %v", pol)
+		}
+		entries, _ := pol["entries"].([]any)
+		if len(entries) != 1 || entries[0] != "198.51.100.0/24" {
+			t.Fatalf("entries: %v", pol["entries"])
+		}
+	})
+
+	t.Run("instance_open_skips_platform_portPolicies_empty", func(t *testing.T) {
+		pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+		ctx := context.Background()
+		enableRegistration(t, pool, ctx)
+		custToken := registerCustomer(t, srvURL, "ing-open@example.com")
+		_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-ing-open", "node-ing-open.example")
+		instanceID, _ := createInstanceWithKey(t, srvURL, custToken)
+
+		respRule := postInstanceRule(t, srvURL, custToken, instanceID, []byte(fmt.Sprintf(
+			`{"name":"game","localPort":%d,"originHost":"203.0.113.10","originPort":7000}`,
+			testLocalRulePort0,
+		)))
+		defer respRule.Body.Close()
+		if respRule.StatusCode != http.StatusOK {
+			t.Fatalf("rule status: %d", respRule.StatusCode)
+		}
+		var ruleOut struct {
+			NodePort int `json:"nodePort"`
+		}
+		if err := json.NewDecoder(respRule.Body).Decode(&ruleOut); err != nil {
+			t.Fatalf("decode rule: %v", err)
+		}
+
+		putPlatformNodeIngress(t, srvURL, opToken, ipaccess.ModeBlacklist, []string{"198.51.100.0/24"})
+		openBody, _ := json.Marshal(map[string]any{
+			"mode": ipaccess.ModeOpen, "entries": []string{"1.2.3.4/32"}, "geoRegions": []string{},
+		})
+		if st := putOperatorInstanceNodeIngressIPAccess(t, srvURL, opToken, instanceID, openBody); st != http.StatusNoContent {
+			t.Fatalf("put open: %d", st)
+		}
+
+		hbBody, _ := json.Marshal(map[string]any{
+			"configEpoch":    1,
+			"gostOk":         true,
+			"listeningPorts": []int{ruleOut.NodePort},
+		})
+		resp := postNodeHeartbeat(t, srvURL, secret, "application/json", hbBody, true)
+		raw, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("heartbeat: %d body=%s", resp.StatusCode, raw)
+		}
+
+		pol := decodeHeartbeatIngressPolicy(t, raw)
+		if pol["mode"] != ipaccess.ModeOpen {
+			t.Fatalf("mode: %v", pol["mode"])
+		}
+		groups, ok := pol["portPolicies"].([]any)
+		if !ok {
+			t.Fatalf("portPolicies type: %T", pol["portPolicies"])
+		}
+		if len(groups) != 0 {
+			t.Fatalf("open override should clear port groups, got %v", groups)
+		}
+	})
+}
