@@ -15,7 +15,7 @@
           <option value="whitelist">{{ t('ipAccess.modeWhitelist') }}</option>
         </select>
       </label>
-      <template v-if="form.mode !== 'inherit'">
+      <template v-if="form.mode === 'blacklist' || form.mode === 'whitelist'">
         <label>
           <span>{{ t('ipAccess.entries') }}</span>
           <textarea v-model="entriesText" rows="5" :placeholder="t('ipAccess.entriesPlaceholder')" />
@@ -147,10 +147,11 @@ async function onSave() {
   saved.value = false
   error.value = ''
   const mode = form.value.mode
+  const restricts = mode === 'blacklist' || mode === 'whitelist'
   const payload: InstanceSessionIPAccess = {
     mode,
-    entries: mode === 'inherit' ? [] : linesToEntries(entriesText.value),
-    geoRegions: mode === 'inherit' ? [] : [...geoPick.value],
+    entries: restricts ? linesToEntries(entriesText.value) : [],
+    geoRegions: restricts ? [...geoPick.value] : [],
   }
   try {
     await saveInstanceScopedIPAccess(props.instanceId, props.scope, props.audience, payload)

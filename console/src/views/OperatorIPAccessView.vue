@@ -18,6 +18,7 @@
               <option value="whitelist">{{ t('ipAccess.modeWhitelist') }}</option>
             </select>
           </label>
+          <template v-if="form[block.key].mode === 'blacklist' || form[block.key].mode === 'whitelist'">
           <label>
             <span>{{ t('ipAccess.entries') }}</span>
             <textarea
@@ -55,6 +56,7 @@
               </p>
             </details>
           </div>
+          </template>
         </section>
         <p v-if="error" class="error">{{ error }}</p>
         <p v-if="saved" class="success">{{ t('ipAccess.saved') }}</p>
@@ -163,32 +165,38 @@ onMounted(async () => {
   }
 })
 
+function scopePayload(
+  mode: IPAccessScope['mode'],
+  text: string,
+  geo: Set<string>,
+): IPAccessScope {
+  if (mode !== 'blacklist' && mode !== 'whitelist') {
+    return { mode, entries: [], geoRegions: [] }
+  }
+  return { mode, entries: linesToEntries(text), geoRegions: [...geo] }
+}
+
 async function onSave() {
   if (!form.value) return
   saving.value = true
   saved.value = false
   error.value = ''
   const payload: OperatorIPAccess = {
-    control: {
-      mode: form.value.control.mode,
-      entries: linesToEntries(blockText.control),
-      geoRegions: [...geoPick.control],
-    },
-    session: {
-      mode: form.value.session.mode,
-      entries: linesToEntries(blockText.session),
-      geoRegions: [...geoPick.session],
-    },
-    nodeIngress: {
-      mode: form.value.nodeIngress.mode,
-      entries: linesToEntries(blockText.nodeIngress),
-      geoRegions: [...geoPick.nodeIngress],
-    },
+    control: scopePayload(form.value.control.mode, blockText.control, geoPick.control),
+    session: scopePayload(form.value.session.mode, blockText.session, geoPick.session),
+    nodeIngress: scopePayload(form.value.nodeIngress.mode, blockText.nodeIngress, geoPick.nodeIngress),
   }
   try {
     await saveOperatorIPAccess(payload)
     saved.value = true
-    form.value = payload
+    const data = await getOperatorIPAccess()
+    form.value = data
+    blockText.control = entriesToLines(data.control)
+    blockText.session = entriesToLines(data.session)
+    blockText.nodeIngress = entriesToLines(data.nodeIngress)
+    for (const key of scopeKeys) {
+      loadGeoFromScope(key, data[key])
+    }
   } catch (e) {
     error.value = e instanceof Error && e.message === 'invalid_body' ? t('ipAccess.invalid') : t('ipAccess.saveFailed')
   } finally {
