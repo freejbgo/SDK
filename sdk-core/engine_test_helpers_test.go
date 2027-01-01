@@ -269,6 +269,7 @@ func teardownEngineGlobals() {
 	mu.Lock()
 	sessionInstanceID = ""
 	sessionKey = ""
+	sessionCertSerial = ""
 	mu.Unlock()
 }
 

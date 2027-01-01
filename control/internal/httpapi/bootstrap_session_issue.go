@@ -95,6 +95,7 @@ func trySessionBootstrap150(ctx context.Context, pool *pgxpool.Pool, r *http.Req
 		"clientCertPem":  string(certPEM),
 		"clientKeyPem":   string(keyPEM),
 		"serverCaPem":    string(serverCAPEM),
+		"certSerial":     serial,
 		"expireAt":       notAfter.UTC().Format(time.RFC3339Nano),
 		"clientIp":       sessionClientIP(r),
 	}

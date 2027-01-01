@@ -236,7 +236,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 | **`POST /v1/session` 限流** | 同一客户端 IP：**60 秒内最多 30 次**引导；超出 **429**，不签发证书（主要挡刷 API / CDN 入口）。 |
 | **`POST /v1/auth/login` 限流** | 同一客户端 IP **30 次 / 60s**；同一 **loginName** **15 次 / 60s**；超出 **429**（先于未授权响应，减轻撞库/NAT 下单账号刷接口）。 |
 | **`POST /v1/auth/forgot-password` 限流** | 同一 IP **10 次 / 60s**；同一归一化邮箱 **3 次 / 小时**；超出 **429**。 |
-| **实例 deviceLimit / concurrencyLimit** | 均按该实例 **未过期 `sessions` 行数**比较；**有效上限 = 两者较小值**。达限后新引导 **code 0**。行占用至会话证书到期（约 **1 小时**）；客户端 `Stop` **不会**提前释放名额。 |
+| **实例 deviceLimit / concurrencyLimit** | 均按该实例 **未过期 `sessions` 行数**比较；**有效上限 = 两者较小值**。达限后新引导 **code 0**。名额释放：证书到期（约 1h），或客户端 **`POST /v1/session/release`**（`instanceId`+`key`+`certSerial`，与引导同密钥）；新版 SDK 在 `Stop`/重 `Init` 时会自动调 release。 |
 | **带宽 Mbps** | 仅展示，**不**在隧道上限速切断。 |
 | **运营止血** | **停用实例**、**吊销密钥**、**冻结客户**。 |
 

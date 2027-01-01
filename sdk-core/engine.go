@@ -90,6 +90,7 @@ var engineLogWriter io.Writer = os.Stderr
 
 var sessionInstanceID string
 var sessionKey string
+var sessionCertSerial string
 var bootstrapListAt time.Time
 
 // bootstrapHTTPRequestObserver is nil in production; tests may count bootstrap HTTP calls.
@@ -550,7 +551,7 @@ func refreshBootstrapForAccept(ctx context.Context) {
 	}
 	reqCtx, cancel := context.WithTimeout(ctx, acceptRefreshBudget)
 	defer cancel()
-	code, rules, accessPoints, clientCert, serverRoots := requestBootstrap(reqCtx, instance, key)
+	code, rules, accessPoints, clientCert, serverRoots, certSerial := requestBootstrap(reqCtx, instance, key)
 	if code != 150 {
 		return
 	}
@@ -558,6 +559,9 @@ func refreshBootstrapForAccept(ctx context.Context) {
 	defer mu.Unlock()
 	if tunnelSnap == nil {
 		return
+	}
+	if certSerial != "" {
+		sessionCertSerial = certSerial
 	}
 	for _, rule := range rules {
 		tunnelSnap.rulesByLocal[rule.LocalPort] = rule
@@ -1010,7 +1014,7 @@ func bindLocalPorts(rules []bootstrapRule, accessPoints []bootstrapAccessPoint, 
 	return 150
 }
 
-func requestBootstrap(ctx context.Context, instance, key string) (code int, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, serverRoots *x509.CertPool) {
+func requestBootstrap(ctx context.Context, instance, key string) (code int, rules []bootstrapRule, accessPoints []bootstrapAccessPoint, clientCert tls.Certificate, serverRoots *x509.CertPool, certSerial string) {
 	ver := sdkVersionSent()
 	body, err := json.Marshal(struct {
 		InstanceID string `json:"instanceId"`
@@ -1024,7 +1028,7 @@ func requestBootstrap(ctx context.Context, instance, key string) (code int, rule
 		Platform:   bootstrapPlatform(),
 	})
 	if err != nil {
-		return 0, nil, nil, tls.Certificate{}, nil
+		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}
 
 	testHookMu.RLock()
@@ -1032,13 +1036,13 @@ func requestBootstrap(ctx context.Context, instance, key string) (code int, rule
 	testHookMu.RUnlock()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, sessionURL, bytes.NewReader(body))
 	if err != nil {
-		return 0, nil, nil, tls.Certificate{}, nil
+		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := bootstrapHTTPClient().Do(req)
 	if err != nil {
-		return 0, nil, nil, tls.Certificate{}, nil
+		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}
 	if bootstrapHTTPRequestObserver != nil {
 		bootstrapHTTPRequestObserver()
@@ -1046,14 +1050,14 @@ func requestBootstrap(ctx context.Context, instance, key string) (code int, rule
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return 0, nil, nil, tls.Certificate{}, nil
+		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxBootstrapResponseBytes+1))
 	if err != nil {
-		return 0, nil, nil, tls.Certificate{}, nil
+		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}
 	if int64(len(raw)) > maxBootstrapResponseBytes {
-		return 0, nil, nil, tls.Certificate{}, nil
+		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}
 	var parsed struct {
 		Code          int                    `json:"code"`
@@ -1062,28 +1066,30 @@ func requestBootstrap(ctx context.Context, instance, key string) (code int, rule
 		ClientCertPem string                 `json:"clientCertPem"`
 		ClientKeyPem  string                 `json:"clientKeyPem"`
 		ServerCaPem   string                 `json:"serverCaPem"`
+		CertSerial    string                 `json:"certSerial"`
 	}
 	if err := json.Unmarshal(raw, &parsed); err != nil {
-		return 0, nil, nil, tls.Certificate{}, nil
+		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}
+	serial := strings.TrimSpace(strings.ToLower(parsed.CertSerial))
 	switch parsed.Code {
 	case 170, 0:
-		return parsed.Code, nil, nil, tls.Certificate{}, nil
+		return parsed.Code, nil, nil, tls.Certificate{}, nil, ""
 	case 150:
 		if len(parsed.Rules) == 0 || len(parsed.AccessPoints) == 0 {
-			return 0, nil, nil, tls.Certificate{}, nil
+			return 0, nil, nil, tls.Certificate{}, nil, ""
 		}
 		hasTunnelPEM := parsed.ClientCertPem != "" || parsed.ClientKeyPem != "" || parsed.ServerCaPem != ""
 		if hasTunnelPEM {
 			cert, pool, ok := parseBootstrapSession(parsed.ClientCertPem, parsed.ClientKeyPem, parsed.ServerCaPem)
 			if !ok {
-				return 0, nil, nil, tls.Certificate{}, nil
+				return 0, nil, nil, tls.Certificate{}, nil, ""
 			}
-			return 150, parsed.Rules, parsed.AccessPoints, cert, pool
+			return 150, parsed.Rules, parsed.AccessPoints, cert, pool, serial
 		}
-		return 150, parsed.Rules, parsed.AccessPoints, tls.Certificate{}, nil
+		return 150, parsed.Rules, parsed.AccessPoints, tls.Certificate{}, nil, serial
 	default:
-		return 0, nil, nil, tls.Certificate{}, nil
+		return 0, nil, nil, tls.Certificate{}, nil, ""
 	}
 }
 
@@ -1114,13 +1120,14 @@ func Init(instance, key string) int {
 	defer mu.Unlock()
 
 	if state == 150 {
+		scheduleSessionRelease(sessionInstanceID, sessionKey, sessionCertSerial, sessionURL)
 		closeListeners()
 	}
 
 	initCtx, initCancel := context.WithTimeout(context.Background(), initPhaseBudget)
 	defer initCancel()
 
-	code, rules, accessPoints, clientCert, serverRoots := requestBootstrap(initCtx, instance, key)
+	code, rules, accessPoints, clientCert, serverRoots, certSerial := requestBootstrap(initCtx, instance, key)
 	if code == 150 {
 		bindAccessPoints := accessPoints
 		tunnelReady := len(clientCert.Certificate) > 0 && serverRoots != nil
@@ -1140,6 +1147,7 @@ func Init(instance, key string) int {
 		}
 		sessionInstanceID = instance
 		sessionKey = key
+		sessionCertSerial = certSerial
 		bootstrapListAt = time.Now()
 		emitEngineLog(engineLogLine{
 			Level:      "info",
@@ -1152,6 +1160,8 @@ func Init(instance, key string) int {
 	}
 	closeListeners()
 	sessionInstanceID = ""
+	sessionKey = ""
+	sessionCertSerial = ""
 	finishInit(code)
 	return code
 }
@@ -1159,11 +1169,17 @@ func Init(instance, key string) int {
 // Stop shuts down listeners and connections.
 func Stop() int {
 	mu.Lock()
-	defer mu.Unlock()
+	testHookMu.RLock()
+	releaseURL := SessionURL
+	testHookMu.RUnlock()
+	inst, key, serial := sessionInstanceID, sessionKey, sessionCertSerial
 	closeListeners()
 	sessionInstanceID = ""
 	sessionKey = ""
+	sessionCertSerial = ""
 	state = 1
+	mu.Unlock()
+	scheduleSessionRelease(inst, key, serial, releaseURL)
 	return 1
 }
 
