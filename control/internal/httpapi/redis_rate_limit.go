@@ -14,6 +14,7 @@ import (
 const (
 	rateLimitMaxSessionPOST            = 30
 	rateLimitMaxLoginPOST              = 30
+	rateLimitMaxRegisterPOST           = 30
 	rateLimitMaxLoginNamePOST          = 15
 	rateLimitMaxForgotPasswordPOST     = 10
 	rateLimitMaxForgotPasswordPerEmail = 3

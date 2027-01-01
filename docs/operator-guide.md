@@ -234,6 +234,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 | **IP 黑白名单** | 运营 → **IP 访问控制**（或 `GET|PUT /v1/operator/security/ip-access`）。三块：**主控**（后台/登录/API）、**玩家引导**（`/v1/session`）、**节点入站**（玩家连节点端口，Linux 节点下发黑名单）。每行一条：**IPv4/IPv6 单址**、**CIDR 网段**、或 **起止范围**（`1.2.3.4-1.2.3.50`、`2001:db8::1-2001:db8::ff`，非对齐网段亦可）。**条数不设上限**（单次保存请求体上限 16 MiB）。默认 `open` 全允许；`blacklist` 拒绝表内；`whitelist` 仅允许表内。拒绝 **403** `ip_not_allowed`。**不做 CAPTCHA。** |
 | **`POST /v1/session` 限流** | 同一客户端 IP：**60 秒内最多 30 次**引导；超出 **429**，不签发证书（主要挡刷 API / CDN 入口）。 |
 | **`POST /v1/auth/login` 限流** | 同一客户端 IP **30 次 / 60s**；同一 **loginName** **15 次 / 60s**；超出 **429**（先于未授权响应，减轻撞库/NAT 下单账号刷接口）。 |
+| **`POST /v1/auth/register` 限流** | 同一客户端 IP **30 次 / 60s**；超出 **429**（在注册开关检查之前计数，减轻批量开户）。 |
 | **`POST /v1/auth/forgot-password` 限流** | 同一 IP **10 次 / 60s**；同一归一化邮箱 **3 次 / 小时**；超出 **429**。 |
 | **实例 deviceLimit / concurrencyLimit** | **两指标独立**：`deviceLimit` = 未过期会话里 **不同设备**（`device_key`，默认由 `platform` + 引导可见客户端 IP 得出；请求体可选 `deviceId` 区分同 NAT 多开）的个数；`concurrencyLimit` = 未过期会话 **行数**（并发引导槽位）。任一达限则新引导 **code 0**。同一 `device_key` 再次引导会替换旧行，不占新设备名额。释放：证书到期（约 1h）、**`POST /v1/session/release`**，或 SDK **`Stop`/重 `Init`**。 |
 | **带宽 Mbps** | 仅展示，**不**在隧道上限速切断。 |
