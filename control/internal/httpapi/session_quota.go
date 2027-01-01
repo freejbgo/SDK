@@ -23,10 +23,11 @@ func sessionQuotaAllowsNew(ctx context.Context, pool *pgxpool.Pool, instanceID u
 	`, instanceID).Scan(&active); err != nil {
 		return false, err
 	}
-	if active >= deviceLimit {
-		return false, nil
+	effectiveCap := deviceLimit
+	if concurrencyLimit < effectiveCap {
+		effectiveCap = concurrencyLimit
 	}
-	if active >= concurrencyLimit {
+	if active >= effectiveCap {
 		return false, nil
 	}
 	return true, nil
