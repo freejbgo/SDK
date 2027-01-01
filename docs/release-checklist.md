@@ -40,6 +40,7 @@ export SHIELD_INSTANCE_KEY='…'
 | 控面/节点/证明网加固 | [DEV-GATES.md](DEV-GATES.md) §加固 |
 | 全平台 demo | [platform-integration.md](platform-integration.md) |
 | Shell 脚本 | `./scripts/shellcheck.sh` |
+| IP / 地区边缘防护（P959–P974） | `go test ./control/internal/ipaccess/... ./control/internal/httpapi -run 'InstanceSessionIP|Ingress|CustomerInstance'` · `go test ./node-agent/internal/ingresspolicy/...` · [edge-protection-proposal.md](edge-protection-proposal.md) |
 
 ## 留档命名
 

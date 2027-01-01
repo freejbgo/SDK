@@ -2,7 +2,11 @@
 
 > **产品决定**：控制面 **不做人机验证**（Turnstile / hCaptcha / 图形验证码等），**现在不做，以后也不做**。访问控制以 **IP 黑白名单** 与 **地区 Geo 名单** 为主（类 CDNfly：大洲或国家/地区；**CN / HK / MO / TW** 分列）。
 
-## 已实现（main，迁移 `016_ip_access.sql`，地区见 `017_ip_access_geo.sql`）
+## 已实现（main，绿场 `control migrate` 含 `016`–`019`）
+
+- **平台**三套 scope：`016_ip_access.sql`；地区 `017_ip_access_geo.sql`
+- **按实例 session**：`018_instance_ip_access.sql`
+- **按实例 node_ingress**（含 scope 列）：`019_instance_ip_access_scope.sql`；共节点 **`portPolicies`**（P973–P974）
 
 三套 **独立** 策略，各自模式：`open`（默认全允许）、`blacklist`（表内拒绝）、`whitelist`（仅表内允许）。
 
@@ -42,6 +46,4 @@
 - 内置商业 WAF 替代云 WAF
 - 在隧道里弹网页验证
 
-## 可选后续（未排期）
-
-- 按实例 `node_ingress` 与平台策略叠加时的运营说明细化（已实现：**按监听端口**下发 `portPolicies`）
+**绿场部署**：见 [operator-guide.md](operator-guide.md) 与 [README.md](../README.md)；数据库由安装流程自动 migrate，无需未上线环境单独升级步骤。
