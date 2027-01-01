@@ -341,7 +341,7 @@ EOF
 
 install_packages() {
   local missing=0 cmd
-  for cmd in curl openssl tar gzip base64; do
+  for cmd in curl openssl tar gzip base64 ipset iptables; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       missing=1
     fi
@@ -352,13 +352,14 @@ install_packages() {
   # dnf is checked before yum. A CentOS 7 image that has both would otherwise
   # skip the vault rewrite and still use the dead mirror list.
   prepare_centos7_repos
+  # ipset + iptables：主控下发 node_ingress 黑/白名单时 node-agent 需要（见 edge-protection-proposal.md）。
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update -y
-    apt-get install -y ca-certificates curl openssl tar gzip coreutils
+    apt-get install -y ca-certificates curl openssl tar gzip coreutils ipset iptables
   elif command -v dnf >/dev/null 2>&1; then
-    dnf install -y ca-certificates curl openssl tar gzip coreutils
+    dnf install -y ca-certificates curl openssl tar gzip coreutils ipset iptables
   elif command -v yum >/dev/null 2>&1; then
-    yum install -y ca-certificates curl openssl tar gzip coreutils
+    yum install -y ca-certificates curl openssl tar gzip coreutils ipset iptables
   else
     echo "无法识别包管理器。" >&2
     exit 1
