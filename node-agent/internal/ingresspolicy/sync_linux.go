@@ -103,7 +103,7 @@ func syncPlatform(mode string, entries []string, ports []int) error {
 
 func splitEntries(entries []string) (nets4, nets6, ranges4, ranges6 []string) {
 	for _, raw := range entries {
-		n, r6, r4, err := classifyEntry(raw)
+		n, r4, r6, err := classifyEntry(raw)
 		if err != nil {
 			continue
 		}

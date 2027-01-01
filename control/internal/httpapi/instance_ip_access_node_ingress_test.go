@@ -166,3 +166,123 @@ func TestCustomerInstanceNodeIngressIPAccessGetPut(t *testing.T) {
 		t.Fatalf("mode: %v", body["mode"])
 	}
 }
+
+func TestCustomerInstanceSessionIPAccessGetPut(t *testing.T) {
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "cust-sess@example.com")
+	instanceID, _ := createInstanceWithKey(t, srvURL, custToken)
+
+	putPlatformSessionIPAccess(t, srvURL, opToken, ipaccess.ModeOpen, nil)
+	payload, _ := json.Marshal(map[string]any{
+		"mode": ipaccess.ModeBlacklist, "entries": []string{"198.51.100.0/24"}, "geoRegions": []string{},
+	})
+	if st := putCustomerInstanceSessionIPAccess(t, srvURL, custToken, instanceID, payload); st != http.StatusNoContent {
+		t.Fatalf("customer put session: %d", st)
+	}
+
+	req, err := http.NewRequest(http.MethodGet, srvURL+"/v1/instances/"+instanceID+"/ip-access/session", nil)
+	if err != nil {
+		t.Fatalf("request: %v", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+custToken)
+	resp, err := controlTestHTTPClient.Do(req)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	raw, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("customer get session: %d body=%s", resp.StatusCode, raw)
+	}
+	var body map[string]any
+	if err := json.Unmarshal(raw, &body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if body["mode"] != ipaccess.ModeBlacklist {
+		t.Fatalf("mode: %v", body["mode"])
+	}
+}
+
+func TestNodeHeartbeatIngressPortPoliciesTwoInstances(t *testing.T) {
+	pool, srvURL, opToken := setupOperatorHTTPServerWithCA(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "two-inst-ing@example.com")
+
+	_, secret := createOperatorNodeWithSecret(t, srvURL, opToken, "node-two-ing", "node-two-ing.example")
+	instA, _ := createInstanceWithKey(t, srvURL, custToken)
+	instB, _ := createInstanceWithKey(t, srvURL, custToken)
+
+	respA := postInstanceRule(t, srvURL, custToken, instA, []byte(fmt.Sprintf(
+		`{"name":"game-a","localPort":%d,"originHost":"203.0.113.11","originPort":7000}`,
+		testLocalRulePort0,
+	)))
+	defer respA.Body.Close()
+	if respA.StatusCode != http.StatusOK {
+		t.Fatalf("rule A: %d", respA.StatusCode)
+	}
+	var ruleA struct {
+		NodePort int `json:"nodePort"`
+	}
+	if err := json.NewDecoder(respA.Body).Decode(&ruleA); err != nil {
+		t.Fatalf("decode A: %v", err)
+	}
+
+	respB := postInstanceRule(t, srvURL, custToken, instB, []byte(fmt.Sprintf(
+		`{"name":"game-b","localPort":%d,"originHost":"203.0.113.12","originPort":7000}`,
+		testLocalRulePort1,
+	)))
+	defer respB.Body.Close()
+	if respB.StatusCode != http.StatusOK {
+		t.Fatalf("rule B: %d", respB.StatusCode)
+	}
+	var ruleB struct {
+		NodePort int `json:"nodePort"`
+	}
+	if err := json.NewDecoder(respB.Body).Decode(&ruleB); err != nil {
+		t.Fatalf("decode B: %v", err)
+	}
+
+	putPlatformSessionIPAccess(t, srvURL, opToken, ipaccess.ModeOpen, nil)
+	bodyA, _ := json.Marshal(map[string]any{
+		"mode": ipaccess.ModeBlacklist, "entries": []string{"203.0.113.8/32"}, "geoRegions": []string{},
+	})
+	bodyB, _ := json.Marshal(map[string]any{
+		"mode": ipaccess.ModeWhitelist, "entries": []string{"10.0.0.0/8"}, "geoRegions": []string{},
+	})
+	if st := putOperatorInstanceNodeIngressIPAccess(t, srvURL, opToken, instA, bodyA); st != http.StatusNoContent {
+		t.Fatalf("put A: %d", st)
+	}
+	if st := putOperatorInstanceNodeIngressIPAccess(t, srvURL, opToken, instB, bodyB); st != http.StatusNoContent {
+		t.Fatalf("put B: %d", st)
+	}
+
+	hbBody, _ := json.Marshal(map[string]any{
+		"configEpoch":    1,
+		"gostOk":         true,
+		"listeningPorts": []int{ruleA.NodePort, ruleB.NodePort},
+	})
+	resp := postNodeHeartbeat(t, srvURL, secret, "application/json", hbBody, true)
+	raw, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("heartbeat: %d body=%s", resp.StatusCode, raw)
+	}
+
+	pol := decodeHeartbeatIngressPolicy(t, raw)
+	groups, ok := pol["portPolicies"].([]any)
+	if !ok || len(groups) != 2 {
+		t.Fatalf("portPolicies: %v", pol["portPolicies"])
+	}
+
+	modes := map[string]bool{}
+	for _, g := range groups {
+		gm, _ := g.(map[string]any)
+		modes[gm["mode"].(string)] = true
+	}
+	if !modes[ipaccess.ModeBlacklist] || !modes[ipaccess.ModeWhitelist] {
+		t.Fatalf("modes: %v", modes)
+	}
+}
