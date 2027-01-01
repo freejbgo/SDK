@@ -1935,3 +1935,70 @@ export async function saveOperatorIPAccess(body: OperatorIPAccess): Promise<void
   if (resp.status === 400) throw new Error('invalid_body')
   if (resp.status !== 204) throw new Error('ip_access_put_failed')
 }
+
+export type InstanceSessionIPAccess = {
+  mode: 'inherit' | 'open' | 'blacklist' | 'whitelist'
+  entries: string[]
+  geoRegions: string[]
+  inheritsPlatform?: boolean
+  platformMode?: string
+  platformEntries?: string[]
+  platformGeoRegions?: string[]
+}
+
+function normalizeInstanceSessionIPScope(raw: Partial<InstanceSessionIPAccess> | undefined): InstanceSessionIPAccess {
+  const modeRaw = raw?.mode
+  const mode =
+    modeRaw === 'inherit' || modeRaw === 'blacklist' || modeRaw === 'whitelist' || modeRaw === 'open'
+      ? modeRaw
+      : 'inherit'
+  const entries = Array.isArray(raw?.entries) ? raw.entries.map(String) : []
+  const geoRegions = Array.isArray(raw?.geoRegions) ? raw.geoRegions.map(String) : []
+  return {
+    mode,
+    entries,
+    geoRegions,
+    inheritsPlatform: raw?.inheritsPlatform === true,
+    platformMode: raw?.platformMode ? String(raw.platformMode) : undefined,
+    platformEntries: Array.isArray(raw?.platformEntries) ? raw.platformEntries.map(String) : undefined,
+    platformGeoRegions: Array.isArray(raw?.platformGeoRegions)
+      ? raw.platformGeoRegions.map(String)
+      : undefined,
+  }
+}
+
+export async function getOperatorInstanceSessionIPAccess(instanceId: string): Promise<InstanceSessionIPAccess> {
+  const resp = await apiFetch(
+    `/v1/operator/instances/${encodeURIComponent(instanceId)}/ip-access/session`,
+    { headers: authHeaders() },
+  )
+  if (resp.status === 401) throw new Error('unauthorized')
+  if (resp.status === 403) throw new Error('forbidden')
+  if (resp.status === 404) throw new Error('not_found')
+  if (!resp.ok) throw new Error('instance_ip_access_get_failed')
+  const body = (await resp.json()) as InstanceSessionIPAccess
+  return normalizeInstanceSessionIPScope(body)
+}
+
+export async function saveOperatorInstanceSessionIPAccess(
+  instanceId: string,
+  body: InstanceSessionIPAccess,
+): Promise<void> {
+  const resp = await apiFetch(
+    `/v1/operator/instances/${encodeURIComponent(instanceId)}/ip-access/session`,
+    {
+      method: 'PUT',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: body.mode,
+        entries: body.entries,
+        geoRegions: body.geoRegions,
+      }),
+    },
+  )
+  if (resp.status === 401) throw new Error('unauthorized')
+  if (resp.status === 403) throw new Error('forbidden')
+  if (resp.status === 404) throw new Error('not_found')
+  if (resp.status === 400) throw new Error('invalid_body')
+  if (resp.status !== 204) throw new Error('instance_ip_access_put_failed')
+}

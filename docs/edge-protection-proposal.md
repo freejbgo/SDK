@@ -44,5 +44,4 @@
 
 ## 可选后续（未排期）
 
-- 控制台实例页编辑 **session IP 覆盖**（API：`GET|PUT /v1/operator/instances/{id}/ip-access/session`，`mode: inherit` 沿用平台 `session` 策略）
 - `node_ingress` 按实例隔离（多实例共节点时需产品设计）
