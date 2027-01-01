@@ -31,7 +31,7 @@
 | **150** | 隧道就绪 | 连 `127.0.0.1` + 端口 |
 | **0** | 网络失败、无节点、配额满等 | 查网络、让运营查节点与规则 |
 
-**配额（code 0）**：`deviceLimit` 与 `concurrencyLimit` 都统计同一批**未过期引导会话行**；控制面按 **两者较小值** 作为有效上限。每次成功引导占一行。证书约 **1 小时**后过期也会释放名额。**SDK `Stop` / 重新 `Init` 前**会向控制面 `POST /v1/session/release` 释放当前 `certSerial`（需新版 control + 新版 SDK）；释放失败时仍等证书过期。多开真机需要运营把有效上限调到 ≥ 并行台数。
+**配额（code 0）**：`deviceLimit` 限制 **不同设备数**（默认同一 `platform` + 客户端 IP 算一台；同 NAT 多模拟器可在引导 JSON 加可选 `deviceId` 区分）。`concurrencyLimit` 限制 **未过期引导会话总数**（并发槽）。两项**分别**判断，任一已满即 `code` 0。同一设备再次 `Init` 会先替换该设备旧会话行。证书约 **1 小时**过期释放；**`Stop`/重 `Init`** 会 `POST /v1/session/release` 释放 `certSerial`（需新版 control + SDK）。
 | **170** | 密钥错或实例停用/过期 | 核对密钥与实例状态 |
 | **2** | 仅单参 clink：库里没有实例 UUID | 改用双参 `Init`，或向运营要正确构建的库 |
 
