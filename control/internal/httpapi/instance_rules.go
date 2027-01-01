@@ -449,6 +449,8 @@ func validOriginRulePort(p int) bool {
 	return p >= 1024 && p <= 65535
 }
 
+const forwardRulesInsertAdvisoryLockKey int64 = 0x5348445f52554c45 // ASCII SHD_RULE
+
 var (
 	errRuleLimit       = errors.New("rule limit")
 	errLocalPortTaken  = errors.New("local port taken")
@@ -477,7 +479,9 @@ func insertForwardRule(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.
 			return instanceRuleJSON{}, err
 		}
 
-		if _, err := tx.Exec(ctx, `LOCK TABLE forward_rules IN EXCLUSIVE MODE`); err != nil {
+		// Global advisory lock: node_port is unique cluster-wide and MaxGlobalRules is enforced here.
+		// Lighter than LOCK TABLE forward_rules for concurrent readers on other instances.
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, forwardRulesInsertAdvisoryLockKey); err != nil {
 			_ = tx.Rollback(ctx)
 			return instanceRuleJSON{}, err
 		}

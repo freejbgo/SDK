@@ -24,14 +24,7 @@ var allowedSessionPlatforms = map[string]struct{}{
 
 func handlePostSession(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		clientIP := sessionClientIP(r)
-		count, err := incrementSessionRateLimit(r.Context(), rdb, clientIP)
-		if err != nil {
-			writeJSONError(w, http.StatusServiceUnavailable, "unavailable", "unavailable")
-			return
-		}
-		if count > 30 {
-			writeJSONError(w, http.StatusTooManyRequests, "rate_limited", "rate limited")
+		if !enforceIPRateLimit(w, r, rdb, "session", rateLimitMaxSessionPOST) {
 			return
 		}
 

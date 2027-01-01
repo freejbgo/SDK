@@ -31,6 +31,9 @@ func handlePostForgotPassword(pool *pgxpool.Pool, rdb *redis.Client) http.Handle
 			http.NotFound(w, r)
 			return
 		}
+		if !enforceIPRateLimit(w, r, rdb, "forgot_password", rateLimitMaxForgotPasswordPOST) {
+			return
+		}
 		if !isJSONContentType(r.Header.Get("Content-Type")) {
 			writeJSONError(w, http.StatusUnsupportedMediaType, "unsupported_media_type", "unsupported media type")
 			return
