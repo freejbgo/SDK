@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"shield/control/internal/forwardrules"
-	"shield/control/internal/ipaccess"
 	"shield/control/internal/nodecredential"
 )
 
@@ -160,7 +159,7 @@ func handlePostNodeHeartbeat(pool *pgxpool.Pool, _ *redis.Client) http.HandlerFu
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"configEpoch":     configEpoch,
 			"services":        services,
-			"ingressIpPolicy": ipAccessPolicyJSON(ipaccess.ScopeNodeIngress),
+			"ingressIpPolicy": ingressIPPolicyForNode(),
 		})
 	}
 }

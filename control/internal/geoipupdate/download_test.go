@@ -37,9 +37,9 @@ func TestExtractCountryMMDB(t *testing.T) {
 	if err := os.WriteFile(tarPath, body.Bytes(), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, err := extractCountryMMDB(tarPath)
-	if err != nil || string(got) != "fake-mmdb" {
-		t.Fatalf("%q %v", got, err)
+	files, err := readGeoLite2Tar(tarPath)
+	if err != nil || string(files["GeoLite2-Country.mmdb"]) != "fake-mmdb" {
+		t.Fatalf("%v %v", files, err)
 	}
 	dest := filepath.Join(dir, "out", "GeoLite2-Country.mmdb")
 	_ = context.Background()
@@ -47,7 +47,7 @@ func TestExtractCountryMMDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	tmp := dest + ".tmp"
-	if err := os.WriteFile(tmp, got, 0o644); err != nil {
+	if err := os.WriteFile(tmp, files["GeoLite2-Country.mmdb"], 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Rename(tmp, dest); err != nil {
