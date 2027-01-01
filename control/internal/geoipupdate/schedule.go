@@ -22,7 +22,7 @@ func Start(ctx context.Context, rdb *redis.Client) {
 	if err := geoip.Open(s.DBPath); err != nil {
 		log.Printf("geoip: open %q: %v", s.DBPath, err)
 	}
-	if err := geoblocks.Reload(filepath.Dir(s.DBPath)); err != nil {
+	if err := geoblocks.ReloadDir(filepath.Dir(s.DBPath)); err != nil {
 		log.Printf("geoblocks: %v", err)
 	}
 	if _, err := os.Stat(s.DBPath); os.IsNotExist(err) {
@@ -50,7 +50,7 @@ func Start(ctx context.Context, rdb *redis.Client) {
 					continue
 				}
 				runCtx, cancel := context.WithTimeout(ctx, 12*time.Minute)
-				err = DownloadCountryMMDB(runCtx, s.LicenseKey, s.DBPath)
+				err = Update(runCtx, s)
 				cancel()
 				_ = rdb.Del(ctx, lockKey)
 				if err != nil {
@@ -61,7 +61,7 @@ func Start(ctx context.Context, rdb *redis.Client) {
 					log.Printf("geoip reload: %v", err)
 					continue
 				}
-				if err := geoblocks.Reload(filepath.Dir(s.DBPath)); err != nil {
+				if err := geoblocks.ReloadDir(filepath.Dir(s.DBPath)); err != nil {
 					log.Printf("geoblocks reload: %v", err)
 				}
 				t := now.UTC()
@@ -77,7 +77,7 @@ func Start(ctx context.Context, rdb *redis.Client) {
 func bootstrapDownload(ctx context.Context, s Settings) {
 	runCtx, cancel := context.WithTimeout(ctx, 12*time.Minute)
 	defer cancel()
-	if err := DownloadCountryMMDB(runCtx, s.LicenseKey, s.DBPath); err != nil {
+	if err := Update(runCtx, s); err != nil {
 		log.Printf("geoip bootstrap download: %v", err)
 		return
 	}
@@ -85,7 +85,7 @@ func bootstrapDownload(ctx context.Context, s Settings) {
 		log.Printf("geoip bootstrap reload: %v", err)
 		return
 	}
-	_ = geoblocks.Reload(filepath.Dir(s.DBPath))
+	_ = geoblocks.ReloadDir(filepath.Dir(s.DBPath))
 	log.Printf("geoip bootstrap: ok %s", s.DBPath)
 }
 
@@ -95,11 +95,11 @@ func RunOnce(ctx context.Context) error {
 	if s.DBPath == "" || s.LicenseKey == "" {
 		return nil
 	}
-	if err := DownloadCountryMMDB(ctx, s.LicenseKey, s.DBPath); err != nil {
+	if err := Update(ctx, s); err != nil {
 		return err
 	}
 	if err := geoip.Open(s.DBPath); err != nil {
 		return err
 	}
-	return geoblocks.Reload(filepath.Dir(s.DBPath))
+	return geoblocks.ReloadDir(filepath.Dir(s.DBPath))
 }

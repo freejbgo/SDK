@@ -116,6 +116,16 @@ func NormalizeGeoRegion(raw string) (string, error) {
 	return norm, nil
 }
 
+// ContinentOfCountry returns continent code (AF, AS, …) for ISO 3166-1 alpha-2.
+func ContinentOfCountry(countryISO string) (string, bool) {
+	countryISO = strings.ToUpper(strings.TrimSpace(countryISO))
+	if len(countryISO) != 2 {
+		return "", false
+	}
+	c, ok := countryToContinent[countryISO]
+	return c, ok
+}
+
 // MatchGeoRegion reports whether countryISO matches any selected region code.
 func MatchGeoRegion(selected []string, countryISO string) bool {
 	countryISO = strings.ToUpper(strings.TrimSpace(countryISO))

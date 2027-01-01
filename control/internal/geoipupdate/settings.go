@@ -16,9 +16,14 @@ type Settings struct {
 	AutoEnabled bool
 }
 
-// LoadSettings reads SHIELD_GEOIP_* env. Auto runs only when license key and db path are set.
+const defaultGeoDBPath = "/var/lib/shield/geoip/GeoLite2-Country.mmdb"
+
+// LoadSettings reads SHIELD_GEOIP_* env. Auto update runs whenever serve starts (mirror by default).
 func LoadSettings() Settings {
 	db := strings.TrimSpace(os.Getenv("SHIELD_GEOIP_COUNTRY_DB"))
+	if db == "" {
+		db = defaultGeoDBPath
+	}
 	key := strings.TrimSpace(os.Getenv("SHIELD_GEOIP_LICENSE_KEY"))
 	tz := strings.TrimSpace(os.Getenv("SHIELD_GEOIP_UPDATE_TZ"))
 	if tz == "" {
@@ -33,7 +38,7 @@ func LoadSettings() Settings {
 		LicenseKey:  key,
 		TimeLocal:   at,
 		Timezone:    tz,
-		AutoEnabled: db != "" && key != "",
+		AutoEnabled: db != "",
 	}
 }
 

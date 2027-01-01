@@ -128,7 +128,7 @@ func runServe() error {
 func runGeoIPUpdate() error {
 	s := geoipupdate.LoadSettings()
 	if !s.AutoEnabled {
-		return fmt.Errorf("set SHIELD_GEOIP_COUNTRY_DB and SHIELD_GEOIP_LICENSE_KEY")
+		return fmt.Errorf("geoip update disabled")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Minute)
 	defer cancel()

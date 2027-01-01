@@ -8,7 +8,6 @@ import (
 func TestShouldRunNowDaily(t *testing.T) {
 	s := Settings{
 		DBPath:      "/x.mmdb",
-		LicenseKey:  "k",
 		TimeLocal:   "04:00",
 		Timezone:    "Asia/Shanghai",
 		AutoEnabled: true,

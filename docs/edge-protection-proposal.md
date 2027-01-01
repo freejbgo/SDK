@@ -16,7 +16,7 @@
 
 运营 API：`GET|PUT /v1/operator/security/ip-access`（需运营 Bearer）；地区树 `GET .../geo-catalog`。控制台：**运营 → IP 访问控制**。
 
-**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控用 **`SHIELD_GEOIP_COUNTRY_DB`** 加载 MaxMind **GeoLite2-Country** `.mmdb`；配置 **`SHIELD_GEOIP_LICENSE_KEY`** 后每日 **04:00**（`SHIELD_GEOIP_UPDATE_TZ`，默认上海时区）自动下载并 reload，或 `control geoip-update`。未配置 DB 路径时 **地区规则不生效**（IP 规则仍生效）。**主控 + 玩家引导** 在 control HTTP 用 MMDB 执行 Geo。**节点入站** 黑名单：主控将 `geoRegions` 展开为 **MaxMind Blocks CSV** 中的 CIDR，与手写 IP 一并写入心跳 `ingressIpPolicy.entries`，node-agent 照旧 ipset 拒绝（需与 MMDB 一同下载 CSV，见 P964/P965）。
+**地区规则**：条目为 `cont:AS`（整洲）或 `ct:HK`（单国/地区）；与 IP 列表在同一 `blacklist`/`whitelist` 下 **OR** 匹配。主控每日 **04:00** 自动更新 GeoIP（默认公共镜像，**无需 License Key**）；可选 **`SHIELD_GEOIP_LICENSE_KEY`** 走 MaxMind 官方。MMDB 用于主控/引导 HTTP 查国家；节点入站地区黑名单由网段表展开后经心跳下发。`control geoip-update` 可手动触发。**主控 + 玩家引导** 在 control HTTP 用 MMDB 执行 Geo。**节点入站** 黑名单：主控将 `geoRegions` 展开为 **MaxMind Blocks CSV** 中的 CIDR，与手写 IP 一并写入心跳 `ingressIpPolicy.entries`，node-agent 照旧 ipset 拒绝（需与 MMDB 一同下载 CSV，见 P964/P965）。
 
 **IP 条目格式**（每行一条，无条数上限；单次 PUT 请求体上限 16 MiB）：
 

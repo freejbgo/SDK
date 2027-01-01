@@ -321,7 +321,7 @@
     "nav": "IP 访问控制",
     "title": "IP 访问控制",
     "intro": "默认全部允许。黑名单拒绝列表内 IP/地区；白名单仅允许列表内 IP/地区。不做验证码。",
-    "geoHint": "地区规则需主控配置 GeoIP 库路径环境变量 SHIELD_GEOIP_COUNTRY_DB（MaxMind GeoLite2-Country mmdb）。未配置时地区规则不生效。",
+    "geoHint": "地区规则由主控自动维护 GeoIP 库（每日 04:00 更新，无需手工下载）。可选环境变量 SHIELD_GEOIP_COUNTRY_DB、SHIELD_GEOIP_LICENSE_KEY（自有 MaxMind Key 时）。",
     "geoRegions": "地区（大洲或国家/地区，可与 IP 列表组合）",
     "mode": "模式",
     "modeOpen": "开放（默认）",
