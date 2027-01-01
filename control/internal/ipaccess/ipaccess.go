@@ -1,3 +1,4 @@
+// Package ipaccess implements IP allow/deny evaluation for control and node ingress scopes.
 package ipaccess
 
 import (
