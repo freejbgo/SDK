@@ -174,8 +174,22 @@ func Run(opts Options) int {
 				}
 				if parseErr == nil && parsed.IngressIPPolicy != nil {
 					pol := parsed.IngressIPPolicy
-					if err := ingresspolicy.Sync(pol.Mode, pol.Entries, listeningPorts); err != nil {
-						fmt.Fprintf(os.Stderr, "ingress ip policy: %v\n", err)
+					var syncErr error
+					if len(pol.PortPolicies) > 0 {
+						groups := make([]ingresspolicy.PortPolicy, 0, len(pol.PortPolicies))
+						for _, g := range pol.PortPolicies {
+							groups = append(groups, ingresspolicy.PortPolicy{
+								Ports:   g.Ports,
+								Mode:    g.Mode,
+								Entries: g.Entries,
+							})
+						}
+						syncErr = ingresspolicy.SyncPortPolicies(groups)
+					} else {
+						syncErr = ingresspolicy.Sync(pol.Mode, pol.Entries, listeningPorts)
+					}
+					if syncErr != nil {
+						fmt.Fprintf(os.Stderr, "ingress ip policy: %v\n", syncErr)
 					}
 				}
 				if parseErr == nil {

@@ -15,10 +15,18 @@ type DesiredService struct {
 	ClientCaPem  string `json:"clientCaPem"`
 }
 
-// IPPolicy is the node ingress IP list from control (optional).
-type IPPolicy struct {
+// PortIPPolicy is per–listen-port ingress policy from control.
+type PortIPPolicy struct {
+	Ports   []int    `json:"ports"`
 	Mode    string   `json:"mode"`
 	Entries []string `json:"entries"`
+}
+
+// IPPolicy is the node ingress IP list from control (optional).
+type IPPolicy struct {
+	Mode         string         `json:"mode"`
+	Entries      []string       `json:"entries"`
+	PortPolicies []PortIPPolicy `json:"portPolicies,omitempty"`
 }
 
 // ResponseBody is the control plane heartbeat response (§9.8).

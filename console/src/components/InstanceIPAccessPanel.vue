@@ -1,7 +1,7 @@
 <template>
-  <section v-if="form" class="instance-session-ip">
-    <h2>{{ t('ipAccess.instanceSessionTitle') }}</h2>
-    <p class="hint">{{ t('ipAccess.instanceSessionHint') }}</p>
+  <section v-if="form" class="instance-ip-access">
+    <h2>{{ t(titleKey) }}</h2>
+    <p class="hint">{{ t(hintKey) }}</p>
     <p v-if="form.mode === 'inherit' && form.inheritsPlatform" class="hint platform-summary">
       {{ t('ipAccess.instanceInheritSummary', { mode: platformModeLabel(form.platformMode) }) }}
     </p>
@@ -18,11 +18,7 @@
       <template v-if="form.mode !== 'inherit'">
         <label>
           <span>{{ t('ipAccess.entries') }}</span>
-          <textarea
-            v-model="entriesText"
-            rows="5"
-            :placeholder="t('ipAccess.entriesPlaceholder')"
-          />
+          <textarea v-model="entriesText" rows="5" :placeholder="t('ipAccess.entriesPlaceholder')" />
         </label>
         <div v-if="continents.length" class="geo-panel">
           <span class="geo-heading">{{ t('ipAccess.geoRegions') }}</span>
@@ -58,17 +54,23 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  getOperatorIPAccessGeoCatalog,
-  getOperatorInstanceSessionIPAccess,
-  saveOperatorInstanceSessionIPAccess,
+  getInstanceScopedIPAccess,
+  getIPAccessGeoCatalog,
+  saveInstanceScopedIPAccess,
   type GeoContinent,
+  type InstanceIPAccessAudience,
+  type InstanceIPAccessScopeKind,
   type InstanceSessionIPAccess,
 } from '../api/client'
 
-const props = defineProps<{ instanceId: string }>()
+const props = defineProps<{
+  instanceId: string
+  scope: InstanceIPAccessScopeKind
+  audience: InstanceIPAccessAudience
+}>()
 
 const { t, locale } = useI18n()
 const form = ref<InstanceSessionIPAccess | null>(null)
@@ -78,6 +80,13 @@ const geoPick = ref(new Set<string>())
 const saving = ref(false)
 const saved = ref(false)
 const error = ref('')
+
+const titleKey = computed(() =>
+  props.scope === 'session' ? 'ipAccess.instanceSessionTitle' : 'ipAccess.instanceNodeIngressTitle',
+)
+const hintKey = computed(() =>
+  props.scope === 'session' ? 'ipAccess.instanceSessionHint' : 'ipAccess.instanceNodeIngressHint',
+)
 
 function linesToEntries(text: string): string[] {
   return text
@@ -120,8 +129,8 @@ function toggleRegion(regionCode: string, on: boolean) {
 onMounted(async () => {
   try {
     const [data, catalog] = await Promise.all([
-      getOperatorInstanceSessionIPAccess(props.instanceId),
-      getOperatorIPAccessGeoCatalog(),
+      getInstanceScopedIPAccess(props.instanceId, props.scope, props.audience),
+      getIPAccessGeoCatalog(props.audience),
     ])
     form.value = data
     continents.value = catalog.continents
@@ -144,10 +153,9 @@ async function onSave() {
     geoRegions: mode === 'inherit' ? [] : [...geoPick.value],
   }
   try {
-    await saveOperatorInstanceSessionIPAccess(props.instanceId, payload)
+    await saveInstanceScopedIPAccess(props.instanceId, props.scope, props.audience, payload)
     saved.value = true
-    const refreshed = await getOperatorInstanceSessionIPAccess(props.instanceId)
-    form.value = refreshed
+    form.value = await getInstanceScopedIPAccess(props.instanceId, props.scope, props.audience)
   } catch (e) {
     error.value =
       e instanceof Error && e.message === 'invalid_body' ? t('ipAccess.invalid') : t('ipAccess.saveFailed')
@@ -158,7 +166,7 @@ async function onSave() {
 </script>
 
 <style scoped>
-.instance-session-ip {
+.instance-ip-access {
   margin: 1.5rem 0;
 }
 .platform-summary {

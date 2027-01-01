@@ -6,6 +6,18 @@
       </p>
       <h1>{{ instance?.name ?? '…' }}</h1>
       <InstanceUuidPanel v-if="instance" :instance-id="instance.id" />
+      <InstanceIPAccessPanel
+        v-if="instance"
+        :instance-id="instance.id"
+        scope="session"
+        audience="customer"
+      />
+      <InstanceIPAccessPanel
+        v-if="instance"
+        :instance-id="instance.id"
+        scope="nodeIngress"
+        audience="customer"
+      />
       <p v-if="instance">
         <RouterLink :to="{ name: 'sdk-download', query: { instanceId: instance.id } }">
           {{ t('nav.sdkDownload') }}
@@ -165,6 +177,7 @@ import {
 } from '../api/client'
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
+import InstanceIPAccessPanel from '../components/InstanceIPAccessPanel.vue'
 import InstanceUuidPanel from '../components/InstanceUuidPanel.vue'
 import { formatInstant } from '../utils/formatTime'
 import { coerceRulePort, parseOriginHostInput, validateRulePorts } from '../utils/ruleForm'

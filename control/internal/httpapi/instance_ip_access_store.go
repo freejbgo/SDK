@@ -2,16 +2,18 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"shield/control/internal/geoblocks"
 	"shield/control/internal/geoip"
 	"shield/control/internal/ipaccess"
 )
 
 func sessionIPAccessAllowedForInstance(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, clientIP string) (bool, error) {
-	pol, err := instanceSessionPolicy(ctx, pool, instanceID)
+	pol, err := instanceEffectivePolicy(ctx, pool, instanceID, instanceIPScopeSession)
 	if err != nil {
 		return false, err
 	}
@@ -19,31 +21,48 @@ func sessionIPAccessAllowedForInstance(ctx context.Context, pool *pgxpool.Pool, 
 	return ipaccess.Allowed(pol, clientIP, country)
 }
 
-func instanceSessionPolicy(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (ipaccess.Policy, error) {
+func instanceNodeIngressPolicy(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (ipaccess.Policy, error) {
+	return instanceEffectivePolicy(ctx, pool, instanceID, instanceIPScopeNodeIngress)
+}
+
+func instanceEffectivePolicy(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, scope string) (ipaccess.Policy, error) {
+	cfg, ok := instanceIPScopeConfigFor(scope)
+	if !ok {
+		return ipaccess.Policy{}, fmt.Errorf("unknown instance ip scope")
+	}
 	var mode string
-	if err := pool.QueryRow(ctx, `
-		SELECT ip_access_session_mode FROM instances WHERE id = $1
-	`, instanceID).Scan(&mode); err != nil {
+	q := fmt.Sprintf(`SELECT %s FROM instances WHERE id = $1`, cfg.instanceModeCol)
+	if err := pool.QueryRow(ctx, q, instanceID).Scan(&mode); err != nil {
 		return ipaccess.Policy{}, err
 	}
 	if mode == "" || mode == ipaccess.ModeInherit {
-		return cachedIPPolicy(ipaccess.ScopeSession), nil
+		return cachedIPPolicy(cfg.platformScope), nil
 	}
-	entries, err := loadInstanceIPAccessEntries(ctx, pool, instanceID)
+	entries, err := loadInstanceIPAccessEntries(ctx, pool, instanceID, scope)
 	if err != nil {
 		return ipaccess.Policy{}, err
 	}
-	geo, err := loadInstanceIPAccessGeo(ctx, pool, instanceID)
+	geo, err := loadInstanceIPAccessGeo(ctx, pool, instanceID, scope)
 	if err != nil {
 		return ipaccess.Policy{}, err
 	}
 	return ipaccess.BuildPolicy(mode, entries, geo)
 }
 
-func loadInstanceIPAccessEntries(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) ([]string, error) {
+func expandNodeIngressEntries(pol ipaccess.Policy) []string {
+	entries := append([]string(nil), pol.Entries...)
+	if (pol.Mode == ipaccess.ModeBlacklist || pol.Mode == ipaccess.ModeWhitelist) && len(pol.GeoRegions) > 0 {
+		if extra, err := geoblocks.PrefixesForRegions(pol.GeoRegions); err == nil && len(extra) > 0 {
+			entries = append(entries, extra...)
+		}
+	}
+	return entries
+}
+
+func loadInstanceIPAccessEntries(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, scope string) ([]string, error) {
 	rows, err := pool.Query(ctx, `
-		SELECT cidr FROM instance_ip_access_entries WHERE instance_id = $1 ORDER BY cidr
-	`, instanceID)
+		SELECT cidr FROM instance_ip_access_entries WHERE instance_id = $1 AND scope = $2 ORDER BY cidr
+	`, instanceID, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -59,10 +78,10 @@ func loadInstanceIPAccessEntries(ctx context.Context, pool *pgxpool.Pool, instan
 	return out, rows.Err()
 }
 
-func loadInstanceIPAccessGeo(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) ([]string, error) {
+func loadInstanceIPAccessGeo(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, scope string) ([]string, error) {
 	rows, err := pool.Query(ctx, `
-		SELECT region_code FROM instance_ip_access_geo_entries WHERE instance_id = $1 ORDER BY region_code
-	`, instanceID)
+		SELECT region_code FROM instance_ip_access_geo_entries WHERE instance_id = $1 AND scope = $2 ORDER BY region_code
+	`, instanceID, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -78,8 +97,12 @@ func loadInstanceIPAccessGeo(ctx context.Context, pool *pgxpool.Pool, instanceID
 	return out, rows.Err()
 }
 
-func instanceSessionPolicyJSON(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (map[string]any, error) {
-	pol, err := instanceSessionPolicy(ctx, pool, instanceID)
+func instanceScopedPolicyJSON(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, scope string) (map[string]any, error) {
+	cfg, ok := instanceIPScopeConfigFor(scope)
+	if !ok {
+		return nil, fmt.Errorf("unknown scope")
+	}
+	pol, err := instanceEffectivePolicy(ctx, pool, instanceID, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -91,23 +114,19 @@ func instanceSessionPolicyJSON(ctx context.Context, pool *pgxpool.Pool, instance
 	if geo == nil {
 		geo = []string{}
 	}
-	mode := pol.Mode
-	if mode == "" {
-		mode = ipaccess.ModeInherit
+	var stored string
+	q := fmt.Sprintf(`SELECT %s FROM instances WHERE id = $1`, cfg.instanceModeCol)
+	if err := pool.QueryRow(ctx, q, instanceID).Scan(&stored); err != nil {
+		return nil, err
 	}
-	// inherit: return inherit + platform lists for UI editing convenience
-	if mode != ipaccess.ModeInherit {
+	if stored != ipaccess.ModeInherit && stored != "" {
 		return map[string]any{
-			"mode":       mode,
+			"mode":       stored,
 			"entries":    entries,
 			"geoRegions": geo,
 		}, nil
 	}
-	var stored string
-	if err := pool.QueryRow(ctx, `SELECT ip_access_session_mode FROM instances WHERE id = $1`, instanceID).Scan(&stored); err != nil {
-		return nil, err
-	}
-	plat := cachedIPPolicy(ipaccess.ScopeSession)
+	plat := cachedIPPolicy(cfg.platformScope)
 	platEntries := plat.Entries
 	if platEntries == nil {
 		platEntries = []string{}
@@ -117,17 +136,17 @@ func instanceSessionPolicyJSON(ctx context.Context, pool *pgxpool.Pool, instance
 		platGeo = []string{}
 	}
 	return map[string]any{
-		"mode":              ipaccess.ModeInherit,
-		"entries":           []string{},
-		"geoRegions":        []string{},
-		"inheritsPlatform":  true,
-		"platformMode":      plat.Mode,
-		"platformEntries":   platEntries,
+		"mode":               ipaccess.ModeInherit,
+		"entries":            []string{},
+		"geoRegions":         []string{},
+		"inheritsPlatform":   true,
+		"platformMode":       plat.Mode,
+		"platformEntries":    platEntries,
 		"platformGeoRegions": platGeo,
 	}, nil
 }
 
-func validInstanceSessionIPMode(m string) bool {
+func validInstanceScopedIPMode(m string) bool {
 	switch m {
 	case ipaccess.ModeInherit, ipaccess.ModeOpen, ipaccess.ModeBlacklist, ipaccess.ModeWhitelist:
 		return true
@@ -139,6 +158,20 @@ func validInstanceSessionIPMode(m string) bool {
 func instanceExists(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID) (bool, error) {
 	var n int
 	err := pool.QueryRow(ctx, `SELECT 1 FROM instances WHERE id = $1`, instanceID).Scan(&n)
+	if err != nil {
+		if err == pgx.ErrNoRows {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
+func customerOwnsInstance(ctx context.Context, pool *pgxpool.Pool, instanceID, customerID uuid.UUID) (bool, error) {
+	var n int
+	err := pool.QueryRow(ctx, `
+		SELECT 1 FROM instances WHERE id = $1 AND customer_id = $2
+	`, instanceID, customerID).Scan(&n)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return false, nil

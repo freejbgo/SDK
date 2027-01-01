@@ -331,6 +331,8 @@
     "instanceSessionTitle": "本实例 · 玩家引导 IP",
     "instanceSessionHint": "覆盖平台「玩家引导」；选「继承平台」即与运营 → IP 访问控制 的 session 一致（IP 与地区 OR 匹配）。",
     "instanceInheritSummary": "当前继承平台玩家引导策略：{mode}",
+    "instanceNodeIngressTitle": "本实例 · 节点玩家入站 IP",
+    "instanceNodeIngressHint": "覆盖平台「节点入站」；仅作用于本实例在节点上的监听端口（多实例共节点时按端口区分）。inherit 与平台 node_ingress 一致。",
     "entries": "IP / 网段 / 范围（每行一条，条数不限）",
     "entriesPlaceholder": "203.0.113.10\n10.0.0.0/8\n203.0.113.50-203.0.113.99\n2001:db8::/32\n2001:db8::10-2001:db8::20",
     "controlTitle": "主控访问",

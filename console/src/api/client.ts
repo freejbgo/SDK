@@ -1915,13 +1915,23 @@ function normalizeIPScope(raw: IPAccessScope | undefined): IPAccessScope {
   return { mode, entries, geoRegions }
 }
 
-export async function getOperatorIPAccessGeoCatalog(): Promise<OperatorIPAccessGeoCatalog> {
-  const resp = await apiFetch('/v1/operator/security/ip-access/geo-catalog', { headers: authHeaders() })
+export async function getIPAccessGeoCatalog(
+  audience: InstanceIPAccessAudience = 'operator',
+): Promise<OperatorIPAccessGeoCatalog> {
+  const path =
+    audience === 'operator'
+      ? '/v1/operator/security/ip-access/geo-catalog'
+      : '/v1/ip-access/geo-catalog'
+  const resp = await apiFetch(path, { headers: authHeaders() })
   if (resp.status === 401) throw new Error('unauthorized')
   if (resp.status === 403) throw new Error('forbidden')
   if (!resp.ok) throw new Error('ip_access_geo_catalog_failed')
   const body = (await resp.json()) as OperatorIPAccessGeoCatalog
   return { continents: Array.isArray(body?.continents) ? body.continents : [] }
+}
+
+export async function getOperatorIPAccessGeoCatalog(): Promise<OperatorIPAccessGeoCatalog> {
+  return getIPAccessGeoCatalog('operator')
 }
 
 export async function saveOperatorIPAccess(body: OperatorIPAccess): Promise<void> {
@@ -1967,11 +1977,27 @@ function normalizeInstanceSessionIPScope(raw: Partial<InstanceSessionIPAccess> |
   }
 }
 
-export async function getOperatorInstanceSessionIPAccess(instanceId: string): Promise<InstanceSessionIPAccess> {
-  const resp = await apiFetch(
-    `/v1/operator/instances/${encodeURIComponent(instanceId)}/ip-access/session`,
-    { headers: authHeaders() },
-  )
+export type InstanceIPAccessScopeKind = 'session' | 'nodeIngress'
+export type InstanceIPAccessAudience = 'operator' | 'customer'
+
+function instanceIPAccessURL(
+  instanceId: string,
+  scope: InstanceIPAccessScopeKind,
+  audience: InstanceIPAccessAudience,
+): string {
+  const seg = scope === 'session' ? 'session' : 'node-ingress'
+  if (audience === 'operator') {
+    return `/v1/operator/instances/${encodeURIComponent(instanceId)}/ip-access/${seg}`
+  }
+  return `/v1/instances/${encodeURIComponent(instanceId)}/ip-access/${seg}`
+}
+
+export async function getInstanceScopedIPAccess(
+  instanceId: string,
+  scope: InstanceIPAccessScopeKind,
+  audience: InstanceIPAccessAudience,
+): Promise<InstanceSessionIPAccess> {
+  const resp = await apiFetch(instanceIPAccessURL(instanceId, scope, audience), { headers: authHeaders() })
   if (resp.status === 401) throw new Error('unauthorized')
   if (resp.status === 403) throw new Error('forbidden')
   if (resp.status === 404) throw new Error('not_found')
@@ -1980,25 +2006,35 @@ export async function getOperatorInstanceSessionIPAccess(instanceId: string): Pr
   return normalizeInstanceSessionIPScope(body)
 }
 
-export async function saveOperatorInstanceSessionIPAccess(
+export async function saveInstanceScopedIPAccess(
   instanceId: string,
+  scope: InstanceIPAccessScopeKind,
+  audience: InstanceIPAccessAudience,
   body: InstanceSessionIPAccess,
 ): Promise<void> {
-  const resp = await apiFetch(
-    `/v1/operator/instances/${encodeURIComponent(instanceId)}/ip-access/session`,
-    {
-      method: 'PUT',
-      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        mode: body.mode,
-        entries: body.entries,
-        geoRegions: body.geoRegions,
-      }),
-    },
-  )
+  const resp = await apiFetch(instanceIPAccessURL(instanceId, scope, audience), {
+    method: 'PUT',
+    headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      mode: body.mode,
+      entries: body.entries,
+      geoRegions: body.geoRegions,
+    }),
+  })
   if (resp.status === 401) throw new Error('unauthorized')
   if (resp.status === 403) throw new Error('forbidden')
   if (resp.status === 404) throw new Error('not_found')
   if (resp.status === 400) throw new Error('invalid_body')
   if (resp.status !== 204) throw new Error('instance_ip_access_put_failed')
+}
+
+export async function getOperatorInstanceSessionIPAccess(instanceId: string): Promise<InstanceSessionIPAccess> {
+  return getInstanceScopedIPAccess(instanceId, 'session', 'operator')
+}
+
+export async function saveOperatorInstanceSessionIPAccess(
+  instanceId: string,
+  body: InstanceSessionIPAccess,
+): Promise<void> {
+  return saveInstanceScopedIPAccess(instanceId, 'session', 'operator', body)
 }

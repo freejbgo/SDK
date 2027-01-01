@@ -13,7 +13,18 @@
         </span>
       </p>
       <InstanceUuidPanel v-if="instance" :instance-id="instance.id" />
-      <OperatorInstanceSessionIPPanel v-if="instance" :instance-id="instance.id" />
+      <InstanceIPAccessPanel
+        v-if="instance"
+        :instance-id="instance.id"
+        scope="session"
+        audience="operator"
+      />
+      <InstanceIPAccessPanel
+        v-if="instance"
+        :instance-id="instance.id"
+        scope="nodeIngress"
+        audience="operator"
+      />
       <section class="keys">
         <h2>{{ t('instances.keysHeading') }}</h2>
         <button type="button" :disabled="creatingKey || instance?.status !== 'active'" @click="onCreateKey">
@@ -168,7 +179,7 @@ import {
 import { readToken } from '../auth/session'
 import AppShell from '../components/AppShell.vue'
 import InstanceUuidPanel from '../components/InstanceUuidPanel.vue'
-import OperatorInstanceSessionIPPanel from '../components/OperatorInstanceSessionIPPanel.vue'
+import InstanceIPAccessPanel from '../components/InstanceIPAccessPanel.vue'
 import { customerLoginLabel } from '../utils/customerDisplay'
 import { formatInstant } from '../utils/formatTime'
 import { coerceRulePort, parseOriginHostInput, validateRulePorts } from '../utils/ruleForm'
