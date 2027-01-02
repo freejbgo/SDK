@@ -101,6 +101,7 @@
     "ruleSave": "保存",
     "ruleSaveSuccess": "节点下一轮心跳后才会出现在引导里，正在运行的游戏需要重新 Init。",
     "ruleSaveFailed": "保存规则失败，请根据提示修改后重试。",
+    "ruleDeleteFailed": "删除规则失败，请根据提示修改后重试。",
     "ruleDelete": "删除",
     "ruleCreate": "新建规则",
     "ruleCreateFailed": "创建失败（请检查端口、名称或源站主机）。",

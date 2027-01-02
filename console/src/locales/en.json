@@ -101,6 +101,7 @@
     "ruleSave": "Save",
     "ruleSaveSuccess": "Changes apply after the next node heartbeat. Running games must Init again.",
     "ruleSaveFailed": "Could not save the rule. Fix the issue shown and try again.",
+    "ruleDeleteFailed": "Could not delete the rule. Fix the issue shown and try again.",
     "ruleDelete": "Delete",
     "ruleCreate": "Create rule",
     "ruleCreateFailed": "Could not create rule (check ports, name, or origin host).",
