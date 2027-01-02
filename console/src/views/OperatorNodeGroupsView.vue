@@ -106,13 +106,13 @@ async function onCreateGroup() {
   try {
     await createOperatorNodeGroup(name)
     newGroupName.value = ''
-    await reload()
-    listLoadError.value = ''
   } catch (e) {
     createErrorCode.value = e instanceof Error ? e.message : 'create_node_group_failed'
-  } finally {
     creating.value = false
+    return
   }
+  creating.value = false
+  await reload()
 }
 
 onMounted(async () => {
@@ -132,13 +132,7 @@ onMounted(async () => {
     title.value = t('nodeGroups.pageTitleStandalone')
     document.title = title.value
   }
-  try {
-    await reload()
-    listLoadError.value = ''
-  } catch {
-    listLoadError.value = t('nodeGroups.loadFailed')
-  } finally {
-    loading.value = false
-  }
+  await reload()
+  loading.value = false
 })
 </script>

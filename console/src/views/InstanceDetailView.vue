@@ -331,15 +331,20 @@ async function onDetailDisable() {
   lifecycleError.value = ''
   try {
     await disableInstance(instance.value.id)
-    instance.value = await getInstance(instance.value.id)
   } catch (e) {
     if (e instanceof Error && e.message === 'instance_inactive') {
       lifecycleError.value = t('instances.disableInactive')
     } else {
       lifecycleError.value = t('instances.actionFailed')
     }
-  } finally {
     lifecycleBusy.value = false
+    return
+  }
+  lifecycleBusy.value = false
+  try {
+    instance.value = await getInstance(instance.value.id)
+  } catch {
+    // mutation succeeded; status refresh failed
   }
 }
 
@@ -351,7 +356,6 @@ async function onDetailEnable() {
   lifecycleError.value = ''
   try {
     await enableInstance(instance.value.id)
-    instance.value = await getInstance(instance.value.id)
   } catch (err) {
     if (err instanceof Error && err.message === 'instance_cap_reached') {
       lifecycleError.value = t('instances.enableCapReached')
@@ -362,8 +366,14 @@ async function onDetailEnable() {
     } else {
       lifecycleError.value = t('instances.actionFailed')
     }
-  } finally {
     lifecycleBusy.value = false
+    return
+  }
+  lifecycleBusy.value = false
+  try {
+    instance.value = await getInstance(instance.value.id)
+  } catch {
+    // mutation succeeded; status refresh failed
   }
 }
 
@@ -450,11 +460,16 @@ async function onCreateKey() {
   try {
     const out = await createInstanceKey(instance.value.id)
     revealedKey.value = out.key
-    await reloadKeys()
   } catch (e) {
     keyCreateErrorCode.value = e instanceof Error ? e.message : 'create_key_failed'
-  } finally {
     creatingKey.value = false
+    return
+  }
+  creatingKey.value = false
+  try {
+    await reloadKeys()
+  } catch {
+    // key was created; list refresh failed
   }
 }
 
@@ -484,11 +499,16 @@ async function onRevokeKey(keyID: string) {
   keyCreateErrorCode.value = ''
   try {
     await revokeInstanceKey(instance.value.id, keyID)
-    await reloadKeys()
   } catch (e) {
     keyCreateErrorCode.value = e instanceof Error ? e.message : 'revoke_key_failed'
-  } finally {
     revokingKeyId.value = ''
+    return
+  }
+  revokingKeyId.value = ''
+  try {
+    await reloadKeys()
+  } catch {
+    // revoke succeeded; list refresh failed
   }
 }
 
@@ -559,12 +579,17 @@ async function onCreateRule() {
     })
     newRule.value.name = ''
     ruleSaveNotice.value = t('instances.ruleSaveSuccess')
-    await reloadRules()
   } catch (e) {
     createRuleError.value = true
     createRuleErrorCode.value = e instanceof Error ? e.message : ''
-  } finally {
     creatingRule.value = false
+    return
+  }
+  creatingRule.value = false
+  try {
+    await reloadRules()
+  } catch {
+    // rule created; list refresh failed
   }
 }
 
@@ -579,11 +604,16 @@ async function onDeleteRule(ruleID: string) {
   ruleSaveErrorCode.value = ''
   try {
     await deleteInstanceRule(instance.value.id, ruleID)
-    await reloadRules()
   } catch (e) {
     ruleSaveErrorCode.value = e instanceof Error ? e.message : 'delete_rule_failed'
-  } finally {
     deletingRuleId.value = ''
+    return
+  }
+  deletingRuleId.value = ''
+  try {
+    await reloadRules()
+  } catch {
+    // delete succeeded; list refresh failed
   }
 }
 </script>

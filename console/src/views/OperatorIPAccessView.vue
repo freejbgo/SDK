@@ -216,6 +216,12 @@ async function onSave() {
   try {
     await saveOperatorIPAccess(payload)
     saved.value = true
+  } catch (e) {
+    error.value = e instanceof Error && e.message === 'invalid_body' ? t('ipAccess.invalid') : t('ipAccess.saveFailed')
+    saving.value = false
+    return
+  }
+  try {
     const data = await getOperatorIPAccess()
     form.value = data
     blockText.control = entriesToLines(data.control)
@@ -224,8 +230,8 @@ async function onSave() {
     for (const key of scopeKeys) {
       loadGeoFromScope(key, data[key])
     }
-  } catch (e) {
-    error.value = e instanceof Error && e.message === 'invalid_body' ? t('ipAccess.invalid') : t('ipAccess.saveFailed')
+  } catch {
+    error.value = t('ipAccess.reloadAfterSaveFailed')
   } finally {
     saving.value = false
   }

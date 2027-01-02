@@ -357,14 +357,28 @@ function buildCreateBody(): CreateOperatorNodeBody | null {
 }
 
 async function reloadGroups() {
-  const data = await listOperatorNodeGroups()
-  groups.value = data.items ?? []
+  try {
+    const data = await listOperatorNodeGroups()
+    groups.value = data.items ?? []
+  } catch (e) {
+    if (e instanceof Error && e.message === 'unauthorized') {
+      await router.replace('/login')
+    }
+  }
 }
 
 async function reloadNodes() {
-  const data = await listOperatorNodes()
-  nodes.value = data.items ?? []
-  listLoadError.value = ''
+  try {
+    const data = await listOperatorNodes()
+    nodes.value = data.items ?? []
+    listLoadError.value = ''
+  } catch (e) {
+    if (e instanceof Error && e.message === 'unauthorized') {
+      await router.replace('/login')
+      return
+    }
+    listLoadError.value = t('nodes.loadFailed')
+  }
 }
 
 onMounted(async () => {
@@ -413,13 +427,14 @@ async function onCreate() {
         protocol: window.location.protocol,
       }),
     )
-    await reloadNodes()
   } catch (e) {
     const code = e instanceof Error ? e.message : ''
     createApiError.value = nodeApiErrorMessage(code, 'create')
-  } finally {
     creating.value = false
+    return
   }
+  creating.value = false
+  await reloadNodes()
 }
 
 async function copyInstall() {
@@ -444,13 +459,14 @@ async function onTrust(nodeID: string) {
   actionApiError.value = ''
   try {
     await trustOperatorNode(nodeID)
-    await reloadNodes()
   } catch (e) {
     const code = e instanceof Error ? e.message : ''
     actionApiError.value = nodeActionErrorMessage(code)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reloadNodes()
 }
 
 async function onUntrust(nodeID: string) {
@@ -461,13 +477,14 @@ async function onUntrust(nodeID: string) {
   actionApiError.value = ''
   try {
     await untrustOperatorNode(nodeID)
-    await reloadNodes()
   } catch (e) {
     const code = e instanceof Error ? e.message : ''
     actionApiError.value = nodeActionErrorMessage(code)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reloadNodes()
 }
 
 function openEdit(node: OperatorNode) {
@@ -508,14 +525,15 @@ async function onSaveEdit() {
       payload.nodeGroupId = editForm.nodeGroupId
     }
     await patchOperatorNode(nodeID, payload)
-    await reloadNodes()
     closeEdit()
   } catch (e) {
     const code = e instanceof Error ? e.message : ''
     editApiError.value = nodeApiErrorMessage(code, 'patch')
-  } finally {
     savingEdit.value = false
+    return
   }
+  savingEdit.value = false
+  await reloadNodes()
 }
 
 async function onDelete(node: OperatorNode) {
@@ -529,13 +547,14 @@ async function onDelete(node: OperatorNode) {
   actionApiError.value = ''
   try {
     await deleteOperatorNode(node.id)
-    await reloadNodes()
   } catch (e) {
     const code = e instanceof Error ? e.message : ''
     actionApiError.value = nodeActionErrorMessage(code)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reloadNodes()
 }
 </script>
 
