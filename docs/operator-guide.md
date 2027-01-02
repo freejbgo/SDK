@@ -342,7 +342,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 
 运营台 **设置 → 数据库备份** 可开启每日 `pg_dump` 全库备份（自定义格式 `.dump`），指定目录、每日执行时间（主控本地时区）与保留天数；也可 **立即备份**（会先保存当前表单中的备份目录与时间，再执行 `pg_dump`）。`install.sh` 会创建可写的 `deploy/backups/`；compose 把它挂到容器内 `/var/lib/shield/backups`。control 镜像内需有 `postgresql-client`；升级源码后若备份报 `pg_dump` 失败，在 `deploy/` 下执行 `docker compose build control && docker compose up -d control`。
 
-**GeoIP 自动更新（与运营台「保存」无关）**：由 compose 环境变量 `SHIELD_GEOIP_UPDATE_TIME`（默认 `04:00`）与 `SHIELD_GEOIP_UPDATE_TZ`（默认 `Asia/Shanghai`）决定，不按运营台时区字段改。验证：主控机 `cd deploy && docker compose exec control control geoip-update`（应 `ok` 或日志无报错）；`docker compose logs control 2>&1 | grep -i geoip` 可见 `geoip bootstrap: ok` 或 `geoip update: ok`；`docker compose exec control ls -la /var/lib/shield/geoip/` 应有 `GeoLite2-Country.mmdb` 且 mtime 近期。
+**GeoIP 自动更新（与运营台「保存」无关）**：由 compose 环境变量 `SHIELD_GEOIP_UPDATE_TIME`（默认 `04:00`）与 `SHIELD_GEOIP_UPDATE_TZ`（默认 `Asia/Shanghai`）决定，不按运营台时区字段改。验证：主控机 `cd deploy && docker compose exec control control geoip-update`（成功时 stdout 一行 `geoip update: ok /var/lib/shield/geoip/...`；`exec` 不会写入 `docker compose logs control`）；定时成功时在 serve 日志里可见 `geoip update: ok`；`docker compose exec control ls -la /var/lib/shield/geoip/` 应有 `GeoLite2-Country.mmdb` 且 mtime 近期。
 
 ## 集成速查
 
