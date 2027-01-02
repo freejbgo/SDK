@@ -965,7 +965,8 @@ export async function createOperatorNodeGroup(name: string): Promise<OperatorNod
     throw new Error('forbidden')
   }
   if (!resp.ok) {
-    throw new Error('create_node_group_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'create_node_group_failed')
   }
   return (await resp.json()) as OperatorNodeGroup
 }
@@ -1076,7 +1077,8 @@ export async function deleteOperatorNode(nodeID: string): Promise<void> {
     throw new Error('not_found')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('delete_node_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'delete_node_failed')
   }
 }
 
@@ -1095,7 +1097,8 @@ export async function untrustOperatorNode(nodeID: string): Promise<void> {
     throw new Error('not_found')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('untrust_node_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'untrust_node_failed')
   }
 }
 
@@ -1852,7 +1855,8 @@ export async function patchOperatorSettings(patch: OperatorSettingsPatch): Promi
     throw new Error('forbidden')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('update_settings_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'update_settings_failed')
   }
 }
 
@@ -1887,7 +1891,8 @@ export async function updateOperatorSettings(body: OperatorSettings): Promise<vo
     throw new Error('forbidden')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('update_settings_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'update_settings_failed')
   }
 }
 

@@ -4,6 +4,7 @@
       <header class="page-header">
         <h1>{{ title }}</h1>
       </header>
+      <p v-if="settingsLoadError" class="error">{{ settingsLoadError }}</p>
       <form v-if="settings" class="panel settings-form form-grid" @submit.prevent="onSave">
         <h2 class="section">{{ t('settings.brandingTitles') }}</h2>
         <label>
@@ -247,6 +248,7 @@ const sdkRepackOk = ref('')
 const backupRunning = ref(false)
 const backupError = ref('')
 const saveError = ref('')
+const settingsLoadError = ref('')
 const saveOk = ref(false)
 let logoVersion = 0
 
@@ -419,8 +421,10 @@ onMounted(async () => {
   try {
     await loadSettings()
     await reloadBrandingPreviews()
+    settingsLoadError.value = ''
   } catch {
     settings.value = null
+    settingsLoadError.value = t('settings.loadFailed')
   }
 })
 
