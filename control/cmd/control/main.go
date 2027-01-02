@@ -132,5 +132,9 @@ func runGeoIPUpdate() error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Minute)
 	defer cancel()
-	return geoipupdate.RunOnce(ctx)
+	if err := geoipupdate.RunOnce(ctx); err != nil {
+		return err
+	}
+	fmt.Printf("geoip update: ok %s\n", s.DBPath)
+	return nil
 }

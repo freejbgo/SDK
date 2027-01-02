@@ -5,6 +5,14 @@
     <p v-if="form.mode === 'inherit' && form.inheritsPlatform" class="hint platform-summary">
       {{ t('ipAccess.instanceInheritSummary', { mode: platformModeLabel(form.platformMode) }) }}
     </p>
+    <details
+      v-if="form.mode === 'inherit' && form.inheritsPlatform && platformHasRules"
+      class="platform-effective"
+    >
+      <summary>{{ t('ipAccess.platformPolicyDetail') }}</summary>
+      <p v-if="platformEntriesPreview" class="mono">{{ platformEntriesPreview }}</p>
+      <p v-if="platformGeoPreview" class="hint">{{ t('ipAccess.geoRegions') }}: {{ platformGeoPreview }}</p>
+    </details>
     <form @submit.prevent="onSave">
       <label>
         <span>{{ t('ipAccess.mode') }}</span>
@@ -112,6 +120,17 @@ function countryLabel(code: string): string {
   }
 }
 
+const platformHasRules = computed(() => {
+  const f = form.value
+  if (!f?.inheritsPlatform) return false
+  const pm = f.platformMode
+  return pm === 'blacklist' || pm === 'whitelist'
+})
+
+const platformEntriesPreview = computed(() => (form.value?.platformEntries ?? []).join('\n'))
+
+const platformGeoPreview = computed(() => (form.value?.platformGeoRegions ?? []).join(', '))
+
 function platformModeLabel(mode: string | undefined): string {
   if (mode === 'blacklist') return t('ipAccess.modeBlacklist')
   if (mode === 'whitelist') return t('ipAccess.modeWhitelist')
@@ -156,7 +175,10 @@ async function onSave() {
   try {
     await saveInstanceScopedIPAccess(props.instanceId, props.scope, props.audience, payload)
     saved.value = true
-    form.value = await getInstanceScopedIPAccess(props.instanceId, props.scope, props.audience)
+    const data = await getInstanceScopedIPAccess(props.instanceId, props.scope, props.audience)
+    form.value = data
+    entriesText.value = (data.entries ?? []).join('\n')
+    geoPick.value = new Set(data.geoRegions ?? [])
   } catch (e) {
     error.value =
       e instanceof Error && e.message === 'invalid_body' ? t('ipAccess.invalid') : t('ipAccess.saveFailed')
@@ -172,6 +194,15 @@ async function onSave() {
 }
 .platform-summary {
   font-style: italic;
+}
+.platform-effective {
+  margin: 0.5rem 0 1rem;
+  font-size: 0.92rem;
+}
+.mono {
+  white-space: pre-wrap;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
 }
 .geo-panel {
   margin-top: 0.75rem;

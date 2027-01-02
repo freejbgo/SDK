@@ -4,12 +4,15 @@
       <header class="page-header">
         <h1>{{ t('ipAccess.title') }}</h1>
         <p class="hint">{{ t('ipAccess.intro') }}</p>
+        <p class="hint">{{ t('ipAccess.scopesNote') }}</p>
         <p class="hint">{{ t('ipAccess.geoHint') }}</p>
+        <p v-if="!continents.length" class="warn">{{ t('ipAccess.geoCatalogEmpty') }}</p>
       </header>
       <form v-if="form" class="panel form-grid" @submit.prevent="onSave">
         <section v-for="block in blocks" :key="block.key" class="ip-block">
           <h2>{{ t(block.titleKey) }}</h2>
           <p class="hint">{{ t(block.hintKey) }}</p>
+          <p class="hint effective">{{ scopeSummary(block.key) }}</p>
           <label>
             <span>{{ t('ipAccess.mode') }}</span>
             <select v-model="form[block.key].mode">
@@ -56,6 +59,12 @@
               </p>
             </details>
           </div>
+          <p
+            v-if="form[block.key].mode === 'whitelist' && isScopeRestrictEmpty(block.key)"
+            class="warn"
+          >
+            {{ t('ipAccess.whitelistEmptyWarn') }}
+          </p>
           </template>
         </section>
         <p v-if="error" class="error">{{ error }}</p>
@@ -128,8 +137,26 @@ function isRegionPicked(key: (typeof scopeKeys)[number], regionCode: string): bo
 }
 
 function toggleRegion(key: (typeof scopeKeys)[number], regionCode: string, on: boolean) {
-  if (on) geoPick[key].add(regionCode)
-  else geoPick[key].delete(regionCode)
+  const next = new Set(geoPick[key])
+  if (on) next.add(regionCode)
+  else next.delete(regionCode)
+  geoPick[key] = next
+}
+
+function isScopeRestrictEmpty(key: (typeof scopeKeys)[number]): boolean {
+  return linesToEntries(blockText[key]).length === 0 && geoPick[key].size === 0
+}
+
+function scopeSummary(key: (typeof scopeKeys)[number]): string {
+  if (!form.value) return ''
+  const mode = form.value[key].mode
+  if (mode === 'open') return t('ipAccess.summaryOpen')
+  const nIp = linesToEntries(blockText[key]).length
+  const nGeo = geoPick[key].size
+  if (mode === 'blacklist') {
+    return t('ipAccess.summaryBlacklist', { ip: nIp, geo: nGeo })
+  }
+  return t('ipAccess.summaryWhitelist', { ip: nIp, geo: nGeo })
 }
 
 function continentLabel(code: string): string {
@@ -237,5 +264,13 @@ async function onSave() {
   align-items: center;
   gap: 0.25rem;
   font-size: 0.9rem;
+}
+.effective {
+  font-size: 0.92rem;
+  color: var(--muted, #555);
+}
+.warn {
+  color: var(--warn, #a66300);
+  font-size: 0.92rem;
 }
 </style>
