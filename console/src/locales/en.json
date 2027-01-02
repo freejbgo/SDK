@@ -76,6 +76,7 @@
     "delete": "Delete",
     "loadMore": "Next page",
     "enableExpired": "This application has expired and cannot be enabled",
+    "enableInactive": "Cannot enable in the current state. Refresh the page and try again.",
     "enableCapReached": "Cannot enable: the active application count is already at the limit. Disable or delete another application first, or ask your operator to raise the quota.",
     "backToList": "Back to applications",
     "uuidHeading": "Application UUID (InstanceID)",

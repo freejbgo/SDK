@@ -375,16 +375,8 @@ export async function enableInstance(id: string): Promise<void> {
     }
   }
   if (resp.status === 409) {
-    let code = ''
-    try {
-      const body = (await resp.json()) as ApiErrorBody
-      code = body.error?.code ?? ''
-    } catch {
-      code = ''
-    }
-    if (code === 'instance_expired') {
-      throw new Error('instance_expired')
-    }
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'enable_instance_failed')
   }
   if (resp.status !== 204 && !resp.ok) {
     throw new Error('enable_instance_failed')
@@ -1623,7 +1615,8 @@ export async function enableOperatorInstance(id: string): Promise<void> {
     throw new Error('forbidden')
   }
   if (resp.status === 409) {
-    throw new Error('instance_expired')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'enable_operator_instance_failed')
   }
   if (resp.status !== 204 && !resp.ok) {
     throw new Error('enable_operator_instance_failed')
