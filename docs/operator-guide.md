@@ -245,14 +245,15 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 | 机制 | 作用 |
 | --- | --- |
-| **IP / 地区访问** | 运营 → **IP 访问控制**（或 `GET|PUT /v1/operator/security/ip-access`）。三块：**主控**、**玩家引导**（`/v1/session`）、**节点入站**（Linux 节点黑/白名单，白名单仅 GOST 监听 TCP 端口）。**按实例**覆盖：运营 `GET|PUT /v1/operator/instances/{id}/ip-access/session|node-ingress`；客户控制台/API 同源 `GET|PUT /v1/instances/{id}/ip-access/session|node-ingress`（地区树 `GET /v1/ip-access/geo-catalog`）。多实例共节点时节点入站按 **forward 监听端口**（心跳 `portPolicies`）。**绿场**首次部署时 `install.sh` / 容器入口会自动 **`control migrate`**（当前至 `019`）；尚未上线的环境**不必**单独做「升级后 migrate」。详 [edge-protection-proposal.md](edge-protection-proposal.md)。IP：每行 **单址 / CIDR / 起止范围**（IPv4/IPv6），条数不限（PUT 体上限 16 MiB）。**地区**：按大洲（`cont:AS`）或国家/地区（`ct:HK`）勾选；**中国大陆 / 香港 / 澳门 / 台湾** 分列（与 CDNfly 同类用法）。与 IP 列表 **OR** 合并判断。**地区 GeoIP 全自动**：`control serve` 每日 **`04:00`**（`SHIELD_GEOIP_UPDATE_TZ`，默认上海）从公共镜像拉取 **Country mmdb + 国家网段表** 并热加载，**无需运营配置 License Key**。若你有自有 MaxMind 账户，可设 **`SHIELD_GEOIP_LICENSE_KEY`** 改走官方源。可选 **`SHIELD_GEOIP_COUNTRY_DB`** 指定落盘路径（默认 `/var/lib/shield/geoip/GeoLite2-Country.mmdb`）。节点入站地区黑名单由主控展开网段经心跳下发。手动：`control geoip-update`。地区目录：`GET /v1/operator/security/ip-access/geo-catalog`。默认 `open`；`blacklist` 拒绝匹配项；`whitelist` 仅允许匹配项。403 `ip_not_allowed`。**不做 CAPTCHA。** |
+| **IP / 地区访问** | 运营 → **IP 访问控制**（或 `GET|PUT /v1/operator/security/ip-access`）。三块：**主控**、**玩家引导**（`/v1/session`）、**节点入站**（Linux 节点黑/白名单，白名单仅 GOST 监听 TCP 端口）。**按实例**覆盖：运营 `GET|PUT /v1/operator/instances/{id}/ip-access/session|node-ingress`；客户控制台/API 同源 `GET|PUT /v1/instances/{id}/ip-access/session|node-ingress`（地区树 `GET /v1/ip-access/geo-catalog`）。多实例共节点时节点入站按 **forward 监听端口**（心跳 `portPolicies`）。**绿场**首次部署时 `install.sh` / 容器入口会自动 **`control migrate`**（当前至 `020`）；尚未上线的环境**不必**单独做「升级后 migrate」。详 [edge-protection-proposal.md](edge-protection-proposal.md)。IP：每行 **单址 / CIDR / 起止范围**（IPv4/IPv6），条数不限（PUT 体上限 16 MiB）。**地区**：按大洲（`cont:AS`）或国家/地区（`ct:HK`）勾选；**中国大陆 / 香港 / 澳门 / 台湾** 分列（与 CDNfly 同类用法）。与 IP 列表 **OR** 合并判断。**地区 GeoIP 全自动**：`control serve` 每日 **`04:00`**（`SHIELD_GEOIP_UPDATE_TZ`，默认上海）从公共镜像拉取 **Country mmdb + 国家网段表** 并热加载，**无需运营配置 License Key**。若你有自有 MaxMind 账户，可设 **`SHIELD_GEOIP_LICENSE_KEY`** 改走官方源。可选 **`SHIELD_GEOIP_COUNTRY_DB`** 指定落盘路径（默认 `/var/lib/shield/geoip/GeoLite2-Country.mmdb`）。节点入站地区黑名单由主控展开网段经心跳下发。手动：`control geoip-update`。地区目录：`GET /v1/operator/security/ip-access/geo-catalog`。默认 `open`；`blacklist` 拒绝匹配项；`whitelist` 仅允许匹配项。403 `ip_not_allowed`。**不做 CAPTCHA。** |
 | **`POST /v1/session` 限流** | 同一客户端 IP：**60 秒内最多 30 次**引导；超出 **429**，不签发证书（主要挡刷 API / CDN 入口）。 |
 | **`POST /v1/auth/login` 限流** | 同一客户端 IP **30 次 / 60s**；同一 **loginName** **15 次 / 60s**；超出 **429**（先于未授权响应，减轻撞库/NAT 下单账号刷接口）。 |
 | **`POST /v1/auth/register` 限流** | 同一客户端 IP **30 次 / 60s**；超出 **429**（在注册开关检查之前计数，减轻批量开户）。 |
 | **`POST /v1/auth/forgot-password` 限流** | 同一 IP **10 次 / 60s**；同一归一化邮箱 **3 次 / 小时**；超出 **429**。 |
-| **实例 deviceLimit / concurrencyLimit** | **两指标独立**：`deviceLimit` = 未过期会话里 **不同设备**（`device_key`，默认由 `platform` + 引导可见客户端 IP 得出；请求体可选 `deviceId` 区分同 NAT 多开）的个数；`concurrencyLimit` = 未过期会话 **行数**（并发引导槽位）。任一达限则新引导 **code 0**。同一 `device_key` 再次引导会替换旧行，不占新设备名额。释放：证书到期（约 1h）、**`POST /v1/session/release`**，或 SDK **`Stop`/重 `Init`**。 |
+| **每应用设备数（device_limit）** | 未过期引导会话按 **不同设备**（`device_key`；默认同 `platform` + 客户端 IP，可选 `deviceId` 区分同 NAT 多开）计 **设备数上限**。达限则新引导 **code 0**。同一 `device_key` 再次引导会替换旧行。用量页展示 **活跃会话** 与 **设备数上限**（控制台称「应用」）。库字段 `concurrency_limit` 与 `device_limit` 同步，不再单独对外配置。释放：证书到期（约 1h）、**`POST /v1/session/release`**，或 SDK **`Stop`/重 `Init`**。 |
+| **每客户可建应用数** | `users.max_instances`（运营可按客户设置）或全局 **`trial_max_instances`**（设置 → 默认可建应用数）。已满时创建应用 **403** `instance_cap_reached`。 |
 | **带宽 Mbps** | 仅展示，**不**在隧道上限速切断。 |
-| **运营止血** | **停用实例**、**吊销密钥**、**冻结客户**。 |
+| **运营止血** | **停用应用**、**吊销密钥**、**冻结客户**。 |
 
 流量打到 **节点公网端口** 的 CC / flood：需在 **CDN/WAF、机房高防、节点机防火墙（安全组 / iptables）** 上处理；客户若要在游戏内封某个玩家，应在 **源站** 按 SDK 提供的真实客户端 IP（引导体中的 `clientIp` / PC clink 的 `dunGetClientIP`）自行封禁，不由 Shield 后台代填。
 
@@ -326,15 +327,16 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 
 | 你想做的事 | 运营后台 |
 | --- | --- |
-| 新客户能用、新实例默认天数/配额 | **客户** → 编辑「新实例默认」；或 **设置** 里全局试用默认 |
+| 新客户能用、新应用默认天数/配额 | **客户** → **默认套餐**；或 **设置** → 新应用试用默认（天数、每应用设备数、默认可建应用数、带宽） |
+| 限制客户能建几个应用 | **客户** → **应用数上限**；或 **设置** → **默认可建应用数** |
 | 不开注册、运营代开户 | **客户** → **创建客户账号**（登录名 + 联系邮箱 + 初始密码；客户用登录名登录） |
-| 客户自己建实例 | 打开 **注册**；客户登录后在 **实例** 里创建（继承默认到期与三限） |
-| 代客户操作整台自助台 | **客户** → **以客户身份进入**（实例/密钥/规则/SDK 与客户本人相同；顶栏 **返回运营台**；勿在代登时改密） |
-| 收款后延长期限（包月） | **实例** → **编辑** → 改 **到期时间**（可按月往后改）、设备/并发/带宽、节点组 |
-| 暂停服务 | **实例** → **停用**；或 **客户** → **冻结**（无法登录） |
-| 恢复服务 | **启用** / **解冻**；过期实例须先把 **到期时间** 改到未来再启用 |
-| 删账号 | **客户** → **删除**（会级联删掉该客户下全部实例与密钥） |
-| 只删某一个实例 | **实例** 列表 **删除**，或进入实例 **管理**（密钥/规则与客户台相同能力） |
+| 客户自己建应用 | 打开 **注册**；客户登录后在 **我的应用** 里创建 |
+| 代客户操作整台自助台 | **客户** → **以客户身份进入**（应用/密钥/规则/SDK 与客户本人相同；顶栏 **返回运营台**；勿在代登时改密） |
+| 收款后延长期限（包月） | **全部应用** → **编辑** → 改 **到期时间**、**设备数上限**、带宽、节点组 |
+| 暂停服务 | **停用应用**；或 **客户** → **冻结**（无法登录） |
+| 恢复服务 | **启用** / **解冻**；过期应用须先把 **到期时间** 改到未来再启用 |
+| 删账号 | **客户** → **删除**（会级联删掉该客户下全部应用与密钥） |
+| 只删某一个应用 | **全部应用** 列表 **删除**，或进入应用 **管理** |
 
 无需额外「计费模块」；`expire_at` 到期后会话与引导按规格拒绝，你在后台改时间即视为续费。
 
@@ -348,8 +350,8 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 
 | SDK | 说明 |
 | --- | --- |
-| 控制台下载 | 登录后顶部 **「下载 SDK」** 或实例详情页：统一下载 `shield-sdk.zip`（客户与运营均可） |
-| 多客户/多实例 | 同一主控共用 **一个** SessionURL（如 `https://api.你的主域/v1/session`）；**实例 UUID + 密钥** 在 `Shield_Init` 区分租户，主控只返回该实例的规则与节点，不会串数据 |
+| 控制台下载 | 登录后顶部 **「下载 SDK」** 或应用详情页：统一下载 `shield-sdk.zip`（客户与运营均可） |
+| 多客户/多应用 | 同一主控共用 **一个** SessionURL；**应用 UUID（InstanceID）+ 密钥** 在 `Shield_Init` 区分租户，主控只返回该应用的规则与节点 |
 | `Shield_*` | Windows/Android/iOS demo：`demo/windows` 等 |
 | clink 兼容 | [sdk-core-v2-clink.md](sdk-core-v2-clink.md) |
 | 鸿蒙 | [demo/harmonyos/clink_entry](../demo/harmonyos/clink_entry/README.md) |

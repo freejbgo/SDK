@@ -68,8 +68,8 @@ func TestCustomerNewInstanceDefaultsAppliedOnCreate(t *testing.T) {
 	`, instID).Scan(&device, &concur, &bw, &trialDays); err != nil {
 		t.Fatalf("row: %v", err)
 	}
-	if device != 3 || concur != 30 || bw != 30 {
-		t.Fatalf("limits: %d %d %d", device, concur, bw)
+	if device != 3 || concur != 3 || bw != 30 {
+		t.Fatalf("limits: device=%d concurrency=%d bandwidth=%d", device, concur, bw)
 	}
 	if trialDays < 29 || trialDays > 31 {
 		t.Fatalf("trial days span: %d", trialDays)

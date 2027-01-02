@@ -114,7 +114,7 @@ func handleGetOperatorUsageExport(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operatorUsageRowJSON, error) {
 	rows, err := pool.Query(ctx, `
 		SELECT i.id, u.login_name, u.email, i.name, i.status,
-			i.device_limit, i.concurrency_limit, i.bandwidth_mbps,
+			i.device_limit, i.bandwidth_mbps,
 			COALESCE(s.active_sessions, 0)::int
 		FROM instances i
 		JOIN users u ON u.id = i.customer_id
@@ -136,10 +136,10 @@ func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operator
 		var (
 			id                 uuid.UUID
 			loginName, email, name, st string
-			device, concur, bw int
+			device, bw         int
 			active             int
 		)
-		if err := rows.Scan(&id, &loginName, &email, &name, &st, &device, &concur, &bw, &active); err != nil {
+		if err := rows.Scan(&id, &loginName, &email, &name, &st, &device, &bw, &active); err != nil {
 			return nil, err
 		}
 		items = append(items, operatorUsageRowJSON{
@@ -150,7 +150,7 @@ func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operator
 			Status:            st,
 			ActiveSessions:    active,
 			DeviceLimit:       device,
-			ConcurrencyLimit:  concur,
+			ConcurrencyLimit:  device, // legacy JSON field; product cap is device_limit only
 			BandwidthMbps:     bw,
 			BandwidthUsedMbps: nil,
 		})

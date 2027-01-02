@@ -65,7 +65,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 ### 3. 业务配置（客户后台）
 
-创建 **实例** → **密钥** → **转发规则**（源站 host/port）。游戏侧使用 SDK 连本机端口，不要在客户端暴露源站地址。
+创建 **应用** → **密钥** → **转发规则**（源站 host/port）。游戏侧使用 SDK 连本机端口，不要在客户端暴露源站地址。
 
 ### 4. 控制台下载 SDK
 

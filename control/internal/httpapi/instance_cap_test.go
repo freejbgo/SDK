@@ -19,7 +19,7 @@ func TestPostInstanceRespectsTrialMaxInstances(t *testing.T) {
 	for i := 1; i <= 2; i++ {
 		raw, _ := json.Marshal(map[string]string{"name": fmt.Sprintf("cap-inst-%d", i)})
 		resp := postInstance(t, srvURL, token, raw)
-		if resp.StatusCode != http.StatusCreated {
+		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("create %d: status %d", i, resp.StatusCode)
 		}
 		resp.Body.Close()
