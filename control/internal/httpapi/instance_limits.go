@@ -11,10 +11,15 @@ import (
 
 var errInstanceCapReached = errors.New("instance_cap_reached")
 
-// Expired rows are kept for audit but do not consume the customer's application cap.
+// Rows toward cap: disabled always counts; active only while expire_at > now().
+// status=expired never counts. Past-due active rows are excluded even before instanceexpire scan runs.
 const countInstancesTowardCapSQL = `
 	SELECT COUNT(*)::int FROM instances
-	WHERE customer_id = $1 AND status IN ('active', 'disabled')
+	WHERE customer_id = $1
+	  AND (
+	    status = 'disabled'
+	    OR (status = 'active' AND expire_at > now())
+	  )
 `
 
 func effectiveMaxInstances(userMax *int, trialMax int) int {
