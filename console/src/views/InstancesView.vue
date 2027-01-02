@@ -17,7 +17,7 @@
         <button type="submit" :disabled="creating">{{ t('instances.create') }}</button>
       </form>
       </section>
-      <p v-if="enableError" class="error">{{ t('instances.enableExpired') }}</p>
+      <p v-if="enableError" class="error">{{ enableError }}</p>
       <div v-if="items.length" class="table-wrap">
       <table class="list">
         <thead>
@@ -103,7 +103,7 @@ const newName = ref('')
 const creating = ref(false)
 const createError = ref('')
 const busyId = ref('')
-const enableError = ref(false)
+const enableError = ref('')
 const instanceQuota = ref<{ count: number; limit: number } | null>(null)
 
 function statusLabel(status: string) {
@@ -178,15 +178,17 @@ async function onDisable(id: string) {
 }
 
 async function onEnable(id: string) {
-  enableError.value = false
+  enableError.value = ''
   busyId.value = id
   try {
     await enableInstance(id)
     nextCursor.value = ''
     await loadList(true)
   } catch (err) {
-    if (err instanceof Error && err.message === 'instance_expired') {
-      enableError.value = true
+    if (err instanceof Error && err.message === 'instance_cap_reached') {
+      enableError.value = t('instances.enableCapReached')
+    } else if (err instanceof Error && err.message === 'instance_expired') {
+      enableError.value = t('instances.enableExpired')
     }
   } finally {
     busyId.value = ''

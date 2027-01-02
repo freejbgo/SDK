@@ -101,6 +101,41 @@ func TestPostInstanceCapIgnoresPastDueActiveBeforeExpireScan(t *testing.T) {
 	resp2.Body.Close()
 }
 
+func TestEnableInstanceBlockedAtCap(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `UPDATE system_settings SET trial_max_instances = 1 WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+	raw, _ := json.Marshal(map[string]string{"name": "disabled-one"})
+	resp := postInstance(t, srvURL, token, raw)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("create first: %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	var disabledID string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM instances WHERE name = 'disabled-one'`).Scan(&disabledID); err != nil {
+		t.Fatalf("id: %v", err)
+	}
+	disableResp := postDisableInstance(t, srvURL, token, disabledID)
+	if disableResp.StatusCode != http.StatusNoContent {
+		t.Fatalf("disable: %d", disableResp.StatusCode)
+	}
+	disableResp.Body.Close()
+
+	raw2, _ := json.Marshal(map[string]string{"name": "active-one"})
+	resp2 := postInstance(t, srvURL, token, raw2)
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("create second: %d", resp2.StatusCode)
+	}
+	resp2.Body.Close()
+
+	enableResp := postEnableInstance(t, srvURL, token, disabledID)
+	assertAPIError(t, enableResp, http.StatusForbidden, "instance_cap_reached")
+}
+
 func TestPostInstanceCapAllowsCreateAfterDisable(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()

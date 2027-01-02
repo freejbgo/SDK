@@ -25,6 +25,8 @@
       <p v-if="createError" class="error">{{ t('operatorInstances.createFailed') }}</p>
       </section>
 
+      <p v-if="enableError" class="error">{{ enableError }}</p>
+
       <h2>{{ t('operatorInstances.quotasHeading') }}</h2>
       <div v-if="items.length" class="table-wrap">
       <table class="list">
@@ -184,6 +186,7 @@ const createCustomerId = ref('')
 const createName = ref('')
 const creating = ref(false)
 const createError = ref(false)
+const enableError = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 const busyId = ref('')
@@ -352,10 +355,17 @@ async function onEnable(id: string) {
   if (busyId.value) {
     return
   }
+  enableError.value = ''
   busyId.value = id
   try {
     await enableOperatorInstance(id)
     await reload()
+  } catch (err) {
+    if (err instanceof Error && err.message === 'instance_cap_reached') {
+      enableError.value = t('instances.enableCapReached')
+    } else if (err instanceof Error && err.message === 'instance_expired') {
+      enableError.value = t('instances.enableExpired')
+    }
   } finally {
     busyId.value = ''
   }

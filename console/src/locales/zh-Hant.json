@@ -71,6 +71,7 @@
     "delete": "刪除",
     "loadMore": "下一頁",
     "enableExpired": "應用已過期，無法啟用",
+    "enableCapReached": "無法啟用：在用應用數已達上限，請先停用或刪除其他應用，或聯絡營運提升配額。",
     "backToList": "返回應用列表",
     "uuidHeading": "應用 UUID",
     "uuidHint": "用於 Shield_Init(應用UUID, 密鑰) 或 SDK 連結期 InstanceID；與密鑰不同，可隨時在此複製。",
