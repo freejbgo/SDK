@@ -77,7 +77,7 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 
 		query := `
 			SELECT u.id, u.login_name, u.email, u.status, u.created_at,
-				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id),
+				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id AND i.status IN ('active', 'disabled')),
 				u.default_trial_days, u.default_device_limit,
 				u.default_concurrency_limit, u.default_bandwidth_mbps,
 				u.max_instances,
@@ -296,9 +296,7 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 					return
 				}
 				var existing int
-				if err := pool.QueryRow(ctx, `
-					SELECT COUNT(*)::int FROM instances WHERE customer_id = $1
-				`, customerID).Scan(&existing); err != nil {
+				if err := pool.QueryRow(ctx, countInstancesTowardCapSQL, customerID).Scan(&existing); err != nil {
 					writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 					return
 				}
