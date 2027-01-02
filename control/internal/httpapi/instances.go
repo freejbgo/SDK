@@ -19,6 +19,7 @@ type instanceJSON struct {
 	ID                string `json:"id"`
 	Name              string `json:"name"`
 	Status            string `json:"status"`
+	DisplayStatus     string `json:"displayStatus"`
 	ExpireAt          string `json:"expireAt"`
 	DeviceLimit       int    `json:"deviceLimit"`
 	ConcurrencyLimit  int    `json:"concurrencyLimit"`
@@ -94,11 +95,19 @@ func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc
 	}
 }
 
+func effectiveDisplayStatus(status string, expireAt time.Time) string {
+	if status == "active" && !expireAt.After(time.Now().UTC()) {
+		return "expired"
+	}
+	return status
+}
+
 func instanceFromRow(id uuid.UUID, name, status string, deviceLimit, concurrencyLimit, bandwidthMbps int, createdAt, expireAt time.Time) instanceJSON {
 	return instanceJSON{
 		ID:               strings.ToLower(id.String()),
 		Name:             name,
 		Status:           status,
+		DisplayStatus:    effectiveDisplayStatus(status, expireAt),
 		ExpireAt:         expireAt.UTC().Format(time.RFC3339Nano),
 		DeviceLimit:      deviceLimit,
 		ConcurrencyLimit: concurrencyLimit,

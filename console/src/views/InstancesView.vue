@@ -37,13 +37,13 @@
             <td>
               <RouterLink :to="`/instances/${row.id}`">{{ row.name }}</RouterLink>
             </td>
-            <td>{{ statusLabel(row.status) }}</td>
+            <td>{{ statusLabel(instanceUIStatus(row)) }}</td>
             <td :title="row.expireAt">{{ formatAt(row.expireAt) }}</td>
             <td>{{ row.deviceLimit }}</td>
             <td>{{ row.bandwidthMbps }}</td>
             <td class="actions">
               <button
-                v-if="row.status === 'active'"
+                v-if="instanceUIStatus(row) === 'active'"
                 type="button"
                 :disabled="busyId === row.id"
                 @click="onDisable(row.id)"
@@ -51,7 +51,7 @@
                 {{ t('instances.disable') }}
               </button>
               <button
-                v-if="row.status === 'disabled' || row.status === 'expired'"
+                v-if="instanceUIStatus(row) === 'disabled' || instanceUIStatus(row) === 'expired'"
                 type="button"
                 :disabled="busyId === row.id"
                 @click="onEnable(row.id)"
@@ -108,6 +108,10 @@ const busyId = ref('')
 const enableError = ref('')
 const actionError = ref('')
 const instanceQuota = ref<{ count: number; limit: number } | null>(null)
+
+function instanceUIStatus(row: Instance) {
+  return row.displayStatus ?? row.status
+}
 
 function statusLabel(status: string) {
   const key = `instances.statusValues.${status}` as const

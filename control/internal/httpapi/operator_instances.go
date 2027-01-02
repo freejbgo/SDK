@@ -17,6 +17,7 @@ type operatorInstanceJSON struct {
 	CustomerEmail     string             `json:"customerEmail"`
 	Name              string             `json:"name"`
 	Status            string             `json:"status"`
+	DisplayStatus     string             `json:"displayStatus"`
 	ExpireAt          string             `json:"expireAt"`
 	DeviceLimit       int                `json:"deviceLimit"`
 	ConcurrencyLimit  int                `json:"concurrencyLimit"`
@@ -79,6 +80,7 @@ func handleGetOperatorInstances(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				CustomerEmail:     email,
 				Name:             name,
 				Status:           status,
+				DisplayStatus:    effectiveDisplayStatus(status, expireAt),
 				ExpireAt:         expireAt.UTC().Format(time.RFC3339Nano),
 				DeviceLimit:      deviceLimit,
 				ConcurrencyLimit: concurrencyLimit,

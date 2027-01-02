@@ -125,9 +125,10 @@ func handlePostInstanceKeys(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 		}
 
 		var status string
+		var expireOK bool
 		err = pool.QueryRow(r.Context(), `
-			SELECT status FROM instances WHERE id = $1 AND customer_id = $2
-		`, instanceID, sess.UserID).Scan(&status)
+			SELECT status, expire_at > now() FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&status, &expireOK)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
@@ -136,8 +137,8 @@ func handlePostInstanceKeys(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerF
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-		if status != "active" {
-			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+		if !instanceAllowsForwardRuleMutations(status, expireOK) {
+			writeForwardRuleMutationDenied(w, status, expireOK)
 			return
 		}
 

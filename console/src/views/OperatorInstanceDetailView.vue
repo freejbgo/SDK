@@ -30,6 +30,7 @@
         <button type="button" :disabled="creatingKey || !instanceOperational" @click="onCreateKey">
           {{ t('instances.createKey') }}
         </button>
+        <p v-if="keyCreateErrorMessage" class="error">{{ keyCreateErrorMessage }}</p>
         <div v-if="revealedKey" class="revealed-key">
           <p class="revealed-key-hint">{{ t('instances.keyRevealWarning') }}</p>
           <input
@@ -76,7 +77,10 @@
         <p class="hint">{{ t('instances.rulesPortsHint') }}</p>
         <p v-if="ruleSaveNotice" class="rule-notice">{{ ruleSaveNotice }}</p>
         <p v-if="ruleSaveErrorMessage" class="error">{{ ruleSaveErrorMessage }}</p>
-        <p v-if="instance && instance.status === 'active' && !rulesEditable" class="warn">
+        <p
+          v-if="instance && (instance.displayStatus ?? instance.status) === 'active' && !rulesEditable"
+          class="warn"
+        >
           {{ t('instances.rulesPastDueHint') }}
         </p>
         <form
@@ -243,9 +247,24 @@ const ruleSaveErrorMessage = computed(() => {
 })
 const displayTimezone = ref('UTC')
 
+const keyCreateErrorCode = ref('')
+const keyCreateErrorMessage = computed(() => {
+  if (!keyCreateErrorCode.value) {
+    return ''
+  }
+  const code = keyCreateErrorCode.value
+  const key = `instances.ruleError.${code}`
+  const msg = t(key)
+  if (msg !== key) {
+    return msg
+  }
+  return t('instances.keyCreateFailed')
+})
+
 const instanceOperational = computed(() => {
   const inst = instance.value
-  if (!inst || inst.status !== 'active') {
+  const ui = inst ? (inst.displayStatus ?? inst.status) : ''
+  if (!inst || ui !== 'active') {
     return false
   }
   const ms = Date.parse(inst.expireAt)
@@ -319,12 +338,15 @@ async function onCreateKey() {
     return
   }
   creatingKey.value = true
+  keyCreateErrorCode.value = ''
   revealedKey.value = ''
   keyCopyLabel.value = t('instances.keyCopy')
   try {
     const out = await createOperatorInstanceKey(instance.value.id)
     revealedKey.value = out.key
     await reloadKeys()
+  } catch (e) {
+    keyCreateErrorCode.value = e instanceof Error ? e.message : 'create_operator_key_failed'
   } finally {
     creatingKey.value = false
   }

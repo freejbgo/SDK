@@ -26,6 +26,7 @@
       </section>
 
       <p v-if="enableError" class="error">{{ enableError }}</p>
+      <p v-if="disableError" class="error">{{ disableError }}</p>
 
       <h2>{{ t('operatorInstances.quotasHeading') }}</h2>
       <div v-if="items.length" class="table-wrap">
@@ -48,7 +49,7 @@
             <td>
               <RouterLink :to="`/operator/instances/${inst.id}/manage`">{{ inst.name }}</RouterLink>
             </td>
-            <td>{{ statusLabel(inst.status) }}</td>
+            <td>{{ statusLabel(instanceUIStatus(inst)) }}</td>
             <td :title="inst.expireAt">{{ formatInstant(inst.expireAt, timezone, locale) }}</td>
             <td>{{ inst.deviceLimit }}</td>
             <td>{{ inst.bandwidthMbps }}</td>
@@ -58,7 +59,7 @@
                 {{ t('operatorInstances.edit') }}
               </button>
               <button
-                v-if="inst.status === 'active'"
+                v-if="instanceUIStatus(inst) === 'active'"
                 type="button"
                 :disabled="busyId === inst.id"
                 @click="onDisable(inst.id)"
@@ -66,7 +67,7 @@
                 {{ t('operatorInstances.disable') }}
               </button>
               <button
-                v-else-if="inst.status === 'disabled' || inst.status === 'expired'"
+                v-else-if="instanceUIStatus(inst) === 'disabled' || instanceUIStatus(inst) === 'expired'"
                 type="button"
                 :disabled="busyId === inst.id"
                 @click="onEnable(inst.id)"
@@ -188,6 +189,7 @@ const createName = ref('')
 const creating = ref(false)
 const createError = ref('')
 const enableError = ref('')
+const disableError = ref('')
 const editError = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
@@ -273,6 +275,10 @@ function instanceGroupLabel(inst: OperatorInstance): string {
   return g?.name ?? inst.nodeGroupId
 }
 
+function instanceUIStatus(inst: OperatorInstance): string {
+  return inst.displayStatus ?? inst.status
+}
+
 function statusLabel(status: string): string {
   if (status === 'disabled') {
     return t('operatorInstances.statusDisabled')
@@ -352,10 +358,17 @@ async function onDisable(id: string) {
   if (busyId.value) {
     return
   }
+  disableError.value = ''
   busyId.value = id
   try {
     await disableOperatorInstance(id)
     await reload()
+  } catch (err) {
+    if (err instanceof Error && err.message === 'instance_inactive') {
+      disableError.value = t('instances.disableInactive')
+    } else {
+      disableError.value = t('operatorInstances.saveFailed')
+    }
   } finally {
     busyId.value = ''
   }

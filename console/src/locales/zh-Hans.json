@@ -83,6 +83,7 @@
     "uuidCopy": "复制应用 UUID",
     "keysHeading": "密钥",
     "createKey": "创建密钥",
+    "keyCreateFailed": "创建密钥失败，请确认应用处于可运行状态后重试。",
     "keyRevealWarning": "完整密钥仅在本次创建成功后显示一次（与常见云 API Key 相同）。请立即复制并妥善保存；刷新或离开本页后无法再次查看。下方列表中的「前缀」仅用于辨认是哪条密钥。",
     "keyCopy": "复制完整密钥",
     "keyCopied": "已复制",
