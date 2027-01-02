@@ -271,6 +271,10 @@ async function onEditInstanceLimit(c: OperatorCustomer) {
   try {
     await patchOperatorCustomerMaxInstances(c.id, maxInstances)
     await reload()
+  } catch (e) {
+    if (e instanceof Error && e.message === 'max_instances_below_usage') {
+      window.alert(t('customers.maxInstancesBelowUsage'))
+    }
   } finally {
     busyId.value = ''
   }

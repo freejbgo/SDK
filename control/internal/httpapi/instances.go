@@ -217,12 +217,25 @@ func handleGetInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc 
 			nextCursor = encodeInstanceCursor(rowCreated[last], rowIDs[last])
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+		payload := map[string]interface{}{
 			"items":      items,
 			"nextCursor": nextCursor,
-		})
+		}
+		if !hasCursor {
+			customerID, parseErr := uuid.Parse(sess.UserID)
+			if parseErr == nil {
+				if count, capLimit, qErr := customerInstanceQuota(r.Context(), pool, customerID); qErr == nil {
+					payload["instanceQuota"] = map[string]int{
+						"count": count,
+						"limit": capLimit,
+					}
+				}
+			}
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(payload)
 	}
 }
 

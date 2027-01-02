@@ -295,6 +295,17 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 					return
 				}
+				var existing int
+				if err := pool.QueryRow(ctx, `
+					SELECT COUNT(*)::int FROM instances WHERE customer_id = $1
+				`, customerID).Scan(&existing); err != nil {
+					writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+					return
+				}
+				if max < existing {
+					writeJSONError(w, http.StatusBadRequest, "max_instances_below_usage", "max instances below current application count")
+					return
+				}
 				err = pool.QueryRow(ctx, `
 					UPDATE users SET max_instances = $2
 					WHERE id = $1 AND role = 'customer'

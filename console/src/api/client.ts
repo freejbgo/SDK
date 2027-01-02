@@ -104,9 +104,12 @@ export type Instance = {
   bandwidthMbps: number
 }
 
+export type InstanceQuota = { count: number; limit: number }
+
 export type InstanceList = {
   items: Instance[]
   nextCursor: string
+  instanceQuota?: InstanceQuota
 }
 
 export type InstanceKey = {
@@ -303,10 +306,20 @@ export async function listInstances(cursor?: string): Promise<InstanceList> {
   if (!resp.ok) {
     throw new Error('list_instances_failed')
   }
-  const body = (await resp.json()) as { items?: unknown; nextCursor?: unknown }
+  const body = (await resp.json()) as {
+    items?: unknown
+    nextCursor?: unknown
+    instanceQuota?: { count?: unknown; limit?: unknown }
+  }
+  let instanceQuota: InstanceQuota | undefined
+  const q = body.instanceQuota
+  if (q && typeof q.count === 'number' && typeof q.limit === 'number') {
+    instanceQuota = { count: q.count, limit: q.limit }
+  }
   return {
     items: asItemArray<Instance>(body.items),
     nextCursor: typeof body.nextCursor === 'string' ? body.nextCursor : '',
+    instanceQuota,
   }
 }
 
@@ -748,6 +761,18 @@ export async function patchOperatorCustomerMaxInstances(
   }
   if (resp.status === 404) {
     throw new Error('not_found')
+  }
+  if (resp.status === 400) {
+    try {
+      const err = (await resp.json()) as { error?: { code?: string } }
+      if (err.error?.code === 'max_instances_below_usage') {
+        throw new Error('max_instances_below_usage')
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'max_instances_below_usage') {
+        throw e
+      }
+    }
   }
   if (resp.status !== 204) {
     throw new Error('patch_customer_max_instances_failed')
