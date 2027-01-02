@@ -2,7 +2,7 @@
 
 > **产品决定**：控制面 **不做人机验证**（Turnstile / hCaptcha / 图形验证码等），**现在不做，以后也不做**。访问控制以 **IP 黑白名单** 与 **地区 Geo 名单** 为主（类 CDNfly：大洲或国家/地区；**CN / HK / MO / TW** 分列）。
 
-## 已实现（main，绿场 `control migrate` 含 `016`–`019`）
+## 已实现（main，绿场 `control migrate` 含 `016`–`020`）
 
 - **平台**三套 scope：`016_ip_access.sql`；地区 `017_ip_access_geo.sql`
 - **按实例 session**：`018_instance_ip_access.sql`

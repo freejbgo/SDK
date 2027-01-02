@@ -29,7 +29,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 ./scripts/acceptance-field-kit.sh --compose-smoke --http
 ```
 
-P907 / P948（实例 `device_limit=1` 或 `concurrency_limit=1`）：
+P907 / P948（实例 `device_limit=1`）：
 
 ```sh
 ./scripts/acceptance-field-kit.sh --http-p907 # 连续两次 session

@@ -2,7 +2,7 @@
 # §15 HTTP helpers against live deploy compose (default https://127.0.0.1:443; origin also listens on :80). Does not replace A2/A5/A6/A8 manual steps.
 # Optional: SHIELD_INSTANCE_ID + SHIELD_INSTANCE_KEY for A1 session curls.
 # Set ACCEPTANCE_EXPECT_REGISTER_403=1 after operator disables registration (A7 gate).
-# Set ACCEPTANCE_P907_QUOTA=1 with device_limit=1 (or concurrency_limit=1) for v2 P907 archive.
+# Set ACCEPTANCE_P907_QUOTA=1 with instance device_limit=1 for P907 device-cap archive.
 # Optional ACCEPTANCE_P907_CONCURRENT=1 (requires P907_QUOTA) fires parallel session posts (P945/P948).
 # Wrappers: ./scripts/acceptance-field-kit.sh --http-p907 | --http-p948 (P951).
 set -euo pipefail
@@ -21,7 +21,7 @@ Usage: ./scripts/acceptance-http.sh [run|a3 PATH...]
   run (default) — healthz, login 401, optional A1 session, A7 register curl (tee to acceptance-records)
   a3 PATH...    — grep -F origin-9f3c.example and ORIGIN_HOST (if set) on each path; exit 1 on match
 Env: SHIELD_INSTANCE_ID, SHIELD_INSTANCE_KEY, ORIGIN_HOST=origin-9f3c.example,
-     ACCEPTANCE_EXPECT_REGISTER_403=1, ACCEPTANCE_P907_QUOTA=1 (instance limits must be 1),
+     ACCEPTANCE_EXPECT_REGISTER_403=1, ACCEPTANCE_P907_QUOTA=1 (instance device_limit must be 1),
      ACCEPTANCE_P907_CONCURRENT=1 (optional; workers via ACCEPTANCE_P907_WORKERS, default 16)
 EOF
 }
@@ -163,7 +163,7 @@ run_http() {
         echo "=== v2 P907 concurrent burst (expect 1x code 150) ==="
         run_p907_concurrent
       else
-        echo "=== v2 P907 session 1 (expect code 150; set device_limit=1 or concurrency_limit=1) ==="
+        echo "=== v2 P907 session 1 (expect code 150; set device_limit=1 on the instance) ==="
         post_session "$SHIELD_INSTANCE_ID" "$SHIELD_INSTANCE_KEY" | tee "$RECORDS/v2-P907-session1-$ts.json"
         assert_json_code "$RECORDS/v2-P907-session1-$ts.json" 150
 

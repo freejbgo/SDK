@@ -245,7 +245,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 
 | 机制 | 作用 |
 | --- | --- |
-| **IP / 地区访问** | 运营 → **IP 访问控制**（或 `GET|PUT /v1/operator/security/ip-access`）。三块：**主控**、**玩家引导**（`/v1/session`）、**节点入站**（Linux 节点黑/白名单，白名单仅 GOST 监听 TCP 端口）。**按实例**覆盖：运营 `GET|PUT /v1/operator/instances/{id}/ip-access/session|node-ingress`；客户控制台/API 同源 `GET|PUT /v1/instances/{id}/ip-access/session|node-ingress`（地区树 `GET /v1/ip-access/geo-catalog`）。多实例共节点时节点入站按 **forward 监听端口**（心跳 `portPolicies`）。**绿场**首次部署时 `install.sh` / 容器入口会自动 **`control migrate`**（当前至 `020`）；尚未上线的环境**不必**单独做「升级后 migrate」。详 [edge-protection-proposal.md](edge-protection-proposal.md)。IP：每行 **单址 / CIDR / 起止范围**（IPv4/IPv6），条数不限（PUT 体上限 16 MiB）。**地区**：按大洲（`cont:AS`）或国家/地区（`ct:HK`）勾选；**中国大陆 / 香港 / 澳门 / 台湾** 分列（与 CDNfly 同类用法）。与 IP 列表 **OR** 合并判断。**地区 GeoIP 全自动**：`control serve` 每日 **`04:00`**（`SHIELD_GEOIP_UPDATE_TZ`，默认上海）从公共镜像拉取 **Country mmdb + 国家网段表** 并热加载，**无需运营配置 License Key**。若你有自有 MaxMind 账户，可设 **`SHIELD_GEOIP_LICENSE_KEY`** 改走官方源。可选 **`SHIELD_GEOIP_COUNTRY_DB`** 指定落盘路径（默认 `/var/lib/shield/geoip/GeoLite2-Country.mmdb`）。节点入站地区黑名单由主控展开网段经心跳下发。手动：`control geoip-update`。地区目录：`GET /v1/operator/security/ip-access/geo-catalog`。默认 `open`；`blacklist` 拒绝匹配项；`whitelist` 仅允许匹配项。403 `ip_not_allowed`。**不做 CAPTCHA。** |
+| **IP / 地区访问** | 运营 → **IP 访问控制**（或 `GET|PUT /v1/operator/security/ip-access`）。三块：**主控**、**玩家引导**（`/v1/session`）、**节点入站**（Linux 节点黑/白名单，白名单仅 GOST 监听 TCP 端口）。**按实例**覆盖：运营 `GET|PUT /v1/operator/instances/{id}/ip-access/session|node-ingress`；客户控制台/API 同源 `GET|PUT /v1/instances/{id}/ip-access/session|node-ingress`（地区树 `GET /v1/ip-access/geo-catalog`）。多实例共节点时节点入站按 **forward 监听端口**（心跳 `portPolicies`）。**绿场**首次部署时 `install.sh` / 容器入口会自动 **`control migrate`**（嵌入包内当前最高版本，现为 **`020_customer_max_instances.sql`**）；尚未运营、空库部署**不必**单独写「升级 migrate」步骤。详 [edge-protection-proposal.md](edge-protection-proposal.md)。IP：每行 **单址 / CIDR / 起止范围**（IPv4/IPv6），条数不限（PUT 体上限 16 MiB）。**地区**：按大洲（`cont:AS`）或国家/地区（`ct:HK`）勾选；**中国大陆 / 香港 / 澳门 / 台湾** 分列（与 CDNfly 同类用法）。与 IP 列表 **OR** 合并判断。**地区 GeoIP 全自动**：`control serve` 每日 **`04:00`**（`SHIELD_GEOIP_UPDATE_TZ`，默认上海）从公共镜像拉取 **Country mmdb + 国家网段表** 并热加载，**无需运营配置 License Key**。若你有自有 MaxMind 账户，可设 **`SHIELD_GEOIP_LICENSE_KEY`** 改走官方源。可选 **`SHIELD_GEOIP_COUNTRY_DB`** 指定落盘路径（默认 `/var/lib/shield/geoip/GeoLite2-Country.mmdb`）。节点入站地区黑名单由主控展开网段经心跳下发。手动：`control geoip-update`。地区目录：`GET /v1/operator/security/ip-access/geo-catalog`。默认 `open`；`blacklist` 拒绝匹配项；`whitelist` 仅允许匹配项。403 `ip_not_allowed`。**不做 CAPTCHA。** |
 | **`POST /v1/session` 限流** | 同一客户端 IP：**60 秒内最多 30 次**引导；超出 **429**，不签发证书（主要挡刷 API / CDN 入口）。 |
 | **`POST /v1/auth/login` 限流** | 同一客户端 IP **30 次 / 60s**；同一 **loginName** **15 次 / 60s**；超出 **429**（先于未授权响应，减轻撞库/NAT 下单账号刷接口）。 |
 | **`POST /v1/auth/register` 限流** | 同一客户端 IP **30 次 / 60s**；超出 **429**（在注册开关检查之前计数，减轻批量开户）。 |
@@ -290,8 +290,8 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 ./scripts/acceptance-field-kit.sh --http
 ```
 
-配额 / 并发：`--http-p907`、`--http-p948` 或 
-`./scripts/acceptance-field-kit.sh --all-local-p948`（需 limits=1）。 
+设备数配额：`--http-p907`、`--http-p948` 或 
+`./scripts/acceptance-field-kit.sh --all-local-p948`（需实例 `device_limit=1`）。 
 说明：[acceptance-field-runbook.md](acceptance-field-runbook.md)。
 
 ### 5. §15 真网

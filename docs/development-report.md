@@ -253,7 +253,7 @@ CREATE TABLE node_egress_addresses (
 
 ## 7. 配额与「试用」语义（转正）
 
-- 系统设置里四项「试用」= **此后新建实例**的默认 `device_limit` / `concurrency_limit` / `bandwidth_mbps` / `expire_at` 天数。  
+- 系统设置里「试用」默认 = **此后新建实例**的 `device_limit`（设备数上限）、`bandwidth_mbps`、`expire_at` 天数，以及 **默认可建应用数** `trial_max_instances`；`concurrency_limit` 与 `device_limit` 同步，不再单独配置。  
 - **已存在实例不会随设置改变**（施工报告 P117）。  
 - 长期客户：应通过 **O-2** 在后台改实例行，或 **O-3** 给客户绑定默认套餐；不应依赖把试用天数改成 3650 糊弄。  
 - 到期：`expire_at` 过期后 session 失败；`status=expired/disabled` 行为见施工报告。
