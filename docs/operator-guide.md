@@ -251,7 +251,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 | **`POST /v1/auth/register` 限流** | 同一客户端 IP **30 次 / 60s**；超出 **429**（在注册开关检查之前计数，减轻批量开户）。 |
 | **`POST /v1/auth/forgot-password` 限流** | 同一 IP **10 次 / 60s**；同一归一化邮箱 **3 次 / 小时**；超出 **429**。 |
 | **每应用设备数（device_limit）** | 未过期引导会话按 **不同设备**（`device_key`；默认同 `platform` + 客户端 IP，可选 `deviceId` 区分同 NAT 多开）计 **设备数上限**。达限则新引导 **code 0**。同一 `device_key` 再次引导会替换旧行。用量页展示 **活跃会话** 与 **设备数上限**（控制台称「应用」）。库字段 `concurrency_limit` 与 `device_limit` 同步，不再单独对外配置。释放：证书到期（约 1h）、**`POST /v1/session/release`**，或 SDK **`Stop`/重 `Init`**。 |
-| **每客户可建应用数** | `users.max_instances`（运营可按客户设置）或全局 **`trial_max_instances`**（设置 → 默认可建应用数）。已满时创建应用 **403** `instance_cap_reached`。 |
+| **每客户可建应用数** | `users.max_instances`（运营可按客户设置）或全局 **`trial_max_instances`**（设置 → 默认可建应用数）。统计 **active + disabled**，**不含**已 **expired** 的行。已满时创建应用 **403** `instance_cap_reached`。 |
 | **带宽 Mbps** | 仅展示，**不**在隧道上限速切断。 |
 | **运营止血** | **停用应用**、**吊销密钥**、**冻结客户**。 |
 

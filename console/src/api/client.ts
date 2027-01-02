@@ -1148,6 +1148,7 @@ export type OperatorUsageRow = {
   instanceName: string
   status: string
   activeSessions: number
+  activeDevices: number
   deviceLimit: number
   concurrencyLimit: number
   bandwidthMbps: number

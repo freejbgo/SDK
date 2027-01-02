@@ -32,3 +32,38 @@ func TestPostInstanceRespectsTrialMaxInstances(t *testing.T) {
 		t.Fatalf("expected 2 instances")
 	}
 }
+
+func TestPostInstanceCapIgnoresExpiredInstances(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `UPDATE system_settings SET trial_max_instances = 1 WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+	raw, _ := json.Marshal(map[string]string{"name": "live-app"})
+	resp := postInstance(t, srvURL, token, raw)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("create live: %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	var customerID string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM users WHERE email = 'cust@example.com'`).Scan(&customerID); err != nil {
+		t.Fatalf("customer: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO instances (
+			id, customer_id, name, status, expire_at,
+			device_limit, concurrency_limit, bandwidth_mbps
+		)
+		SELECT gen_random_uuid(), $1::uuid, 'expired-app', 'expired', now() - interval '1 day',
+			trial_device_limit, trial_device_limit, trial_bandwidth_mbps
+		FROM system_settings WHERE id = 1
+	`, customerID); err != nil {
+		t.Fatalf("insert expired: %v", err)
+	}
+
+	raw2, _ := json.Marshal(map[string]string{"name": "second-live"})
+	resp2 := postInstance(t, srvURL, token, raw2)
+	assertAPIError(t, resp2, http.StatusForbidden, "instance_cap_reached")
+}

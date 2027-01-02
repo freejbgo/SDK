@@ -11,6 +11,12 @@ import (
 
 var errInstanceCapReached = errors.New("instance_cap_reached")
 
+// Expired rows are kept for audit but do not consume the customer's application cap.
+const countInstancesTowardCapSQL = `
+	SELECT COUNT(*)::int FROM instances
+	WHERE customer_id = $1 AND status IN ('active', 'disabled')
+`
+
 func effectiveMaxInstances(userMax *int, trialMax int) int {
 	if userMax != nil && *userMax > 0 {
 		return *userMax
@@ -35,7 +41,7 @@ func customerInstanceQuota(ctx context.Context, pool *pgxpool.Pool, customerID u
 		return 0, 0, err
 	}
 	limit = effectiveMaxInstances(userMax, trialMax)
-	err = pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM instances WHERE customer_id = $1`, customerID).Scan(&count)
+	err = pool.QueryRow(ctx, countInstancesTowardCapSQL, customerID).Scan(&count)
 	return count, limit, err
 }
 
@@ -55,7 +61,7 @@ func assertCanCreateInstanceTx(ctx context.Context, tx pgx.Tx, customerID uuid.U
 	}
 	max := effectiveMaxInstances(userMax, trialMax)
 	var n int
-	if err := tx.QueryRow(ctx, `SELECT COUNT(*)::int FROM instances WHERE customer_id = $1`, customerID).Scan(&n); err != nil {
+	if err := tx.QueryRow(ctx, countInstancesTowardCapSQL, customerID).Scan(&n); err != nil {
 		return err
 	}
 	if n >= max {

@@ -25,6 +25,7 @@ type operatorUsageRowJSON struct {
 	InstanceName      string `json:"instanceName"`
 	Status            string `json:"status"`
 	ActiveSessions    int    `json:"activeSessions"`
+	ActiveDevices     int    `json:"activeDevices"`
 	DeviceLimit       int    `json:"deviceLimit"`
 	ConcurrencyLimit  int    `json:"concurrencyLimit"`
 	BandwidthMbps     int    `json:"bandwidthMbps"`
@@ -90,6 +91,7 @@ func handleGetOperatorUsageExport(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 			"instance_name",
 			"status",
 			"active_sessions",
+			"active_devices",
 			"device_limit",
 			"bandwidth_mbps",
 			"bandwidth_used_mbps",
@@ -102,6 +104,7 @@ func handleGetOperatorUsageExport(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 				row.InstanceName,
 				row.Status,
 				strconv.Itoa(row.ActiveSessions),
+				strconv.Itoa(row.ActiveDevices),
 				strconv.Itoa(row.DeviceLimit),
 				strconv.Itoa(row.BandwidthMbps),
 				used,
@@ -115,11 +118,14 @@ func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operator
 	rows, err := pool.Query(ctx, `
 		SELECT i.id, u.login_name, u.email, i.name, i.status,
 			i.device_limit, i.bandwidth_mbps,
-			COALESCE(s.active_sessions, 0)::int
+			COALESCE(s.active_sessions, 0)::int,
+			COALESCE(s.active_devices, 0)::int
 		FROM instances i
 		JOIN users u ON u.id = i.customer_id
 		LEFT JOIN (
-			SELECT instance_id, COUNT(*) AS active_sessions
+			SELECT instance_id,
+				COUNT(*) AS active_sessions,
+				COUNT(DISTINCT device_key) AS active_devices
 			FROM sessions
 			WHERE expire_at > now()
 			GROUP BY instance_id
@@ -137,9 +143,9 @@ func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operator
 			id                 uuid.UUID
 			loginName, email, name, st string
 			device, bw         int
-			active             int
+			active, activeDev  int
 		)
-		if err := rows.Scan(&id, &loginName, &email, &name, &st, &device, &bw, &active); err != nil {
+		if err := rows.Scan(&id, &loginName, &email, &name, &st, &device, &bw, &active, &activeDev); err != nil {
 			return nil, err
 		}
 		items = append(items, operatorUsageRowJSON{
@@ -149,6 +155,7 @@ func queryOperatorUsageRows(ctx context.Context, pool *pgxpool.Pool) ([]operator
 			InstanceName:      name,
 			Status:            st,
 			ActiveSessions:    active,
+			ActiveDevices:     activeDev,
 			DeviceLimit:       device,
 			ConcurrencyLimit:  device, // legacy JSON field; product cap is device_limit only
 			BandwidthMbps:     bw,
