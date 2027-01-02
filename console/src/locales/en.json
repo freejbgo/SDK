@@ -71,6 +71,7 @@
     "delete": "Delete",
     "loadMore": "Next page",
     "enableExpired": "This application has expired and cannot be enabled",
+    "enableCapReached": "Cannot enable: the active application count is already at the limit. Disable or delete another application first, or ask your operator to raise the quota.",
     "backToList": "Back to applications",
     "uuidHeading": "Application UUID (InstanceID)",
     "uuidHint": "Use in Shield_Init(application UUID, key) or as link-time InstanceID for clink builds. Unlike keys, you can copy it here anytime.",

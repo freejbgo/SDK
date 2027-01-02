@@ -355,6 +355,18 @@ export async function enableInstance(id: string): Promise<void> {
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
+  if (resp.status === 403) {
+    try {
+      const body = (await resp.json()) as ApiErrorBody
+      if (body.error?.code === 'instance_cap_reached') {
+        throw new Error('instance_cap_reached')
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'instance_cap_reached') {
+        throw e
+      }
+    }
+  }
   if (resp.status === 409) {
     let code = ''
     try {
@@ -1569,6 +1581,16 @@ export async function enableOperatorInstance(id: string): Promise<void> {
     throw new Error('unauthorized')
   }
   if (resp.status === 403) {
+    try {
+      const body = (await resp.json()) as ApiErrorBody
+      if (body.error?.code === 'instance_cap_reached') {
+        throw new Error('instance_cap_reached')
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'instance_cap_reached') {
+        throw e
+      }
+    }
     throw new Error('forbidden')
   }
   if (resp.status === 409) {
