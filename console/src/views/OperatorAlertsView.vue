@@ -124,8 +124,12 @@ async function onWebhookTest() {
   try {
     await postOperatorAlertsWebhookTest()
     window.alert(t('alerts.webhookTestOk'))
-  } catch {
-    error.value = t('alerts.webhookTestFailed')
+  } catch (e) {
+    if (e instanceof Error && e.message === 'webhook_not_configured') {
+      error.value = t('alerts.webhookNotConfigured')
+    } else {
+      error.value = t('alerts.webhookTestFailed')
+    }
   } finally {
     testingWebhook.value = false
   }

@@ -144,6 +144,7 @@
         <button type="button" :disabled="backupRunning" @click="onBackupNow">
           {{ t('settings.backupRunNow') }}
         </button>
+        <p v-if="backupOk" class="hint">{{ backupOk }}</p>
         <p v-if="backupError" class="error">{{ backupError }}</p>
         <label>
           <span>{{ t('settings.logoUpload') }}</span>
@@ -246,6 +247,7 @@ const sdkRepacking = ref(false)
 const sdkRepackError = ref('')
 const sdkRepackOk = ref('')
 const backupRunning = ref(false)
+const backupOk = ref('')
 const backupError = ref('')
 const saveError = ref('')
 const settingsLoadError = ref('')
@@ -253,6 +255,7 @@ const saveOk = ref(false)
 let logoVersion = 0
 
 async function onBackupNow() {
+  backupOk.value = ''
   backupError.value = ''
   backupRunning.value = true
   try {
@@ -265,12 +268,13 @@ async function onBackupNow() {
         smtpPassword: settingsSmtpPassword.value,
       })
       settingsSmtpPassword.value = ''
-      await loadSettings()
+      try {
+        await loadSettings()
+      } catch {
+        // settings saved; continue to backup
+      }
     }
     await postOperatorBackupRun()
-    if (settings.value) {
-      settings.value = await getOperatorSettings()
-    }
   } catch (err) {
     if (err instanceof Error && err.message === 'unauthorized') {
       backupError.value = t('settings.backupRunUnauthorized')
@@ -283,6 +287,17 @@ async function onBackupNow() {
     } else {
       backupError.value = t('settings.backupRunFailed')
     }
+    backupRunning.value = false
+    return
+  }
+  try {
+    if (settings.value) {
+      settings.value = await getOperatorSettings()
+    }
+    backupOk.value = t('settings.backupRunOk')
+  } catch {
+    backupOk.value = t('settings.backupRunOk')
+    backupError.value = t('settings.backupRunReloadFailed')
   } finally {
     backupRunning.value = false
   }
@@ -342,7 +357,11 @@ async function onSdkRepack() {
         smtpPassword: settingsSmtpPassword.value,
       })
       settingsSmtpPassword.value = ''
-      await loadSettings()
+      try {
+        await loadSettings()
+      } catch {
+        // settings saved; continue repack
+      }
     }
     const out = await postOperatorSdkRepack()
     sdkRepackOk.value = `${out.sessionUrl} — ${out.message}`
@@ -448,8 +467,15 @@ async function onSave() {
     settingsSmtpPassword.value = ''
     if (!didSave) {
       saveError.value = t('settings.noChanges')
+      saving.value = false
       return
     }
+  } catch {
+    saveError.value = t('settings.saveFailed')
+    saving.value = false
+    return
+  }
+  try {
     await loadSettings()
     await reloadBrandingPreviews()
     saveOk.value = true
@@ -457,7 +483,7 @@ async function onSave() {
       saveOk.value = false
     }, 3000)
   } catch {
-    saveError.value = t('settings.saveFailed')
+    saveError.value = t('settings.reloadAfterSaveFailed')
   } finally {
     saving.value = false
   }
@@ -472,12 +498,13 @@ async function onLogoSelected(ev: Event) {
   }
   try {
     await uploadOperatorLogo(file)
-    await reloadBrandingPreviews()
   } catch {
     logoError.value = true
-  } finally {
     input.value = ''
+    return
   }
+  input.value = ''
+  await reloadBrandingPreviews()
 }
 
 async function onFaviconSelected(ev: Event) {
@@ -489,12 +516,13 @@ async function onFaviconSelected(ev: Event) {
   }
   try {
     await uploadOperatorFavicon(file)
-    await reloadBrandingPreviews()
   } catch {
     faviconError.value = true
-  } finally {
     input.value = ''
+    return
   }
+  input.value = ''
+  await reloadBrandingPreviews()
 }
 </script>
 

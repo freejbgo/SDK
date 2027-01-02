@@ -200,7 +200,6 @@ async function onCreate() {
     await createInstance(newName.value.trim())
     newName.value = ''
     nextCursor.value = ''
-    await refreshList(true)
   } catch (e) {
     if (e instanceof Error && e.message === 'instance_cap_reached') {
       createError.value = t('instances.capReached')
@@ -209,9 +208,11 @@ async function onCreate() {
     } else {
       createError.value = t('instances.createFailed')
     }
-  } finally {
     creating.value = false
+    return
   }
+  creating.value = false
+  await refreshList(true)
 }
 
 async function onDisable(id: string) {

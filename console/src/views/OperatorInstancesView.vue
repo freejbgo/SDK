@@ -443,7 +443,6 @@ async function onCreateForCustomer() {
   try {
     await createOperatorCustomerInstance(createCustomerId.value, createName.value.trim())
     createName.value = ''
-    await reload()
   } catch (e) {
     if (e instanceof Error && e.message === 'instance_cap_reached') {
       createError.value = t('customers.createInstanceCapReached')
@@ -452,9 +451,11 @@ async function onCreateForCustomer() {
     } else {
       createError.value = t('operatorInstances.createFailed')
     }
-  } finally {
     creating.value = false
+    return
   }
+  creating.value = false
+  await reload()
 }
 
 async function onDelete(inst: OperatorInstance) {

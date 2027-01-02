@@ -563,14 +563,27 @@ onMounted(async () => {
   }
   const id = String(route.params.id)
   try {
-    const [inst, nodeGroups] = await Promise.all([getOperatorInstance(id), listOperatorNodeGroups()])
-    instance.value = inst
-    groups.value = nodeGroups.items ?? []
+    instance.value = await getOperatorInstance(id)
     syncQuotaFormFromInstance()
-    await reloadKeys()
-    await reloadRules()
   } catch {
     await router.replace('/operator/instances')
+    return
+  }
+  try {
+    const nodeGroups = await listOperatorNodeGroups()
+    groups.value = nodeGroups.items ?? []
+  } catch {
+    groups.value = []
+  }
+  try {
+    await reloadKeys()
+  } catch {
+    // instance loaded; keys list may be stale
+  }
+  try {
+    await reloadRules()
+  } catch {
+    // instance loaded; rules list may be stale
   }
 })
 

@@ -222,7 +222,6 @@ async function onCreateAccount() {
     createLoginName.value = ''
     createEmail.value = ''
     createPassword.value = ''
-    await reload()
   } catch (e) {
     if (e instanceof Error && e.message === 'login_name_taken') {
       createError.value = 'login_name_taken'
@@ -231,9 +230,11 @@ async function onCreateAccount() {
     } else {
       createError.value = 'failed'
     }
-  } finally {
     creatingAccount.value = false
+    return
   }
+  creatingAccount.value = false
+  await reload()
 }
 
 function instanceQuotaLabel(c: OperatorCustomer): string {
@@ -277,12 +278,13 @@ async function onEditInstanceLimit(c: OperatorCustomer) {
     actionError.value = ''
     try {
       await clearOperatorCustomerMaxInstances(c.id)
-      await reload()
     } catch (e) {
       showCustomerActionError(e)
-    } finally {
       busyId.value = ''
+      return
     }
+    busyId.value = ''
+    await reload()
     return
   }
   const maxInstances = Number(trimmed)
@@ -294,12 +296,13 @@ async function onEditInstanceLimit(c: OperatorCustomer) {
   actionError.value = ''
   try {
     await patchOperatorCustomerMaxInstances(c.id, maxInstances)
-    await reload()
   } catch (e) {
     showCustomerActionError(e)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reload()
 }
 
 async function loadCustomers(reset: boolean) {
@@ -384,12 +387,13 @@ async function onEditDefaults(c: OperatorCustomer) {
       deviceLimit,
       bandwidthMbps,
     })
-    await reload()
   } catch (e) {
     showCustomerActionError(e)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reload()
 }
 
 async function onImpersonate(c: OperatorCustomer) {
@@ -421,7 +425,6 @@ async function onCreateInstance(c: OperatorCustomer) {
   busyId.value = c.id
   try {
     await createOperatorCustomerInstance(c.id, name.trim())
-    await reload()
   } catch (e) {
     if (e instanceof Error && e.message === 'instance_cap_reached') {
       window.alert(t('customers.createInstanceCapReached'))
@@ -430,9 +433,11 @@ async function onCreateInstance(c: OperatorCustomer) {
     } else {
       window.alert(t('customers.createInstanceFailed'))
     }
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reload()
 }
 
 async function onClearDefaults(id: string) {
@@ -443,12 +448,13 @@ async function onClearDefaults(id: string) {
   actionError.value = ''
   try {
     await clearOperatorCustomerNewInstanceDefaults(id)
-    await reload()
   } catch (e) {
     showCustomerActionError(e)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reload()
 }
 
 onMounted(async () => {
@@ -480,12 +486,13 @@ async function onFreeze(id: string) {
   actionError.value = ''
   try {
     await patchOperatorCustomerStatus(id, 'frozen')
-    await reload()
   } catch (e) {
     showCustomerActionError(e)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reload()
 }
 
 async function onUnfreeze(id: string) {
@@ -493,12 +500,13 @@ async function onUnfreeze(id: string) {
   actionError.value = ''
   try {
     await patchOperatorCustomerStatus(id, 'active')
-    await reload()
   } catch (e) {
     showCustomerActionError(e)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reload()
 }
 
 async function onResetPassword(id: string, email: string) {
@@ -529,11 +537,12 @@ async function onDelete(id: string, email: string) {
   actionError.value = ''
   try {
     await deleteOperatorCustomer(id)
-    await reload()
   } catch (e) {
     showCustomerActionError(e)
-  } finally {
     busyId.value = ''
+    return
   }
+  busyId.value = ''
+  await reload()
 }
 </script>
