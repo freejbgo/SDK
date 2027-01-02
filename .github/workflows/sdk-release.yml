@@ -48,6 +48,7 @@ jobs:
         env:
           CGO_ENABLED: "1"
           GOTOOLCHAIN: go1.26.12
+          SHIELD_SDK_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
         run: |
           staging="$(mktemp -d)"
           cp -r sdk-release/. "$staging/"
