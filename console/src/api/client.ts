@@ -98,6 +98,7 @@ export type Instance = {
   id: string
   name: string
   status: string
+  displayStatus?: string
   expireAt: string
   deviceLimit: number
   concurrencyLimit: number
@@ -426,7 +427,8 @@ export async function createInstanceKey(instanceID: string): Promise<InstanceKey
     throw new Error('unauthorized')
   }
   if (!resp.ok) {
-    throw new Error('create_key_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'create_key_failed')
   }
   return (await resp.json()) as InstanceKeyCreate
 }
@@ -1153,6 +1155,7 @@ export type OperatorInstance = {
   customerEmail: string
   name: string
   status: string
+  displayStatus?: string
   expireAt: string
   deviceLimit: number
   concurrencyLimit: number
@@ -1412,7 +1415,8 @@ export async function createOperatorInstanceKey(
     headers: authHeaders(),
   })
   if (!resp.ok) {
-    throw new Error('create_operator_key_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'create_operator_key_failed')
   }
   return (await resp.json()) as InstanceKeyCreate
 }
