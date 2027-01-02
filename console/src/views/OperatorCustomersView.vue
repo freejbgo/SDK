@@ -322,8 +322,15 @@ async function onLoadMore() {
     return
   }
   loadingMore.value = true
+  actionError.value = ''
   try {
     await loadCustomers(false)
+  } catch (e) {
+    if (e instanceof Error && e.message === 'unauthorized') {
+      await router.replace('/login')
+      return
+    }
+    actionError.value = t('customers.actionFailed')
   } finally {
     loadingMore.value = false
   }
