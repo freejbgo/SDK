@@ -205,6 +205,10 @@ async function onEnable(id: string) {
       enableError.value = t('instances.enableCapReached')
     } else if (err instanceof Error && err.message === 'instance_expired') {
       enableError.value = t('instances.enableExpired')
+    } else if (err instanceof Error && err.message === 'instance_inactive') {
+      enableError.value = t('instances.enableInactive')
+    } else {
+      enableError.value = t('instances.actionFailed')
     }
   } finally {
     busyId.value = ''
