@@ -36,6 +36,27 @@
           {{ t('operatorInstances.enable') }}
         </button>
       </p>
+      <section v-if="instance" class="panel quotas-edit">
+        <h2>{{ t('operatorInstances.quotasHeading') }}</h2>
+        <p class="hint">{{ t('operatorInstances.editQuotasHint') }}</p>
+        <form class="quota-form" @submit.prevent="onSaveQuotas">
+          <label>
+            {{ t('operatorInstances.expireAt') }}
+            <input v-model="quotaForm.expireAtLocal" type="datetime-local" required />
+          </label>
+          <label>
+            {{ t('operatorInstances.deviceLimit') }}
+            <input v-model.number="quotaForm.deviceLimit" type="number" min="1" required />
+          </label>
+          <label>
+            {{ t('operatorInstances.bandwidthMbps') }}
+            <input v-model.number="quotaForm.bandwidthMbps" type="number" min="1" required />
+          </label>
+          <p v-if="quotaSaveError" class="error">{{ quotaSaveError }}</p>
+          <p v-if="quotaSaveOk" class="success">{{ t('operatorInstances.quotaSaveOk') }}</p>
+          <button type="submit" :disabled="savingQuotas">{{ t('operatorInstances.save') }}</button>
+        </form>
+      </section>
       <InstanceUuidPanel v-if="instance" :instance-id="instance.id" />
       <InstanceIPAccessPanel
         v-if="instance"
@@ -202,6 +223,7 @@ import {
   enableOperatorInstance,
   fetchBranding,
   getOperatorInstance,
+  patchOperatorInstance,
   listOperatorInstanceKeys,
   listOperatorInstanceRules,
   revokeOperatorInstanceKey,
@@ -215,7 +237,11 @@ import AppShell from '../components/AppShell.vue'
 import InstanceUuidPanel from '../components/InstanceUuidPanel.vue'
 import InstanceIPAccessPanel from '../components/InstanceIPAccessPanel.vue'
 import { customerLoginLabel } from '../utils/customerDisplay'
-import { formatInstant } from '../utils/formatTime'
+import {
+  datetimeLocalValueToInstant,
+  formatInstant,
+  instantToDatetimeLocalValue,
+} from '../utils/formatTime'
 import { coerceRulePort, parseOriginHostInput, validateRulePorts } from '../utils/ruleForm'
 import { copyToClipboard } from '../utils/copyToClipboard'
 
@@ -233,6 +259,14 @@ const keyCopyLabel = ref('')
 const creatingKey = ref(false)
 const lifecycleBusy = ref(false)
 const lifecycleError = ref('')
+const savingQuotas = ref(false)
+const quotaSaveError = ref('')
+const quotaSaveOk = ref(false)
+const quotaForm = reactive({
+  expireAtLocal: '',
+  deviceLimit: 1,
+  bandwidthMbps: 1,
+})
 const revokingKeyId = ref('')
 const savingRuleId = ref('')
 const deletingRuleId = ref('')
@@ -349,6 +383,56 @@ async function onDetailDisable() {
   }
 }
 
+function syncQuotaFormFromInstance() {
+  const inst = instance.value
+  if (!inst) {
+    return
+  }
+  quotaForm.expireAtLocal = inst.expireAt
+    ? instantToDatetimeLocalValue(inst.expireAt, displayTimezone.value)
+    : ''
+  quotaForm.deviceLimit = inst.deviceLimit
+  quotaForm.bandwidthMbps = inst.bandwidthMbps
+}
+
+async function onSaveQuotas() {
+  if (!instance.value || savingQuotas.value) {
+    return
+  }
+  savingQuotas.value = true
+  quotaSaveError.value = ''
+  quotaSaveOk.value = false
+  try {
+    const expireAt = datetimeLocalValueToInstant(quotaForm.expireAtLocal, displayTimezone.value)
+    await patchOperatorInstance(instance.value.id, {
+      expireAt,
+      deviceLimit: quotaForm.deviceLimit,
+      concurrencyLimit: quotaForm.deviceLimit,
+      bandwidthMbps: quotaForm.bandwidthMbps,
+    })
+    instance.value = await getOperatorInstance(instance.value.id)
+    syncQuotaFormFromInstance()
+    lifecycleError.value = ''
+    quotaSaveOk.value = true
+    window.setTimeout(() => {
+      quotaSaveOk.value = false
+    }, 3000)
+  } catch (err) {
+    const code = err instanceof Error ? err.message : ''
+    if (code === 'instance_cap_reached') {
+      quotaSaveError.value = t('instances.enableCapReached')
+    } else if (code === 'invalid_body') {
+      quotaSaveError.value = t('operatorInstances.saveFailed')
+    } else if (code === 'not_found') {
+      quotaSaveError.value = t('operatorInstances.deleteNotFound')
+    } else {
+      quotaSaveError.value = t('operatorInstances.saveFailed')
+    }
+  } finally {
+    savingQuotas.value = false
+  }
+}
+
 async function onDetailEnable() {
   if (!instance.value || lifecycleBusy.value) {
     return
@@ -438,6 +522,7 @@ onMounted(async () => {
   const id = String(route.params.id)
   try {
     instance.value = await getOperatorInstance(id)
+    syncQuotaFormFromInstance()
     await reloadKeys()
     await reloadRules()
   } catch {

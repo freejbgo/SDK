@@ -317,6 +317,8 @@
     "rulesHint": "源站位址是客戶（或您代登後）在應用詳情裡為每條轉發規則填寫的遊戲服 host:埠；本頁只讀匯總。點應用名稱進入管理頁可新增或修改規則。",
     "rulesEmpty": "暫無應用。",
     "quotasHeading": "配額與狀態",
+    "editQuotasHint": "延長到期時間可恢復已過期應用；可在此調整裝置數與頻寬，無需返回清單。",
+    "quotaSaveOk": "配額已儲存。",
     "rulesHeading": "轉發規則",
     "status": "狀態",
     "statusActive": "運行中",
