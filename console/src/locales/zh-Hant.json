@@ -94,6 +94,7 @@
     "ruleOriginPort": "源站端口",
     "ruleSave": "儲存",
     "ruleSaveSuccess": "節點下一輪心跳後才會出現在引導裡，正在執行的遊戲需要重新 Init。",
+    "ruleSaveFailed": "儲存規則失敗，請根據提示修改後重試。",
     "ruleDelete": "刪除",
     "ruleCreate": "新建規則",
     "ruleCreateFailed": "建立失敗（請檢查端口、名稱或源站主機）。",
@@ -103,7 +104,8 @@
       "local_port_taken": "本地埠已被本應用另一條規則占用。",
       "rule_limit": "全平台規則總數已達上限（51200 條，含停用/過期應用上的規則）。",
       "port_exhausted": "公網映射埠已耗盡，請聯繫營運。",
-      "instance_inactive": "應用未啟用或已過期，無法新建規則。"
+      "instance_inactive": "應用未啟用或已停用，無法修改規則。",
+      "instance_expired": "應用已過期，無法修改規則；續期並啟用後再試。"
     },
     "ruleDeleteConfirm": "下一次心跳會關閉該公網端口。確定刪除這條規則嗎？",
     "statusValues": {
@@ -319,6 +321,7 @@
     "enable": "代啟用",
     "editTitle": "編輯 {name}",
     "save": "儲存",
+    "saveFailed": "儲存失敗，請檢查輸入後重試。",
     "cancel": "取消",
     "nodeGroup": "獨享組",
     "backToInstances": "返回應用列表",

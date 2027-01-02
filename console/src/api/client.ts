@@ -497,7 +497,8 @@ export async function updateInstanceRule(
     throw new Error('unauthorized')
   }
   if (!resp.ok) {
-    throw new Error('update_rule_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'update_rule_failed')
   }
   return (await resp.json()) as InstanceRule
 }
@@ -1465,7 +1466,8 @@ export async function updateOperatorInstanceRule(
     },
   )
   if (!resp.ok) {
-    throw new Error('update_operator_rule_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'update_operator_rule_failed')
   }
   return (await resp.json()) as InstanceRule
 }

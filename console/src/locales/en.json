@@ -94,6 +94,7 @@
     "ruleOriginPort": "Origin port",
     "ruleSave": "Save",
     "ruleSaveSuccess": "Changes apply after the next node heartbeat. Running games must Init again.",
+    "ruleSaveFailed": "Could not save the rule. Fix the issue shown and try again.",
     "ruleDelete": "Delete",
     "ruleCreate": "Create rule",
     "ruleCreateFailed": "Could not create rule (check ports, name, or origin host).",
@@ -103,7 +104,8 @@
       "local_port_taken": "That local port is already used on this application.",
       "rule_limit": "Platform-wide rule limit reached (51200 rows, including rules on inactive applications).",
       "port_exhausted": "No public map ports left — contact your operator.",
-      "instance_inactive": "Application is disabled or expired; cannot add rules."
+      "instance_inactive": "Application is disabled or not active; cannot change rules.",
+      "instance_expired": "Application is expired; renew and enable it before changing rules."
     },
     "ruleDeleteConfirm": "The next heartbeat will close this public port. Delete this rule?",
     "statusValues": {
@@ -319,6 +321,7 @@
     "enable": "Enable",
     "editTitle": "Edit {name}",
     "save": "Save",
+    "saveFailed": "Save failed. Check your input and try again.",
     "cancel": "Cancel",
     "nodeGroup": "Dedicated group",
     "backToInstances": "Back to applications",

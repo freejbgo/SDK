@@ -29,6 +29,18 @@ type instanceRuleJSON struct {
 	CreatedAt  string `json:"createdAt"`
 }
 
+func instanceAllowsForwardRuleMutations(status string, expireOK bool) bool {
+	return status == "active" && expireOK
+}
+
+func writeForwardRuleMutationDenied(w http.ResponseWriter, status string, expireOK bool) {
+	if status == "active" && !expireOK {
+		writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
+		return
+	}
+	writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+}
+
 type postInstanceRuleBody struct {
 	Name       string `json:"name"`
 	LocalPort  int    `json:"localPort"`
@@ -144,9 +156,10 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 		}
 
 		var status string
+		var expireOK bool
 		err = pool.QueryRow(r.Context(), `
-			SELECT status FROM instances WHERE id = $1 AND customer_id = $2
-		`, instanceID, sess.UserID).Scan(&status)
+			SELECT status, expire_at > now() FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&status, &expireOK)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
@@ -155,8 +168,8 @@ func handlePostInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http.Handler
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-		if status != "active" {
-			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+		if !instanceAllowsForwardRuleMutations(status, expireOK) {
+			writeForwardRuleMutationDenied(w, status, expireOK)
 			return
 		}
 
@@ -242,9 +255,10 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 		}
 
 		var status string
+		var expireOK bool
 		err = pool.QueryRow(r.Context(), `
-			SELECT status FROM instances WHERE id = $1 AND customer_id = $2
-		`, instanceID, sess.UserID).Scan(&status)
+			SELECT status, expire_at > now() FROM instances WHERE id = $1 AND customer_id = $2
+		`, instanceID, sess.UserID).Scan(&status, &expireOK)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
@@ -253,8 +267,8 @@ func handlePutInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFu
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}
-		if status != "active" {
-			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+		if !instanceAllowsForwardRuleMutations(status, expireOK) {
+			writeForwardRuleMutationDenied(w, status, expireOK)
 			return
 		}
 
