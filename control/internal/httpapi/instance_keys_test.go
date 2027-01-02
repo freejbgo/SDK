@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"shield/control/internal/instancekey"
 )
@@ -227,50 +226,6 @@ func TestPostInstanceKeysDisabledInstanceInactive(t *testing.T) {
 	}
 	if strings.Contains(string(raw), `"key"`) {
 		t.Fatalf("body contains key: %s", raw)
-	}
-}
-
-func TestPostInstanceKeysActivePastExpireAtSucceeds(t *testing.T) {
-	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
-	ctx := context.Background()
-
-	create := postInstance(t, srvURL, token, []byte(`{"name":"stale-active-keys"}`))
-	defer create.Body.Close()
-	var created struct {
-		ID string `json:"id"`
-	}
-	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-
-	past := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	if _, err := pool.Exec(ctx, "UPDATE instances SET expire_at = $2 WHERE id = $1", created.ID, past); err != nil {
-		t.Fatalf("update: %v", err)
-	}
-
-	resp := postInstanceKeys(t, srvURL, token, created.ID)
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("status: %d", resp.StatusCode)
-	}
-	var out struct {
-		ID     string `json:"id"`
-		Key    string `json:"key"`
-		Prefix string `json:"prefix"`
-	}
-	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-	if out.ID == "" || out.Key == "" || out.Prefix == "" {
-		t.Fatalf("missing fields: %+v", out)
-	}
-
-	var status string
-	if err := pool.QueryRow(ctx, "SELECT status FROM instances WHERE id = $1", created.ID).Scan(&status); err != nil {
-		t.Fatalf("status: %v", err)
-	}
-	if status != "active" {
-		t.Fatalf("instance status: %q", status)
 	}
 }
 

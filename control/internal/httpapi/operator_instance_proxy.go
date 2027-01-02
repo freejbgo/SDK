@@ -135,15 +135,16 @@ func handleGetOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			deviceLimit      int
 			concurrencyLimit int
 			bandwidthMbps    int
+			nodeGroupID      *uuid.UUID
 		)
 		var loginName string
 		err := pool.QueryRow(ctx, `
 			SELECT u.login_name, u.email, i.name, i.status, i.expire_at,
-				i.device_limit, i.concurrency_limit, i.bandwidth_mbps
+				i.device_limit, i.concurrency_limit, i.bandwidth_mbps, i.node_group_id
 			FROM instances i
 			JOIN users u ON u.id = i.customer_id
 			WHERE i.id = $1
-		`, instanceID).Scan(&loginName, &email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps)
+		`, instanceID).Scan(&loginName, &email, &name, &status, &expireAt, &deviceLimit, &concurrencyLimit, &bandwidthMbps, &nodeGroupID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
@@ -151,6 +152,11 @@ func handleGetOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			}
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
+		}
+		var nodeGroupIDJSON interface{}
+		if nodeGroupID != nil {
+			s := strings.ToLower(nodeGroupID.String())
+			nodeGroupIDJSON = s
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -165,6 +171,7 @@ func handleGetOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			"deviceLimit":      deviceLimit,
 			"concurrencyLimit": concurrencyLimit,
 			"bandwidthMbps":    bandwidthMbps,
+			"nodeGroupId":      nodeGroupIDJSON,
 		})
 	}
 }
