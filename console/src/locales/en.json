@@ -512,6 +512,7 @@
     "trialDefaultsHint": "Applies only to applications created after you save: trial days, device limit per app, and bandwidth (positive integers)",
     "save": "Save",
     "saveOk": "Saved",
+    "noChanges": "No changes to save.",
     "loadFailed": "Could not load settings. Refresh the page or sign in again.",
     "saveFailed": "Save failed. Check page size, trial limits, backup path/time, and public URL (must start with http:// or https://).",
     "logoUpload": "Logo (PNG)",

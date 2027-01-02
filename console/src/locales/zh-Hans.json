@@ -512,6 +512,7 @@
     "trialDefaultsHint": "仅对之后新建的应用生效：试用天数、每应用设备数、带宽；须为正整数",
     "save": "保存",
     "saveOk": "已保存",
+    "noChanges": "没有可保存的修改。",
     "loadFailed": "无法加载运营设置，请刷新页面或重新登录。",
     "saveFailed": "保存失败：请检查分页、试用配额、备份目录与时间、公网 URL（须以 http:// 或 https:// 开头）等项。",
     "logoUpload": "Logo（PNG）",

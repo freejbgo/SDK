@@ -148,6 +148,7 @@ async function loadList(reset: boolean) {
     items.value = [...items.value, ...data.items]
   }
   nextCursor.value = data.nextCursor
+  listLoadError.value = ''
 }
 
 onMounted(async () => {

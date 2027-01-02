@@ -364,6 +364,7 @@ async function reloadGroups() {
 async function reloadNodes() {
   const data = await listOperatorNodes()
   nodes.value = data.items ?? []
+  listLoadError.value = ''
 }
 
 onMounted(async () => {

@@ -442,10 +442,14 @@ async function onSave() {
   settings.value = payload
   saving.value = true
   try {
-    await saveOperatorSettings(payload, settingsBaseline.value, {
+    const didSave = await saveOperatorSettings(payload, settingsBaseline.value, {
       smtpPassword: settingsSmtpPassword.value,
     })
     settingsSmtpPassword.value = ''
+    if (!didSave) {
+      saveError.value = t('settings.noChanges')
+      return
+    }
     await loadSettings()
     await reloadBrandingPreviews()
     saveOk.value = true
