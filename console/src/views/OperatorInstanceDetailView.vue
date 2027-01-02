@@ -243,6 +243,12 @@ const ruleSaveErrorMessage = computed(() => {
   if (msg !== key) {
     return msg
   }
+  if (code === 'update_rule_failed' || code === 'update_operator_rule_failed') {
+    return t('instances.ruleSaveFailed')
+  }
+  if (code === 'delete_rule_failed' || code === 'delete_operator_rule_failed') {
+    return t('instances.ruleDeleteFailed')
+  }
   return t('instances.ruleSaveFailed')
 })
 const displayTimezone = ref('UTC')
@@ -467,9 +473,12 @@ async function onDeleteRule(ruleID: string) {
     return
   }
   deletingRuleId.value = ruleID
+  ruleSaveErrorCode.value = ''
   try {
     await deleteOperatorInstanceRule(instance.value.id, ruleID)
     await reloadRules()
+  } catch (e) {
+    ruleSaveErrorCode.value = e instanceof Error ? e.message : 'delete_operator_rule_failed'
   } finally {
     deletingRuleId.value = ''
   }

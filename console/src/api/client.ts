@@ -515,7 +515,8 @@ export async function deleteInstanceRule(instanceID: string, ruleID: string): Pr
     throw new Error('unauthorized')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('delete_rule_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'delete_rule_failed')
   }
 }
 
@@ -1490,7 +1491,8 @@ export async function deleteOperatorInstanceRule(
     { method: 'DELETE', headers: authHeaders() },
   )
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('delete_operator_rule_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'delete_operator_rule_failed')
   }
 }
 
