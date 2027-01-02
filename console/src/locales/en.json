@@ -317,6 +317,8 @@
     "rulesHint": "Origin address is the game server host:port on each forward rule, set by the customer (or you via impersonation) on the application manage page. This table is read-only; open the application name to add or edit rules.",
     "rulesEmpty": "No applications yet.",
     "quotasHeading": "Quotas and lifecycle",
+    "editQuotasHint": "Extend the expiry date to restore expired applications; adjust device and bandwidth limits here without returning to the list.",
+    "quotaSaveOk": "Quotas saved.",
     "rulesHeading": "Forward rules",
     "status": "Status",
     "statusActive": "Active",

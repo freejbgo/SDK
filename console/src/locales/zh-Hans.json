@@ -317,6 +317,8 @@
     "rulesHint": "源站地址是客户（或您代登后）在应用详情里为每条转发规则填写的游戏服 host:端口；本页只读汇总。点应用名称进入管理页可新增或修改规则。",
     "rulesEmpty": "暂无应用。",
     "quotasHeading": "配额与状态",
+    "editQuotasHint": "延长到期时间可恢复已过期应用；可在此调整设备数与带宽，无需返回列表。",
+    "quotaSaveOk": "配额已保存。",
     "rulesHeading": "转发规则",
     "status": "状态",
     "statusActive": "运行中",
