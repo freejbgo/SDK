@@ -1361,7 +1361,11 @@ export async function deleteOperatorInstance(id: string): Promise<void> {
   }
 }
 
-export type OperatorInstanceDetail = Instance & { customerLoginName: string; customerEmail: string }
+export type OperatorInstanceDetail = Instance & {
+  customerLoginName: string
+  customerEmail: string
+  nodeGroupId?: string | null
+}
 
 export async function getOperatorInstance(id: string): Promise<OperatorInstanceDetail> {
   const resp = await apiFetch(`/v1/operator/instances/${encodeURIComponent(id)}`, {

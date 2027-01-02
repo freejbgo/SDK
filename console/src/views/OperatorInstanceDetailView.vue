@@ -52,6 +52,15 @@
             {{ t('operatorInstances.bandwidthMbps') }}
             <input v-model.number="quotaForm.bandwidthMbps" type="number" min="1" required />
           </label>
+          <label>
+            {{ t('operatorInstances.nodeGroup') }}
+            <select v-model="quotaForm.nodeGroupId">
+              <option value="">{{ t('nodeGroups.publicOnly') }}</option>
+              <option v-for="g in dedicatedGroups" :key="g.id" :value="g.id">
+                {{ g.name }}
+              </option>
+            </select>
+          </label>
           <p v-if="quotaSaveError" class="error">{{ quotaSaveError }}</p>
           <p v-if="quotaSaveOk" class="success">{{ t('operatorInstances.quotaSaveOk') }}</p>
           <button type="submit" :disabled="savingQuotas">{{ t('operatorInstances.save') }}</button>
@@ -223,8 +232,10 @@ import {
   enableOperatorInstance,
   fetchBranding,
   getOperatorInstance,
+  listOperatorNodeGroups,
   patchOperatorInstance,
   listOperatorInstanceKeys,
+  type OperatorNodeGroup,
   listOperatorInstanceRules,
   revokeOperatorInstanceKey,
   deleteOperatorInstanceRule,
@@ -262,11 +273,15 @@ const lifecycleError = ref('')
 const savingQuotas = ref(false)
 const quotaSaveError = ref('')
 const quotaSaveOk = ref(false)
+const groups = ref<OperatorNodeGroup[]>([])
+const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 const quotaForm = reactive({
   expireAtLocal: '',
   deviceLimit: 1,
   bandwidthMbps: 1,
+  nodeGroupId: '',
 })
+const initialNodeGroupId = ref('')
 const revokingKeyId = ref('')
 const savingRuleId = ref('')
 const deletingRuleId = ref('')
@@ -393,6 +408,8 @@ function syncQuotaFormFromInstance() {
     : ''
   quotaForm.deviceLimit = inst.deviceLimit
   quotaForm.bandwidthMbps = inst.bandwidthMbps
+  quotaForm.nodeGroupId = inst.nodeGroupId ?? ''
+  initialNodeGroupId.value = inst.nodeGroupId ?? ''
 }
 
 async function onSaveQuotas() {
@@ -404,12 +421,22 @@ async function onSaveQuotas() {
   quotaSaveOk.value = false
   try {
     const expireAt = datetimeLocalValueToInstant(quotaForm.expireAtLocal, displayTimezone.value)
-    await patchOperatorInstance(instance.value.id, {
+    const patchBody: Parameters<typeof patchOperatorInstance>[1] = {
       expireAt,
       deviceLimit: quotaForm.deviceLimit,
       concurrencyLimit: quotaForm.deviceLimit,
       bandwidthMbps: quotaForm.bandwidthMbps,
-    })
+    }
+    const prevGroup = initialNodeGroupId.value
+    const nextGroup = quotaForm.nodeGroupId
+    if (nextGroup !== prevGroup) {
+      if (nextGroup === '') {
+        patchBody.clearNodeGroup = true
+      } else {
+        patchBody.nodeGroupId = nextGroup
+      }
+    }
+    await patchOperatorInstance(instance.value.id, patchBody)
     instance.value = await getOperatorInstance(instance.value.id)
     syncQuotaFormFromInstance()
     lifecycleError.value = ''
@@ -521,7 +548,9 @@ onMounted(async () => {
   }
   const id = String(route.params.id)
   try {
-    instance.value = await getOperatorInstance(id)
+    const [inst, nodeGroups] = await Promise.all([getOperatorInstance(id), listOperatorNodeGroups()])
+    instance.value = inst
+    groups.value = nodeGroups.items ?? []
     syncQuotaFormFromInstance()
     await reloadKeys()
     await reloadRules()
