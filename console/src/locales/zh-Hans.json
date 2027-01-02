@@ -75,7 +75,7 @@
     "enable": "启用",
     "delete": "删除",
     "loadMore": "下一页",
-    "enableExpired": "应用已过期，无法启用",
+    "enableExpired": "应用已过期。请联系运营延长到期时间，或在运营端编辑应用续期后再启用。",
     "enableInactive": "当前状态无法启用，请刷新页面后重试。",
     "enableCapReached": "无法启用：在用应用数已达上限，请先停用或删除其他应用，或联系运营提升配额。",
     "backToList": "返回应用列表",
