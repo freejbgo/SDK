@@ -516,6 +516,8 @@
     "backupLastSuccess": "上次成功備份",
     "backupRunNow": "立即備份",
     "backupRunFailed": "備份失敗，請檢查目錄權限與主控日誌。",
+    "backupRunDirectoryInvalid": "備份目錄須為絕對路徑（Docker 預設 /var/lib/shield/backups）。請先儲存設定再試。",
+    "backupRunPgDumpFailed": "pg_dump 執行失敗。請重建 control 映像（含 postgresql-client）並查看主控日誌。",
     "backupRunUnauthorized": "未登入或工作階段已過期，請重新登入後再試備份。"
   }
 }

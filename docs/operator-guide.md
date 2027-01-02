@@ -340,7 +340,7 @@ export SHIELD_CA='deploy/certs/proxy.crt'
 
 ### 数据库定时备份（可选）
 
-运营台 **设置 → 数据库备份** 可开启每日 `pg_dump` 全库备份（自定义格式 `.dump`），指定目录、每日执行时间（主控本地时区）与保留天数；也可 **立即备份**。Docker 部署默认把宿主机 `deploy/backups/` 挂到容器内 `/var/lib/shield/backups`（需可写）。
+运营台 **设置 → 数据库备份** 可开启每日 `pg_dump` 全库备份（自定义格式 `.dump`），指定目录、每日执行时间（主控本地时区）与保留天数；也可 **立即备份**（会先保存当前表单中的备份目录与时间，再执行 `pg_dump`）。`install.sh` 会创建可写的 `deploy/backups/`；compose 把它挂到容器内 `/var/lib/shield/backups`。control 镜像内需有 `postgresql-client`；升级源码后若备份报 `pg_dump` 失败，在 `deploy/` 下执行 `docker compose build control && docker compose up -d control`。
 
 ## 集成速查
 
