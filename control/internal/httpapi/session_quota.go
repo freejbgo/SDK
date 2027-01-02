@@ -15,7 +15,7 @@ func sessionQuotaAllowsNew(ctx context.Context, pool *pgxpool.Pool, instanceID u
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	d, err := loadSessionQuotaDecision(ctx, tx, instanceID, deviceKey)
+	d, err := applySessionQuotaInsert(ctx, tx, instanceID, deviceKey)
 	if err != nil {
 		return false, err
 	}

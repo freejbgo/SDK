@@ -21,14 +21,13 @@ func (d sessionQuotaDecision) allowsInsert() bool {
 	if limit <= 0 {
 		limit = d.concurrencyLimit
 	}
-	if d.replacedSameDevice {
-		return d.activeCount <= limit
-	}
-	if d.distinctDevices >= limit {
+	if limit <= 0 {
 		return false
 	}
-	nAfter := d.activeCount + 1
-	return nAfter <= limit
+	if d.replacedSameDevice {
+		return true
+	}
+	return d.distinctDevices < limit
 }
 
 func readInstanceQuotaLimits(ctx context.Context, tx pgx.Tx, instanceID uuid.UUID) (deviceLimit, concurrencyLimit int, err error) {

@@ -5,6 +5,9 @@
         <h1>{{ title }}</h1>
       </header>
       <section class="panel">
+      <p v-if="instanceQuota" class="hint">
+        {{ t('instances.quotaSummary', { count: instanceQuota.count, limit: instanceQuota.limit }) }}
+      </p>
       <p v-if="createError" class="error">{{ createError }}</p>
       <form class="create" @submit.prevent="onCreate">
         <label>
@@ -101,6 +104,7 @@ const creating = ref(false)
 const createError = ref('')
 const busyId = ref('')
 const enableError = ref(false)
+const instanceQuota = ref<{ count: number; limit: number } | null>(null)
 
 function statusLabel(status: string) {
   const key = `instances.statusValues.${status}` as const
@@ -112,6 +116,7 @@ async function loadList(reset: boolean) {
   const data = await listInstances(reset ? undefined : nextCursor.value || undefined)
   if (reset) {
     items.value = data.items
+    instanceQuota.value = data.instanceQuota ?? null
   } else {
     items.value = [...items.value, ...data.items]
   }
