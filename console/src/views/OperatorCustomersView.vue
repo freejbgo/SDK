@@ -41,6 +41,7 @@
         <p v-else-if="createError === 'email_taken'" class="error">{{ t('customers.createEmailTaken') }}</p>
         <p v-else-if="createError" class="error">{{ t('customers.createAccountFailed') }}</p>
       </section>
+      <p v-if="actionError" class="error">{{ actionError }}</p>
       <div v-if="customers.length" class="table-wrap">
       <table class="list">
         <thead>
@@ -186,6 +187,23 @@ const createEmail = ref('')
 const createPassword = ref('')
 const creatingAccount = ref(false)
 const createError = ref('')
+const actionError = ref('')
+
+function showCustomerActionError(e: unknown) {
+  if (e instanceof Error && e.message === 'max_instances_below_usage') {
+    window.alert(t('customers.maxInstancesBelowUsage'))
+    return
+  }
+  if (e instanceof Error && e.message === 'invalid_body') {
+    actionError.value = t('customers.defaultsInvalid')
+    return
+  }
+  if (e instanceof Error && e.message === 'not_found') {
+    actionError.value = t('customers.actionNotFound')
+    return
+  }
+  actionError.value = t('customers.actionFailed')
+}
 
 async function onCreateAccount() {
   if (creatingAccount.value) {
@@ -254,9 +272,12 @@ async function onEditInstanceLimit(c: OperatorCustomer) {
       return
     }
     busyId.value = c.id
+    actionError.value = ''
     try {
       await clearOperatorCustomerMaxInstances(c.id)
       await reload()
+    } catch (e) {
+      showCustomerActionError(e)
     } finally {
       busyId.value = ''
     }
@@ -268,13 +289,12 @@ async function onEditInstanceLimit(c: OperatorCustomer) {
     return
   }
   busyId.value = c.id
+  actionError.value = ''
   try {
     await patchOperatorCustomerMaxInstances(c.id, maxInstances)
     await reload()
   } catch (e) {
-    if (e instanceof Error && e.message === 'max_instances_below_usage') {
-      window.alert(t('customers.maxInstancesBelowUsage'))
-    }
+    showCustomerActionError(e)
   } finally {
     busyId.value = ''
   }
@@ -339,6 +359,7 @@ async function onEditDefaults(c: OperatorCustomer) {
     return
   }
   busyId.value = c.id
+  actionError.value = ''
   try {
     await patchOperatorCustomerNewInstanceDefaults(c.id, {
       trialDays,
@@ -346,6 +367,8 @@ async function onEditDefaults(c: OperatorCustomer) {
       bandwidthMbps,
     })
     await reload()
+  } catch (e) {
+    showCustomerActionError(e)
   } finally {
     busyId.value = ''
   }
@@ -397,9 +420,12 @@ async function onClearDefaults(id: string) {
     return
   }
   busyId.value = id
+  actionError.value = ''
   try {
     await clearOperatorCustomerNewInstanceDefaults(id)
     await reload()
+  } catch (e) {
+    showCustomerActionError(e)
   } finally {
     busyId.value = ''
   }
@@ -429,9 +455,12 @@ onMounted(async () => {
 
 async function onFreeze(id: string) {
   busyId.value = id
+  actionError.value = ''
   try {
     await patchOperatorCustomerStatus(id, 'frozen')
     await reload()
+  } catch (e) {
+    showCustomerActionError(e)
   } finally {
     busyId.value = ''
   }
@@ -439,9 +468,12 @@ async function onFreeze(id: string) {
 
 async function onUnfreeze(id: string) {
   busyId.value = id
+  actionError.value = ''
   try {
     await patchOperatorCustomerStatus(id, 'active')
     await reload()
+  } catch (e) {
+    showCustomerActionError(e)
   } finally {
     busyId.value = ''
   }
@@ -472,9 +504,12 @@ async function onDelete(id: string, email: string) {
     return
   }
   busyId.value = id
+  actionError.value = ''
   try {
     await deleteOperatorCustomer(id)
     await reload()
+  } catch (e) {
+    showCustomerActionError(e)
   } finally {
     busyId.value = ''
   }

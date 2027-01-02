@@ -758,8 +758,9 @@ export async function patchOperatorCustomerNewInstanceDefaults(
   if (resp.status === 404) {
     throw new Error('not_found')
   }
-  if (resp.status !== 204) {
-    throw new Error('patch_customer_defaults_failed')
+  if (resp.status !== 204 && !resp.ok) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'patch_customer_defaults_failed')
   }
 }
 
@@ -784,20 +785,9 @@ export async function patchOperatorCustomerMaxInstances(
   if (resp.status === 404) {
     throw new Error('not_found')
   }
-  if (resp.status === 400) {
-    try {
-      const err = (await resp.json()) as { error?: { code?: string } }
-      if (err.error?.code === 'max_instances_below_usage') {
-        throw new Error('max_instances_below_usage')
-      }
-    } catch (e) {
-      if (e instanceof Error && e.message === 'max_instances_below_usage') {
-        throw e
-      }
-    }
-  }
-  if (resp.status !== 204) {
-    throw new Error('patch_customer_max_instances_failed')
+  if (resp.status !== 204 && !resp.ok) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'patch_customer_max_instances_failed')
   }
 }
 
@@ -819,8 +809,9 @@ export async function clearOperatorCustomerMaxInstances(customerID: string): Pro
   if (resp.status === 404) {
     throw new Error('not_found')
   }
-  if (resp.status !== 204) {
-    throw new Error('clear_customer_max_instances_failed')
+  if (resp.status !== 204 && !resp.ok) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'clear_customer_max_instances_failed')
   }
 }
 
@@ -842,8 +833,9 @@ export async function clearOperatorCustomerNewInstanceDefaults(customerID: strin
   if (resp.status === 404) {
     throw new Error('not_found')
   }
-  if (resp.status !== 204) {
-    throw new Error('clear_customer_defaults_failed')
+  if (resp.status !== 204 && !resp.ok) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'clear_customer_defaults_failed')
   }
 }
 
@@ -868,8 +860,9 @@ export async function patchOperatorCustomerStatus(
   if (resp.status === 404) {
     throw new Error('not_found')
   }
-  if (resp.status !== 204) {
-    throw new Error('patch_customer_failed')
+  if (resp.status !== 204 && !resp.ok) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'patch_customer_failed')
   }
 }
 
@@ -935,8 +928,9 @@ export async function deleteOperatorCustomer(customerID: string): Promise<void> 
   if (resp.status === 404) {
     throw new Error('not_found')
   }
-  if (resp.status !== 204) {
-    throw new Error('delete_customer_failed')
+  if (resp.status !== 204 && !resp.ok) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'delete_customer_failed')
   }
 }
 
@@ -1553,7 +1547,8 @@ export async function patchOperatorInstance(
     throw new Error('forbidden')
   }
   if (!resp.ok) {
-    throw new Error('patch_operator_instance_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'patch_operator_instance_failed')
   }
   const out = (await resp.json()) as {
     id: string
