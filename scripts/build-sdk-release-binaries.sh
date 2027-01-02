@@ -16,8 +16,22 @@ export GOTOOLCHAIN="${GOTOOLCHAIN:-go1.26.12}"
 export CGO_ENABLED=1
 
 ldflags=""
+append_ldflag() {
+  # shellcheck disable=SC2120
+  if [ -n "${1:-}" ]; then
+    if [ -n "$ldflags" ]; then
+      ldflags="$ldflags $1"
+    else
+      ldflags="$1"
+    fi
+  fi
+}
 if [ -n "${SHIELD_SDK_SESSION_URL:-}" ]; then
-  ldflags="-X shield/sdk-core.SessionURL=${SHIELD_SDK_SESSION_URL}"
+  append_ldflag "-X shield/sdk-core.SessionURL=${SHIELD_SDK_SESSION_URL}"
+fi
+if [ -n "${SHIELD_SDK_VERSION:-}" ]; then
+  ver="${SHIELD_SDK_VERSION#v}"
+  append_ldflag "-X shield/sdk-core.Version=${ver}"
 fi
 
 sdk_core="$root/sdk-core"

@@ -9,21 +9,21 @@
 | 合并 | `main` 含 `sdk-release.yml` |
 | 触发 | **打 `v*`** 或 Actions 里 **workflow_dispatch**（推送 `main` 不跑全平台编包，省 Actions 额度） |
 | 产物 | Actions → **SDK unified pack** → `shield-sdk-unified` |
-| Release | 打 `v*` 标签（如 `v1.0.0`）触发上传 `shield-sdk.zip` + `shield-sdk.json`（`version` 字段 = 标签名） |
+| Release | 打 `v*` 标签（当前客户线 **v3.0.0**）触发上传 `shield-sdk.zip` + `shield-sdk.json`（`version` 字段 = 标签名，如 `v3.0.0`） |
 
 Actions 可暂时关闭以便开发；**上线前打开**并打 `v*`。包内须有 **`docs/sdk-integration-guide.md`（唯一长文档，给客户对接用）**、各平台简短 `README.txt` / 引擎 README、移动库与各引擎目录；**不**再打包仓库内的 `platform-integration.md`、施工/P 表等研发文档。
 
 ```bash
-git tag -a v1.0.0 -m "Shield unified SDK 1.0"
-git push origin v1.0.0
+git tag -a v3.0.0 -m "Shield unified SDK 3.0.0"
+git push origin v3.0.0
 ```
 
-装主控时设置 `SHIELD_SDK_RELEASE_TAG=v1.0.0`，与 Release 中 `shield-sdk.json` 的 `version` 一致。
+装主控时设置 `SHIELD_SDK_RELEASE_TAG=v3.0.0`，与 Release 中 `shield-sdk.json` 的 `version` 一致。发版说明见 [sdk-release-notes-v3.0.0.md](sdk-release-notes-v3.0.0.md)。
 
 ## 2. 安装主控（唯一生产路径）
 
 ```bash
-export SHIELD_SDK_RELEASE_TAG=v1.0.0   # 可选
+export SHIELD_SDK_RELEASE_TAG=v3.0.0   # 可选
 # export SHIELD_SDK_PREFETCH_URL=https://内网/shield-sdk.zip   # 内网/离线
 
 curl -fsSL .../install.sh | bash
