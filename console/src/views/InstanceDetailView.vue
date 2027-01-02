@@ -442,10 +442,19 @@ onMounted(async () => {
   const id = String(route.params.id)
   try {
     instance.value = await getInstance(id)
-    await reloadKeys()
-    await reloadRules()
   } catch {
     await router.replace('/instances')
+    return
+  }
+  try {
+    await reloadKeys()
+  } catch {
+    // instance loaded; keys list may be stale
+  }
+  try {
+    await reloadRules()
+  } catch {
+    // instance loaded; rules list may be stale
   }
 })
 
