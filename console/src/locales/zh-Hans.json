@@ -85,6 +85,7 @@
     "keysHeading": "密钥",
     "createKey": "创建密钥",
     "keyCreateFailed": "创建密钥失败，请确认应用处于可运行状态后重试。",
+    "keyRevokeFailed": "吊销密钥失败，请刷新页面后重试。",
     "keyRevealWarning": "完整密钥仅在本次创建成功后显示一次（与常见云 API Key 相同）。请立即复制并妥善保存；刷新或离开本页后无法再次查看。下方列表中的「前缀」仅用于辨认是哪条密钥。",
     "keyCopy": "复制完整密钥",
     "keyCopied": "已复制",
@@ -334,6 +335,8 @@
     "backToInstances": "返回应用列表",
     "delete": "删除应用",
     "deleteConfirm": "确定删除应用「{name}」及其密钥与规则？",
+    "deleteFailed": "删除应用失败，请刷新列表后重试。",
+    "deleteNotFound": "未找到该应用，可能已被删除。",
     "selectCustomer": "客户",
     "selectCustomerPlaceholder": "请选择…",
     "createFailed": "创建失败（名称可能已占用）。"

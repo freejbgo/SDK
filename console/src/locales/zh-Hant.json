@@ -85,6 +85,7 @@
     "keysHeading": "密鑰",
     "createKey": "建立密鑰",
     "keyCreateFailed": "建立密鑰失敗，請確認應用處於可執行狀態後重試。",
+    "keyRevokeFailed": "吊銷密鑰失敗，請重新整理頁面後重試。",
     "keyRevealWarning": "完整密鑰僅在本次建立成功後顯示一次（與常見雲 API Key 相同）。請立即複製並妥善保存；重新整理或離開本頁後無法再次查看。下方列表中的「前綴」僅用於辨認是哪條密鑰。",
     "keyCopy": "複製完整密鑰",
     "keyCopied": "已複製",
@@ -334,6 +335,8 @@
     "backToInstances": "返回應用列表",
     "delete": "刪除應用",
     "deleteConfirm": "確定刪除應用「{name}」及其密鑰與規則？",
+    "deleteFailed": "刪除應用失敗，請重新整理清單後重試。",
+    "deleteNotFound": "找不到該應用，可能已被刪除。",
     "selectCustomer": "客戶",
     "selectCustomerPlaceholder": "請選擇…",
     "createFailed": "建立失敗（名稱可能已佔用）。"
