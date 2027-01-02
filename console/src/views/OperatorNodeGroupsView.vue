@@ -38,14 +38,15 @@
           </label>
           <button type="submit" :disabled="creating">{{ t('nodeGroups.create') }}</button>
         </form>
-        <p v-if="createError" class="error">{{ t('nodeGroups.createFailed') }}</p>
+        <p v-if="listLoadError" class="error">{{ listLoadError }}</p>
+        <p v-if="createErrorMessage" class="error">{{ createErrorMessage }}</p>
       </section>
     </main>
   </AppShell>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import {
@@ -64,8 +65,19 @@ const title = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const loading = ref(true)
 const creating = ref(false)
-const createError = ref(false)
+const createErrorCode = ref('')
+const listLoadError = ref('')
 const newGroupName = ref('')
+
+const createErrorMessage = computed(() => {
+  if (!createErrorCode.value) {
+    return ''
+  }
+  if (createErrorCode.value === 'name_taken') {
+    return t('nodeGroups.nameTaken')
+  }
+  return t('nodeGroups.createFailed')
+})
 
 async function reload() {
   const data = await listOperatorNodeGroups()
@@ -81,13 +93,14 @@ async function onCreateGroup() {
     return
   }
   creating.value = true
-  createError.value = false
+  createErrorCode.value = ''
   try {
     await createOperatorNodeGroup(name)
     newGroupName.value = ''
     await reload()
-  } catch {
-    createError.value = true
+    listLoadError.value = ''
+  } catch (e) {
+    createErrorCode.value = e instanceof Error ? e.message : 'create_node_group_failed'
   } finally {
     creating.value = false
   }
@@ -112,6 +125,9 @@ onMounted(async () => {
   }
   try {
     await reload()
+    listLoadError.value = ''
+  } catch {
+    listLoadError.value = t('nodeGroups.loadFailed')
   } finally {
     loading.value = false
   }
