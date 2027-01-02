@@ -260,7 +260,16 @@ async function loadMore() {
   if (!nextCursor.value) {
     return
   }
-  await loadList(false)
+  actionError.value = ''
+  try {
+    await loadList(false)
+  } catch (e) {
+    if (e instanceof Error && e.message === 'unauthorized') {
+      await router.replace('/login')
+      return
+    }
+    actionError.value = t('instances.actionFailed')
+  }
 }
 </script>
 
