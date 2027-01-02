@@ -60,7 +60,7 @@
                 {{ t('operatorInstances.edit') }}
               </button>
               <button
-                v-if="inst.status === 'active'"
+                v-if="instanceShowsDisable(inst)"
                 type="button"
                 :disabled="busyId === inst.id"
                 @click="onDisable(inst.id)"
@@ -68,7 +68,7 @@
                 {{ t('operatorInstances.disable') }}
               </button>
               <button
-                v-else-if="inst.status === 'disabled' || inst.status === 'expired'"
+                v-else-if="instanceShowsEnable(inst)"
                 type="button"
                 :disabled="busyId === inst.id"
                 @click="onEnable(inst.id)"
@@ -279,6 +279,23 @@ function instanceGroupLabel(inst: OperatorInstance): string {
 
 function instanceUIStatus(inst: OperatorInstance): string {
   return inst.displayStatus ?? inst.status
+}
+
+function instanceShowsDisable(inst: OperatorInstance): boolean {
+  if (inst.status !== 'active') {
+    return false
+  }
+  return instanceUIStatus(inst) === 'active'
+}
+
+function instanceShowsEnable(inst: OperatorInstance): boolean {
+  if (inst.status === 'disabled' || inst.status === 'expired') {
+    return true
+  }
+  if (inst.status === 'active') {
+    return instanceUIStatus(inst) === 'expired'
+  }
+  return false
 }
 
 function statusLabel(status: string): string {

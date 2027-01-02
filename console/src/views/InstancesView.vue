@@ -43,7 +43,7 @@
             <td>{{ row.bandwidthMbps }}</td>
             <td class="actions">
               <button
-                v-if="row.status === 'active'"
+                v-if="instanceShowsDisable(row)"
                 type="button"
                 :disabled="busyId === row.id"
                 @click="onDisable(row.id)"
@@ -51,7 +51,7 @@
                 {{ t('instances.disable') }}
               </button>
               <button
-                v-if="row.status === 'disabled' || row.status === 'expired'"
+                v-if="instanceShowsEnable(row)"
                 type="button"
                 :disabled="busyId === row.id"
                 @click="onEnable(row.id)"
@@ -111,6 +111,24 @@ const instanceQuota = ref<{ count: number; limit: number } | null>(null)
 
 function instanceUIStatus(row: Instance) {
   return row.displayStatus ?? row.status
+}
+
+/** Align action buttons with displayStatus (past-due active shows Expired + Enable, not Disable only). */
+function instanceShowsDisable(row: Instance): boolean {
+  if (row.status !== 'active') {
+    return false
+  }
+  return instanceUIStatus(row) === 'active'
+}
+
+function instanceShowsEnable(row: Instance): boolean {
+  if (row.status === 'disabled' || row.status === 'expired') {
+    return true
+  }
+  if (row.status === 'active') {
+    return instanceUIStatus(row) === 'expired'
+  }
+  return false
 }
 
 function statusLabel(status: string) {

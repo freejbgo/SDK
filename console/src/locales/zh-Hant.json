@@ -75,7 +75,7 @@
     "enable": "啟用",
     "delete": "刪除",
     "loadMore": "下一頁",
-    "enableExpired": "應用已過期，無法啟用",
+    "enableExpired": "應用已過期。請聯繫營運延長到期時間，或在營運端編輯應用續期後再啟用。",
     "enableInactive": "目前狀態無法啟用，請重新整理頁面後重試。",
     "enableCapReached": "無法啟用：在用應用數已達上限，請先停用或刪除其他應用，或聯絡營運提升配額。",
     "backToList": "返回應用列表",

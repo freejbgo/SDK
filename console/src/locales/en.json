@@ -75,7 +75,7 @@
     "enable": "Enable",
     "delete": "Delete",
     "loadMore": "Next page",
-    "enableExpired": "This application has expired and cannot be enabled",
+    "enableExpired": "This application has expired. Ask your operator to extend the expiry date, or renew it from the operator console.",
     "enableInactive": "Cannot enable in the current state. Refresh the page and try again.",
     "enableCapReached": "Cannot enable: the active application count is already at the limit. Disable or delete another application first, or ask your operator to raise the quota.",
     "backToList": "Back to applications",
