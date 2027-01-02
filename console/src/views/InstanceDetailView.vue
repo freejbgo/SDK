@@ -5,6 +5,30 @@
         <RouterLink to="/instances">{{ t('instances.backToList') }}</RouterLink>
       </p>
       <h1>{{ instance?.name ?? '…' }}</h1>
+      <p v-if="instance" class="instance-summary hint">
+        {{ t('instances.status') }}: {{ statusLabel(instanceUIStatus(instance)) }}
+        ·
+        {{ t('instances.expireAt') }}: {{ formatInstant(instance.expireAt, displayTimezone, locale) }}
+      </p>
+      <p v-if="lifecycleError" class="error">{{ lifecycleError }}</p>
+      <p v-if="instance && (instanceShowsDisable(instance) || instanceShowsEnable(instance))" class="lifecycle-actions">
+        <button
+          v-if="instanceShowsDisable(instance)"
+          type="button"
+          :disabled="lifecycleBusy"
+          @click="onDetailDisable"
+        >
+          {{ t('instances.disable') }}
+        </button>
+        <button
+          v-if="instanceShowsEnable(instance)"
+          type="button"
+          :disabled="lifecycleBusy"
+          @click="onDetailEnable"
+        >
+          {{ t('instances.enable') }}
+        </button>
+      </p>
       <InstanceUuidPanel v-if="instance" :instance-id="instance.id" />
       <InstanceIPAccessPanel
         v-if="instance"
@@ -172,6 +196,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   createInstanceKey,
   createInstanceRule,
+  disableInstance,
+  enableInstance,
   fetchBranding,
   getInstance,
   listInstanceKeys,
@@ -203,6 +229,8 @@ const revealedKey = ref('')
 const revealedKeyInput = ref<HTMLInputElement | null>(null)
 const keyCopyLabel = ref('')
 const creatingKey = ref(false)
+const lifecycleBusy = ref(false)
+const lifecycleError = ref('')
 const revokingKeyId = ref('')
 const savingRuleId = ref('')
 const deletingRuleId = ref('')
@@ -267,6 +295,77 @@ const keyCreateErrorMessage = computed(() => {
   }
   return t('instances.keyCreateFailed')
 })
+
+function instanceUIStatus(row: Instance) {
+  return row.displayStatus ?? row.status
+}
+
+function statusLabel(status: string) {
+  const key = `instances.statusValues.${status}` as const
+  const translated = t(key)
+  return translated === key ? status : translated
+}
+
+function instanceShowsDisable(row: Instance): boolean {
+  if (row.status !== 'active') {
+    return false
+  }
+  return instanceUIStatus(row) === 'active'
+}
+
+function instanceShowsEnable(row: Instance): boolean {
+  if (row.status === 'disabled' || row.status === 'expired') {
+    return true
+  }
+  if (row.status === 'active') {
+    return instanceUIStatus(row) === 'expired'
+  }
+  return false
+}
+
+async function onDetailDisable() {
+  if (!instance.value || lifecycleBusy.value) {
+    return
+  }
+  lifecycleBusy.value = true
+  lifecycleError.value = ''
+  try {
+    await disableInstance(instance.value.id)
+    instance.value = await getInstance(instance.value.id)
+  } catch (e) {
+    if (e instanceof Error && e.message === 'instance_inactive') {
+      lifecycleError.value = t('instances.disableInactive')
+    } else {
+      lifecycleError.value = t('instances.actionFailed')
+    }
+  } finally {
+    lifecycleBusy.value = false
+  }
+}
+
+async function onDetailEnable() {
+  if (!instance.value || lifecycleBusy.value) {
+    return
+  }
+  lifecycleBusy.value = true
+  lifecycleError.value = ''
+  try {
+    await enableInstance(instance.value.id)
+    instance.value = await getInstance(instance.value.id)
+  } catch (err) {
+    if (err instanceof Error && err.message === 'instance_cap_reached') {
+      lifecycleError.value = t('instances.enableCapReached')
+    } else if (err instanceof Error && err.message === 'instance_expired') {
+      lifecycleError.value = t('instances.enableExpired')
+    } else if (err instanceof Error && err.message === 'instance_inactive') {
+      lifecycleError.value = t('instances.enableInactive')
+    } else {
+      lifecycleError.value = t('instances.actionFailed')
+    }
+  } finally {
+    lifecycleBusy.value = false
+  }
+}
 
 const instanceOperational = computed(() => {
   const inst = instance.value
