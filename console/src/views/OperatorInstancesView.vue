@@ -34,8 +34,8 @@
             <th>{{ t('operatorInstances.instanceName') }}</th>
             <th>{{ t('operatorInstances.status') }}</th>
             <th>{{ t('operatorInstances.expireAt') }}</th>
-            <th>{{ t('operatorInstances.deviceLimit') }}</th>
-            <th>{{ t('operatorInstances.concurrencyLimit') }}</th>
+            <th :title="t('instances.quotaDeviceHint')">{{ t('operatorInstances.deviceLimit') }}</th>
+            <th :title="t('instances.quotaConcurrencyHint')">{{ t('operatorInstances.concurrencyLimit') }}</th>
             <th>{{ t('operatorInstances.bandwidthMbps') }}</th>
             <th>{{ t('operatorInstances.nodeGroup') }}</th>
             <th>{{ t('operatorInstances.actions') }}</th>

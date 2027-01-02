@@ -250,7 +250,7 @@ curl -fsSL https://github.com/freejbgo/SDK/raw/main/node.sh -o node.sh && chmod 
 | **`POST /v1/auth/login` 限流** | 同一客户端 IP **30 次 / 60s**；同一 **loginName** **15 次 / 60s**；超出 **429**（先于未授权响应，减轻撞库/NAT 下单账号刷接口）。 |
 | **`POST /v1/auth/register` 限流** | 同一客户端 IP **30 次 / 60s**；超出 **429**（在注册开关检查之前计数，减轻批量开户）。 |
 | **`POST /v1/auth/forgot-password` 限流** | 同一 IP **10 次 / 60s**；同一归一化邮箱 **3 次 / 小时**；超出 **429**。 |
-| **实例 deviceLimit / concurrencyLimit** | **两指标独立**：`deviceLimit` = 未过期会话里 **不同设备**（`device_key`，默认由 `platform` + 引导可见客户端 IP 得出；请求体可选 `deviceId` 区分同 NAT 多开）的个数；`concurrencyLimit` = 未过期会话 **行数**（并发引导槽位）。任一达限则新引导 **code 0**。同一 `device_key` 再次引导会替换旧行，不占新设备名额。释放：证书到期（约 1h）、**`POST /v1/session/release`**，或 SDK **`Stop`/重 `Init`**。 |
+| **实例配额（控制台：防御目标数 / 日活上限）** | 与官网 SDK 套餐用语一致：**防御目标数** = `device_limit`（未过期会话里 **不同设备** / `device_key`，默认 `platform`+客户端 IP，可选 `deviceId`）；**日活上限** = `concurrency_limit`（未过期会话 **行数**，同时在线引导槽位，**非自然日去重**）。两项独立，任一达限新引导 **code 0**。同 `device_key` 再次引导替换旧行，不占新防御目标名额。释放：证书约 1h 过期、**`POST /v1/session/release`** 或 SDK **Stop/重 Init**。系统设置 **试用防御目标数 / 试用日活上限** 为新客户首实例默认值。 |
 | **带宽 Mbps** | 仅展示，**不**在隧道上限速切断。 |
 | **运营止血** | **停用实例**、**吊销密钥**、**冻结客户**。 |
 

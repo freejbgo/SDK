@@ -21,8 +21,8 @@
             <th>{{ t('instances.name') }}</th>
             <th>{{ t('instances.status') }}</th>
             <th>{{ t('instances.expireAt') }}</th>
-            <th>{{ t('instances.deviceLimit') }}</th>
-            <th>{{ t('instances.concurrencyLimit') }}</th>
+            <th :title="t('instances.quotaDeviceHint')">{{ t('instances.deviceLimit') }}</th>
+            <th :title="t('instances.quotaConcurrencyHint')">{{ t('instances.concurrencyLimit') }}</th>
             <th>{{ t('instances.bandwidthMbps') }}</th>
             <th>{{ t('instances.actions') }}</th>
           </tr>
