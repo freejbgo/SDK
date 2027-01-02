@@ -369,20 +369,27 @@ func handleEnableInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
 			return
 		}
+		customerID, parseErr := uuid.Parse(sess.UserID)
+		if parseErr != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
 		if status == "disabled" {
-			customerID, parseErr := uuid.Parse(sess.UserID)
-			if parseErr != nil {
-				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
-				return
-			}
-			if err := assertCustomerHasInstanceCapRoom(r.Context(), pool, customerID); err != nil {
+			err = activateDisabledInstance(r.Context(), pool, customerID, instanceID)
+			if err != nil {
 				if errors.Is(err, errInstanceCapReached) {
 					writeJSONError(w, http.StatusForbidden, "instance_cap_reached", "instance cap reached")
+					return
+				}
+				if errors.Is(err, pgx.ErrNoRows) {
+					writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
 					return
 				}
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
+			w.WriteHeader(http.StatusNoContent)
+			return
 		}
 
 		_, err = pool.Exec(r.Context(), `

@@ -251,14 +251,21 @@ func handlePostOperatorInstanceEnable(pool *pgxpool.Pool, rdb *redis.Client) htt
 			return
 		}
 		if status == "disabled" {
-			if err := assertCustomerHasInstanceCapRoom(ctx, pool, customerID); err != nil {
+			if err := activateDisabledInstance(ctx, pool, customerID, instanceID); err != nil {
 				if errors.Is(err, errInstanceCapReached) {
 					writeJSONError(w, http.StatusForbidden, "instance_cap_reached", "instance cap reached")
+					return
+				}
+				if errors.Is(err, pgx.ErrNoRows) {
+					writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
 					return
 				}
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
+			writeOperatorAudit(ctx, pool, sess.UserID, "instance.enable", "instance", instanceID.String(), nil)
+			w.WriteHeader(http.StatusNoContent)
+			return
 		}
 		_, err = pool.Exec(ctx, `UPDATE instances SET status = 'active' WHERE id = $1`, instanceID)
 		if err != nil {

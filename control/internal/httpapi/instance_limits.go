@@ -20,17 +20,37 @@ const countInstancesTowardCapSQL = `
 	  AND expire_at > now()
 `
 
-// assertCustomerHasInstanceCapRoom is the cap gate for enable-from-disabled (same limit as create).
-func assertCustomerHasInstanceCapRoom(ctx context.Context, pool *pgxpool.Pool, customerID uuid.UUID) error {
+// activateDisabledInstanceTx enables one disabled instance if cap allows (same tx as cap check).
+func activateDisabledInstanceTx(ctx context.Context, tx pgx.Tx, customerID, instanceID uuid.UUID) error {
+	if err := assertCanCreateInstanceTx(ctx, tx, customerID); err != nil {
+		return err
+	}
+	var updated uuid.UUID
+	err := tx.QueryRow(ctx, `
+		UPDATE instances SET status = 'active'
+		WHERE id = $1 AND customer_id = $2 AND status = 'disabled' AND expire_at > now()
+		RETURNING id
+	`, instanceID, customerID).Scan(&updated)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return pgx.ErrNoRows
+		}
+		return err
+	}
+	return nil
+}
+
+// activateDisabledInstance runs activateDisabledInstanceTx under a single committed transaction.
+func activateDisabledInstance(ctx context.Context, pool *pgxpool.Pool, customerID, instanceID uuid.UUID) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := assertCanCreateInstanceTx(ctx, tx, customerID); err != nil {
+	if err := activateDisabledInstanceTx(ctx, tx, customerID, instanceID); err != nil {
 		return err
 	}
-	return nil
+	return tx.Commit(ctx)
 }
 
 func effectiveMaxInstances(userMax *int, trialMax int) int {

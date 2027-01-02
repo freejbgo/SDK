@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sync"
 	"testing"
 )
 
@@ -99,6 +100,82 @@ func TestPostInstanceCapIgnoresPastDueActiveBeforeExpireScan(t *testing.T) {
 		t.Fatalf("create replacement: status %d", resp2.StatusCode)
 	}
 	resp2.Body.Close()
+}
+
+func TestConcurrentEnableAtMostOneExtraActive(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `UPDATE system_settings SET trial_max_instances = 1 WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+
+	rawA, _ := json.Marshal(map[string]string{"name": "en-a"})
+	respA := postInstance(t, srvURL, token, rawA)
+	if respA.StatusCode != http.StatusOK {
+		t.Fatalf("create en-a: %d", respA.StatusCode)
+	}
+	respA.Body.Close()
+	var idA string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM instances WHERE name = 'en-a'`).Scan(&idA); err != nil {
+		t.Fatalf("id a: %v", err)
+	}
+	disableA := postDisableInstance(t, srvURL, token, idA)
+	if disableA.StatusCode != http.StatusNoContent {
+		t.Fatalf("disable a: %d", disableA.StatusCode)
+	}
+	disableA.Body.Close()
+
+	rawB, _ := json.Marshal(map[string]string{"name": "en-b"})
+	respB := postInstance(t, srvURL, token, rawB)
+	if respB.StatusCode != http.StatusOK {
+		t.Fatalf("create en-b: %d", respB.StatusCode)
+	}
+	respB.Body.Close()
+	var idB string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM instances WHERE name = 'en-b'`).Scan(&idB); err != nil {
+		t.Fatalf("id b: %v", err)
+	}
+	disableB := postDisableInstance(t, srvURL, token, idB)
+	if disableB.StatusCode != http.StatusNoContent {
+		t.Fatalf("disable b: %d", disableB.StatusCode)
+	}
+	disableB.Body.Close()
+
+	ids := []string{idA, idB}
+
+	var wg sync.WaitGroup
+	var okCount int
+	var mu sync.Mutex
+	wg.Add(2)
+	for _, id := range ids {
+		id := id
+		go func() {
+			defer wg.Done()
+			resp := postEnableInstance(t, srvURL, token, id)
+			defer resp.Body.Close()
+			if resp.StatusCode == http.StatusNoContent {
+				mu.Lock()
+				okCount++
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+
+	var active int
+	if err := pool.QueryRow(ctx, `
+		SELECT COUNT(*)::int FROM instances
+		WHERE status = 'active' AND expire_at > now()
+	`).Scan(&active); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if active > 1 {
+		t.Fatalf("active=%d want <= 1", active)
+	}
+	if okCount > 1 {
+		t.Fatalf("enable successes=%d want <= 1", okCount)
+	}
 }
 
 func TestEnableInstanceBlockedAtCap(t *testing.T) {
