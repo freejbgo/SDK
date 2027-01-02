@@ -1524,6 +1524,16 @@ export async function patchOperatorInstance(
     throw new Error('unauthorized')
   }
   if (resp.status === 403) {
+    try {
+      const body = (await resp.json()) as ApiErrorBody
+      if (body.error?.code === 'instance_cap_reached') {
+        throw new Error('instance_cap_reached')
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'instance_cap_reached') {
+        throw e
+      }
+    }
     throw new Error('forbidden')
   }
   if (!resp.ok) {

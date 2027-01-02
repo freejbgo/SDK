@@ -147,7 +147,30 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 		}
 
 		if hasQuota {
-			_, err = pool.Exec(ctx, `
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			defer func() { _ = tx.Rollback(ctx) }()
+			if newStatus == "active" && status != "active" {
+				var customerID uuid.UUID
+				if err := tx.QueryRow(ctx, `
+					SELECT customer_id FROM instances WHERE id = $1 FOR UPDATE
+				`, instanceID).Scan(&customerID); err != nil {
+					writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+					return
+				}
+				if err := assertCanCreateInstanceTx(ctx, tx, customerID); err != nil {
+					if errors.Is(err, errInstanceCapReached) {
+						writeJSONError(w, http.StatusForbidden, "instance_cap_reached", "instance cap reached")
+						return
+					}
+					writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+					return
+				}
+			}
+			_, err = tx.Exec(ctx, `
 				UPDATE instances SET
 					expire_at = $2,
 					device_limit = $3,
@@ -157,6 +180,10 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 				WHERE id = $1
 			`, instanceID, newExpire, deviceLimit, concurrencyLimit, bandwidthMbps, newStatus)
 			if err != nil {
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
+			if err := tx.Commit(ctx); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
@@ -250,25 +277,15 @@ func handlePostOperatorInstanceEnable(pool *pgxpool.Pool, rdb *redis.Client) htt
 			writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
 			return
 		}
-		if status == "disabled" {
-			if err := activateDisabledInstance(ctx, pool, customerID, instanceID); err != nil {
-				if errors.Is(err, errInstanceCapReached) {
-					writeJSONError(w, http.StatusForbidden, "instance_cap_reached", "instance cap reached")
-					return
-				}
-				if errors.Is(err, pgx.ErrNoRows) {
-					writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
-					return
-				}
-				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+		if err := activateInactiveInstance(ctx, pool, customerID, instanceID); err != nil {
+			if errors.Is(err, errInstanceCapReached) {
+				writeJSONError(w, http.StatusForbidden, "instance_cap_reached", "instance cap reached")
 				return
 			}
-			writeOperatorAudit(ctx, pool, sess.UserID, "instance.enable", "instance", instanceID.String(), nil)
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		_, err = pool.Exec(ctx, `UPDATE instances SET status = 'active' WHERE id = $1`, instanceID)
-		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+				return
+			}
 			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 			return
 		}

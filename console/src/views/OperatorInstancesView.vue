@@ -112,6 +112,7 @@
               </option>
             </select>
           </label>
+          <p v-if="editError" class="error">{{ editError }}</p>
           <p class="dialog-actions">
             <button type="button" @click="closeEdit">{{ t('operatorInstances.cancel') }}</button>
             <button type="submit" :disabled="savingEdit">{{ t('operatorInstances.save') }}</button>
@@ -187,6 +188,7 @@ const createName = ref('')
 const creating = ref(false)
 const createError = ref('')
 const enableError = ref('')
+const editError = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
 const busyId = ref('')
@@ -282,6 +284,7 @@ function statusLabel(status: string): string {
 }
 
 async function openEdit(inst: OperatorInstance) {
+  editError.value = ''
   editInst.value = inst
   const expireAt = inst.expireAt ?? ''
   editForm.value = {
@@ -310,6 +313,7 @@ async function onSaveEdit() {
     return
   }
   savingEdit.value = true
+  editError.value = ''
   const id = editInst.value.id
   busyId.value = id
   try {
@@ -332,6 +336,10 @@ async function onSaveEdit() {
     await patchOperatorInstance(id, patchBody)
     closeEdit()
     await reload()
+  } catch (err) {
+    if (err instanceof Error && err.message === 'instance_cap_reached') {
+      editError.value = t('instances.enableCapReached')
+    }
   } finally {
     savingEdit.value = false
     busyId.value = ''

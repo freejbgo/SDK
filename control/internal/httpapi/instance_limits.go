@@ -20,15 +20,17 @@ const countInstancesTowardCapSQL = `
 	  AND expire_at > now()
 `
 
-// activateDisabledInstanceTx enables one disabled instance if cap allows (same tx as cap check).
-func activateDisabledInstanceTx(ctx context.Context, tx pgx.Tx, customerID, instanceID uuid.UUID) error {
+// activateInactiveInstanceTx sets one disabled or expired (but unexpired) instance active if cap allows.
+func activateInactiveInstanceTx(ctx context.Context, tx pgx.Tx, customerID, instanceID uuid.UUID) error {
 	if err := assertCanCreateInstanceTx(ctx, tx, customerID); err != nil {
 		return err
 	}
 	var updated uuid.UUID
 	err := tx.QueryRow(ctx, `
 		UPDATE instances SET status = 'active'
-		WHERE id = $1 AND customer_id = $2 AND status = 'disabled' AND expire_at > now()
+		WHERE id = $1 AND customer_id = $2
+		  AND status IN ('disabled', 'expired')
+		  AND expire_at > now()
 		RETURNING id
 	`, instanceID, customerID).Scan(&updated)
 	if err != nil {
@@ -40,14 +42,14 @@ func activateDisabledInstanceTx(ctx context.Context, tx pgx.Tx, customerID, inst
 	return nil
 }
 
-// activateDisabledInstance runs activateDisabledInstanceTx under a single committed transaction.
-func activateDisabledInstance(ctx context.Context, pool *pgxpool.Pool, customerID, instanceID uuid.UUID) error {
+// activateInactiveInstance runs activateInactiveInstanceTx under a single committed transaction.
+func activateInactiveInstance(ctx context.Context, pool *pgxpool.Pool, customerID, instanceID uuid.UUID) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := activateDisabledInstanceTx(ctx, tx, customerID, instanceID); err != nil {
+	if err := activateInactiveInstanceTx(ctx, tx, customerID, instanceID); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

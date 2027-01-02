@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestPostInstanceRespectsTrialMaxInstances(t *testing.T) {
@@ -176,6 +179,75 @@ func TestConcurrentEnableAtMostOneExtraActive(t *testing.T) {
 	if okCount > 1 {
 		t.Fatalf("enable successes=%d want <= 1", okCount)
 	}
+}
+
+func TestOperatorPatchRenewExpiredBlockedAtCap(t *testing.T) {
+	pool, srvURL, opToken := setupOperatorHTTPServer(t)
+	ctx := context.Background()
+	enableRegistration(t, pool, ctx)
+	custToken := registerCustomer(t, srvURL, "cap-patch-renew@example.com")
+
+	if _, err := pool.Exec(ctx, `UPDATE system_settings SET trial_max_instances = 2 WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+	idA := createCustomerInstanceID(t, srvURL, custToken, "patch-cap-a")
+	idB := createCustomerInstanceID(t, srvURL, custToken, "patch-cap-b")
+
+	past := time.Now().UTC().Add(-48 * time.Hour)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'expired', expire_at = $2 WHERE id = $1`, uuid.MustParse(idB), past); err != nil {
+		t.Fatalf("expire b: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE system_settings SET trial_max_instances = 1 WHERE id = 1`); err != nil {
+		t.Fatalf("cap to 1: %v", err)
+	}
+
+	future := time.Now().UTC().Add(30 * 24 * time.Hour)
+	body, _ := json.Marshal(map[string]any{"expireAt": future.Format(time.RFC3339Nano)})
+	resp, _ := patchOperatorInstance(t, srvURL, opToken, idB, body)
+	assertAPIError(t, resp, http.StatusForbidden, "instance_cap_reached")
+
+	var statusB string
+	if err := pool.QueryRow(ctx, `SELECT status FROM instances WHERE id = $1`, uuid.MustParse(idB)).Scan(&statusB); err != nil {
+		t.Fatalf("status b: %v", err)
+	}
+	if statusB != "expired" {
+		t.Fatalf("status b should stay expired, got %q", statusB)
+	}
+	_ = idA
+}
+
+func TestEnableExpiredStatusBlockedAtCap(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `UPDATE system_settings SET trial_max_instances = 1 WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+	raw, _ := json.Marshal(map[string]string{"name": "expired-candidate"})
+	resp := postInstance(t, srvURL, token, raw)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("create first: %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	var renewedID string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM instances WHERE name = 'expired-candidate'`).Scan(&renewedID); err != nil {
+		t.Fatalf("id: %v", err)
+	}
+	future := time.Date(2099, 1, 1, 0, 0, 0, 0, time.UTC)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'expired', expire_at = $2 WHERE id = $1`, renewedID, future); err != nil {
+		t.Fatalf("mark expired: %v", err)
+	}
+
+	raw2, _ := json.Marshal(map[string]string{"name": "active-one"})
+	resp2 := postInstance(t, srvURL, token, raw2)
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("create second: %d", resp2.StatusCode)
+	}
+	resp2.Body.Close()
+
+	enableResp := postEnableInstance(t, srvURL, token, renewedID)
+	assertAPIError(t, enableResp, http.StatusForbidden, "instance_cap_reached")
 }
 
 func TestEnableInstanceBlockedAtCap(t *testing.T) {
