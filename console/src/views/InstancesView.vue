@@ -7,6 +7,7 @@
       <section class="panel">
       <p v-if="instanceQuota" class="hint">
         {{ t('instances.quotaSummary', { count: instanceQuota.count, limit: instanceQuota.limit }) }}
+        {{ t('instances.quotaSummaryHint') }}
       </p>
       <p v-if="createError" class="error">{{ createError }}</p>
       <form class="create" @submit.prevent="onCreate">
