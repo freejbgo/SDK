@@ -17,17 +17,18 @@ type sessionQuotaDecision struct {
 }
 
 func (d sessionQuotaDecision) allowsInsert() bool {
-	nAfter := d.activeCount + 1
+	limit := d.deviceLimit
+	if limit <= 0 {
+		limit = d.concurrencyLimit
+	}
 	if d.replacedSameDevice {
-		nAfter = d.activeCount
+		return d.activeCount <= limit
 	}
-	if nAfter > d.concurrencyLimit {
+	if d.distinctDevices >= limit {
 		return false
 	}
-	if !d.replacedSameDevice && d.distinctDevices >= d.deviceLimit {
-		return false
-	}
-	return true
+	nAfter := d.activeCount + 1
+	return nAfter <= limit
 }
 
 func readInstanceQuotaLimits(ctx context.Context, tx pgx.Tx, instanceID uuid.UUID) (deviceLimit, concurrencyLimit int, err error) {

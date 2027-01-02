@@ -73,6 +73,10 @@ func handlePostInstances(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc
 		}
 		out, err := insertInstanceForCustomer(r.Context(), pool, customerID, name)
 		if err != nil {
+			if errors.Is(err, errInstanceCapReached) {
+				writeJSONError(w, http.StatusForbidden, "instance_cap_reached", "instance cap reached")
+				return
+			}
 			if errors.Is(err, errInstanceNameTaken) {
 				writeJSONError(w, http.StatusConflict, "name_taken", "name taken")
 				return

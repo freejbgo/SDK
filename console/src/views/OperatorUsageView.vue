@@ -20,8 +20,7 @@
             <th>{{ t('usage.instanceName') }}</th>
             <th>{{ t('usage.status') }}</th>
             <th>{{ t('usage.activeSessions') }}</th>
-            <th>{{ t('usage.deviceLimit') }}</th>
-            <th>{{ t('usage.concurrencyLimit') }}</th>
+            <th :title="t('usage.deviceLimitHint')">{{ t('usage.deviceLimit') }}</th>
             <th>{{ t('usage.bandwidthMbps') }}</th>
           </tr>
         </thead>
@@ -32,7 +31,6 @@
             <td>{{ row.status }}</td>
             <td>{{ row.activeSessions }}</td>
             <td>{{ row.deviceLimit }}</td>
-            <td>{{ row.concurrencyLimit }}</td>
             <td>{{ row.bandwidthMbps }}</td>
           </tr>
         </tbody>

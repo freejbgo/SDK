@@ -21,6 +21,13 @@ func insertInstanceForCustomer(ctx context.Context, pool *pgxpool.Pool, customer
 		return instanceJSON{}, err
 	}
 
+	if err := assertCanCreateInstance(ctx, pool, customerID); err != nil {
+		if errors.Is(err, errInstanceCapReached) {
+			return instanceJSON{}, errInstanceCapReached
+		}
+		return instanceJSON{}, err
+	}
+
 	instanceID := uuid.New()
 	if err := ca.WriteInstanceClientCA(caBase, instanceID); err != nil {
 		return instanceJSON{}, err
@@ -45,7 +52,7 @@ func insertInstanceForCustomer(ctx context.Context, pool *pgxpool.Pool, customer
 				$1, $2, $3, 'active',
 				now() + (COALESCE(u.default_trial_days, s.trial_days) || ' days')::interval,
 				COALESCE(u.default_device_limit, s.trial_device_limit),
-				COALESCE(u.default_concurrency_limit, s.trial_concurrency),
+				COALESCE(u.default_device_limit, s.trial_device_limit),
 				COALESCE(u.default_bandwidth_mbps, s.trial_bandwidth_mbps)
 			FROM system_settings s
 			CROSS JOIN users u

@@ -9,12 +9,12 @@ func TestSessionQuotaDecisionAllows(t *testing.T) {
 		allow  bool
 	}{
 		{
-			"concurrency blocks new",
-			sessionQuotaDecision{activeCount: 1, distinctDevices: 1, replacedSameDevice: false, deviceLimit: 10, concurrencyLimit: 1},
+			"device cap blocks new terminal",
+			sessionQuotaDecision{activeCount: 1, distinctDevices: 1, replacedSameDevice: false, deviceLimit: 1, concurrencyLimit: 1},
 			false,
 		},
 		{
-			"same device refresh at concurrency",
+			"same device refresh at cap",
 			sessionQuotaDecision{activeCount: 1, distinctDevices: 1, replacedSameDevice: true, deviceLimit: 1, concurrencyLimit: 1},
 			true,
 		},
