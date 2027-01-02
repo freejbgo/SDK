@@ -91,7 +91,6 @@ func handleGetOperatorUsageExport(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 			"status",
 			"active_sessions",
 			"device_limit",
-			"concurrency_limit",
 			"bandwidth_mbps",
 			"bandwidth_used_mbps",
 		})
@@ -104,7 +103,6 @@ func handleGetOperatorUsageExport(pool *pgxpool.Pool, rdb *redis.Client) http.Ha
 				row.Status,
 				strconv.Itoa(row.ActiveSessions),
 				strconv.Itoa(row.DeviceLimit),
-				strconv.Itoa(row.ConcurrencyLimit),
 				strconv.Itoa(row.BandwidthMbps),
 				used,
 			})

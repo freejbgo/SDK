@@ -505,6 +505,19 @@ export async function createInstance(name: string): Promise<Instance> {
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
+  if (resp.status === 403) {
+    try {
+      const err = (await resp.json()) as { error?: { code?: string } }
+      if (err.error?.code === 'instance_cap_reached') {
+        throw new Error('instance_cap_reached')
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'instance_cap_reached') {
+        throw e
+      }
+    }
+    throw new Error('create_instance_forbidden')
+  }
   if (!resp.ok) {
     throw new Error('create_instance_failed')
   }
@@ -600,6 +613,8 @@ export type OperatorCustomer = {
   status: 'active' | 'frozen'
   createdAt: string
   instanceCount: number
+  instanceLimit: number
+  maxInstances?: number | null
   newInstanceDefaults: NewInstanceDefaults
 }
 
@@ -683,7 +698,6 @@ export async function patchOperatorCustomerNewInstanceDefaults(
   defaults: {
     trialDays: number
     deviceLimit: number
-    concurrencyLimit: number
     bandwidthMbps: number
   },
 ): Promise<void> {
@@ -693,7 +707,12 @@ export async function patchOperatorCustomerNewInstanceDefaults(
       ...authHeaders(),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ newInstanceDefaults: defaults }),
+    body: JSON.stringify({
+      newInstanceDefaults: {
+        ...defaults,
+        concurrencyLimit: defaults.deviceLimit,
+      },
+    }),
   })
   if (resp.status === 401) {
     throw new Error('unauthorized')
@@ -706,6 +725,55 @@ export async function patchOperatorCustomerNewInstanceDefaults(
   }
   if (resp.status !== 204) {
     throw new Error('patch_customer_defaults_failed')
+  }
+}
+
+export async function patchOperatorCustomerMaxInstances(
+  customerID: string,
+  maxInstances: number,
+): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/customers/${encodeURIComponent(customerID)}`, {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ maxInstances }),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204) {
+    throw new Error('patch_customer_max_instances_failed')
+  }
+}
+
+export async function clearOperatorCustomerMaxInstances(customerID: string): Promise<void> {
+  const resp = await apiFetch(`/v1/operator/customers/${encodeURIComponent(customerID)}`, {
+    method: 'PATCH',
+    headers: {
+      ...authHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ clearMaxInstances: true }),
+  })
+  if (resp.status === 401) {
+    throw new Error('unauthorized')
+  }
+  if (resp.status === 403) {
+    throw new Error('forbidden')
+  }
+  if (resp.status === 404) {
+    throw new Error('not_found')
+  }
+  if (resp.status !== 204) {
+    throw new Error('clear_customer_max_instances_failed')
   }
 }
 
@@ -1212,6 +1280,16 @@ export async function createOperatorCustomerInstance(
     },
   )
   if (resp.status === 403) {
+    try {
+      const err = (await resp.json()) as { error?: { code?: string } }
+      if (err.error?.code === 'instance_cap_reached') {
+        throw new Error('instance_cap_reached')
+      }
+    } catch (e) {
+      if (e instanceof Error && e.message === 'instance_cap_reached') {
+        throw e
+      }
+    }
     throw new Error('forbidden')
   }
   if (resp.status === 409) {
@@ -1488,7 +1566,8 @@ export type OperatorSettings = {
   emailVerificationRequired: boolean
   trialDays: number
   trialDeviceLimit: number
-  trialConcurrency: number
+  trialMaxInstances: number
+  trialConcurrency?: number
   trialBandwidthMbps: number
   alertWebhookUrl: string
   mailEnabled: boolean
@@ -1521,6 +1600,9 @@ function normalizeOperatorInstance(raw: OperatorInstance): OperatorInstance {
 }
 
 function normalizeOperatorSettings(raw: OperatorSettings): OperatorSettings {
+  const trialDeviceLimit = typeof raw.trialDeviceLimit === 'number' ? raw.trialDeviceLimit : 10
+  const trialMaxInstances =
+    typeof raw.trialMaxInstances === 'number' ? raw.trialMaxInstances : 10
   return {
     ...raw,
     productName: asString(raw.productName),
@@ -1540,6 +1622,8 @@ function normalizeOperatorSettings(raw: OperatorSettings): OperatorSettings {
     backupDirectory: asString(raw.backupDirectory),
     backupTimeLocal: asString(raw.backupTimeLocal),
     backupLastSuccessAt: raw.backupLastSuccessAt != null ? asString(raw.backupLastSuccessAt) : undefined,
+    trialDeviceLimit,
+    trialMaxInstances,
   }
 }
 
@@ -1600,7 +1684,7 @@ export const operatorSettingsWritableKeys: (keyof OperatorSettingsWritable)[] = 
   'emailVerificationRequired',
   'trialDays',
   'trialDeviceLimit',
-  'trialConcurrency',
+  'trialMaxInstances',
   'trialBandwidthMbps',
   'alertWebhookUrl',
   'mailEnabled',
@@ -1645,7 +1729,7 @@ export function operatorSettingsUpdatePayload(body: OperatorSettings): OperatorS
     pageSize: Math.round(rest.pageSize),
     trialDays: Math.round(rest.trialDays),
     trialDeviceLimit: Math.round(rest.trialDeviceLimit),
-    trialConcurrency: Math.round(rest.trialConcurrency),
+    trialMaxInstances: Math.round(rest.trialMaxInstances),
     trialBandwidthMbps: Math.round(rest.trialBandwidthMbps),
     backupRetentionDays: Math.round(rest.backupRetentionDays),
   }

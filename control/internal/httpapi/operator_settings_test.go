@@ -31,7 +31,7 @@ func operatorSettingsBody(timezone string, overrides map[string]interface{}) []b
 		"emailVerificationRequired": false,
 		"trialDays":                 7,
 		"trialDeviceLimit":          10,
-		"trialConcurrency":          100,
+		"trialMaxInstances":         10,
 		"trialBandwidthMbps":        10,
 		"alertWebhookUrl":           "",
 		"mailEnabled":               false,
@@ -243,7 +243,7 @@ func TestPutOperatorSettingsForbiddenForCustomer(t *testing.T) {
 		"emailVerificationRequired": false,
 		"trialDays":                 1,
 		"trialDeviceLimit":          1,
-		"trialConcurrency":          1,
+		"trialMaxInstances":         1,
 		"trialBandwidthMbps":        1,
 	})
 	resp := putOperatorSettings(t, srvURL, regOut.Token, body)
@@ -294,14 +294,14 @@ func TestPutOperatorSettingsRejectsZeroTrialFields(t *testing.T) {
 	}{
 		{"trialDays", "trialDays", "trial_days", 7},
 		{"trialDeviceLimit", "trialDeviceLimit", "trial_device_limit", 10},
-		{"trialConcurrency", "trialConcurrency", "trial_concurrency", 100},
+		{"trialMaxInstances", "trialMaxInstances", "trial_max_instances", 10},
 		{"trialBandwidthMbps", "trialBandwidthMbps", "trial_bandwidth_mbps", 10},
 	}
 	for _, tc := range cases {
 		body := operatorSettingsBody("UTC", map[string]interface{}{
 			"trialDays":          1,
 			"trialDeviceLimit":   1,
-			"trialConcurrency":   1,
+			"trialMaxInstances":  1,
 			"trialBandwidthMbps": 1,
 		})
 		var m map[string]interface{}

@@ -57,7 +57,7 @@ func validateOperatorSettings(req operatorSettingsRequest) bool {
 	if !trialValueOK(req.TrialDeviceLimit) {
 		return false
 	}
-	if !trialValueOK(req.TrialConcurrency) {
+	if !trialValueOK(req.TrialMaxInstances) {
 		return false
 	}
 	if !trialValueOK(req.TrialBandwidthMbps) {

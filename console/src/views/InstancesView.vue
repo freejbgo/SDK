@@ -5,6 +5,7 @@
         <h1>{{ title }}</h1>
       </header>
       <section class="panel">
+      <p v-if="createError" class="error">{{ createError }}</p>
       <form class="create" @submit.prevent="onCreate">
         <label>
           <span>{{ t('instances.name') }}</span>
@@ -22,7 +23,6 @@
             <th>{{ t('instances.status') }}</th>
             <th>{{ t('instances.expireAt') }}</th>
             <th>{{ t('instances.deviceLimit') }}</th>
-            <th>{{ t('instances.concurrencyLimit') }}</th>
             <th>{{ t('instances.bandwidthMbps') }}</th>
             <th>{{ t('instances.actions') }}</th>
           </tr>
@@ -35,7 +35,6 @@
             <td>{{ statusLabel(row.status) }}</td>
             <td :title="row.expireAt">{{ formatAt(row.expireAt) }}</td>
             <td>{{ row.deviceLimit }}</td>
-            <td>{{ row.concurrencyLimit }}</td>
             <td>{{ row.bandwidthMbps }}</td>
             <td class="actions">
               <button
@@ -99,6 +98,7 @@ const items = ref<Instance[]>([])
 const nextCursor = ref('')
 const newName = ref('')
 const creating = ref(false)
+const createError = ref('')
 const busyId = ref('')
 const enableError = ref(false)
 
@@ -144,11 +144,18 @@ async function onCreate() {
     return
   }
   creating.value = true
+  createError.value = ''
   try {
     await createInstance(newName.value.trim())
     newName.value = ''
     nextCursor.value = ''
     await loadList(true)
+  } catch (e) {
+    if (e instanceof Error && e.message === 'instance_cap_reached') {
+      createError.value = t('instances.capReached')
+    } else {
+      createError.value = t('instances.createFailed')
+    }
   } finally {
     creating.value = false
   }

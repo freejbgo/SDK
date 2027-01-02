@@ -23,6 +23,7 @@ type operatorCustomerJSON struct {
 	Status               string                  `json:"status"`
 	CreatedAt            string                  `json:"createdAt"`
 	InstanceCount        int                     `json:"instanceCount"`
+	InstanceLimit        int                     `json:"instanceLimit"`
 	MaxInstances         *int                    `json:"maxInstances,omitempty"`
 	NewInstanceDefaults  newInstanceDefaultsJSON `json:"newInstanceDefaults"`
 }
@@ -79,7 +80,8 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id),
 				u.default_trial_days, u.default_device_limit,
 				u.default_concurrency_limit, u.default_bandwidth_mbps,
-				u.max_instances
+				u.max_instances,
+				COALESCE(u.max_instances, (SELECT trial_max_instances FROM system_settings WHERE id = 1)) AS instance_limit
 			FROM users u
 			WHERE u.role = 'customer'`
 		args := []interface{}{}
@@ -117,8 +119,9 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				concur    *int
 				bw        *int
 				maxInst   *int
+				instLimit int
 			)
-			if err := rows.Scan(&id, &loginName, &email, &status, &createdAt, &count, &trial, &device, &concur, &bw, &maxInst); err != nil {
+			if err := rows.Scan(&id, &loginName, &email, &status, &createdAt, &count, &trial, &device, &concur, &bw, &maxInst, &instLimit); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
@@ -129,6 +132,7 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				Status:              status,
 				CreatedAt:           createdAt.UTC().Format(time.RFC3339Nano),
 				InstanceCount:       count,
+				InstanceLimit:       instLimit,
 				MaxInstances:        maxInst,
 				NewInstanceDefaults: newInstanceDefaultsFromRow(trial, device, concur, bw),
 			})

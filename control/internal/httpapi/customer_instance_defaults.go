@@ -17,11 +17,10 @@ func newInstanceDefaultsFromRow(trialDays, device, concurrency, bandwidth *int) 
 }
 
 func validateNewInstanceDefaults(d newInstanceDefaultsJSON) bool {
-	if d.TrialDays == nil || d.DeviceLimit == nil || d.ConcurrencyLimit == nil || d.BandwidthMbps == nil {
+	if d.TrialDays == nil || d.DeviceLimit == nil || d.BandwidthMbps == nil {
 		return false
 	}
 	return trialValueOK(*d.TrialDays) &&
 		trialValueOK(*d.DeviceLimit) &&
-		trialValueOK(*d.ConcurrencyLimit) &&
 		trialValueOK(*d.BandwidthMbps)
 }

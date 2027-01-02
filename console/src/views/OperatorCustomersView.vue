@@ -48,7 +48,7 @@
             <th>{{ t('customers.loginName') }}</th>
             <th>{{ t('customers.email') }}</th>
             <th>{{ t('customers.status') }}</th>
-            <th>{{ t('customers.instanceCount') }}</th>
+            <th>{{ t('customers.instancesQuota') }}</th>
             <th>{{ t('customers.createdAt') }}</th>
             <th>{{ t('customers.newInstanceDefaults') }}</th>
             <th>{{ t('customers.actions') }}</th>
@@ -59,7 +59,7 @@
             <td>{{ c.loginName }}</td>
             <td>{{ c.email }}</td>
             <td>{{ c.status === 'frozen' ? t('customers.statusFrozen') : t('customers.statusActive') }}</td>
-            <td>{{ c.instanceCount }}</td>
+            <td>{{ instanceQuotaLabel(c) }}</td>
             <td :title="c.createdAt">{{ formatAt(c.createdAt) }}</td>
             <td>{{ defaultsLabel(c) }}</td>
             <td class="actions">
@@ -77,6 +77,13 @@
                 @click="onCreateInstance(c)"
               >
                 {{ t('customers.createInstance') }}
+              </button>
+              <button
+                type="button"
+                :disabled="busyId === c.id"
+                @click="onEditInstanceLimit(c)"
+              >
+                {{ t('customers.editInstanceLimit') }}
               </button>
               <button
                 type="button"
@@ -147,6 +154,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
+  clearOperatorCustomerMaxInstances,
   clearOperatorCustomerNewInstanceDefaults,
   createOperatorCustomer,
   createOperatorCustomerInstance,
@@ -154,6 +162,7 @@ import {
   fetchBranding,
   impersonateOperatorCustomer,
   listOperatorCustomers,
+  patchOperatorCustomerMaxInstances,
   patchOperatorCustomerNewInstanceDefaults,
   patchOperatorCustomerStatus,
   resetOperatorCustomerPassword,
@@ -207,14 +216,14 @@ async function onCreateAccount() {
   }
 }
 
+function instanceQuotaLabel(c: OperatorCustomer): string {
+  const limit = c.instanceLimit > 0 ? c.instanceLimit : '—'
+  return t('customers.instancesQuotaValue', { count: c.instanceCount, limit })
+}
+
 function hasCustomDefaults(c: OperatorCustomer): boolean {
   const d = c.newInstanceDefaults
-  return (
-    d.trialDays != null ||
-    d.deviceLimit != null ||
-    d.concurrencyLimit != null ||
-    d.bandwidthMbps != null
-  )
+  return d.trialDays != null || d.deviceLimit != null || d.bandwidthMbps != null
 }
 
 function defaultsLabel(c: OperatorCustomer): string {
@@ -225,9 +234,46 @@ function defaultsLabel(c: OperatorCustomer): string {
   return t('customers.defaultsCustom', {
     days: d.trialDays ?? '—',
     devices: d.deviceLimit ?? '—',
-    concurrency: d.concurrencyLimit ?? '—',
     bandwidth: d.bandwidthMbps ?? '—',
   })
+}
+
+async function onEditInstanceLimit(c: OperatorCustomer) {
+  const custom = c.maxInstances != null
+  const promptVal = custom ? String(c.maxInstances) : String(c.instanceLimit)
+  const raw = window.prompt(t('customers.promptMaxInstances'), promptVal)
+  if (raw === null) {
+    return
+  }
+  const trimmed = raw.trim()
+  if (trimmed === '' || trimmed === '-') {
+    if (!custom) {
+      return
+    }
+    if (!window.confirm(t('customers.clearMaxInstancesConfirm'))) {
+      return
+    }
+    busyId.value = c.id
+    try {
+      await clearOperatorCustomerMaxInstances(c.id)
+      await reload()
+    } finally {
+      busyId.value = ''
+    }
+    return
+  }
+  const maxInstances = Number(trimmed)
+  if (!Number.isInteger(maxInstances) || maxInstances < 1) {
+    window.alert(t('customers.maxInstancesInvalid'))
+    return
+  }
+  busyId.value = c.id
+  try {
+    await patchOperatorCustomerMaxInstances(c.id, maxInstances)
+    await reload()
+  } finally {
+    busyId.value = ''
+  }
 }
 
 async function loadCustomers(reset: boolean) {
@@ -267,13 +313,6 @@ async function onEditDefaults(c: OperatorCustomer) {
   if (devices === null) {
     return
   }
-  const concurrency = window.prompt(
-    t('customers.promptConcurrency'),
-    String(d.concurrencyLimit ?? 100),
-  )
-  if (concurrency === null) {
-    return
-  }
   const bandwidth = window.prompt(
     t('customers.promptBandwidth'),
     String(d.bandwidthMbps ?? 10),
@@ -283,15 +322,12 @@ async function onEditDefaults(c: OperatorCustomer) {
   }
   const trialDays = Number(days)
   const deviceLimit = Number(devices)
-  const concurrencyLimit = Number(concurrency)
   const bandwidthMbps = Number(bandwidth)
   if (
     !Number.isInteger(trialDays) ||
     trialDays < 1 ||
     !Number.isInteger(deviceLimit) ||
     deviceLimit < 1 ||
-    !Number.isInteger(concurrencyLimit) ||
-    concurrencyLimit < 1 ||
     !Number.isInteger(bandwidthMbps) ||
     bandwidthMbps < 1
   ) {
@@ -303,7 +339,6 @@ async function onEditDefaults(c: OperatorCustomer) {
     await patchOperatorCustomerNewInstanceDefaults(c.id, {
       trialDays,
       deviceLimit,
-      concurrencyLimit,
       bandwidthMbps,
     })
     await reload()
@@ -342,8 +377,12 @@ async function onCreateInstance(c: OperatorCustomer) {
   try {
     await createOperatorCustomerInstance(c.id, name.trim())
     await reload()
-  } catch {
-    window.alert(t('customers.createInstanceFailed'))
+  } catch (e) {
+    if (e instanceof Error && e.message === 'instance_cap_reached') {
+      window.alert(t('customers.createInstanceCapReached'))
+    } else {
+      window.alert(t('customers.createInstanceFailed'))
+    }
   } finally {
     busyId.value = ''
   }

@@ -67,9 +67,10 @@
           <input v-model.number="settings.trialDeviceLimit" type="number" required min="1" step="1" />
         </label>
         <label>
-          <span>{{ t('settings.trialConcurrency') }}</span>
-          <input v-model.number="settings.trialConcurrency" type="number" required min="1" step="1" />
+          <span>{{ t('settings.trialMaxInstances') }}</span>
+          <input v-model.number="settings.trialMaxInstances" type="number" required min="1" step="1" />
         </label>
+        <p class="hint">{{ t('settings.trialMaxInstancesHint') }}</p>
         <label>
           <span>{{ t('settings.trialBandwidthMbps') }}</span>
           <input v-model.number="settings.trialBandwidthMbps" type="number" required min="1" step="1" />
