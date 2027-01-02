@@ -291,6 +291,8 @@
     "clearDefaults": "改回全局",
     "clearDefaultsConfirm": "清除该客户的新建应用默认？之后将使用系统设置里的试用默认。",
     "defaultsInvalid": "请填写正整数。",
+    "actionFailed": "操作失败，请刷新页面后重试。",
+    "actionNotFound": "未找到该客户，请刷新列表。",
     "promptTrialDays": "新建应用试用天数",
     "promptDeviceLimit": "设备数上限",
     "promptConcurrency": "并发上限",

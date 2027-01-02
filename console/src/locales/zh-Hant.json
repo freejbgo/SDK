@@ -291,6 +291,8 @@
     "clearDefaults": "改回全域",
     "clearDefaultsConfirm": "清除該客戶的新建應用預設？之後將使用系統設定裡的試用預設。",
     "defaultsInvalid": "請填寫正整數。",
+    "actionFailed": "操作失敗，請重新整理頁面後重試。",
+    "actionNotFound": "找不到該客戶，請重新整理清單。",
     "promptTrialDays": "新建應用試用天數",
     "promptDeviceLimit": "設備數上限",
     "promptConcurrency": "並發上限",

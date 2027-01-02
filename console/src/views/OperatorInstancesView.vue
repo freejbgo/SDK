@@ -345,8 +345,13 @@ async function onSaveEdit() {
     closeEdit()
     await reload()
   } catch (err) {
-    if (err instanceof Error && err.message === 'instance_cap_reached') {
+    const code = err instanceof Error ? err.message : ''
+    if (code === 'instance_cap_reached') {
       editError.value = t('instances.enableCapReached')
+    } else if (code === 'invalid_body') {
+      editError.value = t('operatorInstances.saveFailed')
+    } else if (code === 'not_found') {
+      editError.value = t('operatorInstances.deleteNotFound')
     } else {
       editError.value = t('operatorInstances.saveFailed')
     }

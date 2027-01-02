@@ -291,6 +291,8 @@
     "clearDefaults": "Use global",
     "clearDefaultsConfirm": "Clear per-customer defaults? New applications will use global trial settings.",
     "defaultsInvalid": "Enter positive integers for all fields.",
+    "actionFailed": "Action failed. Refresh the page and try again.",
+    "actionNotFound": "Customer not found — refresh the list.",
     "promptTrialDays": "Trial days for new applications",
     "promptDeviceLimit": "Device limit",
     "promptConcurrency": "Concurrency limit",
