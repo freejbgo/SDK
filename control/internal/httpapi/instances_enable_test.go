@@ -127,6 +127,28 @@ func TestEnableExpiredWithFutureExpireAtSetsActive(t *testing.T) {
 	}
 }
 
+func TestEnablePastDueActiveReturnsInstanceExpired(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	create := postInstance(t, srvURL, token, []byte(`{"name":"past-due-enable"}`))
+	defer create.Body.Close()
+	var created struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(create.Body).Decode(&created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+
+	past := time.Now().UTC().Add(-2 * time.Hour)
+	if _, err := pool.Exec(ctx, `UPDATE instances SET status = 'active', expire_at = $2 WHERE id = $1`, created.ID, past); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+
+	resp := postEnableInstance(t, srvURL, token, created.ID)
+	assertAPIError(t, resp, http.StatusConflict, "instance_expired")
+}
+
 func TestEnableDisabledInstanceSetsActivePreservesExpireAt(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()

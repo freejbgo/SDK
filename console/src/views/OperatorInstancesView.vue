@@ -59,7 +59,7 @@
                 {{ t('operatorInstances.edit') }}
               </button>
               <button
-                v-if="instanceUIStatus(inst) === 'active'"
+                v-if="inst.status === 'active'"
                 type="button"
                 :disabled="busyId === inst.id"
                 @click="onDisable(inst.id)"
@@ -67,7 +67,7 @@
                 {{ t('operatorInstances.disable') }}
               </button>
               <button
-                v-else-if="instanceUIStatus(inst) === 'disabled' || instanceUIStatus(inst) === 'expired'"
+                v-else-if="inst.status === 'disabled' || inst.status === 'expired'"
                 type="button"
                 :disabled="busyId === inst.id"
                 @click="onEnable(inst.id)"
