@@ -244,6 +244,11 @@ export async function postOperatorBackupRun(): Promise<void> {
     throw new Error('forbidden')
   }
   if (resp.status === 400) {
+    const body = (await resp.json()) as ApiErrorBody
+    const code = body.error?.code?.trim()
+    if (code) {
+      throw new Error(code)
+    }
     throw new Error('backup_failed')
   }
   if (resp.status !== 204) {

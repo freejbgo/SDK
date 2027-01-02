@@ -18,6 +18,9 @@ import (
 var (
 	// HTML <input type="time"> may submit HH:MM or HH:MM:SS.
 	timeLocalRe = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$`)
+
+	ErrBackupDisabled        = errors.New("backup disabled")
+	ErrInvalidBackupDirectory = errors.New("invalid backup directory")
 )
 
 type Settings struct {
@@ -57,18 +60,31 @@ func TimeLocalOK(t string) bool {
 	return timeLocalRe.MatchString(strings.TrimSpace(t))
 }
 
-// RunNow dumps the database to settings.Directory (custom format).
+// RunNow dumps when scheduled backup is enabled in settings.
 func RunNow(ctx context.Context, pool *pgxpool.Pool, databaseURL string) error {
 	s, err := LoadSettings(ctx, pool)
 	if err != nil {
 		return err
 	}
 	if !s.Enabled {
-		return errors.New("backup disabled")
+		return ErrBackupDisabled
 	}
+	return runDump(ctx, pool, databaseURL, s)
+}
+
+// RunManual dumps on operator request; does not require backup_enabled.
+func RunManual(ctx context.Context, pool *pgxpool.Pool, databaseURL string) error {
+	s, err := LoadSettings(ctx, pool)
+	if err != nil {
+		return err
+	}
+	return runDump(ctx, pool, databaseURL, s)
+}
+
+func runDump(ctx context.Context, pool *pgxpool.Pool, databaseURL string, s Settings) error {
 	dir := strings.TrimSpace(s.Directory)
 	if !DirectoryOK(dir) {
-		return errors.New("invalid backup directory")
+		return ErrInvalidBackupDirectory
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -136,13 +152,8 @@ func ShouldRunNow(s Settings, now time.Time) bool {
 		loc = time.UTC
 	}
 	now = now.In(loc)
-	parts := strings.Split(strings.TrimSpace(s.TimeLocal), ":")
-	if len(parts) != 2 {
-		return false
-	}
-	hour, err1 := strconv.Atoi(parts[0])
-	min, err2 := strconv.Atoi(parts[1])
-	if err1 != nil || err2 != nil {
+	hour, min, ok := parseLocalHourMin(s.TimeLocal)
+	if !ok {
 		return false
 	}
 	if now.Hour() != hour || now.Minute() != min {
@@ -155,4 +166,17 @@ func ShouldRunNow(s Settings, now time.Time) bool {
 		}
 	}
 	return true
+}
+
+func parseLocalHourMin(timeLocal string) (hour, min int, ok bool) {
+	parts := strings.Split(strings.TrimSpace(timeLocal), ":")
+	if len(parts) < 2 {
+		return 0, 0, false
+	}
+	hour, err1 := strconv.Atoi(parts[0])
+	min, err2 := strconv.Atoi(parts[1])
+	if err1 != nil || err2 != nil || hour < 0 || hour > 23 || min < 0 || min > 59 {
+		return 0, 0, false
+	}
+	return hour, min, true
 }

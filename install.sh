@@ -965,7 +965,8 @@ verify_sdk_zip_or_exit() {
 pack_sdk() {
   local root="$1" zip_path meta_tmp
   echo "==> 安装 SDK 分发包（CI 全平台 zip → deploy/sdk，控制台下载同一文件）"
-  mkdir -p "$root/deploy/sdk"
+  mkdir -p "$root/deploy/sdk" "$root/deploy/backups"
+  chmod 700 "$root/deploy/backups"
   zip_path="$root/deploy/sdk/shield-sdk.zip"
 
   use_existing_sdk_zip() {

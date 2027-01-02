@@ -253,6 +253,17 @@ async function onBackupNow() {
   backupError.value = ''
   backupRunning.value = true
   try {
+    if (settings.value && settingsBaseline.value) {
+      let payload = { ...settings.value }
+      if (!payload.backupDirectory.trim()) {
+        payload.backupDirectory = '/var/lib/shield/backups'
+      }
+      await saveOperatorSettings(payload, settingsBaseline.value, {
+        smtpPassword: settingsSmtpPassword.value,
+      })
+      settingsSmtpPassword.value = ''
+      await loadSettings()
+    }
     await postOperatorBackupRun()
     if (settings.value) {
       settings.value = await getOperatorSettings()
@@ -260,6 +271,12 @@ async function onBackupNow() {
   } catch (err) {
     if (err instanceof Error && err.message === 'unauthorized') {
       backupError.value = t('settings.backupRunUnauthorized')
+    } else if (err instanceof Error && err.message === 'update_settings_failed') {
+      backupError.value = t('settings.saveFailed')
+    } else if (err instanceof Error && err.message === 'backup_directory_invalid') {
+      backupError.value = t('settings.backupRunDirectoryInvalid')
+    } else if (err instanceof Error && err.message === 'backup_pg_dump_failed') {
+      backupError.value = t('settings.backupRunPgDumpFailed')
     } else {
       backupError.value = t('settings.backupRunFailed')
     }
