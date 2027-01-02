@@ -27,7 +27,7 @@
       />
       <section class="keys">
         <h2>{{ t('instances.keysHeading') }}</h2>
-        <button type="button" :disabled="creatingKey || instance?.status !== 'active'" @click="onCreateKey">
+        <button type="button" :disabled="creatingKey || !instanceOperational" @click="onCreateKey">
           {{ t('instances.createKey') }}
         </button>
         <div v-if="revealedKey" class="revealed-key">
@@ -60,7 +60,7 @@
                 <button
                   v-if="!k.revokedAt"
                   type="button"
-                  :disabled="revokingKeyId === k.id || instance?.status !== 'active'"
+                  :disabled="revokingKeyId === k.id || !instanceOperational"
                   @click="onRevokeKey(k.id)"
                 >
                   {{ t('instances.revokeKey') }}
@@ -76,8 +76,11 @@
         <p class="hint">{{ t('instances.rulesPortsHint') }}</p>
         <p v-if="ruleSaveNotice" class="rule-notice">{{ ruleSaveNotice }}</p>
         <p v-if="ruleSaveErrorMessage" class="error">{{ ruleSaveErrorMessage }}</p>
+        <p v-if="instance && instance.status === 'active' && !rulesEditable" class="warn">
+          {{ t('instances.rulesPastDueHint') }}
+        </p>
         <form
-          v-if="instance?.status === 'active'"
+          v-if="rulesEditable"
           class="rule-create"
           @submit.prevent="onCreateRule"
         >
@@ -115,7 +118,7 @@
           <tbody>
             <tr v-for="rule in rules" :key="rule.id">
               <td>
-                <input v-model="edits[rule.id].name" type="text" :disabled="instance?.status !== 'active'" />
+                <input v-model="edits[rule.id].name" type="text" :disabled="!rulesEditable" />
               </td>
               <td>{{ rule.localPort }}</td>
               <td>{{ rule.nodePort }}</td>
@@ -123,7 +126,7 @@
                 <input
                   v-model="edits[rule.id].originHost"
                   type="text"
-                  :disabled="instance?.status !== 'active'"
+                  :disabled="!rulesEditable"
                 />
               </td>
               <td>
@@ -132,20 +135,20 @@
                   type="number"
                   min="1024"
                   max="65535"
-                  :disabled="instance?.status !== 'active'"
+                  :disabled="!rulesEditable"
                 />
               </td>
               <td>
                 <button
                   type="button"
-                  :disabled="savingRuleId === rule.id || instance?.status !== 'active'"
+                  :disabled="savingRuleId === rule.id || !rulesEditable"
                   @click="onSaveRule(rule)"
                 >
                   {{ t('instances.ruleSave') }}
                 </button>
                 <button
                   type="button"
-                  :disabled="deletingRuleId === rule.id || instance?.status !== 'active'"
+                  :disabled="deletingRuleId === rule.id || !rulesEditable"
                   @click="onDeleteRule(rule.id)"
                 >
                   {{ t('instances.ruleDelete') }}
@@ -239,6 +242,20 @@ const ruleSaveErrorMessage = computed(() => {
   return t('instances.ruleSaveFailed')
 })
 const displayTimezone = ref('UTC')
+
+const instanceOperational = computed(() => {
+  const inst = instance.value
+  if (!inst || inst.status !== 'active') {
+    return false
+  }
+  const ms = Date.parse(inst.expireAt)
+  if (!Number.isFinite(ms)) {
+    return true
+  }
+  return ms > Date.now()
+})
+
+const rulesEditable = instanceOperational
 
 function formatRevokedAt(iso: string | null): string {
   if (!iso) {
