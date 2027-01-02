@@ -18,9 +18,10 @@ func sessionCodeFromRaw(t *testing.T, raw []byte) int {
 	return out.Code
 }
 
-func TestSessionDualQuotaConcurrencyBindsP958(t *testing.T) {
+func TestSessionQuotaIgnoresLegacyConcurrencyOnlyCap(t *testing.T) {
 	pool, srvURL, instanceID, keyPlain := setupSessionBootstrap150Fixtures(t)
 	ctx := context.Background()
+	// Product cap is device_limit; concurrency_limit is kept in sync and no longer enforced separately.
 	if _, err := pool.Exec(ctx, `UPDATE instances SET device_limit = 10, concurrency_limit = 1 WHERE id = $1`, instanceID); err != nil {
 		t.Fatalf("update: %v", err)
 	}
@@ -32,8 +33,8 @@ func TestSessionDualQuotaConcurrencyBindsP958(t *testing.T) {
 	}
 	_, raw2 := postSession(t, srvURL, body)
 	c2 := sessionCodeFromRaw(t, raw2)
-	if c2 != 0 {
-		t.Fatalf("second code %d want 0", c2)
+	if c2 != 150 {
+		t.Fatalf("same device refresh code %d want 150", c2)
 	}
 }
 

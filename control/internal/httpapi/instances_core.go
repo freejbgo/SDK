@@ -21,19 +21,27 @@ func insertInstanceForCustomer(ctx context.Context, pool *pgxpool.Pool, customer
 		return instanceJSON{}, err
 	}
 
-	if err := assertCanCreateInstance(ctx, pool, customerID); err != nil {
-		if errors.Is(err, errInstanceCapReached) {
-			return instanceJSON{}, errInstanceCapReached
-		}
-		return instanceJSON{}, err
-	}
-
 	instanceID := uuid.New()
 	if err := ca.WriteInstanceClientCA(caBase, instanceID); err != nil {
 		return instanceJSON{}, err
 	}
 	if beforeInstanceInsert != nil {
 		beforeInstanceInsert(instanceID, caBase)
+	}
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		_ = ca.RemoveInstanceClientCA(caBase, instanceID)
+		return instanceJSON{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if err := assertCanCreateInstanceTx(ctx, tx, customerID); err != nil {
+		_ = ca.RemoveInstanceClientCA(caBase, instanceID)
+		if errors.Is(err, errInstanceCapReached) {
+			return instanceJSON{}, errInstanceCapReached
+		}
+		return instanceJSON{}, err
 	}
 
 	var (
@@ -43,7 +51,7 @@ func insertInstanceForCustomer(ctx context.Context, pool *pgxpool.Pool, customer
 		createdAt        time.Time
 		expireAt         time.Time
 	)
-	err = pool.QueryRow(ctx, `
+	err = tx.QueryRow(ctx, `
 			INSERT INTO instances (
 				id, customer_id, name, status, expire_at,
 				device_limit, concurrency_limit, bandwidth_mbps
@@ -67,6 +75,10 @@ func insertInstanceForCustomer(ctx context.Context, pool *pgxpool.Pool, customer
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return instanceJSON{}, errInstanceNameTaken
 		}
+		return instanceJSON{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		_ = ca.RemoveInstanceClientCA(caBase, instanceID)
 		return instanceJSON{}, err
 	}
 	return instanceFromRow(instanceID, name, "active", deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, expireAt), nil

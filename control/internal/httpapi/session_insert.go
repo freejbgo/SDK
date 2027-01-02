@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// insertSessionRowWithQuota inserts a session row if quota allows (P907/P958).
-// device_limit counts distinct device_key among active rows; concurrency_limit counts active rows.
+// insertSessionRowWithQuota inserts a session row if quota allows (device_limit).
+// Active distinct device_key and active row counts share the same product cap when limits are synced.
 // Same device_key replaces prior active row(s) for that instance.
 func insertSessionRowWithQuota(ctx context.Context, pool *pgxpool.Pool, instanceID uuid.UUID, serial, platform, deviceKey string, expireAt time.Time) (inserted bool, retrySerial bool, err error) {
 	tx, err := pool.Begin(ctx)

@@ -5,46 +5,33 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5"
 )
 
 var errInstanceCapReached = errors.New("instance_cap_reached")
 
-// effectiveMaxInstances returns how many instances a customer may own (always >= 1).
-func effectiveMaxInstances(ctx context.Context, pool *pgxpool.Pool, customerID uuid.UUID) (int, error) {
+// assertCanCreateInstanceTx checks cap under FOR UPDATE on the customer row (call inside your tx before INSERT).
+func assertCanCreateInstanceTx(ctx context.Context, tx pgx.Tx, customerID uuid.UUID) error {
 	var userMax *int
 	var trialMax int
-	err := pool.QueryRow(ctx, `
+	err := tx.QueryRow(ctx, `
 		SELECT u.max_instances, s.trial_max_instances
 		FROM users u
 		CROSS JOIN system_settings s
 		WHERE u.id = $1 AND s.id = 1
+		FOR UPDATE OF u
 	`, customerID).Scan(&userMax, &trialMax)
-	if err != nil {
-		return 0, err
-	}
-	if userMax != nil && *userMax > 0 {
-		return *userMax, nil
-	}
-	if trialMax > 0 {
-		return trialMax, nil
-	}
-	return 10, nil
-}
-
-func customerInstanceCount(ctx context.Context, pool *pgxpool.Pool, customerID uuid.UUID) (int, error) {
-	var n int
-	err := pool.QueryRow(ctx, `SELECT COUNT(*)::int FROM instances WHERE customer_id = $1`, customerID).Scan(&n)
-	return n, err
-}
-
-func assertCanCreateInstance(ctx context.Context, pool *pgxpool.Pool, customerID uuid.UUID) error {
-	max, err := effectiveMaxInstances(ctx, pool, customerID)
 	if err != nil {
 		return err
 	}
-	n, err := customerInstanceCount(ctx, pool, customerID)
-	if err != nil {
+	max := 10
+	if userMax != nil && *userMax > 0 {
+		max = *userMax
+	} else if trialMax > 0 {
+		max = trialMax
+	}
+	var n int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*)::int FROM instances WHERE customer_id = $1`, customerID).Scan(&n); err != nil {
 		return err
 	}
 	if n >= max {
