@@ -22,7 +22,7 @@
         </label>
         <button type="submit" :disabled="creating">{{ t('instances.create') }}</button>
       </form>
-      <p v-if="createError" class="error">{{ t('operatorInstances.createFailed') }}</p>
+      <p v-if="createError" class="error">{{ createError }}</p>
       </section>
 
       <p v-if="enableError" class="error">{{ enableError }}</p>
@@ -185,7 +185,7 @@ const customers = ref<OperatorCustomer[]>([])
 const createCustomerId = ref('')
 const createName = ref('')
 const creating = ref(false)
-const createError = ref(false)
+const createError = ref('')
 const enableError = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
@@ -376,13 +376,19 @@ async function onCreateForCustomer() {
     return
   }
   creating.value = true
-  createError.value = false
+  createError.value = ''
   try {
     await createOperatorCustomerInstance(createCustomerId.value, createName.value.trim())
     createName.value = ''
     await reload()
-  } catch {
-    createError.value = true
+  } catch (e) {
+    if (e instanceof Error && e.message === 'instance_cap_reached') {
+      createError.value = t('customers.createInstanceCapReached')
+    } else if (e instanceof Error && e.message === 'name_taken') {
+      createError.value = t('operatorInstances.createFailed')
+    } else {
+      createError.value = t('operatorInstances.createFailed')
+    }
   } finally {
     creating.value = false
   }
