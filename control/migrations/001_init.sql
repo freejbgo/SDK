@@ -23,7 +23,7 @@ CREATE TABLE system_settings (
   email_verification_required boolean NOT NULL DEFAULT false,
   trial_days int NOT NULL DEFAULT 7 CHECK (trial_days > 0),
   trial_device_limit int NOT NULL DEFAULT 10 CHECK (trial_device_limit > 0),
-  trial_concurrency int NOT NULL DEFAULT 100 CHECK (trial_concurrency > 0),
+  trial_concurrency int NOT NULL DEFAULT 10 CHECK (trial_concurrency > 0),
   trial_bandwidth_mbps int NOT NULL DEFAULT 10 CHECK (trial_bandwidth_mbps > 0),
   config_epoch bigint NOT NULL DEFAULT 1
 );

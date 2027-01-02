@@ -64,7 +64,7 @@ curl -sS --cacert "$SHIELD_CA" -X PUT "$SHIELD_BASE_URL/v1/operator/settings" \
  -H "Authorization: Bearer $OP_TOKEN" \
  -H 'Content-Type: application/json' \
  -d @- <<'EOF'
-{"productName":"验收产品名","browserTitle":"验收浏览器标题","customerConsoleTitle":"验收客户后台","operatorConsoleTitle":"验收运营后台","footer":"","showVersion":true,"timezone":"Asia/Shanghai","pageSize":20,"registrationEnabled":false,"emailVerificationRequired":false,"trialDays":7,"trialDeviceLimit":10,"trialConcurrency":100,"trialBandwidthMbps":10}
+{"productName":"验收产品名","browserTitle":"验收浏览器标题","customerConsoleTitle":"验收客户后台","operatorConsoleTitle":"验收运营后台","footer":"","showVersion":true,"timezone":"Asia/Shanghai","pageSize":20,"registrationEnabled":false,"emailVerificationRequired":false,"trialDays":7,"trialDeviceLimit":10,"trialMaxInstances":10,"trialConcurrency":10,"trialBandwidthMbps":10}
 EOF
 ```
 

@@ -50,7 +50,7 @@ export SHIELD_CA='deploy/certs/proxy.crt' # 默认即可
 
 ## 3. 配额 P907 / 并发 P948（可选）
 
-控制台把实例 **device_limit=1** 或 **concurrency_limit=1**，并尽量无其它未过期会话。
+控制台把实例 **device_limit=1**，并尽量无其它未过期会话。
 
 | 目的 | 命令 |
 | --- | --- |
