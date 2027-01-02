@@ -77,7 +77,8 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 
 		query := `
 			SELECT u.id, u.login_name, u.email, u.status, u.created_at,
-				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id AND i.status IN ('active', 'disabled')),
+				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id
+					AND (i.status = 'disabled' OR (i.status = 'active' AND i.expire_at > now()))),
 				u.default_trial_days, u.default_device_limit,
 				u.default_concurrency_limit, u.default_bandwidth_mbps,
 				u.max_instances,
