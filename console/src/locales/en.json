@@ -486,6 +486,7 @@
     "consolePublicUrl": "Console public URL",
     "consolePublicUrlPlaceholder": "https://panel.yourgame.com",
     "consolePublicUrlHint": "URL where you open the console (panel.example.com is OK; https:// is added on save). PC SDK SessionURL becomes https://api.{'{'}main-domain{'}'}/v1/session.",
+    "consolePublicUrlRequired": "Set and save the console public URL before repacking (one-click repack saves the current URL first).",
     "operatorNotifyEmail": "Operator alert email",
     "operatorNotifyEmailPlaceholder": "ops{'@'}yourgame.com",
     "operatorNotifyEmailHint": "Optional. Same new alerts as the webhook, when mail is enabled.",

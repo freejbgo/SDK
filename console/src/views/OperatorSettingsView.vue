@@ -329,12 +329,30 @@ async function onSdkRepack() {
   sdkRepackOk.value = ''
   sdkRepacking.value = true
   try {
+    if (settings.value && settingsBaseline.value) {
+      const url = settings.value.consolePublicUrl.trim()
+      if (!url) {
+        sdkRepackError.value = t('settings.consolePublicUrlRequired')
+        return
+      }
+      await saveOperatorSettings(settings.value, settingsBaseline.value, {
+        smtpPassword: settingsSmtpPassword.value,
+      })
+      settingsSmtpPassword.value = ''
+      await loadSettings()
+    }
     const out = await postOperatorSdkRepack()
     sdkRepackOk.value = `${out.sessionUrl} — ${out.message}`
   } catch (err) {
     const msg = err instanceof Error ? err.message : ''
-    sdkRepackError.value =
-      msg && msg !== 'sdk_repack_failed' && msg !== 'sdk_repack_bad_request' ? msg : t('settings.sdkRepackFailed')
+    if (msg === 'update_settings_failed') {
+      sdkRepackError.value = t('settings.saveFailed')
+    } else if (msg === 'console_url_missing') {
+      sdkRepackError.value = t('settings.consolePublicUrlRequired')
+    } else {
+      sdkRepackError.value =
+        msg && msg !== 'sdk_repack_failed' && msg !== 'sdk_repack_bad_request' ? msg : t('settings.sdkRepackFailed')
+    }
   } finally {
     sdkRepacking.value = false
   }

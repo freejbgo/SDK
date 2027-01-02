@@ -485,6 +485,7 @@
     "smtpFromPlaceholder": "noreply{'@'}yourgame.com",
     "consolePublicUrl": "控制台公網 URL",
     "consolePublicUrlPlaceholder": "https://panel.example.com",
+    "consolePublicUrlRequired": "請先填寫控制台公網 URL；一鍵重打包會先儲存目前 URL 再執行。",
     "consolePublicUrlHint": "瀏覽器打開控制台的位址（可寫 panel.example.com，儲存時會自動補 https://）。PC SDK 將寫入 https://api.{'{'}主域{'}'}/v1/session。",
     "operatorNotifyEmail": "營運告警信箱",
     "operatorNotifyEmailPlaceholder": "ops{'@'}yourgame.com",

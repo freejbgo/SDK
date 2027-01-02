@@ -4,7 +4,22 @@ set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 outdir="$root/deploy/sdk"
+if [ -n "${SHIELD_SDK_MERGE_ZIP:-}" ]; then
+  merge_dir="$(dirname "$SHIELD_SDK_MERGE_ZIP")"
+  if [ -d "$merge_dir" ]; then
+    outdir="$(cd "$merge_dir" && pwd)"
+  fi
+fi
 mkdir -p "$outdir"
+
+# Docker repack may mount the install tree read-only; invoke via sh when the file exists.
+run_script() {
+  script="$1"
+  shift
+  if [ -f "$script" ]; then
+    sh "$script" "$@"
+  fi
+}
 
 if ! command -v zip >/dev/null 2>&1; then
   echo "pack-sdk: zip command required"
@@ -33,17 +48,17 @@ rm -f \
   "$staging/docs/sdk-core-v2-clink.md"
 mkdir -p "$staging/docs"
 cp "$root/docs/sdk-integration-guide.md" "$staging/docs/sdk-integration-guide.md"
-if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
-  "$root/scripts/stage-sdk-engine-bindings.sh" "$staging"
+if [ -f "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
+  run_script "$root/scripts/stage-sdk-engine-bindings.sh" "$staging"
 fi
 
 meta_file="$outdir/shield-sdk.json"
-if [ -z "${SHIELD_SDK_VERSION:-}" ] && [ -f "$meta_file" ] && [ -x "$root/scripts/shield-sdk-meta-version.sh" ]; then
-  SHIELD_SDK_VERSION="$("$root/scripts/shield-sdk-meta-version.sh" "$meta_file")"
+if [ -z "${SHIELD_SDK_VERSION:-}" ] && [ -f "$meta_file" ] && [ -f "$root/scripts/shield-sdk-meta-version.sh" ]; then
+  SHIELD_SDK_VERSION="$(sh "$root/scripts/shield-sdk-meta-version.sh" "$meta_file")"
 fi
 version="${SHIELD_SDK_VERSION:-dev}"
-if [ "${PACK_SDK_SKIP_BUILD:-}" != "1" ] && [ -x "$root/scripts/build-sdk-release-binaries.sh" ]; then
-  if ! "$root/scripts/build-sdk-release-binaries.sh" "$staging"; then
+if [ "${PACK_SDK_SKIP_BUILD:-}" != "1" ] && [ -f "$root/scripts/build-sdk-release-binaries.sh" ]; then
+  if ! run_script "$root/scripts/build-sdk-release-binaries.sh" "$staging"; then
     if [ -n "${PACK_SDK_CLINK_SO:-}" ] && [ -f "$PACK_SDK_CLINK_SO" ]; then
       mkdir -p "$staging/linux-x64"
       cp "$PACK_SDK_CLINK_SO" "$staging/linux-x64/libclink.so"
@@ -59,12 +74,12 @@ elif [ -n "${PACK_SDK_CLINK_SO:-}" ] && [ -f "$PACK_SDK_CLINK_SO" ]; then
   cp "$PACK_SDK_CLINK_SO" "$staging/linux-x64/libclink.so"
 fi
 
-if [ -x "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
-  "$root/scripts/stage-sdk-engine-bindings.sh" "$staging" wire
+if [ -f "$root/scripts/stage-sdk-engine-bindings.sh" ]; then
+  run_script "$root/scripts/stage-sdk-engine-bindings.sh" "$staging" wire
 fi
 
-if [ -x "$root/scripts/overlay-sdk-customer-platform-docs.sh" ]; then
-  "$root/scripts/overlay-sdk-customer-platform-docs.sh" "$staging"
+if [ -f "$root/scripts/overlay-sdk-customer-platform-docs.sh" ]; then
+  run_script "$root/scripts/overlay-sdk-customer-platform-docs.sh" "$staging"
 fi
 
 zip_path="$outdir/shield-sdk.zip"
