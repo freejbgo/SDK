@@ -28,6 +28,7 @@
       <p v-if="enableError" class="error">{{ enableError }}</p>
       <p v-if="disableError" class="error">{{ disableError }}</p>
       <p v-if="deleteError" class="error">{{ deleteError }}</p>
+      <p v-if="listLoadError" class="error">{{ listLoadError }}</p>
 
       <h2>{{ t('operatorInstances.quotasHeading') }}</h2>
       <div v-if="items.length" class="table-wrap">
@@ -192,6 +193,7 @@ const createError = ref('')
 const enableError = ref('')
 const disableError = ref('')
 const deleteError = ref('')
+const listLoadError = ref('')
 const editError = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
@@ -436,7 +438,7 @@ async function onCreateForCustomer() {
     if (e instanceof Error && e.message === 'instance_cap_reached') {
       createError.value = t('customers.createInstanceCapReached')
     } else if (e instanceof Error && e.message === 'name_taken') {
-      createError.value = t('operatorInstances.createFailed')
+      createError.value = t('instances.nameTaken')
     } else {
       createError.value = t('operatorInstances.createFailed')
     }
@@ -489,9 +491,11 @@ onMounted(async () => {
     groups.value = groupData.items
     customers.value = customerItems
     await reload()
+    listLoadError.value = ''
   } catch {
     items.value = []
     customers.value = []
+    listLoadError.value = t('operatorInstances.loadFailed')
   }
 })
 </script>

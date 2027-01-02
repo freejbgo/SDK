@@ -42,6 +42,7 @@
         <p v-else-if="createError" class="error">{{ t('customers.createAccountFailed') }}</p>
       </section>
       <p v-if="actionError" class="error">{{ actionError }}</p>
+      <p v-if="listLoadError" class="error">{{ listLoadError }}</p>
       <div v-if="customers.length" class="table-wrap">
       <table class="list">
         <thead>
@@ -188,6 +189,7 @@ const createPassword = ref('')
 const creatingAccount = ref(false)
 const createError = ref('')
 const actionError = ref('')
+const listLoadError = ref('')
 
 function showCustomerActionError(e: unknown) {
   if (e instanceof Error && e.message === 'max_instances_below_usage') {
@@ -407,6 +409,8 @@ async function onCreateInstance(c: OperatorCustomer) {
   } catch (e) {
     if (e instanceof Error && e.message === 'instance_cap_reached') {
       window.alert(t('customers.createInstanceCapReached'))
+    } else if (e instanceof Error && e.message === 'name_taken') {
+      window.alert(t('instances.nameTaken'))
     } else {
       window.alert(t('customers.createInstanceFailed'))
     }
@@ -447,9 +451,11 @@ onMounted(async () => {
   try {
     nextCursor.value = ''
     await loadCustomers(true)
+    listLoadError.value = ''
   } catch {
     customers.value = []
     nextCursor.value = ''
+    listLoadError.value = t('customers.loadFailed')
   }
 })
 

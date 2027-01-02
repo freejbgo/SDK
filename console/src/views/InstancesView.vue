@@ -20,6 +20,7 @@
       </section>
       <p v-if="enableError" class="error">{{ enableError }}</p>
       <p v-if="actionError" class="error">{{ actionError }}</p>
+      <p v-if="listLoadError" class="error">{{ listLoadError }}</p>
       <div v-if="items.length" class="table-wrap">
       <table class="list">
         <thead>
@@ -107,6 +108,7 @@ const createError = ref('')
 const busyId = ref('')
 const enableError = ref('')
 const actionError = ref('')
+const listLoadError = ref('')
 const instanceQuota = ref<{ count: number; limit: number } | null>(null)
 
 function instanceUIStatus(row: Instance) {
@@ -164,8 +166,10 @@ onMounted(async () => {
   try {
     nextCursor.value = ''
     await loadList(true)
+    listLoadError.value = ''
   } catch {
     items.value = []
+    listLoadError.value = t('instances.loadFailed')
   }
 })
 
@@ -240,8 +244,13 @@ async function onDelete(id: string) {
     await deleteInstance(id)
     nextCursor.value = ''
     await loadList(true)
-  } catch {
-    actionError.value = t('instances.actionFailed')
+  } catch (e) {
+    const code = e instanceof Error ? e.message : ''
+    if (code === 'not_found') {
+      actionError.value = t('instances.deleteNotFound')
+    } else {
+      actionError.value = t('instances.actionFailed')
+    }
   } finally {
     busyId.value = ''
   }
