@@ -71,7 +71,7 @@
         </tbody>
       </table>
       </div>
-      <button v-if="nextCursor" type="button" class="more" @click="loadMore">
+      <button v-if="nextCursor" type="button" class="more" :disabled="loadingMore" @click="loadMore">
         {{ t('instances.loadMore') }}
       </button>
     </main>
@@ -109,6 +109,7 @@ const busyId = ref('')
 const enableError = ref('')
 const actionError = ref('')
 const listLoadError = ref('')
+const loadingMore = ref(false)
 const instanceQuota = ref<{ count: number; limit: number } | null>(null)
 
 function instanceUIStatus(row: Instance) {
@@ -151,6 +152,25 @@ async function loadList(reset: boolean) {
   listLoadError.value = ''
 }
 
+/** Refreshes list; returns false on load failure without conflating with mutation errors. */
+async function refreshList(reset: boolean): Promise<boolean> {
+  try {
+    await loadList(reset)
+    return true
+  } catch (e) {
+    if (e instanceof Error && e.message === 'unauthorized') {
+      await router.replace('/login')
+      return false
+    }
+    if (reset) {
+      listLoadError.value = t('instances.loadFailed')
+    } else {
+      actionError.value = t('instances.loadMoreFailed')
+    }
+    return false
+  }
+}
+
 onMounted(async () => {
   if (!readToken()) {
     await router.replace('/login')
@@ -164,13 +184,9 @@ onMounted(async () => {
   } catch {
     title.value = t('nav.myInstances')
   }
-  try {
-    nextCursor.value = ''
-    await loadList(true)
-    listLoadError.value = ''
-  } catch {
+  nextCursor.value = ''
+  if (!(await refreshList(true))) {
     items.value = []
-    listLoadError.value = t('instances.loadFailed')
   }
 })
 
@@ -184,7 +200,7 @@ async function onCreate() {
     await createInstance(newName.value.trim())
     newName.value = ''
     nextCursor.value = ''
-    await loadList(true)
+    await refreshList(true)
   } catch (e) {
     if (e instanceof Error && e.message === 'instance_cap_reached') {
       createError.value = t('instances.capReached')
@@ -203,17 +219,18 @@ async function onDisable(id: string) {
   busyId.value = id
   try {
     await disableInstance(id)
-    nextCursor.value = ''
-    await loadList(true)
   } catch (e) {
     if (e instanceof Error && e.message === 'instance_inactive') {
       actionError.value = t('instances.disableInactive')
     } else {
       actionError.value = t('instances.actionFailed')
     }
+    return
   } finally {
     busyId.value = ''
   }
+  nextCursor.value = ''
+  await refreshList(true)
 }
 
 async function onEnable(id: string) {
@@ -221,8 +238,6 @@ async function onEnable(id: string) {
   busyId.value = id
   try {
     await enableInstance(id)
-    nextCursor.value = ''
-    await loadList(true)
   } catch (err) {
     if (err instanceof Error && err.message === 'instance_cap_reached') {
       enableError.value = t('instances.enableCapReached')
@@ -233,9 +248,12 @@ async function onEnable(id: string) {
     } else {
       enableError.value = t('instances.actionFailed')
     }
+    return
   } finally {
     busyId.value = ''
   }
+  nextCursor.value = ''
+  await refreshList(true)
 }
 
 async function onDelete(id: string) {
@@ -243,8 +261,6 @@ async function onDelete(id: string) {
   busyId.value = id
   try {
     await deleteInstance(id)
-    nextCursor.value = ''
-    await loadList(true)
   } catch (e) {
     const code = e instanceof Error ? e.message : ''
     if (code === 'not_found') {
@@ -252,24 +268,24 @@ async function onDelete(id: string) {
     } else {
       actionError.value = t('instances.actionFailed')
     }
+    return
   } finally {
     busyId.value = ''
   }
+  nextCursor.value = ''
+  await refreshList(true)
 }
 
 async function loadMore() {
-  if (!nextCursor.value) {
+  if (loadingMore.value || !nextCursor.value) {
     return
   }
+  loadingMore.value = true
   actionError.value = ''
   try {
-    await loadList(false)
-  } catch (e) {
-    if (e instanceof Error && e.message === 'unauthorized') {
-      await router.replace('/login')
-      return
-    }
-    actionError.value = t('instances.actionFailed')
+    await refreshList(false)
+  } finally {
+    loadingMore.value = false
   }
 }
 </script>

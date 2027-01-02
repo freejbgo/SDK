@@ -80,8 +80,17 @@ const createErrorMessage = computed(() => {
 })
 
 async function reload() {
-  const data = await listOperatorNodeGroups()
-  groups.value = data.items ?? []
+  try {
+    const data = await listOperatorNodeGroups()
+    groups.value = data.items ?? []
+    listLoadError.value = ''
+  } catch (e) {
+    if (e instanceof Error && e.message === 'unauthorized') {
+      await router.replace('/login')
+      return
+    }
+    listLoadError.value = t('nodeGroups.loadFailed')
+  }
 }
 
 async function onCreateGroup() {
