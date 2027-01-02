@@ -112,9 +112,10 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 		}
 		if body.DeviceLimit != nil {
 			deviceLimit = *body.DeviceLimit
-		}
-		if body.ConcurrencyLimit != nil {
+			concurrencyLimit = deviceLimit
+		} else if body.ConcurrencyLimit != nil {
 			concurrencyLimit = *body.ConcurrencyLimit
+			deviceLimit = concurrencyLimit
 		}
 		if body.BandwidthMbps != nil {
 			bandwidthMbps = *body.BandwidthMbps

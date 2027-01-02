@@ -25,7 +25,8 @@ type operatorSettingsRequest struct {
 	EmailVerificationRequired bool   `json:"emailVerificationRequired"`
 	TrialDays                 int    `json:"trialDays"`
 	TrialDeviceLimit          int    `json:"trialDeviceLimit"`
-	TrialConcurrency          int    `json:"trialConcurrency"`
+	TrialMaxInstances         int    `json:"trialMaxInstances"`
+	TrialConcurrency          int    `json:"trialConcurrency"` // kept in JSON for compatibility; mirrors trialDeviceLimit in DB
 	TrialBandwidthMbps        int    `json:"trialBandwidthMbps"`
 	AlertWebhookURL           string `json:"alertWebhookUrl"`
 	MailEnabled               bool   `json:"mailEnabled"`
@@ -57,7 +58,7 @@ var operatorSettingsRequiredKeys = []string{
 	"emailVerificationRequired",
 	"trialDays",
 	"trialDeviceLimit",
-	"trialConcurrency",
+	"trialMaxInstances",
 	"trialBandwidthMbps",
 	"alertWebhookUrl",
 	"mailEnabled",
@@ -90,7 +91,7 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			SELECT product_name, browser_title, customer_console_title, operator_console_title,
 				footer, show_version, timezone, page_size, registration_enabled,
 				email_verification_required, trial_days, trial_device_limit,
-				trial_concurrency, trial_bandwidth_mbps, alert_webhook_url,
+				trial_max_instances, trial_concurrency, trial_bandwidth_mbps, alert_webhook_url,
 				mail_enabled, smtp_host, smtp_port, smtp_user, smtp_password, smtp_from, console_public_url, operator_notify_email,
 				backup_enabled, backup_directory, backup_time_local, backup_retention_days, backup_last_success_at
 			FROM system_settings WHERE id = 1
@@ -107,6 +108,7 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 			&req.EmailVerificationRequired,
 			&req.TrialDays,
 			&req.TrialDeviceLimit,
+			&req.TrialMaxInstances,
 			&req.TrialConcurrency,
 			&req.TrialBandwidthMbps,
 			&req.AlertWebhookURL,
@@ -137,6 +139,9 @@ func handleGetOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 		}
 		req.SMTPPasswordConfigured = strings.TrimSpace(smtpPasswordStored) != ""
 		req.SMTPPassword = ""
+		if req.TrialConcurrency == 0 {
+			req.TrialConcurrency = req.TrialDeviceLimit
+		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -165,6 +170,7 @@ func handlePutOperatorSettings(pool *pgxpool.Pool, rdb *redis.Client) http.Handl
 		req.AlertWebhookURL = normalizeOptionalHTTPURL(req.AlertWebhookURL)
 		req.ConsolePublicURL = normalizeOptionalHTTPURL(req.ConsolePublicURL)
 		req.BackupTimeLocal = normalizeBackupTimeLocal(req.BackupTimeLocal)
+		req.TrialConcurrency = req.TrialDeviceLimit
 		if !validateOperatorSettings(req) {
 			writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 			return

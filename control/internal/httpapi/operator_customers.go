@@ -23,6 +23,8 @@ type operatorCustomerJSON struct {
 	Status               string                  `json:"status"`
 	CreatedAt            string                  `json:"createdAt"`
 	InstanceCount        int                     `json:"instanceCount"`
+	InstanceLimit        int                     `json:"instanceLimit"`
+	MaxInstances         *int                    `json:"maxInstances,omitempty"`
 	NewInstanceDefaults  newInstanceDefaultsJSON `json:"newInstanceDefaults"`
 }
 
@@ -77,7 +79,9 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 			SELECT u.id, u.login_name, u.email, u.status, u.created_at,
 				(SELECT COUNT(*)::int FROM instances i WHERE i.customer_id = u.id),
 				u.default_trial_days, u.default_device_limit,
-				u.default_concurrency_limit, u.default_bandwidth_mbps
+				u.default_concurrency_limit, u.default_bandwidth_mbps,
+				u.max_instances,
+				COALESCE(u.max_instances, (SELECT trial_max_instances FROM system_settings WHERE id = 1)) AS instance_limit
 			FROM users u
 			WHERE u.role = 'customer'`
 		args := []interface{}{}
@@ -114,8 +118,10 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				device    *int
 				concur    *int
 				bw        *int
+				maxInst   *int
+				instLimit int
 			)
-			if err := rows.Scan(&id, &loginName, &email, &status, &createdAt, &count, &trial, &device, &concur, &bw); err != nil {
+			if err := rows.Scan(&id, &loginName, &email, &status, &createdAt, &count, &trial, &device, &concur, &bw, &maxInst, &instLimit); err != nil {
 				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
 				return
 			}
@@ -126,6 +132,8 @@ func handleGetOperatorCustomers(pool *pgxpool.Pool, rdb *redis.Client) http.Hand
 				Status:              status,
 				CreatedAt:           createdAt.UTC().Format(time.RFC3339Nano),
 				InstanceCount:       count,
+				InstanceLimit:       instLimit,
+				MaxInstances:        maxInst,
 				NewInstanceDefaults: newInstanceDefaultsFromRow(trial, device, concur, bw),
 			})
 			rowCreated = append(rowCreated, createdAt)
@@ -196,8 +204,10 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 		statusMsg, hasStatus := raw["status"]
 		defaultsMsg, hasDefaults := raw["newInstanceDefaults"]
 		clearMsg, hasClear := raw["clearNewInstanceDefaults"]
+		maxInstMsg, hasMaxInst := raw["maxInstances"]
+		clearMaxMsg, hasClearMax := raw["clearMaxInstances"]
 		if hasClear {
-			if hasStatus || hasDefaults {
+			if hasStatus || hasDefaults || hasMaxInst || hasClearMax {
 				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 				return
 			}
@@ -215,8 +225,33 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 				WHERE id = $1 AND role = 'customer'
 				RETURNING id
 			`, customerID).Scan(&updated)
+		} else if hasClearMax {
+			if hasStatus || hasDefaults || hasMaxInst {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			var clear bool
+			if err := json.Unmarshal(clearMaxMsg, &clear); err != nil || !clear {
+				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+				return
+			}
+			err = pool.QueryRow(ctx, `
+				UPDATE users SET max_instances = NULL
+				WHERE id = $1 AND role = 'customer'
+				RETURNING id
+			`, customerID).Scan(&updated)
 		} else {
-			if hasStatus && hasDefaults {
+			patchKinds := 0
+			if hasStatus {
+				patchKinds++
+			}
+			if hasDefaults {
+				patchKinds++
+			}
+			if hasMaxInst {
+				patchKinds++
+			}
+			if patchKinds != 1 {
 				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 				return
 			}
@@ -253,7 +288,18 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 						default_bandwidth_mbps = $5
 					WHERE id = $1 AND role = 'customer'
 					RETURNING id
-				`, customerID, *defs.TrialDays, *defs.DeviceLimit, *defs.ConcurrencyLimit, *defs.BandwidthMbps).Scan(&updated)
+				`, customerID, *defs.TrialDays, *defs.DeviceLimit, *defs.DeviceLimit, *defs.BandwidthMbps).Scan(&updated)
+			} else if hasMaxInst {
+				var max int
+				if err := json.Unmarshal(maxInstMsg, &max); err != nil || max < 1 {
+					writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
+					return
+				}
+				err = pool.QueryRow(ctx, `
+					UPDATE users SET max_instances = $2
+					WHERE id = $1 AND role = 'customer'
+					RETURNING id
+				`, customerID, max).Scan(&updated)
 			} else {
 				writeJSONError(w, http.StatusBadRequest, "invalid_body", "invalid body")
 				return
@@ -279,6 +325,12 @@ func handlePatchOperatorCustomer(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 				action = "customer.freeze"
 			}
 			writeOperatorAudit(ctx, pool, sess.UserID, action, "customer", customerID.String(), map[string]string{"status": strings.TrimSpace(status)})
+		case hasClearMax:
+			writeOperatorAudit(ctx, pool, sess.UserID, "customer.clear_max_instances", "customer", customerID.String(), nil)
+		case hasMaxInst:
+			var max int
+			_ = json.Unmarshal(maxInstMsg, &max)
+			writeOperatorAudit(ctx, pool, sess.UserID, "customer.max_instances", "customer", customerID.String(), map[string]int{"maxInstances": max})
 		case hasDefaults:
 			writeOperatorAudit(ctx, pool, sess.UserID, "customer.set_defaults", "customer", customerID.String(), raw["newInstanceDefaults"])
 		}

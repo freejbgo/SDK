@@ -34,8 +34,7 @@
             <th>{{ t('operatorInstances.instanceName') }}</th>
             <th>{{ t('operatorInstances.status') }}</th>
             <th>{{ t('operatorInstances.expireAt') }}</th>
-            <th>{{ t('operatorInstances.deviceLimit') }}</th>
-            <th>{{ t('operatorInstances.concurrencyLimit') }}</th>
+            <th :title="t('usage.deviceLimitHint')">{{ t('operatorInstances.deviceLimit') }}</th>
             <th>{{ t('operatorInstances.bandwidthMbps') }}</th>
             <th>{{ t('operatorInstances.nodeGroup') }}</th>
             <th>{{ t('operatorInstances.actions') }}</th>
@@ -50,7 +49,6 @@
             <td>{{ statusLabel(inst.status) }}</td>
             <td :title="inst.expireAt">{{ formatInstant(inst.expireAt, timezone, locale) }}</td>
             <td>{{ inst.deviceLimit }}</td>
-            <td>{{ inst.concurrencyLimit }}</td>
             <td>{{ inst.bandwidthMbps }}</td>
             <td>{{ instanceGroupLabel(inst) }}</td>
             <td class="actions">
@@ -98,8 +96,6 @@
             <input v-model.number="editForm.deviceLimit" type="number" min="1" required />
           </label>
           <label>
-            {{ t('operatorInstances.concurrencyLimit') }}
-            <input v-model.number="editForm.concurrencyLimit" type="number" min="1" required />
           </label>
           <label>
             {{ t('operatorInstances.bandwidthMbps') }}
@@ -318,7 +314,7 @@ async function onSaveEdit() {
     const patchBody: Parameters<typeof patchOperatorInstance>[1] = {
       expireAt,
       deviceLimit: editForm.value.deviceLimit,
-      concurrencyLimit: editForm.value.concurrencyLimit,
+      concurrencyLimit: editForm.value.deviceLimit,
       bandwidthMbps: editForm.value.bandwidthMbps,
     }
     const prevGroup = editInst.value.nodeGroupId ?? ''
@@ -409,7 +405,7 @@ onMounted(async () => {
     document.title = branding.operatorConsoleTitle ?? branding.productName
     timezone.value = branding.timezone?.trim() || 'UTC'
   } catch {
-    title.value = 'Instances'
+    title.value = t('operatorInstances.viewInstances')
   }
   try {
     const [groupData, customerItems] = await Promise.all([

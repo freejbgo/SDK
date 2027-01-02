@@ -137,6 +137,9 @@ func normalizeOperatorSettingsPatchFields(merged *operatorSettingsRequest, patch
 	if patchTouchesBackup(patchKeys) && merged.BackupEnabled && strings.TrimSpace(merged.BackupDirectory) == "" {
 		merged.BackupDirectory = "/var/lib/shield/backups"
 	}
+	if _, ok := patchKeys["trialDeviceLimit"]; ok {
+		merged.TrialConcurrency = merged.TrialDeviceLimit
+	}
 }
 
 func patchTouchesBackup(patchKeys map[string]struct{}) bool {
@@ -176,7 +179,7 @@ func validateOperatorSettingsPatch(merged operatorSettingsRequest, patchKeys map
 	if _, ok := patchKeys["trialDeviceLimit"]; ok && !trialValueOK(merged.TrialDeviceLimit) {
 		return false
 	}
-	if _, ok := patchKeys["trialConcurrency"]; ok && !trialValueOK(merged.TrialConcurrency) {
+	if _, ok := patchKeys["trialMaxInstances"]; ok && !trialValueOK(merged.TrialMaxInstances) {
 		return false
 	}
 	if _, ok := patchKeys["trialBandwidthMbps"]; ok && !trialValueOK(merged.TrialBandwidthMbps) {
@@ -215,7 +218,7 @@ func loadOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool) (opera
 		SELECT product_name, browser_title, customer_console_title, operator_console_title,
 			footer, show_version, timezone, page_size, registration_enabled,
 			email_verification_required, trial_days, trial_device_limit,
-			trial_concurrency, trial_bandwidth_mbps, alert_webhook_url,
+			trial_max_instances, trial_concurrency, trial_bandwidth_mbps, alert_webhook_url,
 			mail_enabled, smtp_host, smtp_port, smtp_user, smtp_from, console_public_url, operator_notify_email,
 			backup_enabled, backup_directory, backup_time_local, backup_retention_days
 		FROM system_settings WHERE id = 1
@@ -232,6 +235,7 @@ func loadOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool) (opera
 		&req.EmailVerificationRequired,
 		&req.TrialDays,
 		&req.TrialDeviceLimit,
+		&req.TrialMaxInstances,
 		&req.TrialConcurrency,
 		&req.TrialBandwidthMbps,
 		&req.AlertWebhookURL,
@@ -254,6 +258,7 @@ func loadOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool) (opera
 }
 
 func saveOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool, req operatorSettingsRequest, smtpPassword *string) error {
+	req.TrialConcurrency = req.TrialDeviceLimit
 	args := []any{
 		req.ProductName,
 		req.BrowserTitle,
@@ -269,6 +274,7 @@ func saveOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool, req op
 		req.TrialDeviceLimit,
 		req.TrialConcurrency,
 		req.TrialBandwidthMbps,
+		req.TrialMaxInstances,
 		req.AlertWebhookURL,
 		req.MailEnabled,
 		strings.TrimSpace(req.SMTPHost),
@@ -298,20 +304,21 @@ func saveOperatorSettingsRequest(ctx context.Context, pool *pgxpool.Pool, req op
 			trial_device_limit = $12,
 			trial_concurrency = $13,
 			trial_bandwidth_mbps = $14,
-			alert_webhook_url = $15,
-			mail_enabled = $16,
-			smtp_host = $17,
-			smtp_port = $18,
-			smtp_user = $19,
-			smtp_from = $20,
-			console_public_url = $21,
-			operator_notify_email = $22,
-			backup_enabled = $23,
-			backup_directory = $24,
-			backup_time_local = $25,
-			backup_retention_days = $26`
+			trial_max_instances = $15,
+			alert_webhook_url = $16,
+			mail_enabled = $17,
+			smtp_host = $18,
+			smtp_port = $19,
+			smtp_user = $20,
+			smtp_from = $21,
+			console_public_url = $22,
+			operator_notify_email = $23,
+			backup_enabled = $24,
+			backup_directory = $25,
+			backup_time_local = $26,
+			backup_retention_days = $27`
 	if smtpPassword != nil {
-		sql += `, smtp_password = $27 WHERE id = 1`
+		sql += `, smtp_password = $28 WHERE id = 1`
 		args = append(args, *smtpPassword)
 	} else {
 		sql += ` WHERE id = 1`
