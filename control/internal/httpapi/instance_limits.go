@@ -11,14 +11,27 @@ import (
 
 var errInstanceCapReached = errors.New("instance_cap_reached")
 
-// Rows toward cap: active or disabled while expire_at > now().
-// status=expired never counts. Past-due disabled cannot be re-enabled (409 instance_expired) but used to still consume cap.
+// Rows toward cap: only in-use applications (active, unexpired).
+// Disabled frees a slot for create; re-enable runs the same cap check as create.
 const countInstancesTowardCapSQL = `
 	SELECT COUNT(*)::int FROM instances
 	WHERE customer_id = $1
-	  AND status IN ('active', 'disabled')
+	  AND status = 'active'
 	  AND expire_at > now()
 `
+
+// assertCustomerHasInstanceCapRoom is the cap gate for enable-from-disabled (same limit as create).
+func assertCustomerHasInstanceCapRoom(ctx context.Context, pool *pgxpool.Pool, customerID uuid.UUID) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := assertCanCreateInstanceTx(ctx, tx, customerID); err != nil {
+		return err
+	}
+	return nil
+}
 
 func effectiveMaxInstances(userMax *int, trialMax int) int {
 	if userMax != nil && *userMax > 0 {

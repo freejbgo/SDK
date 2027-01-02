@@ -101,6 +101,38 @@ func TestPostInstanceCapIgnoresPastDueActiveBeforeExpireScan(t *testing.T) {
 	resp2.Body.Close()
 }
 
+func TestPostInstanceCapAllowsCreateAfterDisable(t *testing.T) {
+	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
+	ctx := context.Background()
+
+	if _, err := pool.Exec(ctx, `UPDATE system_settings SET trial_max_instances = 1 WHERE id = 1`); err != nil {
+		t.Fatalf("settings: %v", err)
+	}
+	raw, _ := json.Marshal(map[string]string{"name": "only-slot"})
+	resp := postInstance(t, srvURL, token, raw)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("create: %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	var instID string
+	if err := pool.QueryRow(ctx, `SELECT id::text FROM instances WHERE name = 'only-slot'`).Scan(&instID); err != nil {
+		t.Fatalf("instance id: %v", err)
+	}
+	disableResp := postDisableInstance(t, srvURL, token, instID)
+	if disableResp.StatusCode != http.StatusNoContent {
+		t.Fatalf("disable: %d", disableResp.StatusCode)
+	}
+	disableResp.Body.Close()
+
+	raw2, _ := json.Marshal(map[string]string{"name": "replacement"})
+	resp2 := postInstance(t, srvURL, token, raw2)
+	if resp2.StatusCode != http.StatusOK {
+		t.Fatalf("create after disable: status %d", resp2.StatusCode)
+	}
+	resp2.Body.Close()
+}
+
 func TestPostInstanceCapIgnoresDisabledPastDue(t *testing.T) {
 	pool, srvURL, token, _ := setupCustomerHTTPServer(t)
 	ctx := context.Background()
