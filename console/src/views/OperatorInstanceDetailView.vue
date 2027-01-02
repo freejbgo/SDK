@@ -264,6 +264,9 @@ const keyCreateErrorMessage = computed(() => {
   if (msg !== key) {
     return msg
   }
+  if (code === 'revoke_key_failed' || code === 'revoke_operator_key_failed') {
+    return t('instances.keyRevokeFailed')
+  }
   return t('instances.keyCreateFailed')
 })
 
@@ -381,9 +384,12 @@ async function onRevokeKey(keyID: string) {
     return
   }
   revokingKeyId.value = keyID
+  keyCreateErrorCode.value = ''
   try {
     await revokeOperatorInstanceKey(instance.value.id, keyID)
     await reloadKeys()
+  } catch (e) {
+    keyCreateErrorCode.value = e instanceof Error ? e.message : 'revoke_operator_key_failed'
   } finally {
     revokingKeyId.value = ''
   }

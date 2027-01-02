@@ -345,12 +345,11 @@ export async function disableInstance(id: string): Promise<void> {
   }
   if (resp.status === 409) {
     const code = await apiErrorCode(resp)
-    if (code === 'instance_inactive') {
-      throw new Error('instance_inactive')
-    }
+    throw new Error(code || 'disable_instance_failed')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('disable_instance_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'disable_instance_failed')
   }
 }
 
@@ -392,7 +391,8 @@ export async function deleteInstance(id: string): Promise<void> {
     throw new Error('unauthorized')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('delete_instance_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'delete_instance_failed')
   }
 }
 
@@ -437,7 +437,8 @@ export async function revokeInstanceKey(instanceID: string, keyID: string): Prom
     throw new Error('unauthorized')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('revoke_key_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'revoke_key_failed')
   }
 }
 
@@ -1361,7 +1362,8 @@ export async function deleteOperatorInstance(id: string): Promise<void> {
     throw new Error('not_found')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('delete_operator_instance_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'delete_operator_instance_failed')
   }
 }
 
@@ -1423,7 +1425,8 @@ export async function revokeOperatorInstanceKey(
     { method: 'POST', headers: authHeaders() },
   )
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('revoke_operator_key_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'revoke_operator_key_failed')
   }
 }
 
@@ -1588,10 +1591,12 @@ export async function disableOperatorInstance(id: string): Promise<void> {
     throw new Error('forbidden')
   }
   if (resp.status === 409) {
-    throw new Error('instance_inactive')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'disable_operator_instance_failed')
   }
   if (resp.status !== 204 && !resp.ok) {
-    throw new Error('disable_operator_instance_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'disable_operator_instance_failed')
   }
 }
 
@@ -2103,8 +2108,14 @@ export async function saveOperatorIPAccess(body: OperatorIPAccess): Promise<void
   })
   if (resp.status === 401) throw new Error('unauthorized')
   if (resp.status === 403) throw new Error('forbidden')
-  if (resp.status === 400) throw new Error('invalid_body')
-  if (resp.status !== 204) throw new Error('ip_access_put_failed')
+  if (resp.status === 400) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'invalid_body')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'ip_access_put_failed')
+  }
 }
 
 export type InstanceSessionIPAccess = {
@@ -2185,8 +2196,14 @@ export async function saveInstanceScopedIPAccess(
   if (resp.status === 401) throw new Error('unauthorized')
   if (resp.status === 403) throw new Error('forbidden')
   if (resp.status === 404) throw new Error('not_found')
-  if (resp.status === 400) throw new Error('invalid_body')
-  if (resp.status !== 204) throw new Error('instance_ip_access_put_failed')
+  if (resp.status === 400) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'invalid_body')
+  }
+  if (resp.status !== 204 && !resp.ok) {
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'instance_ip_access_put_failed')
+  }
 }
 
 export async function getOperatorInstanceSessionIPAccess(instanceId: string): Promise<InstanceSessionIPAccess> {

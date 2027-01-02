@@ -27,6 +27,7 @@
 
       <p v-if="enableError" class="error">{{ enableError }}</p>
       <p v-if="disableError" class="error">{{ disableError }}</p>
+      <p v-if="deleteError" class="error">{{ deleteError }}</p>
 
       <h2>{{ t('operatorInstances.quotasHeading') }}</h2>
       <div v-if="items.length" class="table-wrap">
@@ -190,6 +191,7 @@ const creating = ref(false)
 const createError = ref('')
 const enableError = ref('')
 const disableError = ref('')
+const deleteError = ref('')
 const editError = ref('')
 const groups = ref<OperatorNodeGroup[]>([])
 const dedicatedGroups = computed(() => groups.value.filter((g) => !g.shared))
@@ -429,9 +431,16 @@ async function onDelete(inst: OperatorInstance) {
     return
   }
   busyId.value = inst.id
+  deleteError.value = ''
   try {
     await deleteOperatorInstance(inst.id)
     await reload()
+  } catch (err) {
+    if (err instanceof Error && err.message === 'not_found') {
+      deleteError.value = t('operatorInstances.deleteNotFound')
+    } else {
+      deleteError.value = t('operatorInstances.deleteFailed')
+    }
   } finally {
     busyId.value = ''
   }
