@@ -73,13 +73,17 @@ func TestOperatorPatchInstanceRenewAndLimits(t *testing.T) {
 		t.Fatalf("patch: %d body=%s", resp.StatusCode, raw)
 	}
 	var out struct {
-		DeviceLimit      int    `json:"deviceLimit"`
-		ConcurrencyLimit int    `json:"concurrencyLimit"`
-		BandwidthMbps    int    `json:"bandwidthMbps"`
-		Status           string `json:"status"`
+		DeviceLimit      int         `json:"deviceLimit"`
+		ConcurrencyLimit int         `json:"concurrencyLimit"`
+		BandwidthMbps    int         `json:"bandwidthMbps"`
+		Status           string      `json:"status"`
+		NodeGroupID      interface{} `json:"nodeGroupId"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil {
 		t.Fatalf("decode: %v", err)
+	}
+	if out.NodeGroupID != nil {
+		t.Fatalf("nodeGroupId: %v", out.NodeGroupID)
 	}
 	if out.DeviceLimit != 5 || out.ConcurrencyLimit != 50 || out.BandwidthMbps != 100 {
 		t.Fatalf("limits: %+v", out)

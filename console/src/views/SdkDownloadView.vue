@@ -115,8 +115,12 @@ async function onDownload() {
   try {
     const { path } = await createSdkDownloadTicket()
     triggerBrowserDownload(path)
-  } catch {
-    downloadError.value = t('sdkDownload.downloadFailed')
+  } catch (e) {
+    if (e instanceof Error && e.message === 'forbidden') {
+      downloadError.value = t('sdkDownload.downloadForbidden')
+    } else {
+      downloadError.value = t('sdkDownload.downloadFailed')
+    }
   } finally {
     downloading.value = false
   }

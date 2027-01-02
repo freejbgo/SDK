@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -191,10 +192,38 @@ func handlePatchOperatorInstance(pool *pgxpool.Pool, rdb *redis.Client) http.Han
 
 		writeOperatorAudit(ctx, pool, sess.UserID, "instance.update", "instance", instanceID.String(), body)
 
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(instanceFromRow(instanceID, name, newStatus, deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, newExpire))
+		writeOperatorInstancePatchJSON(w, ctx, pool, instanceID, name, newStatus, deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, newExpire)
 	}
+}
+
+func writeOperatorInstancePatchJSON(
+	w http.ResponseWriter,
+	ctx context.Context,
+	pool *pgxpool.Pool,
+	instanceID uuid.UUID,
+	name, status string,
+	deviceLimit, concurrencyLimit, bandwidthMbps int,
+	createdAt, expireAt time.Time,
+) {
+	var nodeGroupID *uuid.UUID
+	if err := pool.QueryRow(ctx, `SELECT node_group_id FROM instances WHERE id = $1`, instanceID).Scan(&nodeGroupID); err != nil {
+		writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+		return
+	}
+	var nodeGroupIDJSON interface{}
+	if nodeGroupID != nil {
+		s := strings.ToLower(nodeGroupID.String())
+		nodeGroupIDJSON = s
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(struct {
+		instanceJSON
+		NodeGroupID interface{} `json:"nodeGroupId"`
+	}{
+		instanceJSON: instanceFromRow(instanceID, name, status, deviceLimit, concurrencyLimit, bandwidthMbps, createdAt, expireAt),
+		NodeGroupID:  nodeGroupIDJSON,
+	})
 }
 
 func handlePostOperatorInstanceDisable(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFunc {

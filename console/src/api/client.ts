@@ -1336,7 +1336,8 @@ export async function createOperatorCustomerInstance(
     throw new Error('forbidden')
   }
   if (resp.status === 409) {
-    throw new Error('name_taken')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'name_taken')
   }
   if (!resp.ok) {
     throw new Error('create_operator_instance_failed')
@@ -1558,10 +1559,12 @@ export async function patchOperatorInstance(
     id: string
     name: string
     status: string
+    displayStatus?: string
     expireAt: string
     deviceLimit: number
     concurrencyLimit: number
     bandwidthMbps: number
+    nodeGroupId?: string | null
   }
   return {
     id: out.id,
@@ -1569,11 +1572,12 @@ export async function patchOperatorInstance(
     customerEmail: '',
     name: out.name,
     status: out.status,
+    displayStatus: out.displayStatus,
     expireAt: out.expireAt,
     deviceLimit: out.deviceLimit,
     concurrencyLimit: out.concurrencyLimit,
     bandwidthMbps: out.bandwidthMbps,
-    nodeGroupId: null,
+    nodeGroupId: out.nodeGroupId ?? null,
     rules: [],
   }
 }
@@ -1983,7 +1987,8 @@ export async function createSdkDownloadTicket(): Promise<{ path: string }> {
     throw new Error('forbidden')
   }
   if (!resp.ok) {
-    throw new Error('sdk_download_ticket_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'sdk_download_ticket_failed')
   }
   const body = (await resp.json()) as { path?: string }
   if (!body.path) {

@@ -69,6 +69,8 @@
     "nameTaken": "That application name is already in use. Choose another name.",
     "disableInactive": "This application is already disabled or expired.",
     "actionFailed": "Action failed. Refresh the page and try again.",
+    "loadFailed": "Could not load applications. Refresh the page or sign in again.",
+    "deleteNotFound": "Application not found — it may have been deleted already.",
     "rulesPastDueHint": "This application is past its expiry time; rules and keys cannot be changed until status is updated or an operator renews it.",
     "actions": "Actions",
     "disable": "Disable",
@@ -150,6 +152,7 @@
     "download": "Download shield-sdk.zip",
     "downloading": "Downloading…",
     "downloadFailed": "Download failed. Retry or ask your operator to verify deploy/sdk/shield-sdk.zip.",
+    "downloadForbidden": "You do not have permission to download the SDK. Sign in again or use an operator account.",
     "unavailable": "SDK not ready: publish a full CI release and run install.sh to populate deploy/sdk.",
     "sessionUrlHint": "PC SessionURL (in zip); game clients call",
     "sessionUrlFromSettings": "Derived from operator console public URL; matches zip after repack. Download stays on your current browser host.",
@@ -292,6 +295,7 @@
     "clearDefaultsConfirm": "Clear per-customer defaults? New applications will use global trial settings.",
     "defaultsInvalid": "Enter positive integers for all fields.",
     "actionFailed": "Action failed. Refresh the page and try again.",
+    "loadFailed": "Could not load customers. Refresh the page or sign in again.",
     "actionNotFound": "Customer not found — refresh the list.",
     "promptTrialDays": "Trial days for new applications",
     "promptDeviceLimit": "Device limit",
@@ -343,7 +347,8 @@
     "createFailed": "Create failed (name may already be taken).",
     "deleteConfirm": "Delete application “{name}” and all its keys and rules?",
     "deleteFailed": "Could not delete the application. Refresh the list and try again.",
-    "deleteNotFound": "Application not found — it may have been deleted already."
+    "deleteNotFound": "Application not found — it may have been deleted already.",
+    "loadFailed": "Could not load applications. Refresh the page or sign in again."
   },
   "ipAccess": {
     "nav": "IP access",
