@@ -315,7 +315,15 @@ async function loadCustomers(reset: boolean) {
 
 async function reload() {
   nextCursor.value = ''
-  await loadCustomers(true)
+  try {
+    await loadCustomers(true)
+  } catch (e) {
+    if (e instanceof Error && e.message === 'unauthorized') {
+      await router.replace('/login')
+      return
+    }
+    listLoadError.value = t('customers.loadFailed')
+  }
 }
 
 async function onLoadMore() {
@@ -331,7 +339,7 @@ async function onLoadMore() {
       await router.replace('/login')
       return
     }
-    actionError.value = t('customers.actionFailed')
+    actionError.value = t('customers.loadMoreFailed')
   } finally {
     loadingMore.value = false
   }

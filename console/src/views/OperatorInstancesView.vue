@@ -329,9 +329,17 @@ function closeEdit() {
 }
 
 async function reload() {
-  const data = await listOperatorInstances()
-  items.value = data.items ?? []
-  listLoadError.value = ''
+  try {
+    const data = await listOperatorInstances()
+    items.value = data.items ?? []
+    listLoadError.value = ''
+  } catch (e) {
+    if (e instanceof Error && e.message === 'unauthorized') {
+      await router.replace('/login')
+      return
+    }
+    listLoadError.value = t('operatorInstances.loadFailed')
+  }
 }
 
 async function onSaveEdit() {
@@ -361,7 +369,6 @@ async function onSaveEdit() {
     }
     await patchOperatorInstance(id, patchBody)
     closeEdit()
-    await reload()
   } catch (err) {
     const code = err instanceof Error ? err.message : ''
     if (code === 'instance_cap_reached') {
@@ -373,10 +380,12 @@ async function onSaveEdit() {
     } else {
       editError.value = t('operatorInstances.saveFailed')
     }
+    return
   } finally {
     savingEdit.value = false
     busyId.value = ''
   }
+  await reload()
 }
 
 async function onDisable(id: string) {
@@ -387,16 +396,17 @@ async function onDisable(id: string) {
   busyId.value = id
   try {
     await disableOperatorInstance(id)
-    await reload()
   } catch (err) {
     if (err instanceof Error && err.message === 'instance_inactive') {
       disableError.value = t('instances.disableInactive')
     } else {
       disableError.value = t('operatorInstances.saveFailed')
     }
+    return
   } finally {
     busyId.value = ''
   }
+  await reload()
 }
 
 async function onEnable(id: string) {
@@ -407,7 +417,6 @@ async function onEnable(id: string) {
   busyId.value = id
   try {
     await enableOperatorInstance(id)
-    await reload()
   } catch (err) {
     if (err instanceof Error && err.message === 'instance_cap_reached') {
       enableError.value = t('instances.enableCapReached')
@@ -418,9 +427,11 @@ async function onEnable(id: string) {
     } else {
       enableError.value = t('instances.actionFailed')
     }
+    return
   } finally {
     busyId.value = ''
   }
+  await reload()
 }
 
 async function onCreateForCustomer() {
@@ -457,16 +468,17 @@ async function onDelete(inst: OperatorInstance) {
   deleteError.value = ''
   try {
     await deleteOperatorInstance(inst.id)
-    await reload()
   } catch (err) {
     if (err instanceof Error && err.message === 'not_found') {
       deleteError.value = t('operatorInstances.deleteNotFound')
     } else {
       deleteError.value = t('operatorInstances.deleteFailed')
     }
+    return
   } finally {
     busyId.value = ''
   }
+  await reload()
 }
 
 onMounted(async () => {
