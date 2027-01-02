@@ -129,7 +129,7 @@ onMounted(async () => {
     document.title = branding.customerConsoleTitle ?? branding.productName
     setTimezone(branding.timezone)
   } catch {
-    title.value = 'Instances'
+    title.value = t('nav.myInstances')
   }
   try {
     nextCursor.value = ''

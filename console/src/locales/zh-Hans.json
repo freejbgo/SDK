@@ -411,7 +411,9 @@
         "clear_defaults": "清除客户默认套餐",
         "set_defaults": "设置客户默认套餐",
         "reset_password": "重置客户密码",
-        "impersonate": "以客户身份进入"
+        "impersonate": "以客户身份进入",
+        "max_instances": "设置应用数上限",
+        "clear_max_instances": "恢复默认可建应用数"
       },
       "instance": {
         "create": "创建应用",
@@ -469,10 +471,10 @@
     "showVersionPreview": "本构建页脚将显示：{release}",
     "timezone": "时区",
     "registrationEnabled": "开放注册",
-    "listAndTrial": "列表与试用默认值",
+    "listAndTrial": "列表与新应用试用默认",
     "pageSize": "分页大小",
     "pageSizeHint": "客户/运营列表每页条数（10–100）",
-    "trialDays": "试用天数",
+    "trialDays": "新应用试用天数",
     "trialDeviceLimit": "每应用设备数上限",
     "trialMaxInstances": "默认可建应用数",
     "trialMaxInstancesHint": "未单独设置的客户最多能创建几个应用；可在「客户管理」按客户覆盖。",

@@ -411,7 +411,9 @@
         "clear_defaults": "清除客戶預設套餐",
         "set_defaults": "設定客戶預設套餐",
         "reset_password": "重設客戶密碼",
-        "impersonate": "以客戶身份進入"
+        "impersonate": "以客戶身份進入",
+        "max_instances": "設定應用數上限",
+        "clear_max_instances": "恢復預設可建應用數"
       },
       "instance": {
         "create": "建立應用",
@@ -469,10 +471,10 @@
     "showVersionPreview": "本構建頁尾將顯示：{release}",
     "timezone": "時區",
     "registrationEnabled": "開放註冊",
-    "listAndTrial": "清單與試用預設值",
+    "listAndTrial": "清單與新應用試用預設",
     "pageSize": "分頁大小",
     "pageSizeHint": "客戶/營運列表每頁條數（10–100）",
-    "trialDays": "試用天數",
+    "trialDays": "新應用試用天數",
     "trialDeviceLimit": "每應用設備數上限",
     "trialMaxInstances": "預設可建應用數",
     "trialMaxInstancesHint": "未單獨設定的客戶最多能建立幾個應用；可在「客戶管理」按客戶覆寫。",

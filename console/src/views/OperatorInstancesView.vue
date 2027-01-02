@@ -405,7 +405,7 @@ onMounted(async () => {
     document.title = branding.operatorConsoleTitle ?? branding.productName
     timezone.value = branding.timezone?.trim() || 'UTC'
   } catch {
-    title.value = 'Instances'
+    title.value = t('operatorInstances.viewInstances')
   }
   try {
     const [groupData, customerItems] = await Promise.all([

@@ -411,7 +411,9 @@
         "clear_defaults": "Clear customer defaults",
         "set_defaults": "Set customer defaults",
         "reset_password": "Reset customer password",
-        "impersonate": "View as customer"
+        "impersonate": "View as customer",
+        "max_instances": "Set application cap",
+        "clear_max_instances": "Clear per-customer application cap"
       },
       "instance": {
         "create": "Create application",
@@ -472,7 +474,7 @@
     "listAndTrial": "Lists and trial defaults",
     "pageSize": "Page size",
     "pageSizeHint": "Rows per page in consoles (10–100)",
-    "trialDays": "Trial days",
+    "trialDays": "Trial days (new application)",
     "trialDeviceLimit": "Devices per application (trial default)",
     "trialMaxInstances": "Default application cap",
     "trialMaxInstancesHint": "Max applications per customer unless overridden on the Customers page.",
