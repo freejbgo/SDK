@@ -5,7 +5,6 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -52,12 +51,4 @@ func assertCanCreateInstance(ctx context.Context, pool *pgxpool.Pool, customerID
 		return errInstanceCapReached
 	}
 	return nil
-}
-
-// syncInstanceConcurrency sets concurrency_limit = device_limit (one product-facing device quota).
-func syncInstanceConcurrency(ctx context.Context, tx pgx.Tx, instanceID uuid.UUID, deviceLimit int) error {
-	_, err := tx.Exec(ctx, `
-		UPDATE instances SET concurrency_limit = $2 WHERE id = $1
-	`, instanceID, deviceLimit)
-	return err
 }
