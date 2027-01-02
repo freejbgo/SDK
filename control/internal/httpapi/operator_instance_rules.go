@@ -86,8 +86,15 @@ func handlePostOperatorInstanceRules(pool *pgxpool.Pool, rdb *redis.Client) http
 		if !ok {
 			return
 		}
-		if status != "active" {
-			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+		var expireOK bool
+		if err := pool.QueryRow(r.Context(), `
+			SELECT expire_at > now() FROM instances WHERE id = $1
+		`, instanceID).Scan(&expireOK); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if !instanceAllowsForwardRuleMutations(status, expireOK) {
+			writeForwardRuleMutationDenied(w, status, expireOK)
 			return
 		}
 		var body postInstanceRuleBody
@@ -159,8 +166,15 @@ func handlePutOperatorInstanceRule(pool *pgxpool.Pool, rdb *redis.Client) http.H
 		if !ok {
 			return
 		}
-		if status != "active" {
-			writeJSONError(w, http.StatusConflict, "instance_inactive", "instance inactive")
+		var expireOK bool
+		if err := pool.QueryRow(r.Context(), `
+			SELECT expire_at > now() FROM instances WHERE id = $1
+		`, instanceID).Scan(&expireOK); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+			return
+		}
+		if !instanceAllowsForwardRuleMutations(status, expireOK) {
+			writeForwardRuleMutationDenied(w, status, expireOK)
 			return
 		}
 		ruleID, ok := parsePathUUID(w, r, "ruleId")

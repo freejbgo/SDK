@@ -66,7 +66,7 @@
                 {{ t('operatorInstances.disable') }}
               </button>
               <button
-                v-else-if="inst.status === 'disabled'"
+                v-else-if="inst.status === 'disabled' || inst.status === 'expired'"
                 type="button"
                 :disabled="busyId === inst.id"
                 @click="onEnable(inst.id)"
@@ -339,6 +339,8 @@ async function onSaveEdit() {
   } catch (err) {
     if (err instanceof Error && err.message === 'instance_cap_reached') {
       editError.value = t('instances.enableCapReached')
+    } else {
+      editError.value = t('operatorInstances.saveFailed')
     }
   } finally {
     savingEdit.value = false

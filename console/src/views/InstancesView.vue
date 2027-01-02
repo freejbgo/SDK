@@ -50,7 +50,7 @@
                 {{ t('instances.disable') }}
               </button>
               <button
-                v-if="row.status === 'disabled'"
+                v-if="row.status === 'disabled' || row.status === 'expired'"
                 type="button"
                 :disabled="busyId === row.id"
                 @click="onEnable(row.id)"

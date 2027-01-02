@@ -73,6 +73,7 @@
         <h2>{{ t('instances.rulesHeading') }}</h2>
         <p class="hint">{{ t('instances.rulesPortsHint') }}</p>
         <p v-if="ruleSaveNotice" class="rule-notice">{{ ruleSaveNotice }}</p>
+        <p v-if="ruleSaveErrorMessage" class="error">{{ ruleSaveErrorMessage }}</p>
         <form
           v-if="instance?.status === 'active'"
           class="rule-create"
@@ -222,6 +223,22 @@ const newRule = ref({
   originPort: 7000,
 })
 const ruleSaveNotice = ref('')
+const ruleSaveErrorCode = ref('')
+const ruleSaveErrorMessage = computed(() => {
+  if (!ruleSaveErrorCode.value) {
+    return ''
+  }
+  const code = ruleSaveErrorCode.value
+  const key = `instances.ruleError.${code}`
+  const msg = t(key)
+  if (msg !== key) {
+    return msg
+  }
+  if (code === 'update_rule_failed') {
+    return t('instances.ruleSaveFailed')
+  }
+  return t('instances.ruleSaveFailed')
+})
 const displayTimezone = ref('UTC')
 
 function formatRevokedAt(iso: string | null): string {
@@ -338,6 +355,7 @@ async function onSaveRule(rule: InstanceRule) {
   }
   savingRuleId.value = rule.id
   ruleSaveNotice.value = ''
+  ruleSaveErrorCode.value = ''
   const beforeLocal = rule.localPort
   const beforeNode = rule.nodePort
   const originHost = draft.originHost.trim()
@@ -359,6 +377,8 @@ async function onSaveRule(rule: InstanceRule) {
     if (updated.localPort === beforeLocal && updated.nodePort === beforeNode) {
       ruleSaveNotice.value = t('instances.ruleSaveSuccess')
     }
+  } catch (e) {
+    ruleSaveErrorCode.value = e instanceof Error ? e.message : 'update_rule_failed'
   } finally {
     savingRuleId.value = ''
   }
