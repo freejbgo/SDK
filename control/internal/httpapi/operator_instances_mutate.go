@@ -230,9 +230,10 @@ func handlePostOperatorInstanceEnable(pool *pgxpool.Pool, rdb *redis.Client) htt
 		ctx := r.Context()
 		var status string
 		var expireOK bool
+		var customerID uuid.UUID
 		err := pool.QueryRow(ctx, `
-			SELECT status, expire_at > now() FROM instances WHERE id = $1
-		`, instanceID).Scan(&status, &expireOK)
+			SELECT status, expire_at > now(), customer_id FROM instances WHERE id = $1
+		`, instanceID).Scan(&status, &expireOK, &customerID)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				writeJSONError(w, http.StatusNotFound, "not_found", "not found")
@@ -248,6 +249,16 @@ func handlePostOperatorInstanceEnable(pool *pgxpool.Pool, rdb *redis.Client) htt
 		if !expireOK {
 			writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
 			return
+		}
+		if status == "disabled" {
+			if err := assertCustomerHasInstanceCapRoom(ctx, pool, customerID); err != nil {
+				if errors.Is(err, errInstanceCapReached) {
+					writeJSONError(w, http.StatusForbidden, "instance_cap_reached", "instance cap reached")
+					return
+				}
+				writeJSONError(w, http.StatusInternalServerError, "internal", "internal error")
+				return
+			}
 		}
 		_, err = pool.Exec(ctx, `UPDATE instances SET status = 'active' WHERE id = $1`, instanceID)
 		if err != nil {
