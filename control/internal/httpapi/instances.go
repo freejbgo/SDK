@@ -371,6 +371,10 @@ func handleEnableInstance(pool *pgxpool.Pool, rdb *redis.Client) http.HandlerFun
 			return
 		}
 		if status == "active" {
+			if !expireOK {
+				writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
+				return
+			}
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

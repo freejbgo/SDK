@@ -43,7 +43,7 @@
             <td>{{ row.bandwidthMbps }}</td>
             <td class="actions">
               <button
-                v-if="instanceUIStatus(row) === 'active'"
+                v-if="row.status === 'active'"
                 type="button"
                 :disabled="busyId === row.id"
                 @click="onDisable(row.id)"
@@ -51,7 +51,7 @@
                 {{ t('instances.disable') }}
               </button>
               <button
-                v-if="instanceUIStatus(row) === 'disabled' || instanceUIStatus(row) === 'expired'"
+                v-if="row.status === 'disabled' || row.status === 'expired'"
                 type="button"
                 :disabled="busyId === row.id"
                 @click="onEnable(row.id)"

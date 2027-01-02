@@ -270,6 +270,10 @@ func handlePostOperatorInstanceEnable(pool *pgxpool.Pool, rdb *redis.Client) htt
 			return
 		}
 		if status == "active" {
+			if !expireOK {
+				writeJSONError(w, http.StatusConflict, "instance_expired", "instance expired")
+				return
+			}
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
