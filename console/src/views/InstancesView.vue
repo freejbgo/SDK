@@ -19,6 +19,7 @@
       </form>
       </section>
       <p v-if="enableError" class="error">{{ enableError }}</p>
+      <p v-if="actionError" class="error">{{ actionError }}</p>
       <div v-if="items.length" class="table-wrap">
       <table class="list">
         <thead>
@@ -105,6 +106,7 @@ const creating = ref(false)
 const createError = ref('')
 const busyId = ref('')
 const enableError = ref('')
+const actionError = ref('')
 const instanceQuota = ref<{ count: number; limit: number } | null>(null)
 
 function statusLabel(status: string) {
@@ -159,6 +161,8 @@ async function onCreate() {
   } catch (e) {
     if (e instanceof Error && e.message === 'instance_cap_reached') {
       createError.value = t('instances.capReached')
+    } else if (e instanceof Error && e.message === 'name_taken') {
+      createError.value = t('instances.nameTaken')
     } else {
       createError.value = t('instances.createFailed')
     }
@@ -168,11 +172,18 @@ async function onCreate() {
 }
 
 async function onDisable(id: string) {
+  actionError.value = ''
   busyId.value = id
   try {
     await disableInstance(id)
     nextCursor.value = ''
     await loadList(true)
+  } catch (e) {
+    if (e instanceof Error && e.message === 'instance_inactive') {
+      actionError.value = t('instances.disableInactive')
+    } else {
+      actionError.value = t('instances.actionFailed')
+    }
   } finally {
     busyId.value = ''
   }
@@ -197,11 +208,14 @@ async function onEnable(id: string) {
 }
 
 async function onDelete(id: string) {
+  actionError.value = ''
   busyId.value = id
   try {
     await deleteInstance(id)
     nextCursor.value = ''
     await loadList(true)
+  } catch {
+    actionError.value = t('instances.actionFailed')
   } finally {
     busyId.value = ''
   }

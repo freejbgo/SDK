@@ -342,6 +342,12 @@ export async function disableInstance(id: string): Promise<void> {
   if (resp.status === 401) {
     throw new Error('unauthorized')
   }
+  if (resp.status === 409) {
+    const code = await apiErrorCode(resp)
+    if (code === 'instance_inactive') {
+      throw new Error('instance_inactive')
+    }
+  }
   if (resp.status !== 204 && !resp.ok) {
     throw new Error('disable_instance_failed')
   }
@@ -544,8 +550,15 @@ export async function createInstance(name: string): Promise<Instance> {
     }
     throw new Error('create_instance_forbidden')
   }
+  if (resp.status === 409) {
+    const code = await apiErrorCode(resp)
+    if (code === 'name_taken') {
+      throw new Error('name_taken')
+    }
+  }
   if (!resp.ok) {
-    throw new Error('create_instance_failed')
+    const code = await apiErrorCode(resp)
+    throw new Error(code || 'create_instance_failed')
   }
   return (await resp.json()) as Instance
 }
