@@ -310,6 +310,7 @@ async function loadCustomers(reset: boolean) {
     customers.value = [...customers.value, ...data.items]
   }
   nextCursor.value = data.nextCursor
+  listLoadError.value = ''
 }
 
 async function reload() {

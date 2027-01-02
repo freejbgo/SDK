@@ -512,6 +512,7 @@
     "trialDefaultsHint": "僅對之後新建的應用生效：試用天數、每應用設備數、頻寬；須為正整數",
     "save": "儲存",
     "saveOk": "已儲存",
+    "noChanges": "沒有可儲存的修改。",
     "loadFailed": "無法載入營運設定，請重新整理頁面或重新登入。",
     "saveFailed": "儲存失敗：請檢查分頁、試用配額、備份目錄與時間、公網 URL（須以 http:// 或 https:// 開頭）等項。",
     "logoUpload": "Logo（PNG）",

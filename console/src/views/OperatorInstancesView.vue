@@ -101,8 +101,6 @@
             <input v-model.number="editForm.deviceLimit" type="number" min="1" required />
           </label>
           <label>
-          </label>
-          <label>
             {{ t('operatorInstances.bandwidthMbps') }}
             <input v-model.number="editForm.bandwidthMbps" type="number" min="1" required />
           </label>
@@ -333,6 +331,7 @@ function closeEdit() {
 async function reload() {
   const data = await listOperatorInstances()
   items.value = data.items ?? []
+  listLoadError.value = ''
 }
 
 async function onSaveEdit() {

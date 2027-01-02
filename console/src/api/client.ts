@@ -1860,18 +1860,22 @@ export async function patchOperatorSettings(patch: OperatorSettingsPatch): Promi
   }
 }
 
-/** Save only settings the user changed since the last load (independent fields). */
+/** Save only settings the user changed since the last load (independent fields). Returns true if any field was patched. */
 export async function saveOperatorSettings(
   current: OperatorSettings,
   baseline: OperatorSettings,
   options?: { smtpPassword?: string },
-): Promise<void> {
+): Promise<boolean> {
   const patch: OperatorSettingsPatch = operatorSettingsPatchPayload(current, baseline)
   const pw = options?.smtpPassword?.trim() ?? ''
   if (pw) {
     patch.smtpPassword = pw
   }
+  if (Object.keys(patch).length === 0) {
+    return false
+  }
   await patchOperatorSettings(patch)
+  return true
 }
 
 /** @deprecated Prefer saveOperatorSettings with baseline for partial PATCH. */
