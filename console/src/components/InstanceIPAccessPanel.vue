@@ -175,13 +175,19 @@ async function onSave() {
   try {
     await saveInstanceScopedIPAccess(props.instanceId, props.scope, props.audience, payload)
     saved.value = true
+  } catch (e) {
+    error.value =
+      e instanceof Error && e.message === 'invalid_body' ? t('ipAccess.invalid') : t('ipAccess.saveFailed')
+    saving.value = false
+    return
+  }
+  try {
     const data = await getInstanceScopedIPAccess(props.instanceId, props.scope, props.audience)
     form.value = data
     entriesText.value = (data.entries ?? []).join('\n')
     geoPick.value = new Set(data.geoRegions ?? [])
-  } catch (e) {
-    error.value =
-      e instanceof Error && e.message === 'invalid_body' ? t('ipAccess.invalid') : t('ipAccess.saveFailed')
+  } catch {
+    error.value = t('ipAccess.reloadAfterSaveFailed')
   } finally {
     saving.value = false
   }
